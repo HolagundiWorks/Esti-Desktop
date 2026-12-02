@@ -9,5 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="../../Esti_SOR_CSV/*.csv" Link="Esti_SOR_CSV/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../src/Esti.UI.Carbon/Fonts/IBMPlexSans-*.ttf" Link="Assets/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

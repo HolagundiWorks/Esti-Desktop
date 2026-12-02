@@ -73,35 +73,41 @@ public static class ReportWriter
             header.Style.Font.Bold = true;
             header.Style.Fill.BackgroundColor = XLColor.FromHtml("#E8ECF2");
             header.Style.Alignment.WrapText = true;
+            // Style whole columns once rather than every cell: per-cell styling made a 500-item export take about a second.
+            var last = 4 + table.Rows.Count;
+            if (last >= 5)
+                for (var column = 0; column < columns; column++)
+                {
+                    var spec = table.Columns[column];
+                    var range = sheet.Range(5, column + 1, last, column + 1);
+                    range.Style.Alignment.Horizontal = spec.Align == ReportAlign.Right ? XLAlignmentHorizontalValues.Right : XLAlignmentHorizontalValues.Left;
+                    if (spec.Align == ReportAlign.Left) range.Style.Alignment.WrapText = true;
+                    if (spec.Format is { } numberFormat) range.Style.NumberFormat.Format = numberFormat;
+                }
             var row = 5;
             foreach (var line in table.Rows)
             {
                 if (line.Kind == ReportRowKind.Group)
                 {
-                    sheet.Cell(row, 1).Value = line.Cells.FirstOrDefault()?.Text ?? "";
+                    // Unmerged on purpose: the heading runs across the empty cells to its right, as a merge would show it,
+                    // and merging hundreds of item headings dominated export time.
+                    var heading = sheet.Cell(row, 1);
+                    heading.Value = line.Cells.FirstOrDefault()?.Text ?? "";
                     var group = sheet.Range(row, 1, row, columns);
-                    group.Merge();
                     group.Style.Font.Bold = true;
                     group.Style.Fill.BackgroundColor = XLColor.FromHtml("#F4F6FA");
-                    group.Style.Alignment.WrapText = true;
+                    group.Style.Alignment.WrapText = false;
+                    heading.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
                     row++;
                     continue;
                 }
                 for (var column = 0; column < columns && column < line.Cells.Count; column++)
                 {
-                    var spec = table.Columns[column];
                     var value = line.Cells[column];
                     var cell = sheet.Cell(row, column + 1);
                     // Text is always stored as text, so a description such as "=1+2" never becomes a formula.
-                    if (value.Number is { } number && Exact(number, out var asDouble))
-                    {
-                        cell.Value = asDouble;
-                        if (spec.Format is { } numberFormat) cell.Style.NumberFormat.Format = numberFormat;
-                    }
+                    if (value.Number is { } number && Exact(number, out var asDouble)) cell.Value = asDouble;
                     else cell.Value = value.Text;
-                    cell.Style.Alignment.Horizontal = spec.Align == ReportAlign.Right
-                        ? XLAlignmentHorizontalValues.Right : XLAlignmentHorizontalValues.Left;
-                    if (spec.Align == ReportAlign.Left) cell.Style.Alignment.WrapText = true;
                 }
                 if (line.Kind == ReportRowKind.Total)
                 {
@@ -166,8 +172,9 @@ public static class ReportWriter
     private static void Pdf(Stream stream, ReportDocument report)
     {
         using var document = SKDocument.CreatePdf(stream) ?? throw new IOException("Could not create the PDF.");
-        using var regular = SKTypeface.FromFamilyName("Segoe UI") ?? SKTypeface.Default;
-        using var boldFace = SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Bold) ?? regular;
+        // ESTI's brand face, IBM Plex Sans (OFL), ships beside the app; it embeds at about a fifth of Segoe UI's size.
+        using var regular = Face("IBMPlexSans-Regular.ttf") ?? SKTypeface.FromFamilyName("Segoe UI") ?? SKTypeface.Default;
+        using var boldFace = Face("IBMPlexSans-SemiBold.ttf") ?? SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Bold) ?? regular;
         using var body = new SKFont(regular, 8.5f);
         using var strong = new SKFont(boldFace, 8.5f);
         using var heading = new SKFont(boldFace, 11);
@@ -287,6 +294,13 @@ public static class ReportWriter
         }
         document.EndPage();
         document.Close();
+    }
+
+    /// <summary>A font file from the app's Assets folder, or null when it is not installed with this build.</summary>
+    private static SKTypeface? Face(string file)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", file);
+        return File.Exists(path) ? SKTypeface.FromFile(path) : null;
     }
 
     private static string Fit(string text, SKFont font, float width)
