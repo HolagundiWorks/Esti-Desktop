@@ -6,6 +6,8 @@ namespace Esti.Infrastructure;
 
 public sealed class SqliteProjectHistory(string databasePath) : IProjectHistory
 {
+    public enum Appearance { System, Light, Dark }
+
     private SqliteConnection Open()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(databasePath))!);
@@ -19,6 +21,9 @@ public sealed class SqliteProjectHistory(string databasePath) : IProjectHistory
             connection.Execute("""
                 CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK(id=1), remember INTEGER NOT NULL);
                 INSERT OR IGNORE INTO preferences VALUES (1,1);
+                CREATE TABLE IF NOT EXISTS appearance (
+                    id INTEGER PRIMARY KEY CHECK(id=1),
+                    theme TEXT NOT NULL CHECK(theme IN ('System','Light','Dark')));
                 CREATE TABLE IF NOT EXISTS recent (
                     sequence INTEGER PRIMARY KEY AUTOINCREMENT,
                     path TEXT NOT NULL COLLATE NOCASE UNIQUE, projectId TEXT NOT NULL, name TEXT NOT NULL);
@@ -26,6 +31,27 @@ public sealed class SqliteProjectHistory(string databasePath) : IProjectHistory
             return connection;
         }
         catch { connection.Dispose(); throw; }
+    }
+
+    public Appearance ReadAppearance()
+    {
+        using var connection = Open();
+        return connection.ExecuteScalar<string>("SELECT theme FROM appearance WHERE id=1") switch
+        {
+            "Light" => Appearance.Light,
+            "Dark" => Appearance.Dark,
+            _ => Appearance.System
+        };
+    }
+
+    public void SetAppearance(Appearance theme)
+    {
+        if (!Enum.IsDefined(theme)) throw new ArgumentOutOfRangeException(nameof(theme));
+        using var connection = Open();
+        connection.Execute("""
+            INSERT INTO appearance(id,theme) VALUES (1,@theme)
+            ON CONFLICT(id) DO UPDATE SET theme=excluded.theme
+            """, new { theme = theme.ToString() });
     }
 
     public bool RememberProjects

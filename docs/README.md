@@ -7,6 +7,7 @@
 | [Roadmap](roadmap.md) | Implementation order, work slices, prerequisites, acceptance gates and current status |
 | [Product and workflows](product.md) | Product boundaries, ownership, project lifecycle and end-to-end behavior |
 | [Desktop UX](desktop-ux.md) | WPF shell, screens, interactions, accessibility and component catalogue |
+| [WinUI accessibility audit](accessibility-audit.md) | WCAG 2.2 AA findings, Appearance settings and verification scope |
 | [Resources and SOR](resources-sor.md) | Catalogues, versioning, rights, import, search, pinning and resource updates |
 | [SOR CSV import](sor-csv.md) | Supported format, column mapping, diagnostics, rate search and pinning |
 | [Estimation and reporting](estimation.md) | Item register, measurement input, units, formulas, rates, totals, BOQ, approvals and exports |

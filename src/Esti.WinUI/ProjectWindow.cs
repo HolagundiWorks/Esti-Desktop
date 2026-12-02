@@ -7,6 +7,8 @@ using Microsoft.Windows.Storage.Pickers;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Media;
 
 namespace Esti.WinUI;
@@ -15,7 +17,7 @@ public sealed partial class ProjectWindow : Window
 {
     private const string ProjectExtension = ".esti";
     private readonly IProjectWorkbook workbook = new SqliteProjectWorkbook();
-    private readonly IProjectHistory history;
+    private readonly SqliteProjectHistory history;
     private readonly OfficeDirectory office;
     private readonly RateCard rates;
     private Project? project;
@@ -39,7 +41,10 @@ public sealed partial class ProjectWindow : Window
         office = new OfficeDirectory(Path.Combine(data, "office.json"));
         rates = new RateCard(Path.Combine(folder, "Esti_SOR_CSV"), Path.Combine(data, "RateCards"));
         AppWindow.Closing += GuardClose;
+        Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) =>
+            FrameworkElementAutomationPeer.CreatePeerForElement(Status)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged));
         ShowProjects();
+        InitializeAppearance();
     }
 
     private async void GuardClose(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
@@ -82,16 +87,20 @@ public sealed partial class ProjectWindow : Window
 
     private Button Action(string text, Func<Task> action, bool primary = false)
     {
-        var button = new Button { Content = text };
+        var button = new Button { Content = text, MinHeight = 32 };
         if (primary) button.Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["AccentButtonStyle"];
         button.Click += async (_, _) => await Run(action);
         return button;
     }
 
-    private static StackPanel Actions(params Button[] buttons)
+    private static VariableSizedWrapGrid Actions(params Button[] buttons)
     {
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        foreach (var button in buttons) bar.Children.Add(button);
+        var bar = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal };
+        foreach (var button in buttons)
+        {
+            button.Margin = new Thickness(0, 0, 8, 6);
+            bar.Children.Add(button);
+        }
         return bar;
     }
 
@@ -101,7 +110,9 @@ public sealed partial class ProjectWindow : Window
         hasPendingEdit = null;
         saveEditor = null;
         var page = new StackPanel { Spacing = 16, Padding = new Thickness(24) };
-        page.Children.Add(new TextBlock { Text = heading, Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["WorkspaceHeading"] });
+        var title = new TextBlock { Text = heading, Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["WorkspaceHeading"] };
+        AutomationProperties.SetHeadingLevel(title, AutomationHeadingLevel.Level1);
+        page.Children.Add(title);
         Workspace.Content = new ScrollViewer { Content = page };
         ProjectTitle.Text = project?.Details.Name ?? "Projects";
         ProjectNumber.Text = project?.Details.Number ?? "";
@@ -109,14 +120,16 @@ public sealed partial class ProjectWindow : Window
         RateNavigation.Visibility = section == "rates" ? Visibility.Visible : Visibility.Collapsed;
         Sidebar.SelectedItem = section switch
         {
-            "projects" => ProjectsLink, "details" => DetailsLink, "estimates" => EstimatesLink, "agreement" => AgreementLink, _ => null
+            "projects" => ProjectsLink, "details" => DetailsLink, "estimates" => EstimatesLink, "agreement" => AgreementLink,
+            "settings" => Sidebar.SettingsItem, _ => null
         };
         return page;
     }
 
     private async void SelectSection(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        if (busy || args.SelectedItem is not NavigationViewItem { Tag: string section } || section == activeSection) return;
+        var section = args.IsSettingsSelected ? "settings" : (args.SelectedItem as NavigationViewItem)?.Tag as string;
+        if (busy || section is null || section == activeSection) return;
         await Run(async () =>
         {
             if (!await CanLeave())
@@ -124,15 +137,22 @@ public sealed partial class ProjectWindow : Window
                 Sidebar.SelectedItem = activeSection switch
                 {
                     "details" => DetailsLink, "estimates" => EstimatesLink, "agreement" => AgreementLink,
-                    "projects" => ProjectsLink, _ => null
+                    "projects" => ProjectsLink, "settings" => Sidebar.SettingsItem, _ => null
                 };
                 return;
             }
             if (section == "details" && project is not null) ShowDetails(project.Details, false);
             else if (section == "estimates" && project is not null) ShowEstimates();
             else if (section == "agreement" && project is not null) ShowAgreement();
+            else if (section == "settings") ShowAppearance();
             else ShowProjects();
         });
+    }
+
+    private void FocusWorkspace(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (FocusManager.FindFirstFocusableElement(Workspace) is Control first)
+            args.Handled = first.Focus(FocusState.Keyboard);
     }
 
     private async Task<string?> PickOpen(string extension)
@@ -305,7 +325,8 @@ public sealed partial class ProjectWindow : Window
 
     private static ComboBox AddChoice(StackPanel page, string title, string value, IEnumerable<string> options)
     {
-        var box = new ComboBox { Header = title, ItemsSource = options.Append(value).Prepend("").Distinct().ToArray(), MinWidth = 240 };
+        var box = new ComboBox { Header = title, ItemsSource = options.Append(value).Prepend("").Distinct().ToArray(),
+            MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Stretch };
         box.SelectedItem = value;
         page.Children.Add(box);
         return box;

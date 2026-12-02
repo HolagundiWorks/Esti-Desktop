@@ -53,7 +53,8 @@ public sealed partial class ProjectWindow
                 DisplayMemberPath = "Value", SelectedValuePath = "Key", SelectedIndex = 0 };
             page.Children.Add(chapter);
             search = AddText(page, "Find work code or specification", "");
-            match = new ComboBox { Header = "Matching work items", DisplayMemberPath = "Label", Width = 460 };
+            match = new ComboBox { Header = "Matching work items", DisplayMemberPath = "Label", MaxWidth = 460,
+                HorizontalAlignment = HorizontalAlignment.Stretch };
             page.Children.Add(match);
             chapter.SelectionChanged += (_, _) => RefreshWorkMatches();
             search.TextChanged += (_, _) => RefreshWorkMatches();

@@ -15,6 +15,23 @@ public sealed class ProjectWorkbookTests : IDisposable
     private static ProjectDetails Details => new("P-001", "School extension", "Pune", "Client");
 
     [Fact]
+    public void AppearanceDefaultsToSystemAndPersistsIndependentlyOfRecentProjects()
+    {
+        var path = Path.Combine(directory, "preferences.sqlite");
+        var preferences = new SqliteProjectHistory(path);
+        Assert.Equal(SqliteProjectHistory.Appearance.System, preferences.ReadAppearance());
+        preferences.SetAppearance(SqliteProjectHistory.Appearance.Dark);
+        preferences.SetRememberProjects(false);
+        var reopened = new SqliteProjectHistory(path);
+        Assert.Equal(SqliteProjectHistory.Appearance.Dark, reopened.ReadAppearance());
+        Assert.False(reopened.RememberProjects);
+        reopened.SetAppearance(SqliteProjectHistory.Appearance.Light);
+        Assert.Equal(SqliteProjectHistory.Appearance.Light, preferences.ReadAppearance());
+        reopened.SetAppearance(SqliteProjectHistory.Appearance.System);
+        Assert.Equal(SqliteProjectHistory.Appearance.System, preferences.ReadAppearance());
+    }
+
+    [Fact]
     public void CreatesOpensAndUpdatesAWorkbook()
     {
         var created = workbook.Create(WorkbookPath, Details with { Name = " School extension " });

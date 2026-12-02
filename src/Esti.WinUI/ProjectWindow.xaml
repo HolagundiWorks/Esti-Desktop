@@ -7,8 +7,11 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel Orientation="Horizontal" Spacing="4" Background="{ThemeResource EstiLayer}" Padding="8,2"
-                    AutomationProperties.Name="ESTI main menu">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="F6" Invoked="FocusWorkspace" />
+        </Grid.KeyboardAccelerators>
+        <Border Background="{ThemeResource EstiLayer}" Padding="8,4">
+        <VariableSizedWrapGrid Orientation="Horizontal" AutomationProperties.Name="ESTI main menu">
           <MenuBar AutomationProperties.Name="Project commands">
             <MenuBarItem Title="Projects">
                 <MenuFlyoutItem Text="Project list" Click="ShowProjectList" />
@@ -29,20 +32,22 @@
                 <MenuFlyoutItem Text="Import pinned resources…" Click="ImportResourcePackage" />
             </MenuBarItem>
           </MenuBar>
-          <Button Content="Company settings" Click="ShowCompany" />
-          <Button Content="Clients" Click="ShowClients" />
-          <Button Content="Contractors" Click="ShowContractors" />
-          <Button Content="RateCard" Click="ShowRates" />
-        </StackPanel>
-        <NavigationView x:Name="Sidebar" Grid.Row="1" PaneDisplayMode="Left"
-                        IsSettingsVisible="False" IsBackButtonVisible="Collapsed"
-                        IsPaneToggleButtonVisible="False" IsPaneOpen="True"
+          <Button Content="Company settings" Click="ShowCompany" MinHeight="32" />
+          <Button Content="Clients" Click="ShowClients" MinHeight="32" />
+          <Button Content="Contractors" Click="ShowContractors" MinHeight="32" />
+          <Button Content="RateCard" Click="ShowRates" MinHeight="32" />
+        </VariableSizedWrapGrid>
+        </Border>
+        <NavigationView x:Name="Sidebar" Grid.Row="1" PaneDisplayMode="Auto"
+                        IsSettingsVisible="True" IsBackButtonVisible="Collapsed"
+                        IsPaneToggleButtonVisible="True"
+                        CompactModeThresholdWidth="640" ExpandedModeThresholdWidth="960"
                         OpenPaneLength="224" SelectionChanged="SelectSection"
                         Background="{ThemeResource EstiLayer}" AutomationProperties.Name="Project navigation">
             <NavigationView.PaneHeader>
                 <StackPanel Padding="16,12" Spacing="4">
                     <TextBlock x:Name="ProjectTitle" FontFamily="{StaticResource EstiFont}" TextWrapping="WrapWholeWords" />
-                    <TextBlock x:Name="ProjectNumber" Style="{StaticResource CaptionTextBlockStyle}" />
+                    <TextBlock x:Name="ProjectNumber" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
                 </StackPanel>
             </NavigationView.PaneHeader>
             <NavigationView.MenuItems>
@@ -68,16 +73,21 @@
                 </StackPanel>
             </NavigationView.PaneCustomContent>
             <NavigationView.PaneFooter>
-                <Border Background="#161616" Padding="16,8">
-                    <Image Source="ms-appx:///Assets/esti-dark.png" Height="32" HorizontalAlignment="Left"
-                           AutomationProperties.Name="ESTI" />
+                <Border Background="{ThemeResource EstiBrandSurface}" Padding="16,8">
+                    <Grid>
+                        <Image x:Name="BrandImage" Source="ms-appx:///Assets/esti-dark.png" Height="32" HorizontalAlignment="Left"
+                               AutomationProperties.Name="ESTI" />
+                        <TextBlock x:Name="BrandLabel" Text="ESTI" FontWeight="SemiBold" Visibility="Collapsed"
+                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                    </Grid>
                 </Border>
             </NavigationView.PaneFooter>
-            <ContentControl x:Name="Workspace" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+            <ContentControl x:Name="Workspace" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                            AutomationProperties.LandmarkType="Main" AutomationProperties.Name="Workspace" />
         </NavigationView>
         <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource EstiBorder}"
                 Background="{ThemeResource EstiLayer}" Padding="16,7">
-            <TextBlock x:Name="Status" Text="Ready" TextTrimming="CharacterEllipsis"
+            <TextBlock x:Name="Status" Text="Ready" TextWrapping="Wrap"
                        AutomationProperties.LiveSetting="Polite" />
         </Border>
     </Grid>

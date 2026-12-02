@@ -11,21 +11,25 @@
                     <SolidColorBrush x:Key="EstiBackground" Color="#F4F4F4" />
                     <SolidColorBrush x:Key="EstiLayer" Color="#FFFFFF" />
                     <SolidColorBrush x:Key="EstiBorder" Color="#C6C6C6" />
+                    <SolidColorBrush x:Key="EstiBrandSurface" Color="#161616" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="EstiBackground" Color="#161616" />
                     <SolidColorBrush x:Key="EstiLayer" Color="#262626" />
                     <SolidColorBrush x:Key="EstiBorder" Color="#525252" />
+                    <SolidColorBrush x:Key="EstiBrandSurface" Color="#161616" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource SystemColorWindowColor}" />
                     <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource SystemColorWindowColor}" />
                     <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="EstiBrandSurface" Color="{ThemeResource SystemColorWindowColor}" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             <FontFamily x:Key="EstiFont">ms-appx:///Assets/IBMPlexSans-Regular.ttf#IBM Plex Sans</FontFamily>
             <Style x:Key="WorkspaceHeading" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
                 <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
             <DataTemplate x:Key="RateRowTemplate">
                 <StackPanel Spacing="4" Padding="0,8">

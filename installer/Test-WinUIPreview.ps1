@@ -46,7 +46,21 @@ try {
     Find-Control "Works · 2026-27-Q1" | Out-Null
     Invoke-Control "Notes"
     Find-Control "149 records" | Out-Null
-    "WinUI portable startup, local preferences, Company settings, RateCard and Notes passed."
+    $settings = Find-Control "Settings"
+    $selection = $null
+    if ($settings.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$selection)) {
+        $selection.Select()
+    } else {
+        Invoke-Control "Settings"
+    }
+    Find-Control "Appearance" | Out-Null
+    $system = (Find-Control "System").GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
+    if (!$system.Current.IsSelected) { throw "System is not the default appearance." }
+    foreach ($theme in "Dark", "Light", "System") {
+        (Find-Control $theme).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        Find-Control "App theme set to $theme." | Out-Null
+    }
+    "WinUI startup, local preferences, Company settings, RateCard, Notes and all three appearance choices passed."
 } finally {
     if (!$app.HasExited -and (!$app.CloseMainWindow() -or !$app.WaitForExit(2000))) {
         Stop-Process -Id $app.Id
