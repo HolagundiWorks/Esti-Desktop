@@ -1,3 +1,5 @@
+#Requires -Version 7.2
+# Release tooling needs PowerShell 7 (pwsh): it uses .NET APIs and ConvertFrom-Json -AsHashtable that Windows PowerShell 5.1 lacks.
 param(
     [Parameter(Mandatory = $true, ParameterSetName = "Installer")][string]$MakeNsis,
     [Parameter(Mandatory = $true, ParameterSetName = "Portable")][switch]$Portable,
