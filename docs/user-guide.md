@@ -54,6 +54,16 @@ Save the project first. In **Estimates**, choose **New estimate** and enter the 
 4. Enter an optional formula using `N`, `A`, `B` and `C` for count and the visible input columns in their original template order. Copy a row's **Reference** value to refer to its signed quantity. For example, `ROUND(A*B*C*N, 4)` calculates a masonry volume. Sorting only changes the grid order.
 5. Select a starting cell and use **Preview paste** or Ctrl+V for tab-separated data. Apply the preview to save the range as one action. For **Fill down** or Ctrl+D, select at least two cells in one editable column. Use Ctrl+Z or Ctrl+Y on the grid to undo or redo saved changes during the session.
 
+In the WinUI preview, **Measurements** is laid out like a measurement book. Each work item has a header showing the item and its SOR text, the UOM, the rate, the total quantity and the amount. Below it is a table with columns Sl, Item, Deduct, Nos, Length, Breadth, Height and Quantity. The work's unit sets which dimension columns can be filled:
+
+- **Volume (m³):** length × breadth × height. Excavation uses depth, a slab or levelling course uses thickness, and masonry uses thickness as its breadth.
+- **Floors and flooring (m²):** length × breadth.
+- **Plaster, paint and other wall finishes (m²):** length × height.
+- **Running work (m):** length only.
+- **Count items:** Nos only.
+
+When you pin an SOR work, ESTI suggests the matching template from its unit and wording. You can choose a different compatible template before adding the item. Type in the table directly. Quantities, the total and the amount update as you type, and rows that need attention show **Check**. Choose **Add row** for more rows and the bin icon to remove one. The pencil icon saves the table and opens the row's formula and notes. Choose **Save measurements**, or press Ctrl+S, to save.
+
 ## Back up and restore
 
 1. Save pending project details.

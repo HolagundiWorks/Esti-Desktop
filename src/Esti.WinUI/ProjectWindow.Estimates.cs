@@ -85,22 +85,44 @@ public sealed partial class ProjectWindow
         var draft = workbook.ReadDraft(path, owner.Id, estimate.Id);
         var resources = workbook.OpenReadOnly(path).Resources;
         var page = Show("draft", $"{estimate.Details.Name} · Measurements", EstimateBreadcrumbs(), "Measurements");
-        var selection = draft.Items.FirstOrDefault(item => item.Id == selected) ?? draft.Items.FirstOrDefault();
-        var items = new ComboBox { Header = "Work item", ItemsSource = draft.Items, DisplayMemberPath = "Description",
-            SelectedItem = selection, MaxWidth = 780 };
-        items.SelectionChanged += async (_, _) => await Run(() =>
-        {
-            if (items.SelectedItem is DraftItem item) ShowDraft(estimate, item.Id, focusWorkItem: true);
-            return Task.CompletedTask;
-        });
-        page.Children.Add(Actions(Action("Back to estimates", () => { ShowEstimates(estimate.Id); return Task.CompletedTask; }),
-            Action("Pricing and issue", () => { ShowPrice(estimate); return Task.CompletedTask; })));
-        page.Children.Add(items);
-        if (focusWorkItem) FocusWhenLoaded(items);
         var editable = !readOnly && !draft.Approved;
+        MeasurementBook? book = null;
+        book = new MeasurementBook(draft, resources, editable, (itemId, rowId) => _ = Run(() =>
+        {
+            // Save the table first so the row editor starts from what is on screen.
+            var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, book!.Read());
+            var item = saved.Items.First(entry => entry.Id == itemId);
+            EditMeasurement(estimate, saved, item, item.Rows.FirstOrDefault(row => row.Id == rowId));
+            return Task.CompletedTask;
+        }));
+        var commands = new List<Button>
+        {
+            Action("Back to estimates", () => { ShowEstimates(estimate.Id); return Task.CompletedTask; }),
+            Action("Pricing and issue", () => { ShowPrice(estimate); return Task.CompletedTask; })
+        };
         if (editable)
         {
-            var add = new Expander { Header = "Add work item", IsExpanded = selection is null };
+            SaveEditor = () =>
+            {
+                var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, book.Read());
+                ShowDraft(estimate, selected);
+                var issues = saved.Items.Sum(item => MeasurementCalculator.Calculate(item).Rows.Values.Count(row => row.Diagnostic is not null));
+                ReportStatus(issues == 0 ? "Measurements saved." : $"Measurements saved. {issues} row(s) need attention.");
+                return Task.CompletedTask;
+            };
+            hasPendingEdit = book.Changed;
+            commands.Insert(0, Action("Save measurements", SaveEditor, true));
+        }
+        page.Children.Add(Actions([.. commands]));
+        if (!editable) page.Children.Add(Label(draft.Approved
+            ? "This revision is approved. Start the next revision from Pricing and issue to change measurements."
+            : "This workbook is open read-only."));
+        foreach (var block in book.Blocks) page.Children.Add(block);
+        if (draft.Items.Count == 0) page.Children.Add(Label("No work items yet. Add one below."));
+        if (focusWorkItem && book.FirstInput(selected) is { } first) FocusWhenLoaded(first);
+        if (editable)
+        {
+            var add = new Expander { Header = "Add work item", IsExpanded = draft.Items.Count == 0 };
             var form = new StackPanel { Spacing = 8 };
             add.Content = form;
             page.Children.Add(add);
@@ -113,46 +135,30 @@ public sealed partial class ProjectWindow
             form.Children.Add(pinned);
             var template = new ComboBox { Header = "Quantity template", ItemsSource = MeasurementTemplate.All, DisplayMemberPath = "Label", SelectedIndex = 0 };
             form.Children.Add(template);
-            pinned.SelectionChanged += (_, _) =>
+            // The unit of the pinned work decides the dimensions: m³ → L × B × H, floors → L × B, wall finishes → L × H.
+            void SuggestTemplate()
             {
-                template.ItemsSource = pinned.SelectedItem is WorkDefinition work ? MeasurementTemplate.ForRateUnit(work.Unit) : MeasurementTemplate.All;
-                template.SelectedIndex = 0;
-            };
+                var work = pinned.SelectedItem as WorkDefinition;
+                var choices = work is null ? MeasurementTemplate.All : MeasurementTemplate.ForRateUnit(work.Unit);
+                template.ItemsSource = choices;
+                template.SelectedItem = work is null ? choices[0] : MeasurementTemplate.Suggest(work.Unit, $"{work.Name} {specification.Text}");
+            }
+            pinned.SelectionChanged += (_, _) => SuggestTemplate();
             form.Children.Add(Action("Add work item", () =>
             {
                 var work = pinned.SelectedItem as WorkDefinition;
                 if (template.SelectedItem is not MeasurementTemplate kind) throw new ArgumentException("Select a quantity template.");
                 if (work is null && !CheckRequiredName(specification, "Enter a custom description or choose a pinned work."))
                     return Task.CompletedTask;
+                var description = specification.Text.Trim().Length > 0 ? specification.Text.Trim() : work!.Name;
                 var item = new DraftItem(Guid.NewGuid().ToString("N"), package.Text.Trim(), chapter.Text.Trim(),
-                    work?.Name ?? specification.Text.Trim(), kind.Key, work?.Id, work?.Version, []);
-                workbook.SaveDraft(path, owner.Id, estimate.Id, draft with { Items = draft.Items.Append(item).ToArray() });
-                ShowDraft(estimate, item.Id);
+                    description, kind.Key, work?.Id, work?.Version, []);
+                // Keep unsaved measurement edits when adding an item.
+                var current = book.Read();
+                workbook.SaveDraft(path, owner.Id, estimate.Id, current with { Items = current.Items.Append(item).ToArray() });
+                ShowDraft(estimate, item.Id, focusWorkItem: true);
                 return Task.CompletedTask;
             }, true));
-        }
-        if (selection is null) return;
-        var quantity = MeasurementCalculator.Calculate(selection);
-        page.Children.Add(Label($"Net quantity: {quantity.Net} {MeasurementTemplate.Find(selection.Template).Unit} · {quantity.Diagnostic}"));
-        if (editable) page.Children.Add(Action("Add measurement row", () =>
-        {
-            EditMeasurement(estimate, draft, selection, null);
-            return Task.CompletedTask;
-        }));
-        page.Children.Add(SectionHeading("Measurement rows"));
-        if (selection.Rows.Count == 0) page.Children.Add(Label("No measurement rows for this work item."));
-        foreach (var (row, position) in selection.Rows.Select((row, index) => (row, index + 1)))
-        {
-            var result = quantity.Rows.GetValueOrDefault(row.Id);
-            var rowName = string.IsNullOrWhiteSpace(row.Description) ? $"Row {position}" : row.Description;
-            page.Children.Add(Label(string.Join(" · ", new[] { rowName, row.Reference, $"{result?.Quantity}", result?.Diagnostic ?? "" }
-                .Where(part => !string.IsNullOrWhiteSpace(part)))));
-            if (editable && row.Evidence is null && !row.AssemblyOutput)
-                page.Children.Add(Action($"Edit {rowName}", () =>
-                {
-                    EditMeasurement(estimate, draft, selection, row);
-                    return Task.CompletedTask;
-                }));
         }
     }
 
