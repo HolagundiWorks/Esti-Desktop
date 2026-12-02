@@ -1,104 +1,181 @@
+using System.Globalization;
+using Esti.Domain;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Esti.WinUI;
 
 public sealed partial class ProjectWindow
 {
-    private static readonly string[] ContactFields = ["Name", "Contact person", "Email", "Phone", "Address", "Reference", "Registration"];
+    [Flags]
+    private enum OfficeKind { Company = 1, Client = 2, Contractor = 4, All = Company | Client | Contractor }
 
-    private static string[] ContactValues(OfficeContact item) =>
-        [item.Name, item.Contact ?? "", item.Email ?? "", item.Phone ?? "", item.Address ?? "", item.Reference ?? "", item.Registration ?? ""];
+    private enum FieldInput { Text, Upper, Multiline, Date }
+
+    private sealed record ContactField(string Label, OfficeKind Kinds, Func<OfficeContact, string> Get,
+        Func<OfficeContact, string, OfficeContact> Set, FieldInput Input = FieldInput.Text);
+
+    private static readonly ContactField[] ContactFields =
+    [
+        new("Name", OfficeKind.All, item => item.Name, (item, value) => item with { Name = value }),
+        new("Legal name", OfficeKind.Company, item => item.LegalName, (item, value) => item with { LegalName = value }),
+        new("Branch or office", OfficeKind.Company, item => item.Branch, (item, value) => item with { Branch = value }),
+        new("Contact person", OfficeKind.All, item => item.Contact ?? "", (item, value) => item with { Contact = value }),
+        new("Designation", OfficeKind.Company | OfficeKind.Contractor, item => item.Designation, (item, value) => item with { Designation = value }),
+        new("Email", OfficeKind.All, item => item.Email ?? "", (item, value) => item with { Email = value }),
+        new("Phone", OfficeKind.All, item => item.Phone ?? "", (item, value) => item with { Phone = value }),
+        new("Address", OfficeKind.All, item => item.Address ?? "", (item, value) => item with { Address = value }, FieldInput.Multiline),
+        new("Website", OfficeKind.Company, item => item.Website, (item, value) => item with { Website = value }),
+        new("GSTIN", OfficeKind.Company | OfficeKind.Contractor, item => item.Gstin, (item, value) => item with { Gstin = value }, FieldInput.Upper),
+        new("PAN", OfficeKind.Company | OfficeKind.Contractor, item => item.Pan, (item, value) => item with { Pan = value }, FieldInput.Upper),
+        new("Reference", OfficeKind.Client | OfficeKind.Contractor, item => item.Reference ?? "", (item, value) => item with { Reference = value }),
+        new("Registration number", OfficeKind.All, item => item.Registration ?? "", (item, value) => item with { Registration = value }),
+        new("Registration class or category", OfficeKind.Contractor, item => item.RegistrationClass, (item, value) => item with { RegistrationClass = value }),
+        new("Registered with", OfficeKind.Contractor, item => item.RegisteredWith, (item, value) => item with { RegisteredWith = value }),
+        new("Registration valid until", OfficeKind.Contractor, item => item.RegistrationValidUntil,
+            (item, value) => item with { RegistrationValidUntil = value }, FieldInput.Date),
+    ];
+
+    private static OfficeKind KindOf(string section) => section switch
+    {
+        "Company settings" => OfficeKind.Company, "Clients" => OfficeKind.Client, _ => OfficeKind.Contractor
+    };
+
+    private static IEnumerable<ContactField> FieldsFor(OfficeKind kind) => ContactFields.Where(field => field.Kinds.HasFlag(kind));
+
+    private static bool HasLogo(OfficeKind kind) => kind is OfficeKind.Company or OfficeKind.Contractor;
 
     private void ShowOffice(string section, OfficeContact? selected = null)
     {
         var profile = office.Read();
         var page = Show(section, section);
-        var company = section == "Company settings";
-        var clients = section == "Clients";
-        if (company)
+        var kind = KindOf(section);
+        if (kind == OfficeKind.Company)
         {
-            ShowContactSummary(page, profile.Company, [0, 2, 3, 4]);
-            page.Children.Add(Label("Preparing engineers"));
-            page.Children.Add(Label(profile.Engineers.Length == 0 ? "—" : string.Join(Environment.NewLine, profile.Engineers)));
             page.Children.Add(Action("Edit company settings", () =>
             {
                 EditOffice(section, profile, profile.Company);
                 return Task.CompletedTask;
             }, true));
+            ShowContactSummary(page, profile.Company, kind);
+            ShowEngineers(page, profile);
             return;
         }
-        var singular = clients ? "client" : "contractor";
-        var entries = clients ? profile.Clients : profile.Contractors;
+        var singular = kind == OfficeKind.Client ? "client" : "contractor";
+        var entries = kind == OfficeKind.Client ? profile.Clients : profile.Contractors;
         var list = new ListView { ItemsSource = entries,
             DisplayMemberPath = nameof(OfficeContact.Name), MaxHeight = 230, SelectedItem = selected };
         AutomationProperties.SetName(list, section);
-        page.Children.Add(entries.Length == 0 ? Label($"No {section.ToLowerInvariant()} yet. Select New {singular} to add one.") : list);
-        var summary = new StackPanel { Spacing = 8 };
-        page.Children.Add(summary);
         var edit = Action($"Edit {singular}", () =>
         {
             if (list.SelectedItem is OfficeContact contact) EditOffice(section, profile, contact);
             return Task.CompletedTask;
         });
-        void Refresh()
-        {
-            summary.Children.Clear();
-            edit.IsEnabled = list.SelectedItem is OfficeContact;
-            if (list.SelectedItem is OfficeContact contact)
-                ShowContactSummary(summary, contact, clients ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6]);
-        }
-        list.SelectionChanged += (_, _) => Refresh();
         page.Children.Add(Actions(Action($"New {singular}", () =>
         {
             EditOffice(section, profile, null);
             return Task.CompletedTask;
         }, true), edit));
+        page.Children.Add(entries.Length == 0 ? Label($"No {section.ToLowerInvariant()} yet. Select New {singular} to add one.") : list);
+        var summary = new StackPanel { Spacing = 8 };
+        page.Children.Add(summary);
+        void Refresh()
+        {
+            summary.Children.Clear();
+            edit.IsEnabled = list.SelectedItem is OfficeContact;
+            if (list.SelectedItem is OfficeContact contact) ShowContactSummary(summary, contact, kind);
+        }
+        list.SelectionChanged += (_, _) => Refresh();
         Refresh();
     }
 
-    private static void ShowContactSummary(StackPanel target, OfficeContact contact, int[] indices)
+    private void ShowContactSummary(StackPanel target, OfficeContact contact, OfficeKind kind)
     {
-        var values = ContactValues(contact);
-        foreach (var index in indices)
-            target.Children.Add(Label($"{ContactFields[index]}  {(!string.IsNullOrWhiteSpace(values[index]) ? values[index] : "—")}"));
+        if (HasLogo(kind))
+        {
+            var logo = LogoImage(contact.Logo);
+            target.Children.Add(logo is null ? SummaryRow("Logo", "—") : new StackPanel { Spacing = 4, Children = { SummaryLabel("Logo"), logo } });
+        }
+        foreach (var field in FieldsFor(kind))
+            target.Children.Add(SummaryRow(field.Label, field.Input == FieldInput.Date ? FormatDate(field.Get(contact)) : field.Get(contact)));
+    }
+
+    private StackPanel SummaryRow(string label, string value) =>
+        new() { Spacing = 2, Children = { SummaryLabel(label), Label(string.IsNullOrWhiteSpace(value) ? "—" : value) } };
+
+    private TextBlock SummaryLabel(string label)
+    {
+        var text = Label(label);
+        text.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+        return text;
+    }
+
+    private static string FormatDate(string iso) =>
+        DateOnly.TryParseExact(iso, OfficeContact.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : iso;
+
+    private Image? LogoImage(string? name)
+    {
+        var file = office.LogoPath(name);
+        if (file is null) return null;
+        var image = new Image { Source = new BitmapImage(new Uri(file)), MaxHeight = 96, MaxWidth = 240,
+            HorizontalAlignment = HorizontalAlignment.Left, Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform };
+        AutomationProperties.SetName(image, "Logo");
+        return image;
     }
 
     private void EditOffice(string section, OfficeProfile snapshot, OfficeContact? record)
     {
-        var company = section == "Company settings";
-        var clients = section == "Clients";
-        var singular = clients ? "client" : "contractor";
+        var kind = KindOf(section);
+        var company = kind == OfficeKind.Company;
+        var singular = kind == OfficeKind.Client ? "client" : "contractor";
         var page = Show(section, company ? "Edit company settings" : record is null ? $"New {singular}" : $"Edit {singular}",
             [new(section, () => ShowOffice(section, record))]);
         var existing = record ?? new OfficeContact("");
-        var values = ContactValues(existing);
-        var indices = company ? new[] { 0, 2, 3, 4 } : clients ? new[] { 0, 1, 2, 3, 4, 5 } : [0, 1, 2, 3, 4, 5, 6];
-        var fields = indices.ToDictionary(index => index, index => AddText(page, index == 0 ? "Name (required)" : ContactFields[index], values[index]));
-        AutomationProperties.SetIsRequiredForForm(fields[0], true);
-        FocusWhenLoaded(fields[0]);
-        var engineers = company ? AddText(page, "Preparing engineers (one name per line)", string.Join(Environment.NewLine, snapshot.Engineers)) : null;
-        if (engineers is not null) { engineers.AcceptsReturn = true; engineers.MinHeight = 92; }
-        string[] ReadValues() => values.Select((value, index) => fields.TryGetValue(index, out var field) ? field.Text.Trim() : value).ToArray();
-        string[] EngineerNames() => engineers?.Text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray() ?? [];
-        hasPendingEdit = () => !ReadValues().SequenceEqual(values) || (company && !EngineerNames().SequenceEqual(snapshot.Engineers));
+        var logo = existing.Logo;
+        if (HasLogo(kind)) AddLogoPicker(page, () => logo, value => logo = value);
+        var readers = new List<Func<OfficeContact, OfficeContact>>();
+        TextBox? nameBox = null;
+        foreach (var field in FieldsFor(kind))
+        {
+            var label = field.Label == "Name" ? (company ? "Display name (required)" : "Name (required)") : field.Label;
+            if (field.Input == FieldInput.Date)
+            {
+                var picker = new CalendarDatePicker { Header = label, PlaceholderText = "No date", MinWidth = 240 };
+                if (DateOnly.TryParseExact(field.Get(existing), OfficeContact.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+                    picker.Date = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue));
+                page.Children.Add(FormColumn(picker));
+                readers.Add(item => field.Set(item, picker.Date is { } chosen
+                    ? DateOnly.FromDateTime(chosen.Date).ToString(OfficeContact.DateFormat, CultureInfo.InvariantCulture) : ""));
+                continue;
+            }
+            var box = AddText(page, label, field.Get(existing));
+            if (field.Input == FieldInput.Upper) box.CharacterCasing = CharacterCasing.Upper;
+            if (field.Input == FieldInput.Multiline) { box.AcceptsReturn = true; box.TextWrapping = TextWrapping.Wrap; box.MinHeight = 64; }
+            nameBox ??= box;
+            readers.Add(item => field.Set(item, box.Text.Trim()));
+        }
+        AutomationProperties.SetIsRequiredForForm(nameBox!, true);
+        FocusWhenLoaded(nameBox!);
+        OfficeContact Read() => readers.Aggregate(existing with { Logo = logo }, (item, read) => read(item));
+        hasPendingEdit = () => Read() != existing;
         page.Children.Add(Actions(Action(company ? "Save settings" : $"Save {singular}", () =>
         {
-            if (!CheckRequiredName(fields[0], "Enter a name.")) return Task.CompletedTask;
-            var input = ReadValues();
-            var updated = new OfficeContact(input[0], input[1], input[2], input[3], input[4], input[5], input[6]);
+            if (!CheckRequiredName(nameBox!, "Enter a name.")) return Task.CompletedTask;
+            var updated = Read().Validated();
             var current = office.Read();
             if (company)
             {
-                if (current.Company != snapshot.Company || !current.Engineers.SequenceEqual(snapshot.Engineers))
+                if (current.Company != snapshot.Company)
                     throw new InvalidOperationException("Company settings changed. Reopen the editor.");
-                current = current with { Company = updated, Engineers = EngineerNames() };
+                current = current with { Company = updated };
             }
             else
             {
+                var clients = kind == OfficeKind.Client;
                 var entries = (clients ? current.Clients : current.Contractors).ToList();
                 var index = record is null ? -1 : entries.IndexOf(record);
                 if ((record is not null && index < 0) || entries.Where((_, position) => position != index)
@@ -117,5 +194,117 @@ public sealed partial class ProjectWindow
             ShowOffice(section);
             return Task.CompletedTask;
         })));
+    }
+
+    private const string CompanySection = "Company settings";
+
+    private void ShowEngineers(StackPanel page, OfficeProfile profile)
+    {
+        var engineers = profile.EngineerDetails();
+        var heading = SectionHeading("Engineers");
+        page.Children.Add(heading);
+        page.Children.Add(Label("Engineers listed here can be chosen as Prepared by and Checked by in a project."));
+        var list = new ListView { ItemsSource = engineers, DisplayMemberPath = nameof(OfficeEngineer.Name), MaxHeight = 230 };
+        AutomationProperties.SetLabeledBy(list, heading);
+        var summary = new StackPanel { Spacing = 8 };
+        var edit = Action("Edit engineer", () =>
+        {
+            if (list.SelectedItem is OfficeEngineer engineer) EditEngineer(profile, engineer);
+            return Task.CompletedTask;
+        });
+        var remove = Action("Remove engineer", async () =>
+        {
+            if (list.SelectedItem is not OfficeEngineer engineer) return;
+            var dialog = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Remove {engineer.Name} from the company profile?",
+                Content = "Projects keep the details they already saved.", PrimaryButtonText = "Remove", CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Close };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+            var current = office.Read();
+            if (!current.EngineerDetails().SequenceEqual(engineers))
+                throw new InvalidOperationException("The engineer list changed. Reopen Company settings.");
+            office.Save(current.WithEngineers(engineers.Where(item => item != engineer)));
+            ShowOffice(CompanySection);
+            Status.Text = $"Removed {engineer.Name}.";
+        });
+        page.Children.Add(Actions(Action("New engineer", () =>
+        {
+            EditEngineer(profile, null);
+            return Task.CompletedTask;
+        }), edit, remove));
+        page.Children.Add(engineers.Count == 0 ? Label("No engineers yet. Select New engineer to add one.") : list);
+        page.Children.Add(summary);
+        void Refresh()
+        {
+            summary.Children.Clear();
+            edit.IsEnabled = remove.IsEnabled = list.SelectedItem is OfficeEngineer;
+            if (list.SelectedItem is not OfficeEngineer engineer) return;
+            foreach (var (key, value) in EngineerRows(engineer.Snapshot())) summary.Children.Add(SummaryRow(key, value));
+        }
+        list.SelectionChanged += (_, _) => Refresh();
+        Refresh();
+    }
+
+    private static (string Key, string Value)[] EngineerRows(ProjectPerson person) =>
+        [("Designation", person.Designation), ("Discipline", person.Discipline),
+         ("Registration number", person.Registration), ("Credentials", person.Credentials)];
+
+    private void EditEngineer(OfficeProfile snapshot, OfficeEngineer? record)
+    {
+        var page = Show(CompanySection, record is null ? "New engineer" : "Edit engineer",
+            [new(CompanySection, () => ShowOffice(CompanySection))]);
+        var existing = record ?? new OfficeEngineer("");
+        var name = AddText(page, "Name (required)", existing.Name);
+        AutomationProperties.SetIsRequiredForForm(name, true);
+        var designation = AddText(page, "Designation", existing.Designation);
+        var discipline = AddText(page, "Discipline", existing.Discipline);
+        var registration = AddText(page, "Registration number", existing.Registration);
+        var credentials = AddText(page, "Credentials", existing.Credentials);
+        FocusWhenLoaded(name);
+        OfficeEngineer Read() => new(name.Text.Trim(), designation.Text.Trim(), discipline.Text.Trim(),
+            registration.Text.Trim(), credentials.Text.Trim());
+        hasPendingEdit = () => Read() != existing;
+        page.Children.Add(Actions(Action("Save engineer", () =>
+        {
+            if (!CheckRequiredName(name, "Enter the engineer's name.")) return Task.CompletedTask;
+            var updated = Read().Validated();
+            var current = office.Read();
+            var list = current.EngineerDetails().ToList();
+            if (!list.SequenceEqual(snapshot.EngineerDetails()))
+                throw new InvalidOperationException("The engineer list changed. Reopen Company settings.");
+            var index = record is null ? -1 : list.IndexOf(record);
+            if (index < 0) list.Add(updated);
+            else list[index] = updated;
+            office.Save(current.WithEngineers(list));
+            ShowOffice(CompanySection);
+            Status.Text = $"Saved {updated.Name}.";
+            return Task.CompletedTask;
+        }, true), Action("Cancel", () =>
+        {
+            ShowOffice(CompanySection);
+            return Task.CompletedTask;
+        })));
+    }
+
+    private void AddLogoPicker(StackPanel page, Func<string> current, Action<string> update)
+    {
+        var preview = new ContentControl();
+        var remove = new Button { Content = "Remove logo", MinHeight = 32 };
+        remove.Click += (_, _) => { update(""); Refresh(); };
+        var choose = Action("Choose logo…", async () =>
+        {
+            var file = await PickOpen(".png", ".jpg", ".jpeg");
+            if (file is null) return;
+            update(office.ImportLogo(file));
+            Refresh();
+        });
+        page.Children.Add(new StackPanel { Spacing = 8, Children = { SummaryLabel("Logo (PNG or JPEG, up to 2 MB)"), preview, Actions(choose, remove) } });
+        Refresh();
+
+        void Refresh()
+        {
+            var image = LogoImage(current());
+            preview.Content = image ?? (object)Label("No logo.");
+            remove.IsEnabled = image is not null;
+        }
     }
 }

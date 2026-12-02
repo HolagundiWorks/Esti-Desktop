@@ -9,8 +9,19 @@ namespace Esti.Infrastructure;
 
 public static class EstimateExport
 {
+    /// <param name="RateBasis">SOR catalogues and editions used by the estimate; see <see cref="RateBasisOf"/>.</param>
     public sealed record ReportContext(ProjectDetails Project, EstimateDetails Estimate, DraftEstimate Draft,
-        string? ApprovedBy = null);
+        string? ApprovedBy = null, string? RateBasis = null);
+
+    /// <summary>Distinct "catalogue edition" labels of the pinned resources an estimate's items use.</summary>
+    public static string RateBasisOf(DraftEstimate draft, IEnumerable<WorkDefinition> resources)
+    {
+        var used = draft.Items.Where(item => item.ResourceId is not null)
+            .Select(item => (item.ResourceId, item.ResourceVersion)).ToHashSet();
+        return string.Join("; ", resources.Where(resource => used.Contains((resource.Id, resource.Version)))
+            .Select(resource => $"{resource.Catalogue} {resource.Edition}".Trim())
+            .Where(label => label.Length > 0).Distinct().Order(StringComparer.Ordinal));
+    }
 
     public static void Write(string path, string title, string issue, PricedEstimate estimate, bool priced,
         ReportContext? context = null)
@@ -129,8 +140,10 @@ public static class EstimateExport
             ["Scope and exclusions",p.Scope], ["Client",project.Client], ["Client address",p.ClientAddress],
             ["Client reference",p.ClientReference], ["Preparing office",p.Company], ["Office address",p.CompanyAddress],
             ["Prepared by",p.Engineer], ["Designation",p.Designation], ["Registration",p.Registration],
-            ["Checked by",p.CheckedBy], ["Sanction reference",p.SanctionReference], ["Estimate purpose",context.Estimate.Purpose],
-            ["Approved by",context.ApprovedBy ?? ""], ["Rate basis",priced ? p.RateBasis : ""]
+            ["Checked by",p.CheckedBy], ["Checker designation",p.CheckedByDetails?.Role() ?? ""],
+            ["Estimate purpose",context.Estimate.Purpose], ["Approved by",context.ApprovedBy ?? ""],
+            // The estimate's own SOR editions; older projects without pinned editions fall back to the project text.
+            ["Rate basis",priced ? (string.IsNullOrWhiteSpace(context.RateBasis) ? p.RateBasis : context.RateBasis) : ""]
         ];
         return fields.Where(field => !string.IsNullOrWhiteSpace(field[1])).ToArray();
     }

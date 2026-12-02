@@ -31,16 +31,8 @@ public sealed partial class ProjectWindow : Window
     private bool readOnly;
     private bool busy;
     private Func<bool>? hasPendingEdit;
-    private Func<Task>? saveEditor;
-    private Func<Task>? SaveEditor
-    {
-        get => saveEditor;
-        set
-        {
-            saveEditor = value;
-            UpdateProjectCommands();
-        }
-    }
+    private Func<Task>? SaveEditor { get; set; }
+    private bool HasWorkbook => project is not null && projectPath is not null;
     private string activeSection = "projects";
     private BreadcrumbStep[] breadcrumbParents = [];
 
@@ -146,14 +138,10 @@ public sealed partial class ProjectWindow : Window
         return button;
     }
 
-    private static VariableSizedWrapGrid Actions(params Button[] buttons)
+    private static StackPanel Actions(params Button[] buttons)
     {
-        var bar = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal };
-        foreach (var button in buttons)
-        {
-            button.Margin = new Thickness(0, 0, 8, 6);
-            bar.Children.Add(button);
-        }
+        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Left };
+        foreach (var button in buttons) bar.Children.Add(button);
         return bar;
     }
 
@@ -174,15 +162,17 @@ public sealed partial class ProjectWindow : Window
         ProjectTitle.Text = project?.Details.Name ?? "";
         ProjectNumber.Text = project?.Details.Number ?? "";
         ProjectNumber.Visibility = ProjectNumber.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        DetailsLink.Visibility = EstimatesLink.Visibility = AgreementLink.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
-        RateNavigation.Visibility = section == "rates" ? Visibility.Visible : Visibility.Collapsed;
-        Sidebar.SelectedItem = section switch
-        {
-            "projects" => ProjectsLink, "details" => DetailsLink, "estimates" => EstimatesLink, "agreement" => AgreementLink,
-            "settings" => Sidebar.SettingsItem, _ => null
-        };
+        ProjectHeader.Visibility = DetailsLink.Visibility = EstimatesLink.Visibility = AgreementLink.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
+        Sidebar.SelectedItem = SidebarItem(section);
         return page;
     }
+
+    private object? SidebarItem(string? section) => section switch
+    {
+        "projects" => ProjectsLink, "details" => DetailsLink, "estimates" => EstimatesLink, "agreement" => AgreementLink,
+        "Company settings" => CompanyLink, "Clients" => ClientsLink, "Contractors" => ContractorsLink,
+        "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem, _ => null
+    };
 
     private BreadcrumbStep[] ProjectBreadcrumbs()
     {
@@ -213,20 +203,28 @@ public sealed partial class ProjectWindow : Window
     private Task NavigateToSection(string section)
     {
         if (busy || section == activeSection) return Task.CompletedTask;
+        if (section.StartsWith("rates:", StringComparison.Ordinal))
+        {
+            var category = section["rates:".Length..];
+            if (activeSection == "rates" && category == rateCategory) return Task.CompletedTask;
+            return Run(async () =>
+            {
+                if (activeSection == "rates" || await CanLeave()) await ChooseRateCategory(category);
+                else Sidebar.SelectedItem = SidebarItem(activeSection);
+            });
+        }
         return Run(async () =>
         {
             if (!await CanLeave())
             {
-                Sidebar.SelectedItem = activeSection switch
-                {
-                    "details" => DetailsLink, "estimates" => EstimatesLink, "agreement" => AgreementLink,
-                    "projects" => ProjectsLink, "settings" => Sidebar.SettingsItem, _ => null
-                };
+                Sidebar.SelectedItem = SidebarItem(activeSection);
                 return;
             }
             if (section == "details" && project is not null) ShowDetails(project.Details, false);
             else if (section == "estimates" && project is not null) ShowEstimates();
             else if (section == "agreement" && project is not null) ShowAgreement();
+            else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
+            else if (section == "rates") ShowRateCard();
             else if (section == "settings") ShowAppearance();
             else ShowProjects();
         });
@@ -242,10 +240,10 @@ public sealed partial class ProjectWindow : Window
             args.Handled = first.Focus(FocusState.Keyboard);
     }
 
-    private async Task<string?> PickOpen(string extension)
+    private async Task<string?> PickOpen(params string[] extensions)
     {
         var picker = new FileOpenPicker(AppWindow.Id);
-        picker.FileTypeFilter.Add(extension);
+        foreach (var extension in extensions) picker.FileTypeFilter.Add(extension);
         return (await picker.PickSingleFileAsync())?.Path;
     }
 
@@ -259,7 +257,17 @@ public sealed partial class ProjectWindow : Window
     private void ShowProjects()
     {
         var page = Show("projects", "Projects");
-        page.Children.Add(Actions(Action("New project", CreateProject, true), Action("Open project…", () => ChooseProject(false))));
+        page.Children.Add(Actions(Action("New project", CreateProject, true), Action("Open project…", () => ChooseProject(false)),
+            Command("Open as read-only…", OpenReadOnly)));
+        if (HasWorkbook)
+        {
+            var current = Action($"Go to {project!.Details.Name}", () =>
+            {
+                ShowDetails(project.Details, false);
+                return Task.CompletedTask;
+            });
+            page.Children.Add(Actions(current, Command("Close project", CloseProject)));
+        }
         try
         {
             var remember = new CheckBox { Content = "Remember recent projects", IsChecked = history.RememberProjects };
@@ -292,7 +300,7 @@ public sealed partial class ProjectWindow : Window
             });
             page.Children.Add(new StackPanel
             {
-                Spacing = 8, MaxWidth = 760,
+                Spacing = 8, MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left,
                 Children = { heading, remember, empty, recent, Actions(open, archive) }
             });
             RefreshRecent();
@@ -313,6 +321,11 @@ public sealed partial class ProjectWindow : Window
         {
             Status.Text = "Recent projects are unavailable.";
         }
+        page.Children.Add(new StackPanel
+        {
+            Spacing = 8,
+            Children = { SectionHeading("Restore"), Actions(Command("Restore backup…", RestoreProject), Command("Restore project package…", RestoreProjectPackage)) }
+        });
     }
 
     private async Task ChooseProject(bool inspection)
@@ -349,35 +362,38 @@ public sealed partial class ProjectWindow : Window
             !creating && !editing ? details.Name : null);
         if (!editing)
         {
-            if (!readOnly) page.Children.Add(Action("Edit project details", () =>
+            var main = new List<Button>();
+            if (!readOnly) main.Add(Action("Edit project details", () =>
             {
                 ShowDetails(details, true);
                 return Task.CompletedTask;
             }, true));
-            foreach (var (key, value) in new[] {
-                ("Project name", details.Name), ("Project number", details.Number), ("Location", details.Location),
-                ("Site address", details.Profile.SiteAddress), ("Scope and exclusions", details.Profile.Scope),
-                ("Client", details.Client), ("Contractor", details.Profile.Contractor),
-                ("Client address", details.Profile.ClientAddress), ("Client contact", details.Profile.ClientContact),
-                ("Client email", details.Profile.ClientDirectoryDetails?.Email ?? ""),
-                ("Client phone", details.Profile.ClientDirectoryDetails?.Phone ?? ""),
-                ("Client directory reference", details.Profile.ClientDirectoryDetails?.Reference ?? ""),
-                ("Client registration", details.Profile.ClientDirectoryDetails?.Registration ?? ""),
-                ("Client requisition reference", details.Profile.ClientReference),
-                ("Contractor address", details.Profile.ContractorDirectoryDetails?.Address ?? ""),
-                ("Contractor contact", details.Profile.ContractorDirectoryDetails?.Contact ?? ""),
-                ("Contractor email", details.Profile.ContractorDirectoryDetails?.Email ?? ""),
-                ("Contractor phone", details.Profile.ContractorDirectoryDetails?.Phone ?? ""),
-                ("Contractor directory reference", details.Profile.ContractorDirectoryDetails?.Reference ?? ""),
-                ("Contractor registration", details.Profile.ContractorDirectoryDetails?.Registration ?? ""),
-                ("Prepared by", details.Profile.Engineer), ("Checked by", details.Profile.CheckedBy),
-                ("Designation and discipline", details.Profile.Designation), ("Registration or credentials", details.Profile.Registration),
-                ("Sanction reference", details.Profile.SanctionReference), ("Rate basis", details.Profile.RateBasis) })
+            if (!readOnly) main.Add(Command("Save project as…", DuplicateProject));
+            main.Add(Command("Close project", CloseProject));
+            page.Children.Add(Actions([.. main]));
+            var exchange = new List<Button> { Command("Create backup…", BackupProject), Command("Export project package…", ExportProjectPackage),
+                Command("Export pinned resources…", ExportResourcePackage) };
+            if (!readOnly) exchange.Add(Command("Import pinned resources…", ImportResourcePackage));
+            page.Children.Add(new StackPanel { Spacing = 8, Children = { SectionHeading("Backup and exchange"), Actions([.. exchange]) } });
+            var p = details.Profile;
+            void Section(string heading, IEnumerable<(string Key, string Value)> rows, ProjectPartyDetails? party = null)
             {
-                var fieldLabel = Label(key);
-                fieldLabel.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
-                page.Children.Add(new StackPanel { Spacing = 4, Children = { fieldLabel, Label(string.IsNullOrWhiteSpace(value) ? "—" : value) } });
+                page.Children.Add(SectionHeading(heading));
+                if (PartyLogo(party) is { } logo) page.Children.Add(logo);
+                foreach (var (key, value) in rows) page.Children.Add(SummaryRow(key, value));
             }
+            Section("Project", [("Project name", details.Name), ("Project number", details.Number), ("Location", details.Location),
+                ("Site address", p.SiteAddress), ("Scope and exclusions", p.Scope)]);
+            Section("Client", [("Client", details.Client), ("Address", p.ClientAddress), ("Contact person", p.ClientContact),
+                ("Requisition reference", p.ClientReference), .. PartyRows(p.ClientDirectoryDetails, withAddressAndContact: false)],
+                p.ClientDirectoryDetails);
+            Section("Contractor", [("Contractor", p.Contractor), .. PartyRows(p.ContractorDirectoryDetails)], p.ContractorDirectoryDetails);
+            Section("Preparing office", [("Company", p.Company),
+                .. p.CompanyDirectoryDetails is null ? [("Address", p.CompanyAddress)] : PartyRows(p.CompanyDirectoryDetails)],
+                p.CompanyDirectoryDetails);
+            Section("Prepared by", [("Name", p.Engineer), .. p.PreparedByDetails is { } prepared ? EngineerRows(prepared)
+                : [("Designation and discipline", p.Designation), ("Registration or credentials", p.Registration)]]);
+            Section("Checked by", [("Name", p.CheckedBy), .. p.CheckedByDetails is { } checkedBy ? EngineerRows(checkedBy) : []]);
             return;
         }
 
@@ -411,35 +427,63 @@ public sealed partial class ProjectWindow : Window
             contractorDetails = FindPartyDetails(profile.Contractors, contractor.SelectedItem as string);
             contractorSummary.Text = FormatPartyDetails(contractorDetails);
         };
+        // Engineers come from Company settings. Their designation, discipline, registration and credentials are copied in.
         var engineer = AddChoice(page, "Prepared by", details.Profile.Engineer, profile.Engineers);
+        var engineerSummary = Label("");
+        page.Children.Add(engineerSummary);
         var checker = AddChoice(page, "Checked by", details.Profile.CheckedBy, profile.Engineers);
-        var designation = AddText(page, "Designation and discipline", details.Profile.Designation);
-        var registration = AddText(page, "Registration or credentials", details.Profile.Registration);
-        var sanction = AddText(page, "Sanction reference", details.Profile.SanctionReference);
-        var basis = AddText(page, "SOR edition and rate basis", details.Profile.RateBasis);
-        ProjectDetails Read() => details with
+        var checkerSummary = Label("");
+        page.Children.Add(checkerSummary);
+        if (profile.Engineers.Length == 0) page.Children.Add(Label("Add engineers in Company settings to choose them here."));
+        ProjectPerson? Person(ComboBox box, string previousName, ProjectPerson? previous)
         {
-            Name = name.Text, Number = number.Text, Location = location.Text, Client = (string?)client.SelectedItem ?? "",
-            Profile = details.Profile with
+            var chosen = (string?)box.SelectedItem ?? "";
+            return profile.FindEngineer(chosen)?.Snapshot() ?? (chosen == previousName ? previous : null);
+        }
+        ProjectPerson? PreparedBy() => Person(engineer, details.Profile.Engineer, details.Profile.PreparedByDetails);
+        ProjectPerson? CheckedBy() => Person(checker, details.Profile.CheckedBy, details.Profile.CheckedByDetails);
+        void RefreshPeople()
+        {
+            engineerSummary.Text = FormatPerson(PreparedBy(), engineer.SelectedItem as string == details.Profile.Engineer
+                ? details.Profile.Designation : "");
+            checkerSummary.Text = FormatPerson(CheckedBy());
+        }
+        engineer.SelectionChanged += (_, _) => RefreshPeople();
+        checker.SelectionChanged += (_, _) => RefreshPeople();
+        RefreshPeople();
+        ProjectDetails Read()
+        {
+            var preparer = (string?)engineer.SelectedItem ?? "";
+            var prepared = PreparedBy();
+            var unchanged = preparer == details.Profile.Engineer;
+            return details with
             {
-                Contractor = (string?)contractor.SelectedItem ?? "", SiteAddress = site.Text, Scope = scope.Text,
-                Engineer = (string?)engineer.SelectedItem ?? "", CheckedBy = (string?)checker.SelectedItem ?? "",
-                ClientAddress = address?.Text ?? clientDetails?.Address ?? "",
-                ClientContact = contact?.Text ?? clientDetails?.Contact ?? "", ClientReference = reference.Text,
-                ClientDirectoryDetails = clientDetails is null ? null : clientDetails with
-                    { Address = address?.Text ?? clientDetails.Address, Contact = contact?.Text ?? clientDetails.Contact },
-                ContractorDirectoryDetails = contractorDetails,
-                Designation = designation.Text, Registration = registration.Text,
-                SanctionReference = sanction.Text, RateBasis = basis.Text
-            }
-        };
+                Name = name.Text, Number = number.Text, Location = location.Text, Client = (string?)client.SelectedItem ?? "",
+                Profile = details.Profile with
+                {
+                    Contractor = (string?)contractor.SelectedItem ?? "", SiteAddress = site.Text, Scope = scope.Text,
+                    Engineer = preparer, CheckedBy = (string?)checker.SelectedItem ?? "",
+                    ClientAddress = address?.Text ?? clientDetails?.Address ?? "",
+                    ClientContact = contact?.Text ?? clientDetails?.Contact ?? "", ClientReference = reference.Text,
+                    ClientDirectoryDetails = clientDetails is null ? null : clientDetails with
+                        { Address = address?.Text ?? clientDetails.Address, Contact = contact?.Text ?? clientDetails.Contact },
+                    ContractorDirectoryDetails = contractorDetails,
+                    PreparedByDetails = prepared, CheckedByDetails = CheckedBy(),
+                    // Kept as single lines for reports and the WPF app. Older projects keep their typed values
+                    // until a preparer with a company profile is chosen.
+                    Designation = prepared?.Role() ?? (unchanged ? details.Profile.Designation : ""),
+                    Registration = prepared?.Qualification() ?? (unchanged ? details.Profile.Registration : "")
+                }
+            };
+        }
         hasPendingEdit = () => Read() != details;
         SaveEditor = async () =>
         {
             if (!CheckRequiredName(name, "Enter a project name.")) return;
             var input = Read().Validated();
             if (profile.Company.Name.Length > 0)
-                input = input with { Profile = input.Profile with { Company = profile.Company.Name, CompanyAddress = profile.Company.Address ?? "" } };
+                input = input with { Profile = input.Profile with { Company = profile.Company.Name, CompanyAddress = profile.Company.Address ?? "",
+                    CompanyDirectoryDetails = office.Snapshot(profile.Company) } };
             if (creating)
             {
                 var file = await PickSave(ProjectExtension, "ESTI workbook", input.Name);
@@ -464,28 +508,77 @@ public sealed partial class ProjectWindow : Window
         FocusWhenLoaded(name);
     }
 
-    private static ProjectPartyDetails? FindPartyDetails(IEnumerable<OfficeContact> entries, string? name)
+    private ProjectPartyDetails? FindPartyDetails(IEnumerable<OfficeContact> entries, string? name)
     {
         var entry = entries.FirstOrDefault(item => item.Name == name);
-        return entry is null ? null : new ProjectPartyDetails(entry.Address ?? "", entry.Contact ?? "",
-            entry.Email ?? "", entry.Phone ?? "", entry.Reference ?? "", entry.Registration ?? "");
+        return entry is null ? null : office.Snapshot(entry);
+    }
+
+    // Snapshot fields in display order. Empty optional fields are skipped so older projects stay compact.
+    private static IEnumerable<(string Key, string Value)> PartyRows(ProjectPartyDetails? details, bool withAddressAndContact = true)
+    {
+        if (details is null) return [];
+        (string, string)[] rows =
+        [
+            ("Legal name", details.LegalName), ("Branch or office", details.Branch),
+            ("Address", withAddressAndContact ? details.Address : ""), ("Contact person", withAddressAndContact ? details.Contact : ""),
+            ("Designation", details.Designation), ("Email", details.Email), ("Phone", details.Phone), ("Website", details.Website),
+            ("GSTIN", details.Gstin), ("PAN", details.Pan), ("Directory reference", details.Reference),
+            ("Registration number", details.Registration), ("Registration class or category", details.RegistrationClass),
+            ("Registered with", details.RegisteredWith), ("Registration valid until", FormatDate(details.RegistrationValidUntil))
+        ];
+        return rows.Where(row => !string.IsNullOrWhiteSpace(row.Item2));
     }
 
     private static string FormatPartyDetails(ProjectPartyDetails? details, bool includeAddressAndContact = true)
     {
         if (details is null) return "No directory details selected.";
-        var fields = new[] { ("Address", includeAddressAndContact ? details.Address : ""),
-            ("Contact person", includeAddressAndContact ? details.Contact : ""), ("Email", details.Email),
-            ("Phone", details.Phone), ("Directory reference", details.Reference), ("Registration", details.Registration) };
-        var populated = fields.Where(field => !string.IsNullOrWhiteSpace(field.Item2))
-            .Select(field => $"{field.Item1}  {field.Item2}").ToArray();
+        var populated = PartyRows(details, includeAddressAndContact).Select(row => $"{row.Key}  {row.Value}").ToArray();
         return populated.Length == 0 ? "No further details in the directory." : string.Join(Environment.NewLine, populated);
+    }
+
+    private static string FormatPerson(ProjectPerson? person, string legacy = "")
+    {
+        if (person is null) return legacy.Length > 0 ? legacy : "No engineer details in Company settings.";
+        var rows = EngineerRows(person).Where(row => !string.IsNullOrWhiteSpace(row.Value)).Select(row => $"{row.Key}  {row.Value}").ToArray();
+        return rows.Length == 0 ? "No further details in Company settings." : string.Join(Environment.NewLine, rows);
+    }
+
+    private static Image? PartyLogo(ProjectPartyDetails? details)
+    {
+        if (details is null || details.LogoData.Length == 0) return null;
+        try
+        {
+            var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage();
+            using var stream = new MemoryStream(Convert.FromBase64String(details.LogoData));
+            bitmap.SetSource(stream.AsRandomAccessStream());
+            var image = new Image { Source = bitmap, MaxHeight = 96, MaxWidth = 240, HorizontalAlignment = HorizontalAlignment.Left,
+                Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform };
+            AutomationProperties.SetName(image, "Logo");
+            return image;
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    // Keeps a form field left-aligned and stretched up to the readable form width.
+    private static Grid FormColumn(FrameworkElement field)
+    {
+        var column = new Grid { ColumnDefinitions =
+        {
+            new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 680 },
+            new ColumnDefinition { Width = new GridLength(0, GridUnitType.Auto) }
+        } };
+        column.Children.Add(field);
+        return column;
     }
 
     private static TextBox AddText(StackPanel page, string title, string value)
     {
-        var box = new TextBox { Header = title, Text = value ?? "", MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Stretch };
-        page.Children.Add(box);
+        var box = new TextBox { Header = title, Text = value ?? "" };
+        page.Children.Add(FormColumn(box));
         return box;
     }
 
@@ -514,30 +607,21 @@ public sealed partial class ProjectWindow : Window
     private static ComboBox AddChoice(StackPanel page, string title, string value, IEnumerable<string> options)
     {
         var box = new ComboBox { Header = title, ItemsSource = options.Append(value).Prepend("").Distinct().ToArray(),
-            MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Stretch };
+            HorizontalAlignment = HorizontalAlignment.Stretch };
         box.SelectedItem = value;
-        page.Children.Add(box);
+        page.Children.Add(FormColumn(box));
         return box;
     }
 
-    private async void ShowProjectList(object sender, RoutedEventArgs args) =>
-        await Run(async () => { if (await CanLeave()) ShowProjects(); });
-    private async void ShowProjectWorkspace(object sender, RoutedEventArgs args)
-    {
-        if (sender is MenuFlyoutItem { Tag: string section }) await NavigateToSection(section);
-    }
     private async void NewProject(object sender, RoutedEventArgs args) => await Run(CreateProject);
     private async void OpenProject(object sender, RoutedEventArgs args) => await Run(() => ChooseProject(false));
     private async void OpenReadOnly(object sender, RoutedEventArgs args) => await Run(() => ChooseProject(true));
 
-    private void UpdateProjectCommands()
+    private Button Command(string text, RoutedEventHandler handler)
     {
-        var hasWorkbook = project is not null && projectPath is not null;
-        ProjectDetailsCommand.IsEnabled = ProjectEstimatesCommand.IsEnabled = ProjectAgreementCommand.IsEnabled = hasWorkbook;
-        SaveProjectCommand.IsEnabled = SaveEditor is not null;
-        BackupProjectCommand.IsEnabled = ExportProjectCommand.IsEnabled = ExportResourcesCommand.IsEnabled = hasWorkbook;
-        DuplicateProjectCommand.IsEnabled = ImportResourcesCommand.IsEnabled = hasWorkbook && !readOnly;
-        CloseProjectCommand.IsEnabled = hasWorkbook || SaveEditor is not null;
+        var button = new Button { Content = text, MinHeight = 32 };
+        button.Click += handler;
+        return button;
     }
 
     private async void SaveProject(object sender, RoutedEventArgs args)
@@ -545,23 +629,23 @@ public sealed partial class ProjectWindow : Window
         if (SaveEditor is { } save) await Run(save);
     }
 
-    private static void InvokeShortcut(KeyboardAcceleratorInvokedEventArgs args, MenuFlyoutItem command, RoutedEventHandler handler)
+    private void InvokeShortcut(KeyboardAcceleratorInvokedEventArgs args, bool enabled, RoutedEventHandler handler)
     {
-        if (!command.IsEnabled) return;
+        if (!enabled) return;
         args.Handled = true;
-        handler(command, new RoutedEventArgs());
+        handler(this, new RoutedEventArgs());
     }
 
     private void NewProjectShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
-        InvokeShortcut(args, NewProjectCommand, NewProject);
+        InvokeShortcut(args, true, NewProject);
     private void OpenProjectShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
-        InvokeShortcut(args, OpenProjectCommand, OpenProject);
+        InvokeShortcut(args, true, OpenProject);
     private void SaveProjectShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
-        InvokeShortcut(args, SaveProjectCommand, SaveProject);
+        InvokeShortcut(args, SaveEditor is not null, SaveProject);
     private void DuplicateProjectShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
-        InvokeShortcut(args, DuplicateProjectCommand, DuplicateProject);
+        InvokeShortcut(args, HasWorkbook && !readOnly, DuplicateProject);
     private void CloseProjectShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
-        InvokeShortcut(args, CloseProjectCommand, CloseProject);
+        InvokeShortcut(args, HasWorkbook || SaveEditor is not null, CloseProject);
     private async void CloseProject(object sender, RoutedEventArgs args) => await Run(async () =>
     {
         if (!await CanLeave()) return;
@@ -637,12 +721,4 @@ public sealed partial class ProjectWindow : Window
         Status.Text = $"Imported {definitions.Count:N0} resource versions.";
     });
 
-    private async void ShowCompany(object sender, RoutedEventArgs args) =>
-        await Run(async () => { if (await CanLeave()) ShowOffice("Company settings"); });
-    private async void ShowClients(object sender, RoutedEventArgs args) =>
-        await Run(async () => { if (await CanLeave()) ShowOffice("Clients"); });
-    private async void ShowContractors(object sender, RoutedEventArgs args) =>
-        await Run(async () => { if (await CanLeave()) ShowOffice("Contractors"); });
-    private async void ShowRates(object sender, RoutedEventArgs args) =>
-        await Run(async () => { if (await CanLeave()) ShowRateCard(); });
 }

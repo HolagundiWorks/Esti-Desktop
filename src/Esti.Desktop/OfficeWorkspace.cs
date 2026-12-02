@@ -86,7 +86,9 @@ internal sealed class OfficeWorkspace : WorkspaceView
                 fields[0]!.Focus();
                 return;
             }
-            var updated = new OfficeContact(saved[0], saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]);
+            // Keep fields added in later versions that this editor does not show.
+            var updated = record with { Name = saved[0], Contact = saved[1], Email = saved[2], Phone = saved[3],
+                Address = saved[4], Reference = saved[5], Registration = saved[6] };
             if (!ReadOffice(out var current)) return;
             if (Company)
             {

@@ -2,7 +2,7 @@
 
 Accepted 2026-12-02. Owner ESTI development.
 
-ESTI will migrate its Windows presentation layer from WPF to WinUI 3. Keep one native window, the File menu, office commands and project sidebar, and Carbon semantic colors and IBM Plex typography. Use WinUI framework controls, theme resources, keyboard behavior and UI Automation. Retain the brand mark in the sidebar footer.
+ESTI will migrate its Windows presentation layer from WPF to WinUI 3. Keep one native window and a project sidebar that holds project, office and resource navigation, with workbook commands on the Projects and Project details pages, and Carbon semantic colors and IBM Plex typography. Use WinUI framework controls, theme resources, keyboard behavior and UI Automation. Retain the brand mark in the sidebar footer.
 
 The WinUI host uses the existing application contracts and SQLite adapters. Projects, approved estimates, rate snapshots and agreements remain compatible. Keep installed and portable paths and retain app-local deployment of the desktop runtime. Use the stable, serviced Windows App SDK. [Microsoft release channels](https://learn.microsoft.com/windows/apps/windows-app-sdk/release-channels) · [Unpackaged deployment](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/unpackage-winui-app)
 

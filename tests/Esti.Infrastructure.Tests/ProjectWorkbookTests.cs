@@ -90,6 +90,48 @@ public sealed class ProjectWorkbookTests : IDisposable
     }
 
     [Fact]
+    public void ExtendedPartySnapshotsRoundTrip()
+    {
+        var office = new OfficeDirectory(Path.Combine(directory, "office.json"));
+        var logo = Path.Combine(directory, "logo.png");
+        File.WriteAllBytes(logo, [0x89, 0x50, 0x4E, 0x47]);
+        var company = new OfficeContact("Synthetic Office", Address: "1 Test Road") with
+            { LegalName = "Synthetic Office LLP", Gstin = "29ABCDE1234F1Z5", Pan = "ABCDE1234F", Logo = office.ImportLogo(logo) };
+        var contractor = new OfficeContact("Synthetic Builders") with
+            { RegistrationClass = "Class I", RegisteredWith = "Synthetic PWD", RegistrationValidUntil = "2027-03-31" };
+        var profile = new ProjectProfile(Company: company.Name, CompanyAddress: company.Address, Engineer: "A. Engineer")
+        {
+            Contractor = contractor.Name, CompanyDirectoryDetails = office.Snapshot(company),
+            ContractorDirectoryDetails = office.Snapshot(contractor),
+            PreparedByDetails = new ProjectPerson("A. Engineer", "Executive Engineer", "Civil", "REG-1", "BE")
+        };
+        Assert.Equal("png", profile.CompanyDirectoryDetails!.LogoFormat);
+        Assert.Equal(Convert.ToBase64String(File.ReadAllBytes(logo)), profile.CompanyDirectoryDetails.LogoData);
+
+        var created = workbook.Create(WorkbookPath, Details with { Profile = profile });
+        var reopened = new SqliteProjectWorkbook().Open(WorkbookPath);
+        Assert.Equal(created, reopened);
+        Assert.Equal("29ABCDE1234F1Z5", reopened.Details.Profile.CompanyDirectoryDetails!.Gstin);
+        Assert.Equal("2027-03-31", reopened.Details.Profile.ContractorDirectoryDetails!.RegistrationValidUntil);
+        Assert.Equal("Civil", reopened.Details.Profile.PreparedByDetails!.Discipline);
+        Assert.Null(reopened.Details.Profile.CheckedByDetails);
+    }
+
+    [Fact]
+    public void ProfilesWithoutExtendedSnapshotFieldsStillOpen()
+    {
+        workbook.Create(WorkbookPath, Details);
+        ExecuteSql("""
+            UPDATE project_profile SET payload = '{"SiteAddress":"","Scope":"","ClientAddress":"","ClientContact":"","ClientReference":"","Company":"Office","CompanyAddress":"","Engineer":"","Designation":"","Registration":"","CheckedBy":"","SanctionReference":"","RateBasis":"","Contractor":"Builder","ClientDirectoryDetails":null,"ContractorDirectoryDetails":{"Address":"A","Contact":"C","Email":"","Phone":"","Reference":"","Registration":"R"}}'
+            """);
+        var profile = workbook.Open(WorkbookPath).Details.Profile;
+        Assert.Null(profile.CompanyDirectoryDetails);
+        Assert.Equal("R", profile.ContractorDirectoryDetails!.Registration);
+        Assert.Equal("", profile.ContractorDirectoryDetails.Gstin);
+        Assert.Equal("", profile.ContractorDirectoryDetails.LogoData);
+    }
+
+    [Fact]
     public void UpgradesProfileWorkbookBeforeWritingAnAgreement()
     {
         var saved = workbook.Create(WorkbookPath, Details with { Profile = new(Engineer: "Engineer") });

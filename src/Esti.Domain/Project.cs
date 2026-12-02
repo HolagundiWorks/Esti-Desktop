@@ -5,8 +5,40 @@ public sealed record Project(string Id, ProjectDetails Details, long Version);
 public sealed record ProjectPartyDetails(string Address, string Contact, string Email, string Phone,
     string Reference, string Registration)
 {
-    public ProjectPartyDetails Trimmed() => new(Address.Trim(), Contact.Trim(), Email.Trim(), Phone.Trim(),
-        Reference.Trim(), Registration.Trim());
+    // Optional snapshot fields added after the original six. Older profiles open with empty values.
+    public string LegalName { get; init; } = "";
+    public string Branch { get; init; } = "";
+    public string Designation { get; init; } = "";
+    public string Website { get; init; } = "";
+    public string Gstin { get; init; } = "";
+    public string Pan { get; init; } = "";
+    public string RegistrationClass { get; init; } = "";
+    public string RegisteredWith { get; init; } = "";
+    /// <summary>ISO date (yyyy-MM-dd) or empty.</summary>
+    public string RegistrationValidUntil { get; init; } = "";
+    /// <summary>Embedded logo image so the project keeps it when moved; base64 PNG or JPEG bytes, or empty.</summary>
+    public string LogoData { get; init; } = "";
+    /// <summary>"png", "jpeg" or empty.</summary>
+    public string LogoFormat { get; init; } = "";
+
+    public ProjectPartyDetails Trimmed() => this with
+    {
+        Address = Address.Trim(), Contact = Contact.Trim(), Email = Email.Trim(), Phone = Phone.Trim(),
+        Reference = Reference.Trim(), Registration = Registration.Trim(), LegalName = LegalName?.Trim() ?? "",
+        Branch = Branch?.Trim() ?? "", Designation = Designation?.Trim() ?? "", Website = Website?.Trim() ?? "",
+        Gstin = Gstin?.Trim() ?? "", Pan = Pan?.Trim() ?? "", RegistrationClass = RegistrationClass?.Trim() ?? "",
+        RegisteredWith = RegisteredWith?.Trim() ?? "", RegistrationValidUntil = RegistrationValidUntil?.Trim() ?? "",
+        LogoData = LogoData ?? "", LogoFormat = LogoFormat ?? ""
+    };
+}
+
+/// <summary>An engineer's details copied from the company profile when the project is saved.</summary>
+public sealed record ProjectPerson(string Name, string Designation, string Discipline, string Registration, string Credentials)
+{
+    /// <summary>Designation and discipline as one line, for reports and older readers.</summary>
+    public string Role() => string.Join(", ", new[] { Designation, Discipline }.Where(part => !string.IsNullOrWhiteSpace(part)));
+    /// <summary>Registration and credentials as one line, for reports and older readers.</summary>
+    public string Qualification() => string.Join(", ", new[] { Registration, Credentials }.Where(part => !string.IsNullOrWhiteSpace(part)));
 }
 
 public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", string ClientAddress = "",
@@ -17,6 +49,10 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public string Contractor { get; init; } = "";
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
     public ProjectPartyDetails? ContractorDirectoryDetails { get; init; }
+    /// <summary>Preparing-office details copied from company settings when the project is saved.</summary>
+    public ProjectPartyDetails? CompanyDirectoryDetails { get; init; }
+    public ProjectPerson? PreparedByDetails { get; init; }
+    public ProjectPerson? CheckedByDetails { get; init; }
 
     public ProjectProfile Trimmed() => new(SiteAddress.Trim(), Scope.Trim(), ClientAddress.Trim(),
         ClientContact.Trim(), ClientReference.Trim(), Company.Trim(), CompanyAddress.Trim(), Engineer.Trim(),
@@ -24,7 +60,10 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
         {
             Contractor = Contractor.Trim(),
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
-            ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed()
+            ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),
+            CompanyDirectoryDetails = CompanyDirectoryDetails?.Trimmed(),
+            PreparedByDetails = PreparedByDetails,
+            CheckedByDetails = CheckedByDetails
         };
 }
 

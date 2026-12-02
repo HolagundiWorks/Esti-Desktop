@@ -196,7 +196,11 @@ public sealed partial class ProjectViewModel : ObservableObject
                     ? client with { Address = ClientAddress, Contact = ClientContact } : null
                 : null,
             ContractorDirectoryDetails = project?.Details.Profile.Contractor == Contractor
-                ? project.Details.Profile.ContractorDirectoryDetails : null
+                ? project.Details.Profile.ContractorDirectoryDetails : null,
+            CompanyDirectoryDetails = project?.Details.Profile.CompanyDirectoryDetails,
+            // The WPF app edits names as text; keep copied engineer details while the name is unchanged.
+            PreparedByDetails = project?.Details.Profile.Engineer == Engineer ? project.Details.Profile.PreparedByDetails : null,
+            CheckedByDetails = project?.Details.Profile.CheckedBy == CheckedBy ? project.Details.Profile.CheckedByDetails : null
         }
     };
 
@@ -289,7 +293,8 @@ public sealed partial class ProjectViewModel : ObservableObject
             var office = Office.Read();
             if (office.Company.Name.Length > 0)
                 details = details with { Profile = details.Profile with
-                    { Company = office.Company.Name, CompanyAddress = office.Company.Address ?? "" } };
+                    { Company = office.Company.Name, CompanyAddress = office.Company.Address ?? "",
+                      CompanyDirectoryDetails = Office.Snapshot(office.Company) } };
             if (project is null)
             {
                 var destination = ChooseDestination(WorkbookFilter, ".esti");

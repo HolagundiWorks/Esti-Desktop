@@ -35,6 +35,7 @@
                         <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8B7;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItemHeader x:Name="ProjectHeader" Content="Open project" Visibility="Collapsed" />
                 <NavigationViewItem x:Name="DetailsLink" Content="Project details" Tag="details" Visibility="Collapsed">
                     <NavigationViewItem.Icon>
                         <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8A5;" />
@@ -50,23 +51,56 @@
                         <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8A6;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItemHeader Content="Office" />
+                <NavigationViewItem x:Name="CompanyLink" Content="Company settings" Tag="Company settings">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE731;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="ClientsLink" Content="Clients" Tag="Clients">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE716;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="ContractorsLink" Content="Contractors" Tag="Contractors">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE77B;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItemHeader Content="Resources" />
+                <NavigationViewItem x:Name="RatesLink" Content="RateCard" Tag="rates">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE82D;" />
+                    </NavigationViewItem.Icon>
+                    <NavigationViewItem.MenuItems>
+                        <NavigationViewItem x:Name="MaterialsCategory" Content="Materials" Tag="rates:Materials">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE7B8;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="WorksCategory" Content="Work items" Tag="rates:Works">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8FD;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NotesCategory" Content="Notes" Tag="rates:Notes">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE70B;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="LabourCategory" Content="Labour" Tag="rates:Labour">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE13D;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="HireCategory" Content="Hire charges" Tag="rates:Hire charges">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE804;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                    </NavigationViewItem.MenuItems>
+                </NavigationViewItem>
             </NavigationView.MenuItems>
-            <NavigationView.PaneCustomContent>
-                <StackPanel x:Name="RateNavigation" Visibility="Collapsed" Padding="12,4" Spacing="4">
-                    <ComboBox x:Name="RateVersions" Header="Rate version" DisplayMemberPath="Label" HorizontalAlignment="Stretch" SelectionChanged="RefreshRates" />
-                    <Button x:Name="MaterialsCategory" Content="Materials" Tag="Materials" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
-                    <Expander Header="Works" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                        <StackPanel Spacing="4">
-                            <Button x:Name="WorksCategory" Content="Work items" Tag="Works" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
-                            <Button x:Name="NotesCategory" Content="Notes" Tag="Notes" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
-                            <ComboBox x:Name="RateChapters" Header="Work category" DisplayMemberPath="Value"
-                                      SelectedValuePath="Key" HorizontalAlignment="Stretch" SelectionChanged="RefreshRates" />
-                        </StackPanel>
-                    </Expander>
-                    <Button x:Name="LabourCategory" Content="Labour" Tag="Labour" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
-                    <Button x:Name="HireCategory" Content="Hire charges" Tag="Hire charges" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
-                </StackPanel>
-            </NavigationView.PaneCustomContent>
             <NavigationView.PaneFooter>
                 <Border Padding="16,12">
                     <Grid>
@@ -80,137 +114,16 @@
             <Grid Background="{ThemeResource EstiLayer}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <MenuBar Padding="16,4"
-                         AutomationProperties.Name="ESTI main menu">
-                    <MenuBarItem Title="File" AccessKey="F">
-                        <MenuFlyoutItem Text="Project list" Click="ShowProjectList">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8B7;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutSeparator />
-                        <MenuFlyoutItem x:Name="NewProjectCommand" Text="New project" KeyboardAcceleratorTextOverride="Ctrl+N" Click="NewProject">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE710;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="OpenProjectCommand" Text="Open project…" KeyboardAcceleratorTextOverride="Ctrl+O" Click="OpenProject">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE838;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem Text="Open as read-only…" Click="OpenReadOnly">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE72E;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="SaveProjectCommand" KeyboardAcceleratorTextOverride="Ctrl+S" Text="Save project" Click="SaveProject">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE74E;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="DuplicateProjectCommand" KeyboardAcceleratorTextOverride="Ctrl+Shift+S" Text="Save project as…" Click="DuplicateProject">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE792;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="CloseProjectCommand" KeyboardAcceleratorTextOverride="Ctrl+W" Text="Close project" Click="CloseProject">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE711;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutSeparator />
-                        <MenuFlyoutItem x:Name="BackupProjectCommand" Text="Create backup…" Click="BackupProject">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE896;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem Text="Restore backup…" Click="RestoreProject">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE777;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="ExportProjectCommand" Text="Export project package…" Click="ExportProjectPackage">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE896;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem Text="Restore project package…" Click="RestoreProjectPackage">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8B5;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutSeparator />
-                        <MenuFlyoutItem x:Name="ExportResourcesCommand" Text="Export pinned resources…" Click="ExportResourcePackage">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE896;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="ImportResourcesCommand" Text="Import pinned resources…" Click="ImportResourcePackage">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8B5;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                    </MenuBarItem>
-                    <MenuBarItem Title="Project" AccessKey="P">
-                        <MenuFlyoutItem Text="Project list" Click="ShowProjectList">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8B7;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutSeparator />
-                        <MenuFlyoutItem x:Name="ProjectDetailsCommand" Text="Project details" Tag="details" Click="ShowProjectWorkspace">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8A5;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="ProjectEstimatesCommand" Text="Estimates" Tag="estimates" Click="ShowProjectWorkspace">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8EF;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="ProjectAgreementCommand" Text="Agreement" Tag="agreement" Click="ShowProjectWorkspace">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8A6;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                    </MenuBarItem>
-                    <MenuBarItem Title="Office" AccessKey="O">
-                        <MenuFlyoutItem Text="Company settings" Click="ShowCompany">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE713;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem Text="Clients" Click="ShowClients">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE716;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem Text="Contractors" Click="ShowContractors">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE77B;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                    </MenuBarItem>
-                    <MenuBarItem Title="Resources" AccessKey="R">
-                        <MenuFlyoutItem Text="RateCard" Click="ShowRates">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8EF;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                    </MenuBarItem>
-                </MenuBar>
-                <BreadcrumbBar x:Name="WorkspaceBreadcrumbs" Grid.Row="1" Margin="24,0,12,0"
+                <BreadcrumbBar x:Name="WorkspaceBreadcrumbs" Margin="24,12,12,0"
                                Visibility="Collapsed" ItemClicked="OpenBreadcrumb"
                                AutomationProperties.Name="Workspace breadcrumbs" />
-                <ContentControl x:Name="Workspace" Grid.Row="2"
+                <ContentControl x:Name="Workspace" Grid.Row="1"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                 AutomationProperties.LandmarkType="Main" AutomationProperties.Name="Workspace" />
-                <Border Grid.Row="3" Padding="24,8">
+                <Border Grid.Row="2" Padding="24,8">
                     <TextBlock x:Name="Status" Text="Ready" TextWrapping="Wrap"
                                Style="{StaticResource CaptionTextBlockStyle}"
                                AutomationProperties.LiveSetting="Polite" />

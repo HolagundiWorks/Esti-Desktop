@@ -266,8 +266,9 @@ public sealed partial class ProjectWindow
             if (format.SelectedItem is not string extension || extension.Length == 0) throw new ArgumentException("Select a report format.");
             var output = await PickSave(extension, "Estimate report", estimate.Details.Name);
             if (output is null) return;
+            var reported = issue?.Draft ?? draft;
             var context = new EstimateExport.ReportContext(issue?.Project.Details ?? owner.Details,
-                issue?.Estimate ?? estimate.Details, issue?.Draft ?? draft, issue?.ApprovedBy);
+                issue?.Estimate ?? estimate.Details, reported, issue?.ApprovedBy, EstimateExport.RateBasisOf(reported, resources));
             await Task.Run(() => EstimateExport.Write(output, $"{context.Project.Name} · {context.Estimate.Name}",
                 issue is null ? $"DRAFT · Revision {draft.RevisionNumber}" : $"APPROVED · Revision {issue.Revision}",
                 priced, includeRates, context));

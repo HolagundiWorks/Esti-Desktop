@@ -10,6 +10,10 @@ namespace Esti.WinUI;
 public sealed partial class ProjectWindow
 {
     private string rateCategory = "Works";
+    private ComboBox? rateVersions;
+    private ComboBox? rateChapters;
+    private ComboBox RateVersions => rateVersions ??= CreateRateFilter("Rate version", "Label");
+    private ComboBox RateChapters => rateChapters ??= CreateRateFilter("Work category", "Value", "Key");
     private bool loadingRates;
     private RateVersion? loadedRateVersion;
     private IReadOnlyList<RateCardRow> loadedRateRows = [];
@@ -75,6 +79,13 @@ public sealed partial class ProjectWindow
             return Task.CompletedTask;
         });
         page.Children.Add(Actions(rateExport, rateWizard, ratePin));
+        foreach (var filter in new[] { RateVersions, RateChapters })
+            if (filter.Parent is Panel owner) owner.Children.Remove(filter);
+        page.Children.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Left,
+            Children = { RateVersions, RateChapters }
+        });
         rateSearch = AddText(page, "Search code or description", "");
         rateSearch.TextChanged += RefreshRates;
         rateList = new ListView { Height = 400 };
@@ -135,10 +146,26 @@ public sealed partial class ProjectWindow
         await Run(() => { RenderRates(); return Task.CompletedTask; });
     }
 
-    private async void ChooseRateCategory(object sender, RoutedEventArgs args)
+    private ComboBox CreateRateFilter(string header, string display, string? value = null)
     {
-        if (sender is not Button { Tag: string category }) return;
-        await Run(() => { rateCategory = category; RenderRates(); return Task.CompletedTask; });
+        var box = new ComboBox { Header = header, DisplayMemberPath = display, MinWidth = 240 };
+        if (value is not null) box.SelectedValuePath = value;
+        box.SelectionChanged += (sender, args) => RefreshRates(sender, args);
+        return box;
+    }
+
+    private NavigationViewItem RateCategoryItem => rateCategory switch
+    {
+        "Materials" => MaterialsCategory, "Notes" => NotesCategory, "Labour" => LabourCategory,
+        "Hire charges" => HireCategory, _ => WorksCategory
+    };
+
+    private Task ChooseRateCategory(string category)
+    {
+        rateCategory = category;
+        if (activeSection == "rates") RenderRates();
+        else ShowRateCard();
+        return Task.CompletedTask;
     }
 
     private void RenderRates()
@@ -171,14 +198,14 @@ public sealed partial class ProjectWindow
 
     private void MarkRateCategory()
     {
-        var accent = (Style)Microsoft.UI.Xaml.Application.Current.Resources["AccentButtonStyle"];
-        foreach (var button in new[] { MaterialsCategory, WorksCategory, NotesCategory, LabourCategory, HireCategory })
+        RateChapters.IsEnabled = rateCategory is "Works" or "Notes";
+        // Defer until NavigationView finishes its own selection change, or it can override the category selection.
+        DispatcherQueue.TryEnqueue(() =>
         {
-            var selected = (string)button.Tag == rateCategory;
-            if (selected) button.Style = accent;
-            else button.ClearValue(FrameworkElement.StyleProperty);
-            AutomationProperties.SetItemStatus(button, selected ? "Selected" : "");
-        }
+            if (activeSection != "rates") return;
+            RatesLink.IsExpanded = true;
+            Sidebar.SelectedItem = RateCategoryItem;
+        });
     }
 
     private void RenderRatePage()

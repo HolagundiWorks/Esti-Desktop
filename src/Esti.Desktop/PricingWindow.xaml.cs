@@ -206,7 +206,8 @@ public partial class PricingWindow : WorkspaceView
         EstimateExport.Write(dialog.FileName, title, issue is null ? $"DRAFT · Revision {draft.RevisionNumber}" :
             $"APPROVED · Revision {issue.Revision} · {issue.ApprovedAt:yyyy-MM-dd}", price, priced,
             new EstimateExport.ReportContext(issue?.Project.Details ?? project.Details,
-                issue?.Estimate ?? estimate.Details, issue?.Draft ?? draft, issue?.ApprovedBy));
+                issue?.Estimate ?? estimate.Details, issue?.Draft ?? draft, issue?.ApprovedBy,
+                EstimateExport.RateBasisOf(issue?.Draft ?? draft, resources)));
         Status.Text = $"Exported {Path.GetFileName(dialog.FileName)}";
     });
 
