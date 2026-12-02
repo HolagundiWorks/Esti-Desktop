@@ -163,7 +163,7 @@ public sealed partial class ProjectWindow
                 Actions(reference)
             } });
         }
-        foreach (var block in book.Blocks) page.Children.Add(block);
+        if (draft.Items.Count > 0) page.Children.Add(book.View);
         if (draft.Items.Count == 0) page.Children.Add(Label("No work items yet. Add them from the SOR reference, or add a custom item below."));
         if (focusWorkItem && book.FirstInput(selected) is { } first) FocusWhenLoaded(first);
         if (editable)

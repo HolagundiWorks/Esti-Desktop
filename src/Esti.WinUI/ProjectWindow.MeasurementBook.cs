@@ -50,9 +50,29 @@ public sealed partial class ProjectWindow
             this.editable = editable;
             this.quantityHeader = quantityHeader;
             this.emptyIsZero = emptyIsZero;
+            // Large estimates open with item summaries only; each item's rows are built when it is expanded.
+            var expandAll = draft.Items.Count <= ExpandAllLimit;
             foreach (var (item, index) in draft.Items.Select((item, index) => (item, index + 1)))
-                items.Add(new ItemBlock(this, item, index));
+                items.Add(new ItemBlock(this, item, index, expandAll));
+            pricing = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
+            pricing.Interval = TimeSpan.FromMilliseconds(200);
+            pricing.IsRepeating = false;
+            pricing.Tick += (_, _) => Recalculate();
             Recalculate();
+        }
+
+        /// <summary>Up to this many items open fully expanded; larger estimates expand items on demand.</summary>
+        public const int ExpandAllLimit = 15;
+
+        // Whole-estimate pricing runs once typing pauses; the edited item's quantities update at once.
+        private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer pricing;
+        private IReadOnlyDictionary<string, BookPrice> prices = new Dictionary<string, BookPrice>();
+
+        private void Edited(ItemBlock block)
+        {
+            block.Refresh(prices.GetValueOrDefault(block.Item.Id));
+            pricing.Stop();
+            pricing.Start();
         }
 
         /// <summary>The estimate view: SOR text from pinned works, prices from <see cref="EstimatePricing"/>.</summary>
@@ -77,7 +97,33 @@ public sealed partial class ProjectWindow
                 }
             }, openDetails);
 
-        public IEnumerable<FrameworkElement> Blocks => items.Select(block => block.Root);
+        /// <summary>
+        /// All items in one horizontally scrollable panel. One scroller sizes the whole book once; a scroller per item
+        /// queued a layout pass per item and exceeded WinUI's layout limit on large estimates (LayoutCycleException).
+        /// </summary>
+        public FrameworkElement View
+        {
+            get
+            {
+                if (view is not null) return view;
+                var panel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left };
+                foreach (var block in items) panel.Children.Add(block.Root);
+                var scroller = new ScrollViewer
+                {
+                    Content = panel, HorizontalScrollMode = ScrollMode.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled
+                };
+                // Fit the table to the visible width so the Item column does not grow to the SOR text; scroll below 820.
+                scroller.SizeChanged += (_, args) =>
+                {
+                    var width = Math.Max(820, args.NewSize.Width);
+                    if (Math.Abs(panel.Width - width) > 0.5 || double.IsNaN(panel.Width)) panel.Width = width;
+                };
+                return view = scroller;
+            }
+        }
+
+        private FrameworkElement? view;
 
         public Control? FirstInput(string? itemId) =>
             (items.FirstOrDefault(block => block.Item.Id == itemId) ?? items.FirstOrDefault())?.FirstInput;
@@ -91,7 +137,8 @@ public sealed partial class ProjectWindow
 
         private void Recalculate()
         {
-            var prices = price(Read());
+            pricing?.Stop();
+            prices = price(Read());
             foreach (var block in items) block.Refresh(prices.GetValueOrDefault(block.Item.Id));
             Updated?.Invoke();
         }
@@ -177,16 +224,20 @@ public sealed partial class ProjectWindow
             private readonly TextBlock rate = Text("");
             private readonly TextBlock unit = Text("");
             private readonly TextBlock diagnostic = Text("");
+            private readonly StackPanel details = new() { Visibility = Visibility.Collapsed };
+            private readonly Button toggle = new() { MinHeight = 32, Padding = new Thickness(8, 2, 8, 2) };
+            private readonly int number;
+            private bool built;
 
-            public ItemBlock(MeasurementBook book, DraftItem item, int number)
+            public ItemBlock(MeasurementBook book, DraftItem item, int number, bool expand)
             {
                 this.book = book;
+                this.number = number;
                 Item = item;
                 template = MeasurementTemplate.Find(item.Template);
                 (slots, headers) = Layout(template);
-                var (code, text) = book.describe(item);
+                var (code, _) = book.describe(item);
                 var title = $"{number}. {(code.Length > 0 ? $"{code} · " : "")}{item.Description}";
-                var specification = text.Length > 0 ? Reflow(text) : "";
 
                 // Item | UOM | Rate | Total quantity | Amount
                 var head = Row(top: true);
@@ -197,64 +248,96 @@ public sealed partial class ProjectWindow
                 head.Children.Add(Cell(Text("Amount", true), 7, header: true, span: 2, right: true));
                 var body = Row();
                 var describe = new StackPanel { Spacing = 4, Children = { Text(title, true) } };
-                if (specification.Length > 0) describe.Children.Add(Text(specification));
                 describe.Children.Add(Text($"{template.Label} · {string.Join(" × ", template.Fields.Select(field => field.Label))}"
                     + (item.Package.Length + item.Chapter.Length > 0 ? $" · {string.Join(" / ", new[] { item.Package, item.Chapter }.Where(part => part.Length > 0))}" : "")));
                 describe.Children.Add(diagnostic);
+                toggle.Click += (_, _) => { if (details.Visibility == Visibility.Visible) Collapse(); else Expand(); };
+                toggle.HorizontalAlignment = HorizontalAlignment.Left;
+                describe.Children.Add(toggle);
                 body.Children.Add(Cell(describe, 0, span: 4));
                 body.Children.Add(Cell(unit, 4));
                 body.Children.Add(Cell(rate, 5, right: true));
                 body.Children.Add(Cell(total, 6, right: true));
                 body.Children.Add(Cell(amount, 7, span: 2, right: true));
 
-                // Sl | Item | Deduct | Nos | Length | Breadth | Height | Quantity
-                var columns = Row();
-                columns.Children.Add(Cell(Text("Sl", true), 0, header: true));
-                columns.Children.Add(Cell(Text("Item", true), 1, header: true));
-                columns.Children.Add(Cell(Text("Deduct", true), 2, header: true));
-                columns.Children.Add(Cell(Text("Nos", true), 3, header: true, right: true));
-                for (var slot = 0; slot < 3; slot++)
-                {
-                    var active = slots.Contains(slot);
-                    var label = Text(active ? headers[slot] : "—", true);
-                    if (!active) label.Opacity = 0.45;
-                    columns.Children.Add(Cell(label, 4 + slot, header: true, right: true));
-                }
-                columns.Children.Add(Cell(Text("Quantity", true), 7, header: true, right: true));
-                columns.Children.Add(Cell(Text(""), 8, header: true));
-
-                foreach (var row in item.Rows) AddRow(row);
-                if (book.editable) AddRow(null);
-
-                var stack = new StackPanel { Children = { head, body, columns, rowPanel } };
-                if (book.editable)
-                {
-                    var add = new Button { Content = "Add row", MinHeight = 32, Margin = new Thickness(0, 8, 0, 0) };
-                    add.Click += (_, _) =>
-                    {
-                        var editor = AddRow(null);
-                        editor.Focus();
-                    };
-                    AutomationProperties.SetName(add, $"Add measurement row to item {number}");
-                    stack.Children.Add(add);
-                }
+                var stack = new StackPanel { Children = { head, body, details } };
                 AutomationProperties.SetName(stack, $"Work item {number}: {item.Description}");
-                // A horizontal scroller measures its content with unlimited width, which would let the Item column
-                // grow to the length of the SOR text. Fit the table to the visible width and scroll only below 820.
-                var table = new Grid { Children = { stack }, HorizontalAlignment = HorizontalAlignment.Left };
-                var scroller = new ScrollViewer
-                {
-                    Content = table, HorizontalScrollMode = ScrollMode.Auto,
-                    HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollMode = ScrollMode.Disabled,
-                    VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Margin = new Thickness(0, 8, 0, 8)
-                };
-                scroller.SizeChanged += (_, args) => table.Width = Math.Max(820, args.NewSize.Width);
-                Root = scroller;
+                stack.Margin = new Thickness(0, 8, 0, 8);
+                Root = stack;
+                if (expand) Expand();
+                else UpdateToggle();
             }
 
             public DraftItem Item { get; }
             public FrameworkElement Root { get; }
-            public Control? FirstInput => rows.FirstOrDefault(row => row.Editable)?.First;
+
+            public Control? FirstInput
+            {
+                get
+                {
+                    Expand();
+                    return rows.FirstOrDefault(row => row.Editable)?.First;
+                }
+            }
+
+            private void UpdateToggle()
+            {
+                var count = built ? rows.Count(row => !row.Removed && row.Read() is not null) : Item.Rows.Count;
+                var open = details.Visibility == Visibility.Visible;
+                toggle.Content = open ? "Hide measurements" : $"Show measurements ({count} row{(count == 1 ? "" : "s")})";
+                AutomationProperties.SetName(toggle, $"{(open ? "Hide" : "Show")} measurements for item {number}");
+            }
+
+            private void Collapse()
+            {
+                details.Visibility = Visibility.Collapsed;
+                UpdateToggle();
+            }
+
+            /// <summary>Builds the specification text and row table on first use, then shows them.</summary>
+            private void Expand()
+            {
+                if (!built)
+                {
+                    built = true;
+                    var (_, text) = book.describe(Item);
+                    if (text.Length > 0)
+                    {
+                        var specification = Row();
+                        specification.Children.Add(Cell(Text(Reflow(text)), 0, span: 9));
+                        details.Children.Add(specification);
+                    }
+                    // Sl | Item | Deduct | Nos | Length | Breadth | Height | Quantity
+                    var columns = Row();
+                    columns.Children.Add(Cell(Text("Sl", true), 0, header: true));
+                    columns.Children.Add(Cell(Text("Item", true), 1, header: true));
+                    columns.Children.Add(Cell(Text("Deduct", true), 2, header: true));
+                    columns.Children.Add(Cell(Text("Nos", true), 3, header: true, right: true));
+                    for (var slot = 0; slot < 3; slot++)
+                    {
+                        var active = slots.Contains(slot);
+                        var label = Text(active ? headers[slot] : "—", true);
+                        if (!active) label.Opacity = 0.45;
+                        columns.Children.Add(Cell(label, 4 + slot, header: true, right: true));
+                    }
+                    columns.Children.Add(Cell(Text("Quantity", true), 7, header: true, right: true));
+                    columns.Children.Add(Cell(Text(""), 8, header: true));
+                    details.Children.Add(columns);
+                    details.Children.Add(rowPanel);
+                    foreach (var row in Item.Rows) AddRow(row);
+                    if (book.editable)
+                    {
+                        AddRow(null);
+                        var add = new Button { Content = "Add row", MinHeight = 32, Margin = new Thickness(0, 8, 0, 0) };
+                        add.Click += (_, _) => AddRow(null).Focus();
+                        AutomationProperties.SetName(add, $"Add measurement row to item {number}");
+                        details.Children.Add(add);
+                    }
+                    Refresh(book.prices.GetValueOrDefault(Item.Id));
+                }
+                details.Visibility = Visibility.Visible;
+                UpdateToggle();
+            }
 
             private RowEditor AddRow(MeasurementRow? row)
             {
@@ -264,20 +347,22 @@ public sealed partial class ProjectWindow
                 return editor;
             }
 
-            public DraftItem Read() => Item with
+            /// <summary>The item as edited; an item that was never expanded is unchanged.</summary>
+            public DraftItem Read() => !built ? Item : Item with
             {
                 Rows = rows.Where(row => !row.Removed).Select(row => row.Read()).OfType<MeasurementRow>().ToArray()
             };
 
-            public void Changed() => book.Recalculate();
+            public void Changed() => book.Edited(this);
 
             public void Remove(RowEditor editor)
             {
                 editor.Removed = true;
                 rowPanel.Children.Remove(editor.Root);
-                var number = 1;
-                foreach (var row in rows.Where(row => !row.Removed)) row.Number(number++);
-                book.Recalculate();
+                var serial = 1;
+                foreach (var row in rows.Where(row => !row.Removed)) row.Number(serial++);
+                book.Edited(this);
+                UpdateToggle();
             }
 
             public void Refresh(BookPrice? line)

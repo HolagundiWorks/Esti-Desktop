@@ -54,9 +54,7 @@ public sealed partial class ProjectWindow : Window
         }
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1140, 760));
         var folder = AppContext.BaseDirectory;
-        var data = File.Exists(Path.Combine(folder, "ESTI.portable"))
-            ? Path.Combine(folder, "Data")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ESTI");
+        var data = DataFolder();
         history = new SqliteProjectHistory(Path.Combine(data, "preferences.sqlite"));
         office = new OfficeDirectory(Path.Combine(data, "office.json"));
         rates = new RateCard(Path.Combine(folder, "Esti_SOR_CSV"), Path.Combine(data, "RateCards"));
@@ -77,6 +75,34 @@ public sealed partial class ProjectWindow : Window
         Close();
     }
 
+    /// <summary>App data: the portable Data folder beside ESTI when ESTI.portable exists, otherwise %LOCALAPPDATA%\ESTI.</summary>
+    internal static string DataFolder()
+    {
+        var folder = AppContext.BaseDirectory;
+        return File.Exists(Path.Combine(folder, "ESTI.portable"))
+            ? Path.Combine(folder, "Data")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ESTI");
+    }
+
+    /// <summary>Logs the time from starting a page to its first rendered frame, which includes build and layout.</summary>
+    private static void TimeFirstFrame(string section)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        void Rendered(object? sender, object args)
+        {
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendered -= Rendered;
+            App.Log.Timing($"page {section}", clock.Elapsed);
+        }
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendered += Rendered;
+    }
+
+    /// <summary>Shows an unexpected failure without closing ESTI; the details are in the diagnostic log.</summary>
+    internal void ReportFailure(Exception error)
+    {
+        busy = false;
+        ReportStatus($"Something went wrong: {error.Message} Your saved work is unaffected. Details are in the diagnostic log.");
+    }
+
     private async Task<bool> CanLeave()
     {
         if (hasPendingEdit?.Invoke() != true) return true;
@@ -95,8 +121,10 @@ public sealed partial class ProjectWindow : Window
         try { await action(); }
         catch (Exception error) when (error is IOException or InvalidDataException or DbException or JsonException
             or UnauthorizedAccessException or ArgumentException or InvalidOperationException
-            or Microsoft.VisualBasic.FileIO.MalformedLineException)
+            or Microsoft.VisualBasic.FileIO.MalformedLineException or FormatException or ArithmeticException)
         {
+            // Expected, user-correctable failures: show the message. They are logged for support without data.
+            App.Log.Info("operation", $"{error.GetType().Name}: {error.Message}");
             ReportStatus(error.Message);
         }
         finally { busy = false; }
@@ -150,6 +178,10 @@ public sealed partial class ProjectWindow : Window
     {
         activeSection = section;
         sorTarget = null;
+        TimeFirstFrame(section);
+        // A new page starts with a clear status, so messages from the previous page do not linger.
+        // Callers report their outcome after showing the page, so this only clears leftovers.
+        Status.Text = "";
         breadcrumbParents = parents ?? [];
         WorkspaceBreadcrumbs.ItemsSource = breadcrumbParents.Select(step => step.Label).Append(breadcrumbLabel ?? heading).ToArray();
         WorkspaceBreadcrumbs.Visibility = breadcrumbParents.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

@@ -206,7 +206,7 @@ public sealed partial class ProjectWindow
         if (editable || bill.Items.Count > 0)
         {
             page.Children.Add(SectionHeading("Measurements"));
-            foreach (var block in book.Blocks) page.Children.Add(block);
+            page.Children.Add(book.View);
         }
         void DrawAbstract()
         {
