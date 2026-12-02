@@ -1,6 +1,6 @@
 # ESTI
 
-The supplied catalogue files stay local. For full catalogue tests and Windows packaging, place `Machinery.csv`, `Materials.csv`, `Wages.csv`, `Works1.csv`, and `Works2.csv` in `Esti_SOR_CSV`. Run `./prototype/Build-RateCard.ps1` to prepare the browser mockup from those files. A checkout without the catalogue can use `dotnet test -c Release --filter "Data!=LocalCatalogue"`.
+The repository includes the five `2026-Q1` RateCard CSVs in `Esti_SOR_CSV` for catalogue tests and Windows packaging. Run `./prototype/Build-RateCard.ps1` to prepare the browser mockup from those files. A checkout without the catalogue can use `dotnet test -c Release --filter "Data!=LocalCatalogue"`.
 
 ESTI is a Windows-native, offline-first application for construction estimation and quantity takeoff. Phase 1 provides offline project and estimate management, backup and restore, and a versioned resource library with SOR CSV import and portable priced snapshots. See the [SOR walkthrough](docs/sor-csv.md).
 

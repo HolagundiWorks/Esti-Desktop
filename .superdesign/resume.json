@@ -1,0 +1,42 @@
+{
+    "targets":  {
+                    "/":  {
+                              "targetKind":  "existing-ui",
+                              "projectId":  "6202489d-4ce5-46c7-b252-e57d89d03409",
+                              "activeDraftId":  "bd7205c8-bd50-4ab3-8017-71ca57a0f0da",
+                              "designSystemPath":  ".superdesign/init/theme.md",
+                              "referenceIds":  [
+                                                   "esti-light-logo"
+                                               ],
+                              "brandAssets":  {
+                                                  "logo":  {
+                                                               "url":  "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/6202489d-4ce5-46c7-b252-e57d89d03409/brand-assets/esti-light-logo/esti-light.png",
+                                                               "assetKey":  "esti-light-logo",
+                                                               "sourcePath":  "ESTi-brand-kit/logos/esti-light.png"
+                                                           }
+                                              },
+                              "contextFiles":  [
+                                                   ".superdesign/init/layouts.md",
+                                                   ".superdesign/init/theme.md",
+                                                   ".superdesign/init/pages.md"
+                                               ],
+                              "fingerprints":  {
+                                                   ".superdesign/init/pages.md":  "622d7f38f60db4b89719a5267250c081d7e9c0cb6965b948bf29945f0c5a73af",
+                                                   ".superdesign/init/theme.md":  "821c5c0fdc8e15edfeb47142787a1473edaa2a415a1d067de1abca8877c88a0a",
+                                                   ".superdesign/init/layouts.md":  "f436d257bcc1d1816a96519375e15bc81b00c630bfa68053596f3a56302494f5"
+                                               },
+                              "components":  [
+
+                                             ],
+                              "drafts":  {
+                                             "bd7205c8-bd50-4ab3-8017-71ca57a0f0da":  {
+                                                                                          "title":  "ESTI Construction Estimating Desktop Shell",
+                                                                                          "currentVersion":  1,
+                                                                                          "visualDirection":  "Native WinUI workspace with Carbon surfaces"
+                                                                                      }
+                                         },
+                              "updatedAt":  "2026-12-02T09:49:51.1169365Z"
+                          }
+                },
+    "schemaVersion":  1
+}
