@@ -130,7 +130,7 @@ public sealed partial class SqliteProjectWorkbook
     {
         var payload = connection.QuerySingleOrDefault<string>("SELECT payload FROM ra_bill WHERE id=@Id", bill, transaction)
             ?? throw new InvalidOperationException("This bill no longer exists.");
-        var current = JsonSerializer.Deserialize<RaBill>(payload)!;
+        var current = Stored<RaBill>(payload, "running account bill");
         if (current.Version != bill.Version) throw new InvalidOperationException("This bill changed. Reopen it before saving.");
         if (current.Final) throw new InvalidOperationException("This bill is final and cannot be changed.");
         return current;

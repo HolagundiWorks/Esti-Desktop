@@ -98,8 +98,22 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
         var profile = ReadSchemaVersion(connection, transaction) < 7 ? null :
             connection.ExecuteScalar<string>("SELECT payload FROM project_profile WHERE singleton=1",transaction: transaction);
         var details = new ProjectDetails(row.Number,row.Name,row.Location,row.Client)
-        { Profile = profile is null ? new() : JsonSerializer.Deserialize<ProjectProfile>(profile)! };
+        { Profile = profile is null ? new() : Stored<ProjectProfile>(profile, "profile") };
         return new Project(row.Id,details,row.Version);
+    }
+
+    /// <summary>
+    /// Reads a JSON payload stored in the workbook. A damaged payload (malformed, or the literal null) is reported as
+    /// a damaged project rather than surfacing later as a null reference.
+    /// </summary>
+    internal static T Stored<T>(string? payload, string what) where T : class
+    {
+        try
+        {
+            return payload is null ? throw new InvalidDataException($"The project's {what} is missing.")
+                : JsonSerializer.Deserialize<T>(payload) ?? throw new InvalidDataException($"The project's {what} is damaged.");
+        }
+        catch (JsonException error) { throw new InvalidDataException($"The project's {what} is damaged.", error); }
     }
 
     private static void SaveProfile(SqliteConnection db, SqliteTransaction tx, ProjectProfile profile) =>

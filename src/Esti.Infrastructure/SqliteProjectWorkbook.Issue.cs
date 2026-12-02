@@ -34,7 +34,7 @@ public sealed partial class SqliteProjectWorkbook
             new { estimateId, revision }, tx) != 0;
         var policy = db.ExecuteScalar<string?>("SELECT policy FROM draft_policy WHERE estimate_id=@estimateId", new { estimateId }, tx);
         return draft with { RevisionNumber = revision, Approved = approved,
-            PricingPolicy = policy is null ? new() : JsonSerializer.Deserialize<PricingPolicy>(policy)! };
+            PricingPolicy = policy is null ? new() : Stored<PricingPolicy>(policy, "pricing policy") };
     }
 
     public ApprovedEstimate Approve(string path, string projectId, string estimateId, long version, string approver)
@@ -47,7 +47,7 @@ public sealed partial class SqliteProjectWorkbook
         var row = db.QuerySingle<DraftRow>("SELECT version,payload FROM estimate_draft WHERE estimate_id=@estimateId",
             new { estimateId }, tx);
         var draft = ReadDraftState(db, tx, estimateId,
-            new(row.Version, JsonSerializer.Deserialize<DraftItem[]>(row.Payload)!));
+            new(row.Version, Stored<DraftItem[]>(row.Payload, "estimate draft")));
         if (draft.Approved || draft.Version != version)
             throw new InvalidOperationException("The revision changed. Reopen it before approving.");
         ValidateEvidence(db, tx, draft, requireCurrent: true);
@@ -71,7 +71,7 @@ public sealed partial class SqliteProjectWorkbook
         RequireEstimate(db, tx, projectId, estimateId);
         if (schema < 6) return [];
         return db.Query<string>("SELECT payload FROM approved_estimate WHERE estimate_id=@estimateId ORDER BY revision DESC",
-            new { estimateId }, tx).Select(payload => JsonSerializer.Deserialize<ApprovedEstimate>(payload)!).ToArray();
+            new { estimateId }, tx).Select(payload => Stored<ApprovedEstimate>(payload, "approved estimate")).ToArray();
     }
 
     public void StartNextRevision(string path, string projectId, string estimateId, long version)

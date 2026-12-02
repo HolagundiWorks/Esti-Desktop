@@ -89,6 +89,27 @@ public sealed class ProjectWorkbookTests : IDisposable
         Assert.Throws<InvalidDataException>(() => workbook.Open(WorkbookPath));
     }
 
+    [Theory]
+    [InlineData("UPDATE project_profile SET payload = 'null'")]
+    [InlineData("UPDATE project_profile SET payload = '{\"SiteAddress\": 5}'")]
+    public void DamagedStoredPayloadsAreReportedAsDamagedProjects(string damage)
+    {
+        workbook.Create(WorkbookPath, Details);
+        ExecuteSql(damage);
+        var error = Assert.Throws<InvalidDataException>(() => workbook.Open(WorkbookPath));
+        Assert.Contains("profile", error.Message);
+    }
+
+    [Fact]
+    public void DamagedDraftPayloadIsReportedAsDamaged()
+    {
+        var project = workbook.Create(WorkbookPath, Details);
+        var estimate = workbook.CreateEstimate(WorkbookPath, project.Id, new("Works", EstimateType.Detailed, ""));
+        var draft = workbook.ReadDraft(WorkbookPath, project.Id, estimate.Id);
+        ExecuteSql("UPDATE estimate_draft SET payload = 'null'");
+        Assert.Throws<InvalidDataException>(() => workbook.Approve(WorkbookPath, project.Id, estimate.Id, draft.Version, "Checker"));
+    }
+
     [Fact]
     public void ExtendedPartySnapshotsRoundTrip()
     {
