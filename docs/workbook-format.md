@@ -11,6 +11,10 @@ A workbook is a SQLite database with extension `.esti` and application ID `0x455
 
 The `resource_snapshot` table stores each pinned definition, its catalogue metadata and provenance under a composite ID/version key. All three tables are strict. SQLite connections enable foreign keys. The application uses separate connections per operation and compares IDs and edit versions for writes. See [the SQLite implementation](../src/Esti.Infrastructure/SqliteProjectWorkbook.cs) for the executable schema.
 
+The project profile JSON can contain optional client and contractor directory snapshots. Each holds the address, contact person, email, phone, directory reference, and registration where available. Client address and contact also populate the existing profile fields used by reports and the WPF app. Older profiles open with empty snapshot fields, and adding these optional JSON properties needs no SQLite migration.
+
+The schema 8 agreement payload can also carry a project-local contractor code and a list of prior frozen revisions. Starting or freezing an agreement revision updates its payload and optimistic revision in one transaction. Previously frozen schedules remain readable with their original version codes.
+
 ## Compatibility and recovery
 
 Opening verifies the application ID and schema version and runs SQLite's quick integrity check. On writable open of schemas 1 through 7, ESTI creates a sibling `<name>.schema<version>.<id>.estibak` snapshot before adding required tables and columns and advancing the schema in one transaction. An upgrade requires write access to the workbook and its directory. If the backup fails, the upgrade does not start.

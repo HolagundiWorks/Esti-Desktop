@@ -10,7 +10,7 @@ public sealed partial class ProjectWindow
 {
     private sealed record WorkChoice(RateCardRow Row, string Label);
 
-    private void ShowAgreement(string? selected = null)
+    private void ShowAgreement(string? selected = null, bool focusContractor = false)
     {
         if (project is null || projectPath is null) return;
         var path = projectPath;
@@ -22,13 +22,14 @@ public sealed partial class ProjectWindow
         var record = schedules.FirstOrDefault(item => item.Contractor.Equals(contractor, StringComparison.OrdinalIgnoreCase));
         var versions = rates.Versions();
         var baseVersion = record?.BaseVersion ?? versions.Last();
-        var page = Show("agreement", "Agreement schedule");
+        var page = Show("agreement", "Agreement schedule", ProjectBreadcrumbs());
         var partyPicker = AddChoice(page, "Contractor", contractor, parties);
+        if (focusContractor) FocusWhenLoaded(partyPicker);
         partyPicker.SelectionChanged += async (_, _) => await Run(async () =>
         {
             var choice = (string?)partyPicker.SelectedItem ?? "";
             if (choice == contractor) return;
-            if (await CanLeave()) ShowAgreement(choice);
+            if (await CanLeave()) ShowAgreement(choice, focusContractor: true);
             else partyPicker.SelectedItem = contractor;
         });
         if (contractor.Length == 0)
@@ -37,6 +38,13 @@ public sealed partial class ProjectWindow
             return;
         }
         var editable = !readOnly && record?.IsFrozen != true;
+        var catalogueError = "";
+        var chapters = editable ? ReadRateChapters(out catalogueError) : null;
+        if (editable && chapters is null)
+        {
+            editable = false;
+            page.Children.Add(Label(catalogueError));
+        }
         var basis = AddChoice(page, "Base rate version", baseVersion, versions);
         basis.IsEnabled = editable;
         var lines = (record?.Works ?? []).ToList();
@@ -48,8 +56,7 @@ public sealed partial class ProjectWindow
         TextBox? search = null;
         if (editable)
         {
-            chapter = new ComboBox { Header = "Work category", ItemsSource = rates.Chapters
-                .OrderBy(pair => int.Parse(pair.Key, CultureInfo.InvariantCulture)).Prepend(new("", "All work categories")).ToArray(),
+            chapter = new ComboBox { Header = "Work category", ItemsSource = chapters,
                 DisplayMemberPath = "Value", SelectedValuePath = "Key", SelectedIndex = 0 };
             page.Children.Add(chapter);
             search = AddText(page, "Find work code or specification", "");
@@ -64,7 +71,7 @@ public sealed partial class ProjectWindow
                 CaptureRates();
                 var row = item.Row;
                 lines.Add(new AgreementWork(row.Id, row.Code, row.Description, row.Get("unit"),
-                    $"{row.File} · p. {row.Get("source_page")}", row.Parents, SourceRate(row), null));
+                    row.SourceReference, row.Parents, SourceRate(row), null));
                 DrawLines();
                 RefreshWorkMatches();
                 return Task.CompletedTask;
@@ -103,13 +110,22 @@ public sealed partial class ProjectWindow
         RefreshWorkMatches();
         if (!editable)
         {
-            Status.Text = record?.FrozenVersion is { } frozen ? $"Frozen agreement · {frozen}" : "Read-only project.";
+            if (!readOnly && record?.IsFrozen == true)
+                page.Children.Add(Action("Start contractor rate revision", () =>
+                {
+                    workbook.SaveAgreement(path, owner.Id, record, freeze: false, beginRevision: true);
+                    ShowAgreement(contractor);
+                    return Task.CompletedTask;
+                }, true));
+            if (catalogueError.Length > 0) ReportStatus(catalogueError);
+            else Status.Text = record?.FrozenVersion is { } frozen ? $"Frozen agreement · {frozen}" : "Read-only project.";
             return;
         }
         hasPendingEdit = () => baseVersion != (record?.BaseVersion ?? versions.Last()) ||
             !lines.SequenceEqual(record?.Works ?? []) ||
             lines.Any(item => inputs.TryGetValue(item.SourceId, out var input) && input.Text.Trim() != FormatRate(item.OverrideRate));
-        page.Children.Add(Actions(Action("Save draft", () => Save(false)),
+        SaveEditor = () => Save(false);
+        page.Children.Add(Actions(Action("Save draft", SaveEditor),
             Action("Freeze agreement", async () =>
             {
                 var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Freeze these agreement rates?",

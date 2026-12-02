@@ -9,3 +9,11 @@ Main versions and the office directory are local app data so a user can reuse th
 Alternatives considered were publishing contractor rates as global catalogue versions or storing agreements beside the workbook. Workbook storage keeps accepted rates and contractor schedules together through backup and restore. The existing estimate resource library remains available for custom imports and legacy pins.
 
 Verify CSV round trips, rejection of invalid versions, stale draft protection, frozen agreement immutability, independent contractor schedules, and derived rates with the bundled work fixture.
+
+Project creation copies the selected office client and contractor details into optional fields in the existing workbook profile JSON. The project keeps this snapshot when the office directory changes, which keeps portable workbooks self-contained. A project requisition reference stays separate from the directory reference. Existing profiles and workbooks that omit these fields remain readable.
+
+## Calendar quarters and contractor revisions
+
+New main versions use `YYYY-Q1` through `YYYY-Q4`. The five supplied PWD PDFs populate the local `2026-Q1` catalogue. Older financial-year IDs remain readable for existing workbook references.
+
+A workbook assigns a project-local contractor code, starting at `C01`, when it first saves that contractor's agreement. Freezing creates a version such as `2026-Q1-C01-A`. Starting a revision copies the last frozen rates into a draft. Freezing the draft advances the suffix for that contractor and quarter while keeping the prior frozen schedules available in RateCard. The code and history are optional additions to the existing schema 8 agreement JSON. Older frozen IDs stay with their original snapshots.

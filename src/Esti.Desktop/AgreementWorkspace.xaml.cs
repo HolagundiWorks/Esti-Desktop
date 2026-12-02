@@ -162,7 +162,7 @@ public partial class AgreementWorkspace : WorkspaceView
         CommitCell();
         var row = match.Row;
         lines.Add(new WorkRow(new(row.Id, row.Code, row.Description, row.Get("unit"),
-            $"{row.File} · p. {row.Get("source_page")}", row.Parents, ReadSourceRate(row), null)));
+            row.SourceReference, row.Parents, ReadSourceRate(row), null)));
         included.Add(row.Id);
         RenderMatches();
     }

@@ -70,7 +70,8 @@ public sealed partial class ProjectWindow
         var company = section == "Company settings";
         var clients = section == "Clients";
         var singular = clients ? "client" : "contractor";
-        var page = Show(section, company ? "Edit company settings" : record is null ? $"New {singular}" : $"Edit {singular}");
+        var page = Show(section, company ? "Edit company settings" : record is null ? $"New {singular}" : $"Edit {singular}",
+            [new(section, () => ShowOffice(section, record))]);
         var existing = record ?? new OfficeContact("");
         var values = ContactValues(existing);
         var indices = company ? new[] { 0, 2, 3, 4 } : clients ? new[] { 0, 1, 2, 3, 4, 5 } : [0, 1, 2, 3, 4, 5, 6];

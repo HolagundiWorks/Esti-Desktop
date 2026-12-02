@@ -8,7 +8,7 @@
             <TextBlock Text="Edit only the rate columns. Keep the headers and all records, then save as UTF-8 CSV."
                        Margin="0,8,0,0" TextWrapping="Wrap" />
             <Button Content="Export base CSV" Click="Export" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="12,6" />
-            <Label Content="New main version (e.g. 2027-28-Q1)" Target="{Binding ElementName=VersionName}" Margin="0,12,0,0" />
+            <Label Content="New main version (e.g. 2026-Q2)" Target="{Binding ElementName=VersionName}" Margin="0,12,0,0" />
             <TextBox x:Name="VersionName" MaxLength="10" TextChanged="InvalidateReview" />
             <Button Content="Choose edited CSV…" Click="Browse" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="12,6" />
             <TextBlock x:Name="SelectedFile" TextWrapping="Wrap" Margin="0,4,0,0" />

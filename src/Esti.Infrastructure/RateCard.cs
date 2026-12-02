@@ -13,6 +13,8 @@ public sealed record RateCardRow(string Id, string Category, string File, IReadO
     public string Get(string field) => Fields.GetValueOrDefault(field, "");
     public string Code => Category == "Works" ? Get("item_code") : Get("serial_no");
     public string Description => Get("description");
+    public string SourceDocument => Get("source_document") is { Length: > 0 } name ? name : File;
+    public string SourceReference => Get("source_page") is { Length: > 0 } page ? $"{SourceDocument} · p. {page}" : SourceDocument;
     public string Chapter { get; internal set; } = "";
     public IReadOnlyList<string> Parents { get; internal set; } = [];
     internal bool HasChildren { get; set; }
@@ -24,7 +26,8 @@ public sealed record RateCardReview(string Name, string BaseVersion, int Changed
 
 public sealed class RateCard(string source, string versionsFolder)
 {
-    public const string BundledVersion = "2026-27-Q1";
+    public const string BundledVersion = "2026-Q1";
+    private const string LegacyBundledVersion = "2026-27-Q1";
     public static IReadOnlyDictionary<string, string[]> RateFields { get; } = new Dictionary<string, string[]>
     {
         ["Works"] = ["rate_inr"],
@@ -34,7 +37,8 @@ public sealed class RateCard(string source, string versionsFolder)
     };
     private static readonly string[] Editable = RateFields.Values.SelectMany(fields => fields).ToArray();
     private static readonly string[] Header = ["row_id", "category", "code", "description", "unit", "source_file", .. Editable];
-    private static readonly Regex Quarterly = new(@"^([0-9]{4})-([0-9]{2})-Q[1-3]$", RegexOptions.CultureInvariant);
+    private static readonly Regex Quarterly = new(@"\A[0-9]{4}-Q[1-4]\z", RegexOptions.CultureInvariant);
+    private static readonly Regex LegacyQuarterly = new(@"\A([0-9]{4})-([0-9]{2})-Q[1-3]\z", RegexOptions.CultureInvariant);
     private static readonly Regex DecimalRate = new(@"^[0-9]+(\.[0-9]+)?$", RegexOptions.CultureInvariant);
     private readonly Lazy<(RateCardRow[] Rows, Dictionary<string, string> Chapters)> catalogue = new(() => ReadSource(source));
 
@@ -42,7 +46,8 @@ public sealed class RateCard(string source, string versionsFolder)
 
     public static bool IsMainVersion(string name)
     {
-        var match = Quarterly.Match(name);
+        if (Quarterly.IsMatch(name)) return true;
+        var match = LegacyQuarterly.Match(name);
         return match.Success && (int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) + 1) % 100
             == int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
     }
@@ -59,7 +64,7 @@ public sealed class RateCard(string source, string versionsFolder)
             : row).ToArray();
     }
 
-    public bool HasVersion(string version) => version == BundledVersion ||
+    public bool HasVersion(string version) => version is BundledVersion or LegacyBundledVersion ||
         (IsMainVersion(version) && File.Exists(VersionPath(version)));
 
     public IReadOnlyList<RateCardRow> Rows(AgreementSchedule agreement, bool allowMissingBase = false)
@@ -98,7 +103,7 @@ public sealed class RateCard(string source, string versionsFolder)
         var rate = row.Get("rate_inr");
         return new WorkDefinition(new Guid(identity.AsSpan(0, 16)).ToString("D"), 1,
             string.Join(Environment.NewLine, row.Parents.Append(row.Description)), DefaultResources.NormalizeUnit(unit),
-            "Works", version, $"{row.File} · {row.Id} · p. {row.Get("source_page")}",
+            "Works", version, $"{row.SourceReference} · {row.Id}",
             "User-supplied source", "")
         {
             Code = row.Code, Currency = "INR", Rate = EditableValue(rate), OriginalRate = rate, OriginalUnit = unit
@@ -165,7 +170,7 @@ public sealed class RateCard(string source, string versionsFolder)
 
     private void CheckNewVersion(string name)
     {
-        if (!IsMainVersion(name)) throw new ArgumentException("Use a consecutive financial year and Q1, Q2, or Q3, such as 2027-28-Q1.");
+        if (!Quarterly.IsMatch(name)) throw new ArgumentException("Use a four-digit year and Q1 through Q4, such as 2026-Q2.");
         if (name == BundledVersion || File.Exists(VersionPath(name))) throw new InvalidOperationException("That rate version already exists.");
     }
 
@@ -173,7 +178,7 @@ public sealed class RateCard(string source, string versionsFolder)
 
     private Dictionary<string, Dictionary<string, string>> Load(string version)
     {
-        if (version == BundledVersion) return [];
+        if (version is BundledVersion or LegacyBundledVersion) return [];
         if (!IsMainVersion(version)) throw new ArgumentException("Choose a main rate version.");
         return JsonSerializer.Deserialize<RateCardReview>(File.ReadAllText(VersionPath(version)))?.Overrides
             ?? throw new InvalidDataException("Invalid rate version.");

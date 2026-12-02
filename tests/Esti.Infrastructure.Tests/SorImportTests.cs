@@ -111,7 +111,7 @@ public sealed class SorImportTests : IDisposable
         var library = new SqliteResourceLibrary(Path.Combine(directory, "default.db"),
             Path.Combine(AppContext.BaseDirectory, "Esti_SOR_CSV"));
         Assert.Equal(106, library.List(catalogue: "Materials").Count);
-        Assert.Equal(1598, library.List(catalogue: "Works").Count);
+        Assert.Equal(1635, library.List(catalogue: "Works").Count);
         Assert.Equal(270, library.List(catalogue: "Labour").Count);
         Assert.Equal(138, library.List(catalogue: "Machinery").Count);
         Assert.Equal(2, library.List("12.15", "Works").Count(item => item.Code == "12.15" || item.Code.StartsWith("12.15 [")));
@@ -124,7 +124,7 @@ public sealed class SorImportTests : IDisposable
         var project = workbook.Create(file, new("", "Default fixture", "", ""));
         workbook.PinResource(file, project.Id, wage);
         Assert.Equal(wage, Assert.Single(workbook.OpenReadOnly(file).Resources));
-        Assert.Equal(2112, library.List().Count);
+        Assert.Equal(2149, library.List().Count);
     }
 
     [Fact]

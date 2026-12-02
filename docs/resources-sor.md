@@ -11,9 +11,11 @@ ESTI loads the five user-supplied files in `Esti_SOR_CSV` on first use of the lo
 | Catalogue | Source | Records and pricing basis |
 | --- | --- | --- |
 | Materials | Materials.csv | 106 records with market rates, source units, category, HSN and GST references |
-| Works | Works1.csv and Works2.csv | 1,598 work rows, including verbatim specifications, headings and notes |
+| Works | Works1.csv and Works2.csv | 1,635 work rows, including specifications, headings and notes |
 | Labour | Wages.csv | 270 zone records from 90 wage rows, preserving basic pay, DA and the supplied zone total |
 | Machinery | Machinery.csv | 138 operating and hire cost records with source units |
+
+The local `2026-Q1` RateCard import keeps the original PDF filename and physical page number. The rows from WORKS3 are stored in the existing `Works2.csv` slot. Source prices deferred to a reference and missing prices remain unpriced.
 
 Rates are in INR. Source notes and blank rates stay unpriced. Labour billing units are unspecified in the CSV. Duplicate source codes retain both rows, with a filename and line suffix on the later code. The app keeps source filenames and available page references. Material tax metadata is reference information.
 

@@ -24,7 +24,7 @@ In a saved project, choose **Projects → Save project as…** or press **Ctrl+S
 
 ## Work with estimates
 
-Open **Company settings**, **Clients**, or **Contractors** from the top menu to maintain office details and directories. Company settings opens read-only. Choose **Edit company settings** and enter one preparing engineer per line. Project details uses the directories for Client, Contractor, Prepared by and Checked by. The office settings are local to the installed or portable copy.
+Open **Office** to maintain company settings, clients, or contractors. Company settings opens read-only. Choose **Edit company settings** and enter one preparing engineer per line. In **New project**, select the Client and Contractor from their dropdowns to fill their saved directory details. The workbook keeps the details at the time of selection. Enter the project-specific client requisition reference separately. The office directories and preparing engineers are local to the installed or portable copy.
 
 Under **Project details**, expand **Work scope**, **Client details**, **Preparing engineers**, or **Sanction and rates** to enter the profile. Save the project before opening pricing. Estimate exports include the saved profile and measurement detail. Approved reports use the profile recorded when the revision was approved. Client contact details stay in the project profile.
 
@@ -49,11 +49,13 @@ Backups contain committed data. Restoring creates a separate workbook and preser
 
 ## Publish and pin work definitions
 
-Open **RateCard** for the bundled `2026-27-Q1` catalogue. **Works** expands to **Work items**, **Notes**, and a work category selector. Sub-items show the parent specification and a bold sub-item line. You can pin a work item from a main rate version to a writable project for use in estimates.
+Open **Resources → RateCard** for the local `2026-Q1` catalogue. **Works** expands to **Work items**, **Notes**, and a work category selector. Sub-items show the parent specification and a bold sub-item line. You can pin a work item from a main rate version to a writable project for use in estimates.
 
-Choose **Export rates to CSV** from a main version. Edit the rate columns, preserve the headers and all rows, and save as UTF-8 CSV. In **Rate creator wizard**, enter a new financial-year version with Q1 through Q3 and review the changes before creating it.
+Each RateCard category uses its own table columns. Select a column heading to sort and select it again to reverse the order. Numeric rates sort by value and unpriced entries follow the priced entries. Scroll sideways for additional columns, including the wage zones and source references. Column headings stay visible when scrolling the current page vertically.
 
-From a saved project, open **Agreement** in the sidebar. Select a contractor and a quarterly base version, add works, and enter any rate overrides. Save the draft or freeze the accepted rates. A frozen schedule receives a project-scoped suffix such as `2026-27-Q1-A` and appears in RateCard while the project is open. The workbook carries the frozen work items. Carry the custom base RateCard in the app data directory for the full derived catalogue and CSV export.
+Choose **Export rates to CSV** from a main version. Edit the rate columns, preserve the headers and all rows, and save as UTF-8 CSV. In **Rate creator wizard**, enter a new year and quarter such as `2026-Q2` and review the changes before creating it. The format accepts Q1 through Q4.
+
+From a saved project, open **Agreement** in the sidebar. Select a contractor and a quarterly base version, add works, and enter rate overrides. Freezing publishes a version such as `2026-Q1-C01-A`, where `C01` is the contractor's code within the project. In WinUI, choose **Start contractor rate revision** to copy those rates into a new draft. The next freeze yields `2026-Q1-C01-B`. Both versions remain available in RateCard while the project is open. Carry the custom base RateCard in the app data directory for the full derived catalogue and CSV export.
 
 Open **RateCard → Work definition library…**. Choose **New definition**, enter the name, unit, catalogue, source and rights, and optionally an edition. Choose **Publish version**. To revise a definition, select its latest published version, edit the fields and publish again.
 

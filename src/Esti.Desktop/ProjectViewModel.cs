@@ -33,7 +33,7 @@ public sealed partial class ProjectViewModel : ObservableObject
 
     internal OfficeDirectory Office { get; }
     internal IReadOnlyList<AgreementSchedule> ReadAgreements() =>
-        project is null || path is null ? [] : workbooks.ReadAgreements(path, project.Id);
+        project is null || path is null ? [] : workbooks.ReadAgreements(path, project.Id).SelectMany(item => item.FrozenVersions()).ToArray();
 
     internal Action<WorkDefinition>? RateCardPin()
     {
@@ -189,7 +189,15 @@ public sealed partial class ProjectViewModel : ObservableObject
     private ProjectDetails Details => new(ProjectNumber, ProjectName, ProjectLocation, ProjectClient)
     {
         Profile = new ProjectProfile(SiteAddress, Scope, ClientAddress, ClientContact, ClientReference, Company, CompanyAddress, Engineer, Designation, Registration, CheckedBy, SanctionReference, RateBasis)
-        { Contractor = Contractor }
+        {
+            Contractor = Contractor,
+            ClientDirectoryDetails = project?.Details.Client == ProjectClient
+                ? project.Details.Profile.ClientDirectoryDetails is { } client
+                    ? client with { Address = ClientAddress, Contact = ClientContact } : null
+                : null,
+            ContractorDirectoryDetails = project?.Details.Profile.Contractor == Contractor
+                ? project.Details.Profile.ContractorDirectoryDetails : null
+        }
     };
 
     [RelayCommand]

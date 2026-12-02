@@ -19,7 +19,7 @@ public sealed partial class SqliteProjectWorkbook
                 ?? throw new InvalidDataException("Invalid agreement schedule.")).ToArray();
     }
 
-    public AgreementSchedule SaveAgreement(string path, string projectId, AgreementSchedule agreement, bool freeze)
+    public AgreementSchedule SaveAgreement(string path, string projectId, AgreementSchedule agreement, bool freeze, bool beginRevision = false)
     {
         var contractor = agreement.Contractor.Trim();
         if (contractor.Length == 0 || !RateCard.IsMainVersion(agreement.BaseVersion) || agreement.Revision < 0)
@@ -35,15 +35,27 @@ public sealed partial class SqliteProjectWorkbook
         using var transaction = connection.BeginTransaction();
         RequireCurrentSchema(connection, transaction);
         CheckAgreementProject(connection, transaction, projectId);
-        var current = connection.QuerySingleOrDefault<AgreementState>(
-            "SELECT revision, frozen_version AS FrozenVersion FROM agreement_schedule WHERE contractor=@contractor",
-            new { contractor }, transaction);
-        if (current?.FrozenVersion is not null)
-            throw new InvalidOperationException("This agreement has already been frozen.");
+        var schedules = connection.Query<string>("SELECT payload FROM agreement_schedule", transaction: transaction)
+            .Select(payload => JsonSerializer.Deserialize<AgreementSchedule>(payload)
+                ?? throw new InvalidDataException("Invalid agreement schedule.")).ToArray();
+        var current = schedules.SingleOrDefault(item => item.Contractor.Equals(contractor, StringComparison.OrdinalIgnoreCase));
         if ((current?.Revision ?? 0) != agreement.Revision)
             throw new InvalidOperationException("This agreement changed. Reopen it before saving.");
-        var saved = agreement with { Contractor = contractor, Revision = agreement.Revision + 1,
-            FrozenVersion = freeze ? NextAgreementVersion(connection, transaction, agreement.BaseVersion) : null };
+        if (beginRevision && (current?.IsFrozen != true || freeze))
+            throw new InvalidOperationException("Start a new revision from a frozen agreement.");
+        if (!beginRevision && current?.IsFrozen == true)
+            throw new InvalidOperationException("This agreement has been frozen. Start a new revision to edit rates.");
+        contractor = current?.Contractor ?? contractor;
+        var code = current?.ContractorCode ?? NextContractorCode(schedules);
+        var history = current?.PreviousVersions ?? [];
+        if (beginRevision) history = [.. history, current! with { PreviousVersions = [] }];
+        var draft = beginRevision ? current! : agreement;
+        var saved = draft with
+        {
+            Contractor = contractor, ContractorCode = code, Revision = agreement.Revision + 1,
+            PreviousVersions = history,
+            FrozenVersion = freeze ? NextAgreementVersion(schedules, draft.BaseVersion, code) : null
+        };
         connection.Execute("""
             INSERT INTO agreement_schedule(contractor,revision,frozen_version,payload) VALUES(@contractor,@Revision,@FrozenVersion,@payload)
             ON CONFLICT(contractor) DO UPDATE SET revision=excluded.revision, frozen_version=excluded.frozen_version, payload=excluded.payload
@@ -58,19 +70,28 @@ public sealed partial class SqliteProjectWorkbook
             throw new InvalidDataException("The workbook belongs to a different project.");
     }
 
-    private static string NextAgreementVersion(SqliteConnection connection, SqliteTransaction transaction, string basis)
+    private static string NextContractorCode(IEnumerable<AgreementSchedule> schedules)
     {
-        var used = connection.Query<string>("SELECT frozen_version FROM agreement_schedule WHERE frozen_version IS NOT NULL",
-            transaction: transaction).ToHashSet(StringComparer.Ordinal);
+        var used = schedules.Select(item => item.ContractorCode).ToHashSet(StringComparer.Ordinal);
+        for (var index = 1; ; index++)
+        {
+            var code = FormattableString.Invariant($"C{index:D2}");
+            if (!used.Contains(code)) return code;
+        }
+    }
+
+    private static string NextAgreementVersion(IEnumerable<AgreementSchedule> schedules, string basis, string code)
+    {
+        var used = schedules.SelectMany(item => item.FrozenVersions()).Select(item => item.FrozenVersion)
+            .ToHashSet(StringComparer.Ordinal);
         for (var index = 1; ; index++)
         {
             var suffix = "";
             for (var value = index; value > 0; value = (value - 1) / 26)
                 suffix = (char)('A' + (value - 1) % 26) + suffix;
-            var version = $"{basis}-{suffix}";
+            var version = $"{basis}-{code}-{suffix}";
             if (!used.Contains(version)) return version;
         }
     }
 
-    private sealed record AgreementState(long Revision, string? FrozenVersion);
 }

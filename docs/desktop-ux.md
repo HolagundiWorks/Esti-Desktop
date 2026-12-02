@@ -2,7 +2,21 @@
 
 The WinUI preview follows Windows appearance by default. Open **Settings → Appearance** to select System, Light, or Dark. Press F6 to move keyboard focus into the workspace. See the [WinUI accessibility audit](accessibility-audit.md) for findings and verification scope.
 
-**Migration target** ESTI is moving to native WinUI 3. Keep one window with Projects, Company settings, Clients, Contractors, and RateCard in the top menu. Keep project navigation and branding in the left sidebar. Use Carbon semantic tokens through WinUI resources and preserve native keyboard, scaling and high-contrast behavior. The WPF implementation described below is the existing release baseline and parity reference. [WinUI migration decision](decisions/0009-winui-desktop.md)
+**Migration target** ESTI is moving to native WinUI 3. Keep one window with a File, Project, Office, and Resources menu bar. Keep project navigation and branding in the left sidebar. Use Carbon semantic tokens through WinUI resources and preserve native keyboard, scaling and high-contrast behavior. The WPF implementation described below is the existing release baseline and parity reference. [WinUI migration decision](decisions/0009-winui-desktop.md)
+
+The preview uses the stock WinUI TitleBar on Windows configurations that support title-bar customization. Windows supplies the caption buttons and provides its standard title bar on other configurations. A 248-DIP sidebar sits beside a workspace with a fixed menu header and status footer. The native WinUI MenuBar groups company settings, clients, and contractors under Office, and RateCard under Resources. The sidebar shows the open project's name and number when available, and its footer logo follows the appearance theme. Projects groups recent files and their preference together, indicates when the list is empty or turned off, and enables recent-file actions when a file is selected.
+
+The File menu enables workbook commands according to the active editor and workbook access. Save project uses the same validation and save operation as the current project details, estimate, measurement, rate analysis, or agreement editor.
+
+The Project menu opens the project list and provides shortcuts to details, estimates, and agreement when a workbook is open.
+
+The title bar shows the ESTI title. The Navigation button opens and closes the adaptive sidebar. On configurations that use the standard Windows title bar, the NavigationView provides the toggle. At narrow widths, F6 dismisses the sidebar overlay and moves focus into the workspace.
+
+Nested workspaces show a breadcrumb trail below the menu bar. Select an ancestor to return to it. The app asks whether to discard unsaved edits before leaving an editor.
+
+The WinUI shell uses square corners and surface colors to separate the sidebar and workspace. Fields and keyboard focus keep their native outlines.
+
+The project sidebar and menu commands use 16-DIP Segoe Fluent line icons with Windows theme colors and accessible text labels.
 
 ## Shell and components
 

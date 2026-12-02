@@ -35,17 +35,34 @@ try {
         $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     }
 
+    function Open-Menu([string]$Name) {
+        $menu = Find-Control $Name
+        $pattern = $null
+        if ($menu.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
+            $pattern.Expand()
+        } else {
+            $menu.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+        }
+    }
+
     Find-Control "New project" | Out-Null
     if (!(Test-Path -LiteralPath (Join-Path $folder "Data/preferences.sqlite"))) {
         throw "Portable startup did not create local preferences."
     }
+    Open-Menu "Project"
+    Invoke-Control "Project list"
+    Open-Menu "Office"
     Invoke-Control "Company settings"
     Find-Control "Edit company settings" | Out-Null
+    Open-Menu "Resources"
     Invoke-Control "RateCard"
     Find-Control "RateCard results" | Out-Null
-    Find-Control "Works · 2026-27-Q1" | Out-Null
+    Find-Control "Works · 2026-Q1" | Out-Null
+    Find-Control "Specification" | Out-Null
+    Find-Control "Rate (INR)" | Out-Null
     Invoke-Control "Notes"
-    Find-Control "149 records" | Out-Null
+    Find-Control "Chapter" | Out-Null
+    Find-Control "154 records" | Out-Null
     $settings = Find-Control "Settings"
     $selection = $null
     if ($settings.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$selection)) {

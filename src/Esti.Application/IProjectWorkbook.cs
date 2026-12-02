@@ -26,5 +26,5 @@ public interface IProjectWorkbook
     void CopySnapshot(string sourcePath, string destinationPath);
     void Duplicate(string sourcePath, string destinationPath, Project project);
     IReadOnlyList<AgreementSchedule> ReadAgreements(string path, string projectId);
-    AgreementSchedule SaveAgreement(string path, string projectId, AgreementSchedule agreement, bool freeze);
+    AgreementSchedule SaveAgreement(string path, string projectId, AgreementSchedule agreement, bool freeze, bool beginRevision = false);
 }

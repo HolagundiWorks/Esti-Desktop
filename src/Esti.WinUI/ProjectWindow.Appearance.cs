@@ -54,10 +54,7 @@ public sealed partial class ProjectWindow
     private void ShowAppearance()
     {
         var page = Show("settings", "Settings");
-        var heading = Label("Appearance");
-        heading.FontSize = 20;
-        AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level2);
-        page.Children.Add(heading);
+        page.Children.Add(SectionHeading("Appearance"));
         page.Children.Add(Label("Windows contrast themes take priority over this setting."));
         var choices = new RadioButtons { Header = "App theme", ItemsSource = Enum.GetNames<Appearance>(), SelectedIndex = (int)appearance };
         AutomationProperties.SetName(choices, "App theme");

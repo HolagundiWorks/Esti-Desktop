@@ -10,4 +10,9 @@ public sealed record AgreementSchedule(string Contractor, string BaseVersion, lo
     IReadOnlyList<AgreementWork> Works, string? FrozenVersion = null)
 {
     public bool IsFrozen => FrozenVersion is not null;
+    public string? ContractorCode { get; init; }
+    public IReadOnlyList<AgreementSchedule> PreviousVersions { get; init; } = [];
+
+    public IEnumerable<AgreementSchedule> FrozenVersions() =>
+        IsFrozen ? PreviousVersions.Append(this) : PreviousVersions;
 }

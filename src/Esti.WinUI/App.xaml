@@ -10,36 +10,55 @@
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="EstiBackground" Color="#F4F4F4" />
                     <SolidColorBrush x:Key="EstiLayer" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="EstiBorder" Color="#C6C6C6" />
-                    <SolidColorBrush x:Key="EstiBrandSurface" Color="#161616" />
+                    <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-light.png" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="EstiBackground" Color="#161616" />
                     <SolidColorBrush x:Key="EstiLayer" Color="#262626" />
-                    <SolidColorBrush x:Key="EstiBorder" Color="#525252" />
-                    <SolidColorBrush x:Key="EstiBrandSurface" Color="#161616" />
+                    <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-dark.png" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource SystemColorWindowColor}" />
                     <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource SystemColorWindowColor}" />
-                    <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource SystemColorWindowTextColor}" />
-                    <SolidColorBrush x:Key="EstiBrandSurface" Color="{ThemeResource SystemColorWindowColor}" />
+                    <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-dark.png" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
+            <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
+            <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+            <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
+            <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
+            <CornerRadius x:Key="ListViewItemCornerRadius">0</CornerRadius>
+            <CornerRadius x:Key="ListViewItemCheckBoxCornerRadius">0</CornerRadius>
+            <CornerRadius x:Key="ListViewItemSelectionIndicatorCornerRadius">0</CornerRadius>
+            <CornerRadius x:Key="ComboBoxDropDownButtonBackgroundCornerRadius">0</CornerRadius>
+            <CornerRadius x:Key="ComboBoxHiglightBorderCornerRadius">0</CornerRadius>
+            <CornerRadius x:Key="ComboBoxItemCornerRadius">0</CornerRadius>
+            <CornerRadius x:Key="ComboBoxItemPillCornerRadius">0</CornerRadius>
+            <CornerRadius x:Key="ScrollBarCornerRadius">0</CornerRadius>
+            <x:Double x:Key="NavigationViewSelectionIndicatorRadius">0</x:Double>
             <FontFamily x:Key="EstiFont">ms-appx:///Assets/IBMPlexSans-Regular.ttf#IBM Plex Sans</FontFamily>
+            <Style x:Key="ShellIcon" TargetType="FontIcon">
+                <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+            </Style>
             <Style x:Key="WorkspaceHeading" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
+                <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
+                <Setter Property="FontSize" Value="32" />
+                <Setter Property="Margin" Value="0,0,0,4" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="WorkspaceSectionHeading" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
                 <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
                 <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
-            <DataTemplate x:Key="RateRowTemplate">
-                <StackPanel Spacing="4" Padding="0,8">
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Parents}" TextWrapping="Wrap" Visibility="{Binding ParentVisible}" />
-                    <TextBlock Text="{Binding Specification}" TextWrapping="Wrap" Visibility="{Binding ParentHidden}" />
-                    <TextBlock Text="{Binding Specification}" TextWrapping="Wrap" Visibility="{Binding ParentVisible}" FontWeight="Bold" />
-                    <TextBlock Text="{Binding Metadata}" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
-                </StackPanel>
-            </DataTemplate>
+            <Style x:Key="RateTableHeader" TargetType="Grid">
+                <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
+            </Style>
+            <Style x:Key="RateTableCell" TargetType="Border">
+                <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="0,0,1,1" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

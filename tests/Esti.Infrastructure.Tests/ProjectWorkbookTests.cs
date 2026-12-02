@@ -296,6 +296,26 @@ public sealed class ProjectWorkbookTests : IDisposable
     }
 
     [Fact]
+    public void SavesDirectoryPartyDetailsWithTheProjectProfile()
+    {
+        var client = new ProjectPartyDetails(" Client address ", "Client contact", "client@example.test", "555-0100", "CLIENT", "");
+        var contractor = new ProjectPartyDetails("Contractor address", "Contractor contact", "contractor@example.test",
+            "555-0101", "CONTRACTOR", "REG-1");
+        var legacy = workbook.Create(WorkbookPath, Details);
+        Assert.Null(workbook.OpenReadOnly(WorkbookPath).Project.Details.Profile.ClientDirectoryDetails);
+        var updated = legacy.Details.Profile with
+        {
+            Contractor = "Synthetic contractor", ClientAddress = client.Address, ClientContact = client.Contact,
+            ClientDirectoryDetails = client, ContractorDirectoryDetails = contractor
+        };
+        workbook.Save(WorkbookPath, legacy with { Details = legacy.Details with { Profile = updated } });
+        var reopened = workbook.OpenReadOnly(WorkbookPath).Project.Details.Profile;
+        Assert.Equal(client.Trimmed(), reopened.ClientDirectoryDetails);
+        Assert.Equal(contractor, reopened.ContractorDirectoryDetails);
+        Assert.Equal("Client address", reopened.ClientAddress);
+    }
+
+    [Fact]
     public void SchemaTwoOpensReadOnlyThenUpgradesWithBackup()
     {
         var project = workbook.Create(WorkbookPath, Details);

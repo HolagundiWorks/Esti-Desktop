@@ -36,7 +36,9 @@ internal static class DefaultResources
                 if (string.IsNullOrWhiteSpace(description))
                     throw new InvalidDataException($"{file}, line {line}: missing description.");
                 var page = Get("source_page");
-                var source = $"{file}, line {line}" + (page.Length == 0 ? "" : $", page {page}");
+                var document = Get("source_document");
+                var source = (document.Length == 0 ? file : document) + (page.Length == 0 ? "" : $", page {page}")
+                    + $" · {file}, line {line}";
                 source += catalogue switch
                 {
                     "Materials" => $" · {Get("category")} · HSN {Get("hsn_code")} · GST {Get("gst")}",
