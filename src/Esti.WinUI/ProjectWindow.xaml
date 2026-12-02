@@ -128,10 +128,33 @@
                 <ContentControl x:Name="Workspace" Grid.Row="1"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                 AutomationProperties.LandmarkType="Main" AutomationProperties.Name="Workspace" />
-                <Border Grid.Row="2" Padding="24,8">
-                    <TextBlock x:Name="Status" Text="Ready" TextWrapping="Wrap"
-                               Style="{StaticResource CaptionTextBlockStyle}"
-                               AutomationProperties.LiveSetting="Polite" />
+                <Border Grid.Row="2" Padding="24,4,12,4" BorderThickness="0,1,0,0"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="Status" Text="Ready" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                   AutomationProperties.LiveSetting="Polite" />
+                        <Button x:Name="ReferenceTool" Grid.Column="1" Click="OpenSorReference" Padding="8,4"
+                                ToolTipService.ToolTip="SOR item reference (double-click an item to add it to the open estimate)"
+                                AutomationProperties.Name="SOR item reference">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE82D;" FontSize="14" />
+                                <TextBlock Text="SOR reference" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="CalculatorTool" Grid.Column="2" Click="OpenCalculator" Padding="8,4"
+                                ToolTipService.ToolTip="Calculator" AutomationProperties.Name="Calculator">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8EF;" FontSize="14" />
+                                <TextBlock Text="Calculator" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
                 </Border>
             </Grid>
         </NavigationView>

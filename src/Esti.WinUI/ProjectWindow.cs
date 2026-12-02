@@ -61,6 +61,7 @@ public sealed partial class ProjectWindow : Window
         office = new OfficeDirectory(Path.Combine(data, "office.json"));
         rates = new RateCard(Path.Combine(folder, "Esti_SOR_CSV"), Path.Combine(data, "RateCards"));
         AppWindow.Closing += GuardClose;
+        Closed += (_, _) => CloseToolWindows();
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
         ShowProjects();
         InitializeAppearance();
@@ -148,6 +149,7 @@ public sealed partial class ProjectWindow : Window
     private StackPanel Show(string section, string heading, BreadcrumbStep[]? parents = null, string? breadcrumbLabel = null)
     {
         activeSection = section;
+        sorTarget = null;
         breadcrumbParents = parents ?? [];
         WorkspaceBreadcrumbs.ItemsSource = breadcrumbParents.Select(step => step.Label).Append(breadcrumbLabel ?? heading).ToArray();
         WorkspaceBreadcrumbs.Visibility = breadcrumbParents.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

@@ -131,12 +131,44 @@ public sealed partial class ProjectWindow
         if (!editable) page.Children.Add(Label(draft.Approved
             ? "This revision is approved. Start the next revision from Pricing and issue to change measurements."
             : "This workbook is open read-only."));
+        if (editable)
+        {
+            // Double-clicking an item in the SOR reference window adds it here, keeping unsaved measurements.
+            sorTargetVersion = rateVersion;
+            sorReference?.UseVersion(rateVersion);
+            sorTarget = (row, version) =>
+            {
+                var unit = row.Get("unit");
+                if (MeasurementTemplate.ForRateUnit(unit).Count == 0)
+                    return Task.FromResult($"{row.Code} has the unit \"{unit}\", which cannot be measured. Choose another item.");
+                var work = RateCard.EstimateWork(row, version);
+                if (!resources.Any(entry => entry.Id == work.Id && entry.Version == work.Version))
+                    workbook.PinResource(path, owner.Id, work);
+                var template = MeasurementTemplate.Suggest(unit, string.Join(" ", row.Parents.Append(row.Description)));
+                var chapterName = rates.Chapters.TryGetValue(row.Chapter, out var name) ? MeasurementBook.Reflow(name) : "";
+                var item = new DraftItem(Guid.NewGuid().ToString("N"), "", chapterName, MeasurementBook.Reflow(row.Description),
+                    template.Key, work.Id, work.Version, []);
+                var current = Current();
+                workbook.SaveDraft(path, owner.Id, estimate.Id, current with { Items = current.Items.Append(item).ToArray() });
+                ShowDraft(estimate, item.Id, focusWorkItem: true);
+                var note = version == rateVersion ? "" : $" It is priced at {version}, not the estimate's {rateVersion}.";
+                var added = $"Added {row.Code} to {estimate.Details.Name} as {template.Label.ToLowerInvariant()} ({string.Join(" × ", template.Fields.Select(field => field.Label))}).{note}";
+                ReportStatus(added);
+                return Task.FromResult(added);
+            };
+            var reference = Action("Open SOR reference", () => { OpenSorReference(this, new RoutedEventArgs()); return Task.CompletedTask; }, draft.Items.Count == 0);
+            page.Children.Add(new StackPanel { Spacing = 6, Children =
+            {
+                Label("Add SOR items from the SOR reference window: double-click an item to add it here. Its unit sets the measurement columns."),
+                Actions(reference)
+            } });
+        }
         foreach (var block in book.Blocks) page.Children.Add(block);
-        if (draft.Items.Count == 0) page.Children.Add(Label("No work items yet. Add one below."));
+        if (draft.Items.Count == 0) page.Children.Add(Label("No work items yet. Add them from the SOR reference, or add a custom item below."));
         if (focusWorkItem && book.FirstInput(selected) is { } first) FocusWhenLoaded(first);
         if (editable)
         {
-            var add = new Expander { Header = "Add work item", IsExpanded = draft.Items.Count == 0 };
+            var add = new Expander { Header = "Add custom or searched work item", IsExpanded = false };
             var form = new StackPanel { Spacing = 8 };
             add.Content = form;
             page.Children.Add(add);

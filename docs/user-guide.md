@@ -54,6 +54,19 @@ Save the project first. In **Estimates**, choose **New estimate** and enter the 
 4. Enter an optional formula using `N`, `A`, `B` and `C` for count and the visible input columns in their original template order. Copy a row's **Reference** value to refer to its signed quantity. For example, `ROUND(A*B*C*N, 4)` calculates a masonry volume. Sorting only changes the grid order.
 5. Select a starting cell and use **Preview paste** or Ctrl+V for tab-separated data. Apply the preview to save the range as one action. For **Fill down** or Ctrl+D, select at least two cells in one editable column. Use Ctrl+Z or Ctrl+Y on the grid to undo or redo saved changes during the session.
 
+### SOR reference and calculator
+
+The bottom bar has two tools that open in their own windows:
+
+- **SOR reference:** lists the SOR by chapter, then specification, then item, with code, short text, unit and rate. Choose the rate version, or search by code or text. Select an item to see its full specification. Double-click it, press Enter, or choose **Add to estimate** to add it to the estimate whose **Measurements** page is open. ESTI pins the item at that version, picks the measurement columns from its unit, and keeps any unsaved measurements. Items whose unit cannot be measured are refused with a message.
+- **Calculator:** the Architect Calculator from the ARCHICAL Android app, in a small window that stays on top. It is operated from the keyboard, with no keypad.
+  - **Dimensions:** type them separated by `x` or `*`, using `'` for feet and `"` for inches, for example `10'6" x 20'`. One factor is a running length, two an area, and three or more a volume.
+  - **Results:** the badge shows which kind it is. The display shows the result in feet units when you typed feet or inches, and metric otherwise. The cells show metres, feet, square metres, square feet, cubic metres and cubic feet.
+  - **Arithmetic:** + − / ^ and brackets work, so `(2 + 3) x 4` is an area of 20 m². Results are exact decimals.
+  - **Keys:** Enter calculates, and the result stays in the box so an operator continues from it. Esc clears. Click a result cell to copy it for a measurement or rate field.
+
+Both windows close with ESTI.
+
 In the WinUI preview, **Measurements** is laid out like a measurement book. Each work item has a header showing the item and its SOR text, the UOM, the rate, the total quantity and the amount. Below it is a table with columns Sl, Item, Deduct, Nos, Length, Breadth, Height and Quantity. The work's unit sets which dimension columns can be filled:
 
 - **Volume (m³):** length × breadth × height. Excavation uses depth, a slab or levelling course uses thickness, and masonry uses thickness as its breadth.
