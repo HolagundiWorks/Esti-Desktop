@@ -1,0 +1,353 @@
+using System.Globalization;
+using Esti.Domain;
+using Esti.Infrastructure;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Esti.WinUI;
+
+public sealed partial class ProjectWindow
+{
+    private sealed record EstimateChoice(Estimate Estimate)
+    {
+        public string Label => $"{Estimate.Details.Name} · {Estimate.Details.Type} · {Estimate.Details.Purpose}";
+    }
+
+    private void ShowEstimates(string? selectedId = null)
+    {
+        if (projectPath is null || project is null) return;
+        var entries = workbook.OpenReadOnly(projectPath).Estimates.Select(item => new EstimateChoice(item)).ToArray();
+        var page = Show("estimates", "Estimates");
+        var list = new ListView { ItemsSource = entries, DisplayMemberPath = "Label", MaxHeight = 330,
+            SelectedItem = entries.FirstOrDefault(item => item.Estimate.Id == selectedId) };
+        AutomationProperties.SetName(list, "Project estimates");
+        var edit = Action("Edit estimate", () =>
+        {
+            if (list.SelectedItem is EstimateChoice item) EditEstimate(item.Estimate);
+            return Task.CompletedTask;
+        });
+        var open = Action("Open estimate", () =>
+        {
+            if (list.SelectedItem is EstimateChoice item) ShowDraft(item.Estimate);
+            return Task.CompletedTask;
+        });
+        var price = Action("Pricing and issue", () =>
+        {
+            if (list.SelectedItem is EstimateChoice item) ShowPrice(item.Estimate);
+            return Task.CompletedTask;
+        });
+        var add = Action("New estimate", () => { EditEstimate(null); return Task.CompletedTask; }, true);
+        add.IsEnabled = !readOnly;
+        void UpdateActions()
+        {
+            open.IsEnabled = price.IsEnabled = list.SelectedItem is EstimateChoice;
+            edit.IsEnabled = open.IsEnabled && !readOnly;
+        }
+        list.SelectionChanged += (_, _) => UpdateActions();
+        UpdateActions();
+        page.Children.Add(Actions(add, edit, open, price));
+        page.Children.Add(entries.Length == 0 ? Label("No estimates in this workbook.") : list);
+    }
+
+    private void EditEstimate(Estimate? estimate)
+    {
+        var file = projectPath!;
+        var id = project!.Id;
+        var initial = estimate?.Details ?? new EstimateDetails("", EstimateType.Detailed, "");
+        var page = Show("estimate-edit", estimate is null ? "New estimate" : "Edit estimate");
+        var name = AddText(page, "Estimate name (required)", initial.Name);
+        var type = new ComboBox { Header = "Estimate type", ItemsSource = Enum.GetValues<EstimateType>(), SelectedItem = initial.Type };
+        page.Children.Add(type);
+        var purpose = AddText(page, "Purpose", initial.Purpose);
+        EstimateDetails Read() => new(name.Text, (EstimateType)type.SelectedItem, purpose.Text);
+        hasPendingEdit = () => Read() != initial;
+        page.Children.Add(Actions(Action("Save estimate", () =>
+        {
+            var details = Read();
+            var saved = estimate is null ? workbook.CreateEstimate(file, id, details)
+                : workbook.SaveEstimate(file, estimate with { Details = details });
+            ShowEstimates(saved.Id);
+            return Task.CompletedTask;
+        }, true), Action("Cancel", () => { ShowEstimates(estimate?.Id); return Task.CompletedTask; })));
+    }
+
+    private void ShowDraft(Estimate estimate, string? selected = null)
+    {
+        var path = projectPath!;
+        var owner = project!;
+        var draft = workbook.ReadDraft(path, owner.Id, estimate.Id);
+        var resources = workbook.OpenReadOnly(path).Resources;
+        var page = Show("draft", $"{estimate.Details.Name} · Measurements");
+        var selection = draft.Items.FirstOrDefault(item => item.Id == selected) ?? draft.Items.FirstOrDefault();
+        var items = new ComboBox { Header = "Work item", ItemsSource = draft.Items, DisplayMemberPath = "Description",
+            SelectedItem = selection, MaxWidth = 780 };
+        items.SelectionChanged += async (_, _) => await Run(() =>
+        {
+            if (items.SelectedItem is DraftItem item) ShowDraft(estimate, item.Id);
+            return Task.CompletedTask;
+        });
+        page.Children.Add(Actions(Action("Back to estimates", () => { ShowEstimates(estimate.Id); return Task.CompletedTask; }),
+            Action("Pricing and issue", () => { ShowPrice(estimate); return Task.CompletedTask; })));
+        page.Children.Add(items);
+        var editable = !readOnly && !draft.Approved;
+        if (editable)
+        {
+            var add = new Expander { Header = "Add work item", IsExpanded = selection is null };
+            var form = new StackPanel { Spacing = 8 };
+            add.Content = form;
+            page.Children.Add(add);
+            var package = AddText(form, "Package", "");
+            var chapter = AddText(form, "Chapter", "");
+            var specification = AddText(form, "Custom description", "");
+            var pinned = new ComboBox { Header = "Pinned work (optional)", DisplayMemberPath = "Label", MaxWidth = 700,
+                ItemsSource = resources.Where(item => item.Catalogue is not ("Materials" or "Labour" or "Machinery")
+                    && MeasurementTemplate.ForRateUnit(item.Unit).Count > 0).ToArray() };
+            form.Children.Add(pinned);
+            var template = new ComboBox { Header = "Quantity template", ItemsSource = MeasurementTemplate.All, DisplayMemberPath = "Label", SelectedIndex = 0 };
+            form.Children.Add(template);
+            pinned.SelectionChanged += (_, _) =>
+            {
+                template.ItemsSource = pinned.SelectedItem is WorkDefinition work ? MeasurementTemplate.ForRateUnit(work.Unit) : MeasurementTemplate.All;
+                template.SelectedIndex = 0;
+            };
+            form.Children.Add(Action("Add work item", () =>
+            {
+                var work = pinned.SelectedItem as WorkDefinition;
+                if (template.SelectedItem is not MeasurementTemplate kind) throw new ArgumentException("Select a quantity template.");
+                var item = new DraftItem(Guid.NewGuid().ToString("N"), package.Text.Trim(), chapter.Text.Trim(),
+                    work?.Name ?? specification.Text.Trim(), kind.Key, work?.Id, work?.Version, []);
+                workbook.SaveDraft(path, owner.Id, estimate.Id, draft with { Items = draft.Items.Append(item).ToArray() });
+                ShowDraft(estimate, item.Id);
+                return Task.CompletedTask;
+            }, true));
+        }
+        if (selection is null) return;
+        var quantity = MeasurementCalculator.Calculate(selection);
+        page.Children.Add(Label($"Net quantity: {quantity.Net} {MeasurementTemplate.Find(selection.Template).Unit} · {quantity.Diagnostic}"));
+        if (editable) page.Children.Add(Action("Add measurement row", () =>
+        {
+            EditMeasurement(estimate, draft, selection, null);
+            return Task.CompletedTask;
+        }));
+        foreach (var row in selection.Rows)
+        {
+            var result = quantity.Rows.GetValueOrDefault(row.Id);
+            page.Children.Add(Label($"{row.Description} · {row.Reference} · {result?.Quantity} {result?.Diagnostic}"));
+            if (editable && row.Evidence is null && !row.AssemblyOutput)
+                page.Children.Add(Action($"Edit {row.Description}", () =>
+                {
+                    EditMeasurement(estimate, draft, selection, row);
+                    return Task.CompletedTask;
+                }));
+        }
+    }
+
+    private void EditMeasurement(Estimate estimate, DraftEstimate draft, DraftItem item, MeasurementRow? existing)
+    {
+        var path = projectPath!;
+        var owner = project!;
+        var initial = existing ?? new MeasurementRow(Guid.NewGuid().ToString("N"), "", false, "1", "", "", "", "", "");
+        var page = Show("measurement-edit", "Measurement row");
+        var description = AddText(page, "Location or description", initial.Description);
+        var deduct = new CheckBox { Content = "Deduct", IsChecked = initial.Deduct };
+        page.Children.Add(deduct);
+        var count = AddText(page, "Count", initial.Count);
+        var dimensions = new[] { initial.A, initial.B, initial.C };
+        var fields = MeasurementTemplate.Find(item.Template).Fields.Select((field, index) =>
+            AddText(page, $"{field.Label} ({field.Unit})", dimensions[index])).ToArray();
+        var formula = AddText(page, "Formula", initial.Formula);
+        var notes = AddText(page, "Notes", initial.Notes);
+        MeasurementRow Read() => initial with {
+            Description = description.Text, Deduct = deduct.IsChecked == true, Count = count.Text,
+            A = fields.ElementAtOrDefault(0)?.Text ?? initial.A, B = fields.ElementAtOrDefault(1)?.Text ?? initial.B,
+            C = fields.ElementAtOrDefault(2)?.Text ?? initial.C, Formula = formula.Text, Notes = notes.Text
+        };
+        hasPendingEdit = () => Read() != initial;
+        page.Children.Add(Actions(Action("Save measurement", () =>
+        {
+            var value = Read();
+            var updated = item with { Rows = existing is null ? item.Rows.Append(value).ToArray()
+                : item.Rows.Select(row => row.Id == value.Id ? value : row).ToArray() };
+            workbook.SaveDraft(path, owner.Id, estimate.Id, draft with { Items = draft.Items.Select(row => row.Id == item.Id ? updated : row).ToArray() });
+            ShowDraft(estimate, item.Id);
+            return Task.CompletedTask;
+        }, true), Action("Cancel", () => { ShowDraft(estimate, item.Id); return Task.CompletedTask; })));
+    }
+
+    private sealed record IssueChoice(string Label, ApprovedEstimate? Issue);
+
+    private void ShowPrice(Estimate estimate, int? selectedRevision = null)
+    {
+        var path = projectPath!;
+        var owner = project!;
+        var draft = workbook.ReadDraft(path, owner.Id, estimate.Id);
+        var resources = workbook.OpenReadOnly(path).Resources;
+        var issues = workbook.ReadApprovals(path, owner.Id, estimate.Id);
+        var issue = selectedRevision.HasValue ? issues.FirstOrDefault(item => item.Revision == selectedRevision)
+            : draft.Approved ? issues.FirstOrDefault(item => item.Revision == draft.RevisionNumber) : null;
+        var priced = issue?.Pricing ?? EstimatePricing.Calculate(draft, resources);
+        var page = Show("price", $"{estimate.Details.Name} · Pricing and issue");
+        var choices = issues.Select(item => new IssueChoice($"Approved · Revision {item.Revision}", item)).ToList();
+        if (!draft.Approved) choices.Insert(0, new IssueChoice($"Draft · Revision {draft.RevisionNumber}", null));
+        var picker = new ComboBox { Header = "Revision", ItemsSource = choices, DisplayMemberPath = "Label",
+            SelectedItem = choices.FirstOrDefault(item => item.Issue == issue) };
+        picker.SelectionChanged += async (_, _) => await Run(() =>
+        {
+            if (picker.SelectedItem is IssueChoice selected) ShowPrice(estimate, selected.Issue?.Revision);
+            return Task.CompletedTask;
+        });
+        page.Children.Add(Actions(Action("Back to measurements", () => { ShowDraft(estimate); return Task.CompletedTask; })));
+        page.Children.Add(picker);
+        page.Children.Add(Label(priced.Total is {} total ? $"{priced.Policy.Currency} {total:N2}"
+            : "Resolve pricing and measurement diagnostics before approval."));
+        foreach (var line in priced.Lines)
+            page.Children.Add(Label($"{line.Code} {line.Description}\nQuantity {line.Quantity} {line.QuantityUnit} · Billing quantity {line.PricingQuantity} {line.PricingUnit} · Rate {line.Rate} · Amount {line.Amount} · {line.Status}"));
+        if (!readOnly && !draft.Approved && issue is null && draft.Items.Count > 0)
+        {
+            var rateItem = new ComboBox { Header = "Rate analysis work item", ItemsSource = draft.Items,
+                DisplayMemberPath = "Description", SelectedIndex = 0 };
+            page.Children.Add(rateItem);
+            page.Children.Add(Action("Edit rate analysis", () =>
+            {
+                if (rateItem.SelectedItem is DraftItem item) EditRate(estimate, draft, item, resources);
+                return Task.CompletedTask;
+            }));
+        }
+        if (!readOnly && issue is null && priced.CanApprove)
+        {
+            var approver = AddText(page, "Approved by", owner.Details.Profile.CheckedBy);
+            page.Children.Add(Action("Approve revision", async () =>
+            {
+                var dialog = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Freeze the saved estimate revision?",
+                    PrimaryButtonText = "Approve", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+                workbook.Approve(path, owner.Id, estimate.Id, draft.Version, approver.Text);
+                ShowPrice(estimate);
+            }, true));
+        }
+        if (!readOnly && draft.Approved && issue?.Revision == draft.RevisionNumber)
+            page.Children.Add(Action("Start next revision", () =>
+            {
+                workbook.StartNextRevision(path, owner.Id, estimate.Id, draft.Version);
+                ShowPrice(estimate);
+                return Task.CompletedTask;
+            }));
+        if (priced.Lines.Count == 0) return;
+        var format = AddChoice(page, "Report format", ".pdf", [".pdf", ".xlsx", ".csv", ".json"]);
+        page.Children.Add(Actions(Action("Export priced…", () => Export(true)), Action("Export unpriced…", () => Export(false))));
+        async Task Export(bool includeRates)
+        {
+            if (format.SelectedItem is not string extension || extension.Length == 0) throw new ArgumentException("Select a report format.");
+            var output = await PickSave(extension, "Estimate report", estimate.Details.Name);
+            if (output is null) return;
+            var context = new EstimateExport.ReportContext(issue?.Project.Details ?? owner.Details,
+                issue?.Estimate ?? estimate.Details, issue?.Draft ?? draft, issue?.ApprovedBy);
+            await Task.Run(() => EstimateExport.Write(output, $"{context.Project.Name} · {context.Estimate.Name}",
+                issue is null ? $"DRAFT · Revision {draft.RevisionNumber}" : $"APPROVED · Revision {issue.Revision}",
+                priced, includeRates, context));
+            Status.Text = $"Exported · {output}";
+        }
+    }
+
+    private void EditRate(Estimate estimate, DraftEstimate draft, DraftItem item, IReadOnlyList<WorkDefinition> resources)
+    {
+        var file = projectPath!;
+        var owner = project!;
+        var page = Show("rate-analysis", "Rate analysis");
+        page.Children.Add(Label(item.Description));
+        var current = item.Pricing ?? new ItemPricing(null, "", 1, [], []);
+        var currency = AddText(page, "Currency", draft.PricingPolicy.Currency);
+        var decimals = AddText(page, "Decimal places", draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture));
+        var round = new CheckBox { Content = "Round midpoint away from zero", IsChecked = draft.PricingPolicy.RoundAwayFromZero };
+        page.Children.Add(round);
+        var manual = AddText(page, "Manual rate (optional)", FormatRate(current.ManualRate));
+        var unit = AddText(page, "Manual rate unit", current.ManualUnit ?? "");
+        var reason = AddText(page, "Rate or zero reason", current.Reason);
+        var basis = AddText(page, "Analysis output basis", FormatRate(current.Basis));
+        var components = current.Components.ToList();
+        var markups = current.Markups.ToList();
+        var componentList = new ListView { MaxHeight = 170 };
+        var markupList = new ListView { MaxHeight = 130 };
+        var choices = new ComboBox { Header = "Pinned component", ItemsSource = resources.Where(resource => resource.Rate.Length > 0
+            && resource.Catalogue is "Materials" or "Labour" or "Machinery").ToArray(), DisplayMemberPath = "Label", MaxWidth = 640 };
+        var nested = new ComboBox { Header = "Nested work item", ItemsSource = draft.Items.Where(other => other.Id != item.Id).ToArray(),
+            DisplayMemberPath = "Description", MaxWidth = 640 };
+        page.Children.Add(choices);
+        page.Children.Add(nested);
+        var componentUnit = AddText(page, "Component billing unit", "");
+        var consumption = AddText(page, "Component consumption", "");
+        page.Children.Add(Actions(Action("Add component", () =>
+        {
+            if (choices.SelectedItem is not WorkDefinition resource) throw new ArgumentException("Select a pinned component.");
+            var selectedUnit = componentUnit.Text.Trim().Length > 0 ? componentUnit.Text.Trim() : resource.Unit;
+            if (selectedUnit.Length == 0) throw new ArgumentException("Enter the component billing unit.");
+            components.Add(new(resource.Id, resource.Version, ParseNumber(consumption.Text, "consumption"), selectedUnit));
+            UpdateLists();
+            return Task.CompletedTask;
+        }), Action("Add nested rate", () =>
+        {
+            if (nested.SelectedItem is not DraftItem work) throw new ArgumentException("Select a nested work item.");
+            var selectedUnit = componentUnit.Text.Trim().Length > 0 ? componentUnit.Text.Trim() : MeasurementTemplate.Find(work.Template).Unit;
+            components.Add(new("", 0, ParseNumber(consumption.Text, "consumption"), selectedUnit) { NestedItemId = work.Id });
+            UpdateLists();
+            return Task.CompletedTask;
+        }), Action("Remove selected component", () =>
+        {
+            if (componentList.SelectedIndex >= 0) components.RemoveAt(componentList.SelectedIndex);
+            UpdateLists();
+            return Task.CompletedTask;
+        })));
+        page.Children.Add(componentList);
+        var markupName = AddText(page, "Markup name", "");
+        var markupPercent = AddText(page, "Markup percent", "");
+        page.Children.Add(Actions(Action("Add markup", () =>
+        {
+            markups.Add(new(markupName.Text.Trim(), ParseNumber(markupPercent.Text, "markup percent")));
+            UpdateLists();
+            return Task.CompletedTask;
+        }), Action("Remove selected markup", () =>
+        {
+            if (markupList.SelectedIndex >= 0) markups.RemoveAt(markupList.SelectedIndex);
+            UpdateLists();
+            return Task.CompletedTask;
+        })));
+        page.Children.Add(markupList);
+        void UpdateLists()
+        {
+            componentList.ItemsSource = components.Select(component => component.NestedItemId is { } id
+                ? $"{draft.Items.FirstOrDefault(work => work.Id == id)?.Description ?? id} · {component.Consumption} {component.Unit}"
+                : $"{resources.FirstOrDefault(resource => resource.Id == component.ResourceId && resource.Version == component.Version)?.Name ?? component.ResourceId} · {component.Consumption} {component.Unit}").ToArray();
+            markupList.ItemsSource = markups.Select(markup => $"{markup.Name} · {markup.Percent}%").ToArray();
+        }
+        UpdateLists();
+        hasPendingEdit = () => manual.Text != FormatRate(current.ManualRate) || unit.Text != (current.ManualUnit ?? "")
+            || reason.Text != current.Reason || basis.Text != FormatRate(current.Basis)
+            || currency.Text != draft.PricingPolicy.Currency || decimals.Text != draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture)
+            || round.IsChecked != draft.PricingPolicy.RoundAwayFromZero
+            || !components.SequenceEqual(current.Components) || !markups.SequenceEqual(current.Markups);
+        page.Children.Add(Actions(Action("Save rate analysis", () =>
+        {
+            var rate = manual.Text.Trim().Length == 0 ? (decimal?)null : ParseNumber(manual.Text, "manual rate");
+            if (rate is not null && components.Count > 0) throw new ArgumentException("Choose either a manual rate or component analysis.");
+            if (markups.Count > 0 && components.Count == 0) throw new ArgumentException("Add components before applying markups.");
+            if (!int.TryParse(decimals.Text, CultureInfo.InvariantCulture, out var precision))
+                throw new ArgumentException("Enter the number of decimal places.");
+            var settings = new ItemPricing(rate, reason.Text.Trim(), ParseNumber(basis.Text, "analysis basis"), components.ToArray(), markups.ToArray())
+                { ManualUnit = unit.Text.Trim() };
+            var change = draft with
+            {
+                PricingPolicy = new PricingPolicy(currency.Text.Trim().ToUpperInvariant(), precision, round.IsChecked == true),
+                Items = draft.Items.Select(work => work.Id == item.Id ? work with { Pricing = settings } : work).ToArray()
+            };
+            EstimatePricing.Calculate(change, resources);
+            workbook.SaveDraft(file, owner.Id, estimate.Id, change);
+            ShowPrice(estimate);
+            return Task.CompletedTask;
+        }, true), Action("Cancel", () => { ShowPrice(estimate); return Task.CompletedTask; })));
+    }
+
+    private static decimal ParseNumber(string text, string label) => decimal.TryParse(text.Trim(),
+        NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
+        ? value : throw new ArgumentException($"Enter {label} as a decimal using a point.");
+}

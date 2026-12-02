@@ -1,0 +1,65 @@
+<local:WorkspaceView xmlns:local="clr-namespace:Esti.Desktop" x:Class="Esti.Desktop.PricingWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Pricing and issue"
+ FontFamily="{StaticResource CarbonSans}">
+ <DockPanel Margin="16">
+  <TextBlock x:Name="Status" DockPanel.Dock="Bottom" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+  <WrapPanel DockPanel.Dock="Bottom" Margin="0,8">
+   <TextBox x:Name="Approver" Width="150" AutomationProperties.Name="Local approver"/>
+   <Button x:Name="ApproveButton" Content="Approve" Click="Approve" Margin="6,0" Padding="12,4"/>
+   <Button x:Name="BranchButton" Content="Start next revision" Click="Branch" Padding="12,4"/>
+   <ComboBox x:Name="Issues" Width="135" Margin="6,0" AutomationProperties.Name="Approved revision" SelectionChanged="SelectIssue"/>
+   <Button Content="Export priced…" Click="ExportPriced" Padding="12,4"/>
+   <Button Content="Export unpriced…" Click="ExportUnpriced" Margin="6,0" Padding="12,4"/>
+   <Button Content="Review revisions and tenders…" Click="Review" Padding="12,4"/>
+  </WrapPanel>
+  <Grid>
+   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="2*"/></Grid.RowDefinitions>
+   <DataGrid x:Name="Lines" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" AutoGenerateColumns="False" SelectionChanged="SelectLine">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="Package" Binding="{Binding Package}"/><DataGridTextColumn Header="Chapter" Binding="{Binding Chapter}"/>
+     <DataGridTextColumn Header="Code" Binding="{Binding Code}"/><DataGridTextColumn Header="Work" Binding="{Binding Description}" Width="2*"/>
+     <DataGridTextColumn Header="Quantity" Binding="{Binding Quantity}"/><DataGridTextColumn Header="Unit" Binding="{Binding QuantityUnit}"/>
+     <DataGridTextColumn Header="Billing quantity" Binding="{Binding PricingQuantity}"/><DataGridTextColumn Header="Rate unit" Binding="{Binding PricingUnit}"/>
+     <DataGridTextColumn Header="Rate" Binding="{Binding Rate}"/>
+     <DataGridTextColumn Header="Amount" Binding="{Binding Amount}"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
+    </DataGrid.Columns>
+   </DataGrid>
+   <TabControl Grid.Row="1" Margin="0,8">
+    <TabItem Header="Rate inputs">
+     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Editor" Margin="8">
+      <WrapPanel>
+       <StackPanel Width="85" Margin="0,0,8,0"><Label Content="Currency" Target="{Binding ElementName=Currency}"/><TextBox x:Name="Currency"/></StackPanel>
+       <StackPanel Width="85" Margin="0,0,8,0"><Label Content="Decimals" Target="{Binding ElementName=Decimals}"/><TextBox x:Name="Decimals"/></StackPanel>
+       <CheckBox x:Name="Away" Content="Round midpoint away from zero" VerticalAlignment="Bottom" Margin="0,0,8,8"/>
+       <StackPanel Width="105" Margin="0,0,8,0"><Label Content="Manual rate" Target="{Binding ElementName=Manual}"/><TextBox x:Name="Manual"/></StackPanel>
+       <StackPanel Width="100" Margin="0,0,8,0"><Label Content="Manual rate unit" Target="{Binding ElementName=ManualUnit}"/><TextBox x:Name="ManualUnit"/></StackPanel>
+       <StackPanel Width="160" Margin="0,0,8,0"><Label Content="Rate or zero reason" Target="{Binding ElementName=Reason}"/><TextBox x:Name="Reason"/></StackPanel>
+       <StackPanel Width="115"><Label Content="Analysis basis" Target="{Binding ElementName=Basis}"/><TextBox x:Name="Basis"/></StackPanel>
+      </WrapPanel>
+      <WrapPanel Margin="0,8">
+       <ComboBox x:Name="ComponentSource" Width="280" DisplayMemberPath="Label" AutomationProperties.Name="Pinned rate component"/>
+       <TextBox x:Name="Consumption" Width="100" Margin="6,0" AutomationProperties.Name="Consumption" ToolTip="Consumption"/>
+       <TextBox x:Name="ComponentUnit" Width="100" AutomationProperties.Name="Consumption or billing unit" ToolTip="Consumption or billing unit"/>
+       <Button Content="Add component" Click="AddComponent" Padding="8,4" Margin="6,0"/><Button Content="Remove selected" Click="RemoveComponent" Padding="8,4"/>
+      </WrapPanel>
+      <WrapPanel Margin="0,0,0,8">
+       <ComboBox x:Name="NestedSource" Width="280" DisplayMemberPath="Description" AutomationProperties.Name="Nested rate item"/>
+       <TextBlock Text="Uses the consumption and unit above" VerticalAlignment="Center" Margin="6,0"/>
+       <Button Content="Add nested rate" Click="AddNested" Padding="8,4"/>
+      </WrapPanel>
+      <ListBox x:Name="ComponentList" Height="75" DisplayMemberPath="Label" AutomationProperties.Name="Rate components"/>
+      <WrapPanel Margin="0,8">
+       <TextBox x:Name="MarkupName" Width="160" ToolTip="Markup name" AutomationProperties.Name="Markup name"/>
+       <TextBox x:Name="MarkupPercent" Width="85" Margin="6,0" ToolTip="Percent" AutomationProperties.Name="Markup percent"/>
+       <Button Content="Add markup" Click="AddMarkup" Padding="8,4"/><Button Content="Remove selected" Click="RemoveMarkup" Padding="8,4" Margin="6,0"/>
+      </WrapPanel>
+      <ListBox x:Name="MarkupList" Height="54" DisplayMemberPath="Label" AutomationProperties.Name="Ordered markups"/>
+      <Button Content="Save pricing" Click="Save" HorizontalAlignment="Left" Padding="12,5" Margin="0,8,0,0"/>
+     </StackPanel></ScrollViewer>
+    </TabItem>
+    <TabItem Header="Abstract"><DataGrid x:Name="Abstract" IsReadOnly="True" CanUserAddRows="False"/></TabItem>
+    <TabItem Header="Resource statement"><DataGrid x:Name="Statement" IsReadOnly="True" CanUserAddRows="False"/></TabItem>
+   </TabControl>
+  </Grid>
+ </DockPanel>
+</local:WorkspaceView>

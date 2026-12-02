@@ -1,0 +1,28 @@
+# Decision register
+
+A decision record should name the owner, date, status, problem, options, decision, consequences, verification and any superseded record. Use a numbered file for a resolved material change. A proposal stays open until its criteria are met and the product or technical decision is recorded. The roadmap can sequence independent work while these choices remain open.
+
+## Baseline in use
+
+- [ADR 0001 Native offline baseline and standalone workbooks](0001-native-offline-and-workbooks.md)
+- [ADR 0002 Local preferences and project history](0002-local-project-history.md)
+- [ADR 0003 Workbook access and recovery](0003-workbook-access.md) resolves D-02.
+
+- [ADR 0004 Resource library and pinned work definitions](0004-resource-library.md) completes D-01.
+- [ADR 0005 Draft measurements and units](0005-draft-measurements.md) records the Phase 2 portion of D-03.
+- [ADR 0006 Pricing, issue and drawing evidence](0006-pricing-issues-and-drawings.md) records pricing, approval, attachment and dependency choices for the combined milestone.
+- [ADR 0007 Assemblies, interchange and local release](0007-assemblies-exchange-release.md) records local tender, packaging and benchmark scope.
+- [ADR 0008 Quarterly RateCard and contractor agreements](0008-quarterly-rates-and-agreements.md) records catalogue versioning and workbook agreement storage.
+- [ADR 0009 WinUI 3 desktop migration](0009-winui-desktop.md) records the native desktop target and release gates.
+
+## Open decisions
+
+| ID | Decision | Needed by | Criteria |
+| --- | --- | --- | --- |
+| D-04 | Project cost rollups across estimates | Before project overview totals | Preserve scope semantics, require explicit selection and review additive scopes versus alternatives. |
+| D-05 | Lawful SOR catalogues and departmental or IS measurement rule packs | Before distributing official content or asserting conformance | Verify source edition, expert interpretation, data rights and independent acceptance fixtures. Use synthetic data meanwhile. |
+| D-07 | Extended UnderReview state, override authority and audit requirements | P6.1 | Confirm role semantics, transition behavior and audit content. Local approval is covered in ADR 0006. |
+| D-09 | Candidate dependencies and versions | Before each adoption | Test interoperable output, build reproducibility, maintenance, platform support and transitive/native redistribution. |
+| D-11 | Public support matrix and performance thresholds | Public release | Repeat local checks on the supported Windows configurations and validate workload and accessibility limits. |
+
+The handbook provides suggestions for these choices. Existing use of multiple estimate scopes and the current workbook and backup extensions are documented in ADR 0001.

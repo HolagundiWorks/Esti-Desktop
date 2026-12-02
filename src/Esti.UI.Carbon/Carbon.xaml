@@ -1,0 +1,104 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Native vector equivalent of ESTi-brand-kit/logos/esti-dark.svg, including its clear space. -->
+    <DrawingImage x:Key="EstiDarkLogo">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="M313,261 H934 V911 H313 Z" />
+                <GeometryDrawing Brush="#FFFFFF" Geometry="M351.5 299.5 H503.5 V337 H390.5 V477 H486.5 V515 H390.5 V835 H499 V873 H351.5 Z" />
+                <GeometryDrawing Brush="#0530AD" Geometry="M499 835 H538 C559 835 576 818 576 797 V375 C576 333 610 299.5 652 299.5 H684 V337 H652 C631 337 615 354 615 375 V797 C615 839 581 873 538 873 H499 Z" />
+                <GeometryDrawing Brush="#FFFFFF" Geometry="M684 299.5 H844 V337 H783 V873 H744.5 V337 H684 Z" />
+                <GeometryDrawing Brush="#FFFFFF" Geometry="M857 299.5 H896 V350 H857 Z M857 367 H896 V873 H857 Z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+    <FontFamily x:Key="CarbonSans">pack://application:,,,/Esti.UI.Carbon;component/Fonts/#IBM Plex Sans</FontFamily>
+    <FontFamily x:Key="CarbonMono">pack://application:,,,/Esti.UI.Carbon;component/Fonts/#IBM Plex Mono</FontFamily>
+    <SolidColorBrush x:Key="background" Color="#F4F4F4" />
+    <SolidColorBrush x:Key="layer-01" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="text-primary" Color="#161616" />
+    <SolidColorBrush x:Key="text-on-color" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="button-primary" Color="#0F62FE" />
+    <SolidColorBrush x:Key="button-primary-hover" Color="#0050E6" />
+    <SolidColorBrush x:Key="button-primary-active" Color="#002D9C" />
+    <SolidColorBrush x:Key="border-strong-01" Color="#8D8D8D" />
+    <SolidColorBrush x:Key="border-subtle-01" Color="#E0E0E0" />
+
+    <!-- IBM Carbon @carbon/themes 11.86.0, Gray 10 except the Gray 100 shell header. -->
+    <SolidColorBrush x:Key="g100-background" Color="#161616" />
+    <SolidColorBrush x:Key="focus" Color="#0F62FE" />
+    <SolidColorBrush x:Key="focus-inset" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="field-01" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="button-disabled" Color="#C6C6C6" />
+    <SolidColorBrush x:Key="text-on-color-disabled" Color="#8D8D8D" />
+    <SolidColorBrush x:Key="button-secondary" Color="#393939" />
+    <SolidColorBrush x:Key="button-secondary-hover" Color="#474747" />
+    <SolidColorBrush x:Key="button-secondary-active" Color="#6F6F6F" />
+    <SolidColorBrush x:Key="border-interactive" Color="#0F62FE" />
+    <SolidColorBrush x:Key="support-error" Color="#DA1E28" />
+
+    <Style x:Key="CarbonButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource text-on-color}" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Surface" Background="{TemplateBinding Background}"
+                            BorderThickness="2" BorderBrush="{TemplateBinding Background}">
+                        <Border x:Name="Inset" BorderThickness="1" BorderBrush="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </Border>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource focus}" />
+                            <Setter TargetName="Inset" Property="BorderBrush" Value="{DynamicResource focus-inset}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource button-disabled}" />
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource button-disabled}" />
+                            <Setter TargetName="Inset" Property="BorderBrush" Value="{DynamicResource button-disabled}" />
+                            <Setter Property="Foreground" Value="{DynamicResource text-on-color-disabled}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource CarbonButton}">
+        <Setter Property="Background" Value="{DynamicResource button-secondary}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource button-secondary-hover}" /></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource button-secondary-active}" /></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource CarbonButton}">
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Background" Value="{DynamicResource button-primary}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource button-primary-hover}" /></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource button-primary-active}" /></Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="TextBox">
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource field-01}" />
+        <Setter Property="Foreground" Value="{DynamicResource text-primary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource border-strong-01}" />
+        <Style.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource focus}" />
+                <Setter Property="BorderThickness" Value="2" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="Label">
+        <Setter Property="Padding" Value="0,0,0,4" />
+        <Setter Property="Foreground" Value="{DynamicResource text-primary}" />
+    </Style>
+</ResourceDictionary>

@@ -1,0 +1,9 @@
+# ADR 0006 Pricing, issue and drawing evidence
+
+**Status** Implemented for the combined Phase 3–4 milestone.
+
+Pricing starts with INR and two decimal places. Users can set a currency and line amount precision from zero to six places and select midpoint-to-even or midpoint-away-from-zero. Convert the measured quantity to the rate unit before multiplying. Round each line once and sum the rounded amounts. A manual rate needs a reason. Zero rates need a reason, and missing or cross-currency rates produce diagnostics. Estimate currency is explicit and this milestone uses a single currency per estimate.
+
+Rate analysis uses a positive output basis, pinned resource quantities with explicit consumption units, nested item rates and ordered percentage adjustments. Named adjustments cannot repeat within one analysis chain. The resource statement expands nested quantities to the underlying resources. Store prices and report metadata in the approved snapshot alongside the measured inputs. Local approval records a name and UTC timestamp. Approval freezes the issue, and **Start next revision** opens an editable successor with copied inputs.
+
+Store drawing bytes inside each workbook with a SHA-256 hash and revision number. Same drawing number creates a new version. The source path is advisory for comparison. Approved evidence refers to immutable embedded bytes, and a draft with a superseded link requires review before approval. A draft accepts vector selections and calibrated raster traces with original coordinates, page, scale and link identity. DXF uses the bounded ASCII reader and a Skia viewport. PDF uses PDFium via PDFtoImage for rendering and PdfPig for supported vector paths. ClosedXML and SkiaSharp write Excel and PDF issues. Package versions and dependencies are recorded in the NuGet lockfiles.

@@ -1,0 +1,65 @@
+<local:WorkspaceView x:Class="Esti.Desktop.RateCardWorkspace"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:Esti.Desktop" Title="RateCard">
+    <local:WorkspaceView.Resources>
+        <DataTemplate x:Key="Specification">
+            <DockPanel>
+            <Border DockPanel.Dock="Bottom" Background="{DynamicResource g100-background}" Padding="12,4">
+                <Image Source="{StaticResource EstiDarkLogo}" Height="36" HorizontalAlignment="Left" AutomationProperties.Name="ESTI" />
+            </Border>
+            <StackPanel>
+                <TextBlock Text="{Binding ParentText}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Description}" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasParents}" Value="True">
+                                    <Setter Property="FontWeight" Value="Bold" />
+                                    <Setter Property="Margin" Value="0,4,0,0" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+    </local:WorkspaceView.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <Border Background="{DynamicResource layer-01}" Padding="12">
+            <StackPanel>
+                <Label Content="Rate version" Target="{Binding ElementName=Versions}" />
+                <ComboBox x:Name="Versions" DisplayMemberPath="Label" SelectedValuePath="Name" SelectionChanged="Refresh" />
+                <Button Content="Materials" Tag="Materials" Click="SelectCategory" Margin="0,12,0,4" />
+                <Expander x:Name="Works" Header="Works" IsExpanded="True" Expanded="ExpandWorks">
+                    <StackPanel Margin="12,0,0,0">
+                        <Button Content="Work items" Tag="Works" Click="SelectCategory" Margin="0,4" />
+                        <Button Content="Notes" Tag="Notes" Click="SelectCategory" Margin="0,0,0,4" />
+                        <Label Content="Work category" Target="{Binding ElementName=Chapters}" />
+                        <ComboBox x:Name="Chapters" DisplayMemberPath="Value" SelectedValuePath="Key" SelectionChanged="Refresh" />
+                    </StackPanel>
+                </Expander>
+                <Button Content="Labour" Tag="Labour" Click="SelectCategory" Margin="0,4" />
+                <Button Content="Hire charges" Tag="Hire charges" Click="SelectCategory" />
+            </StackPanel>
+        </Border>
+        <DockPanel Grid.Column="1" Margin="16,4,0,0">
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock x:Name="Heading" FontSize="24" />
+                <WrapPanel Margin="0,8">
+                    <Button x:Name="ExportButton" Content="Export rates to CSV" Click="Export" Padding="10,5" />
+                    <Button x:Name="Wizard" Content="Rate creator wizard" Click="CreateVersion" Margin="8,0,0,0" Padding="10,5" />
+                    <Button Content="Work definition library…" Click="OpenLibrary" Margin="8,0,0,0" Padding="10,5" />
+                    <Button x:Name="Pin" Content="Pin work to project" Click="PinWork" Margin="8,0,0,0" Padding="10,5" />
+                </WrapPanel>
+                <Label Content="Search by code or description" Target="{Binding ElementName=Search}" />
+                <TextBox x:Name="Search" TextChanged="QueueSearch" />
+            </StackPanel>
+            <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <DataGrid x:Name="Rows" Margin="0,8,0,0" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False"
+                      AutomationProperties.Name="RateCard results" EnableRowVirtualization="True" SelectionChanged="SelectRow" />
+        </DockPanel>
+    </Grid>
+</local:WorkspaceView>

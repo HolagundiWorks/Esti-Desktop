@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ESTI workflow prototype</title>
+  <link rel="icon" href="../ESTi-brand-kit/icons/esti-light-32.png">
+  <link rel="stylesheet" href="prototype.css">
+  <script src="workflow.js" defer></script>
+  <script src="rate-card-data.js" defer></script>
+  <script src="rate-card.js" defer></script>
+  <script src="rate-versions.js" defer></script>
+  <script src="start.js" defer></script>
+  <script src="agreement.js" defer></script>
+</head>
+<body>
+    <nav aria-label="Main menu" id="start-nav">
+      <button type="button" data-start="projects">Projects</button>
+      <button type="button" data-start="company">Company settings</button>
+      <button type="button" data-start="clients">Clients</button>
+      <button type="button" data-start="contractors">Contractors</button>
+      <button type="button" data-start="rates">RateCard</button>
+    </nav>
+  <div class="proposed-layout">
+  <aside class="workflow-sidebar" aria-label="Project navigation">
+    <div class="workflow-project" id="workflow-project" hidden>
+      <strong id="workflow-project-name"></strong>
+      <span id="workflow-project-number"></span>
+    </div>
+    <nav aria-label="Project workflow" id="workflow" hidden></nav>
+    <div id="rate-sidebar" hidden>
+      <div class="workflow-project">
+        <label>Rate version<select id="rate-version"></select></label>
+      </div>
+      <nav aria-label="RateCard categories" id="rate-nav"></nav>
+      <div class="rate-chapters" id="rate-chapter-section" hidden>
+        <button type="button" data-works-view="items">Work items</button>
+        <button type="button" data-works-view="notes">Notes</button>
+        <label>Work category<select id="rate-chapter"></select></label>
+      </div>
+    </div>
+    <footer class="workflow-brand">
+      <img src="../ESTi-brand-kit/logos/esti-dark.svg" alt="ESTI">
+      <span>Workflow prototype</span>
+    </footer>
+  </aside>
+  <main id="start"></main>
+  <main id="main" hidden>
+    <p class="breadcrumb" id="context"></p>
+    <h1 id="title" tabindex="-1"></h1>
+    <p id="description"></p>
+    <section class="metrics" aria-label="Phase totals" id="metrics"></section>
+    <div id="workspace"></div>
+    <aside class="review" aria-labelledby="review-title">
+      <h2 id="review-title">Desktop implementation and test</h2>
+      <p id="test"></p>
+      <label for="feedback">Phase review notes</label>
+      <textarea id="feedback" rows="2" placeholder="What should change before implementation?"></textarea>
+      <button type="button" class="secondary" id="download">Download review notes</button>
+    </aside>
+  </main>
+  </div>
+</body>
+</html>

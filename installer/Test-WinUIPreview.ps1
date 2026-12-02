@@ -1,0 +1,55 @@
+param([Parameter(Mandatory = $true)][string]$Archive)
+
+$ErrorActionPreference = "Stop"
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+$zip = (Resolve-Path -LiteralPath $Archive).Path
+$root = [IO.Directory]::CreateTempSubdirectory("esti-winui-smoke-").FullName
+$folder = Join-Path $root "ESTI WinUI"
+[IO.Compression.ZipFile]::ExtractToDirectory($zip, $folder)
+foreach ($file in "Esti.WinUI.pri", "App.xbf", "ProjectWindow.xbf", "ESTI.portable", "coreclr.dll", "sbom.cdx.json") {
+    if (!(Test-Path -LiteralPath (Join-Path $folder $file))) { throw "Missing WinUI payload file $file." }
+}
+
+$app = Start-Process -FilePath (Join-Path $folder "Esti.WinUI.exe") -WorkingDirectory $folder -WindowStyle Hidden -PassThru
+try {
+    for ($attempt = 0; $attempt -lt 120; $attempt++) {
+        if ($app.WaitForExit(250)) { throw "WinUI exited with code $($app.ExitCode)." }
+        $app.Refresh()
+        if ($app.MainWindowHandle -ne 0) { break }
+    }
+    if ($app.MainWindowHandle -eq 0) { throw "The WinUI window did not open." }
+    $window = [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+
+    function Find-Control([string]$Name) {
+        $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $Name)
+        for ($attempt = 0; $attempt -lt 40; $attempt++) {
+            $control = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+            if ($null -ne $control) { return $control }
+            Start-Sleep -Milliseconds 100
+        }
+        throw "The WinUI control '$Name' was not found."
+    }
+
+    function Invoke-Control([string]$Name) {
+        $control = Find-Control $Name
+        $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    }
+
+    Find-Control "New project" | Out-Null
+    if (!(Test-Path -LiteralPath (Join-Path $folder "Data/preferences.sqlite"))) {
+        throw "Portable startup did not create local preferences."
+    }
+    Invoke-Control "Company settings"
+    Find-Control "Edit company settings" | Out-Null
+    Invoke-Control "RateCard"
+    Find-Control "RateCard results" | Out-Null
+    Find-Control "Works · 2026-27-Q1" | Out-Null
+    Invoke-Control "Notes"
+    Find-Control "149 records" | Out-Null
+    "WinUI portable startup, local preferences, Company settings, RateCard and Notes passed."
+} finally {
+    if (!$app.HasExited -and (!$app.CloseMainWindow() -or !$app.WaitForExit(2000))) {
+        Stop-Process -Id $app.Id
+        $app.WaitForExit(5000) | Out-Null
+    }
+}

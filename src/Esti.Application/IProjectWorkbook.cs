@@ -1,0 +1,30 @@
+using Esti.Domain;
+
+namespace Esti.Application;
+
+public sealed record WorkbookView(Project Project, IReadOnlyList<Estimate> Estimates, IReadOnlyList<WorkDefinition> Resources);
+
+public interface IProjectWorkbook
+{
+    Project Create(string path, ProjectDetails details);
+    Project Open(string path);
+    WorkbookView OpenReadOnly(string path);
+    void PinResource(string path, string projectId, WorkDefinition resource);
+    void PinResources(string path, string projectId, IReadOnlyList<WorkDefinition> resources);
+    Project Save(string path, Project project);
+    IReadOnlyList<Estimate> ListEstimates(string path, string projectId);
+    Estimate CreateEstimate(string path, string projectId, EstimateDetails details);
+    Estimate SaveEstimate(string path, Estimate estimate);
+    DraftEstimate ReadDraft(string path, string projectId, string estimateId);
+    DraftEstimate SaveDraft(string path, string projectId, string estimateId, DraftEstimate draft);
+    ApprovedEstimate Approve(string path, string projectId, string estimateId, long version, string approver);
+    IReadOnlyList<ApprovedEstimate> ReadApprovals(string path, string projectId, string estimateId);
+    void StartNextRevision(string path, string projectId, string estimateId, long version);
+    IReadOnlyList<DrawingEntry> ListDrawings(string path);
+    DrawingEntry AddDrawing(string path, string projectId, string number, string label, string sourcePath);
+    byte[] ReadDrawing(string path, string drawingId);
+    void CopySnapshot(string sourcePath, string destinationPath);
+    void Duplicate(string sourcePath, string destinationPath, Project project);
+    IReadOnlyList<AgreementSchedule> ReadAgreements(string path, string projectId);
+    AgreementSchedule SaveAgreement(string path, string projectId, AgreementSchedule agreement, bool freeze);
+}

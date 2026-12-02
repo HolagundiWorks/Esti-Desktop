@@ -1,0 +1,37 @@
+<local:WorkspaceView xmlns:local="clr-namespace:Esti.Desktop" x:Class="Esti.Desktop.SorImportWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Import SOR catalogue"
+ FontFamily="{StaticResource CarbonSans}"
+>
+ <DockPanel Margin="16">
+  <StackPanel DockPanel.Dock="Bottom">
+   <TextBlock x:Name="Status" Margin="0,8" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+   <WrapPanel><Button x:Name="PreviewButton" Content="Preview" Click="Preview" Padding="12,6"/>
+    <Button x:Name="ImportButton" Content="Import catalogue" Click="Commit" Margin="8,0" Padding="12,6" IsEnabled="False"/>
+    <Button Content="Cancel" Click="Cancel" Padding="12,6"/></WrapPanel>
+  </StackPanel>
+  <WrapPanel x:Name="Options" DockPanel.Dock="Top" Margin="0,0,0,12">
+   <StackPanel Width="155" Margin="0,0,8,8"><Label Content="Catalogue" Target="{Binding ElementName=CatalogueInput}"/><TextBox x:Name="CatalogueInput" /></StackPanel>
+   <StackPanel Width="155" Margin="0,0,8,8"><Label Content="Edition" Target="{Binding ElementName=EditionInput}"/><TextBox x:Name="EditionInput" /></StackPanel>
+   <StackPanel Width="155" Margin="0,0,8,8"><Label Content="Source" Target="{Binding ElementName=SourceInput}"/><TextBox x:Name="SourceInput" /></StackPanel>
+   <StackPanel Width="155" Margin="0,0,8,8"><Label Content="Rights" Target="{Binding ElementName=RightsInput}"/><TextBox x:Name="RightsInput" /></StackPanel>
+   <StackPanel Width="155" Margin="0,0,8,8"><Label Content="Currency" Target="{Binding ElementName=CurrencyInput}"/><TextBox x:Name="CurrencyInput" Text="INR"/></StackPanel>
+   <StackPanel Width="155" Margin="0,0,8,8"><Label Content="Decimal separator" Target="{Binding ElementName=Decimals}"/><ComboBox x:Name="Decimals" SelectedIndex="0"><ComboBoxItem Content="Point (1.25)"/><ComboBoxItem Content="Comma (1,25)"/></ComboBox></StackPanel>
+   <StackPanel Width="155" Margin="0,0,8,8"><Label Content="Code column" Target="{Binding ElementName=CodeMap}"/><ComboBox x:Name="CodeMap"/></StackPanel>
+   <StackPanel Width="155" Margin="0,0,8,8"><Label Content="Description column" Target="{Binding ElementName=DescriptionMap}"/><ComboBox x:Name="DescriptionMap"/></StackPanel>
+   <StackPanel Width="155" Margin="0,0,8,8"><Label Content="Unit column" Target="{Binding ElementName=UnitMap}"/><ComboBox x:Name="UnitMap"/></StackPanel>
+   <StackPanel Width="155" Margin="0,0,8,8"><Label Content="Rate column" Target="{Binding ElementName=RateMap}"/><ComboBox x:Name="RateMap"/></StackPanel>
+  </WrapPanel>
+  <DataGrid x:Name="GridPreview" IsReadOnly="True" AutoGenerateColumns="False" AutomationProperties.Name="SOR preview" CanUserAddRows="False">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Line" Binding="{Binding Line}" MaxWidth="320"/>
+    <DataGridTextColumn Header="Code" Binding="{Binding Code}" MaxWidth="320"/>
+    <DataGridTextColumn Header="Description" Binding="{Binding Description}" MaxWidth="320"/>
+    <DataGridTextColumn Header="Source unit" Binding="{Binding OriginalUnit}" MaxWidth="320"/>
+    <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" MaxWidth="320"/>
+    <DataGridTextColumn Header="Source rate" Binding="{Binding OriginalRate}" MaxWidth="320"/>
+    <DataGridTextColumn Header="Rate" Binding="{Binding Rate}" MaxWidth="320"/>
+    <DataGridTextColumn Header="Diagnostics" Binding="{Binding Error}" MaxWidth="320"/>
+   </DataGrid.Columns>
+  </DataGrid>
+ </DockPanel>
+</local:WorkspaceView>

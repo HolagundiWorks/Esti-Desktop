@@ -1,0 +1,41 @@
+# ESTI development instructions
+
+## Start here
+
+1. Read [the documentation index](docs/README.md), [roadmap](docs/roadmap.md) and [decision register](docs/decisions/README.md).
+2. Read the handbook sections and maintained documents linked by the selected roadmap item. Inspect the relevant code, tests, local instructions and working tree before editing.
+3. Follow the user's requested scope. For a general request to continue, take the first unblocked roadmap item. Deliver a testable slice through its normal application entry point and update the item's evidence.
+
+## Repository rules
+
+- Keep ESTI native to Windows, offline-first, and usable without accounts or a cloud dependency. Keep project data under user control.
+- Use native WinUI 3 for the migration target. Apply the [WinUI migration gates](docs/roadmap.md#winui-3-migration) before changing the production desktop entry point.
+- Keep the domain and calculation code independent of WPF, SQLite and external parsers. Use application contracts, infrastructure adapters and the existing composition root. Reuse working components and add modules when a roadmap slice needs them.
+- Preserve existing workbook data and functions. Version schema changes, create a recoverable backup before migration, and test upgrades from all supported schemas. Use parameterized writes, foreign keys, transactions and stale-edit protection.
+- Keep committed inputs, calculation results and their provenance consistent. Reject invalid dimensions and units, stale writes and incomplete calculations explicitly. Preserve pinned resource versions and approved history once supported.
+- Use decimal for money and manual quantities. Keep unit, currency, rounding and measurement policies explicit. Keep raw inputs and the evidence needed to reproduce results.
+- Record decisions that change architecture, file formats, calculation policy or dependency selection in [the decision register](docs/decisions/README.md). Treat proposed defaults as proposals until resolved. Verify exact dependencies and redistribution terms when adding them.
+- Keep user projects, client data, real rates and drawings out of fixtures, logs and commits. Use synthetic or expressly licensed fixtures.
+- Follow [Development practices](docs/development-practices.md) and the applicable acceptance checks in [Verification and release](docs/quality-release.md). Report actual results and any checks still outstanding.
+- Update maintained documentation when a change makes it inaccurate or a roadmap acceptance criterion requires it. Preserve source documents as historical references. Keep roadmap status tied to verified behavior.
+
+## Token efficiency rules
+
+- Inspect only files relevant to the current task and use targeted searches.
+- Reuse existing components, utilities and patterns. Preserve the existing architecture and functionality.
+- Make minimal, targeted modifications. Leave unaffected files alone.
+- Create documentation only when required.
+- Run targeted tests first, then broader validation when needed. Preserve correctness, security and adequate test coverage.
+- Keep explanations concise and avoid repeated summaries. Report changed files, verification results and unresolved issues.
+
+## Model preferences
+
+| Setting | Preference |
+| --- | --- |
+| Primary coding model | GPT-6.2 Sol |
+| Default reasoning effort | Low |
+| Processing speed | Standard |
+| Economy model | GPT-6.1 Terra |
+| Complex tasks | GPT-6.2 Astra |
+
+Use these preferences where the runtime supports selecting them.

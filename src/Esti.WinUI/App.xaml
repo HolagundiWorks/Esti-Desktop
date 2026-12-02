@@ -1,0 +1,41 @@
+<Application x:Class="Esti.WinUI.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="EstiBackground" Color="#F4F4F4" />
+                    <SolidColorBrush x:Key="EstiLayer" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="EstiBorder" Color="#C6C6C6" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="EstiBackground" Color="#161616" />
+                    <SolidColorBrush x:Key="EstiLayer" Color="#262626" />
+                    <SolidColorBrush x:Key="EstiBorder" Color="#525252" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource SystemColorWindowTextColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <FontFamily x:Key="EstiFont">ms-appx:///Assets/IBMPlexSans-Regular.ttf#IBM Plex Sans</FontFamily>
+            <Style x:Key="WorkspaceHeading" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
+                <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
+            </Style>
+            <DataTemplate x:Key="RateRowTemplate">
+                <StackPanel Spacing="4" Padding="0,8">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Parents}" TextWrapping="Wrap" Visibility="{Binding ParentVisible}" />
+                    <TextBlock Text="{Binding Specification}" TextWrapping="Wrap" Visibility="{Binding ParentHidden}" />
+                    <TextBlock Text="{Binding Specification}" TextWrapping="Wrap" Visibility="{Binding ParentVisible}" FontWeight="Bold" />
+                    <TextBlock Text="{Binding Metadata}" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
+                </StackPanel>
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

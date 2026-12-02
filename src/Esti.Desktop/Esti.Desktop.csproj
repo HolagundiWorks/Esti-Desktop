@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>../../ESTi-brand-kit/icons/esti-blue.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="PDFtoImage" />
+    <PackageReference Include="PdfPig" />
+    <Resource Include="../../ESTi-brand-kit/icons/esti-blue-64.png" Link="Brand/esti-blue-64.png" />
+    <Content Include="../../Esti_SOR_CSV/*.csv" Link="Esti_SOR_CSV/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <ProjectReference Include="../Esti.Application/Esti.Application.csproj" />
+    <ProjectReference Include="../Esti.Infrastructure/Esti.Infrastructure.csproj" />
+    <ProjectReference Include="../Esti.UI.Carbon/Esti.UI.Carbon.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+  </ItemGroup>
+</Project>

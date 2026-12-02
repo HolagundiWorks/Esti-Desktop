@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Esti.Application/Esti.Application.csproj" />
+    <Project Path="src/Esti.Desktop/Esti.Desktop.csproj" />
+    <Project Path="src/Esti.Domain/Esti.Domain.csproj" />
+    <Project Path="src/Esti.Infrastructure/Esti.Infrastructure.csproj" />
+    <Project Path="src/Esti.UI.Carbon/Esti.UI.Carbon.csproj" />
+    <Project Path="src/Esti.WinUI/Esti.WinUI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Esti.Infrastructure.Tests/Esti.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

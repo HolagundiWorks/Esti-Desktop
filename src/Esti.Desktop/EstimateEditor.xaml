@@ -1,0 +1,24 @@
+<local:WorkspaceView xmlns:local="clr-namespace:Esti.Desktop" x:Class="Esti.Desktop.EstimateEditor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+       
+       
+        FontFamily="{StaticResource CarbonSans}" FontSize="14"
+        Background="{DynamicResource background}" Foreground="{DynamicResource text-primary}"
+        FocusManager.FocusedElement="{Binding ElementName=NameInput}">
+    <StackPanel Margin="24">
+        <Label Content="Estimate _name (required)" Target="{Binding ElementName=NameInput}" />
+        <TextBox x:Name="NameInput" />
+        <Label Margin="0,12,0,0" Content="_Type" Target="{Binding ElementName=TypeInput}" />
+        <ComboBox x:Name="TypeInput" MinHeight="32" />
+        <Label Margin="0,12,0,0" Content="_Purpose" Target="{Binding ElementName=PurposeInput}" />
+        <TextBox x:Name="PurposeInput" />
+        <TextBlock x:Name="ValidationMessage" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"
+                   TextWrapping="Wrap" />
+        <StackPanel Margin="0,12,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button Content="Cancel" Click="Cancel" MinHeight="40" Padding="16,8" Margin="0,0,8,0" />
+            <Button Content="Save estimate" Style="{StaticResource PrimaryButton}" IsDefault="True"
+                    Click="SaveEstimate" />
+        </StackPanel>
+    </StackPanel>
+</local:WorkspaceView>

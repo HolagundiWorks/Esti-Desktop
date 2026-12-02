@@ -1,0 +1,338 @@
+using Esti.Domain;
+using Esti.Application;
+using Esti.Infrastructure;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace Esti.Infrastructure.Tests;
+
+public sealed class ProjectWorkbookTests : IDisposable
+{
+    private readonly string directory = Directory.CreateTempSubdirectory("esti-tests-").FullName;
+    private readonly SqliteProjectWorkbook workbook = new();
+
+    private string WorkbookPath => Path.Combine(directory, "site.esti");
+    private static ProjectDetails Details => new("P-001", "School extension", "Pune", "Client");
+
+    [Fact]
+    public void CreatesOpensAndUpdatesAWorkbook()
+    {
+        var created = workbook.Create(WorkbookPath, Details with { Name = " School extension " });
+        Assert.Equal(Details, created.Details);
+        Assert.Equal(created, new SqliteProjectWorkbook().Open(WorkbookPath));
+
+        var updated = workbook.Save(WorkbookPath, created with { Details = Details with { Client = "New client" } });
+        Assert.Equal(created.Id, updated.Id);
+        Assert.Equal(created.Version + 1, updated.Version);
+        Assert.Equal(updated, new SqliteProjectWorkbook().Open(WorkbookPath));
+    }
+
+    [Fact]
+    public void RejectsSavingAStaleCopy()
+    {
+        var created = workbook.Create(WorkbookPath, Details);
+        var stale = new SqliteProjectWorkbook().Open(WorkbookPath);
+        var updated = workbook.Save(WorkbookPath, created with { Details = Details with { Client = "Updated" } });
+
+        Assert.Throws<InvalidOperationException>(() => workbook.Save(WorkbookPath, stale));
+        Assert.Equal(updated, workbook.Open(WorkbookPath));
+    }
+
+    [Fact]
+    public void RejectsAnExistingPathWithoutChangingItsContents()
+    {
+        File.WriteAllText(WorkbookPath, "existing file");
+
+        Assert.Throws<IOException>(() => workbook.Create(WorkbookPath, Details));
+        Assert.Equal("existing file", File.ReadAllText(WorkbookPath));
+    }
+
+    [Fact]
+    public void RejectsAnEmptyProjectNameBeforeCreatingAFile()
+    {
+        Assert.Throws<ArgumentException>(() => workbook.Create(WorkbookPath, Details with { Name = " " }));
+        Assert.False(File.Exists(WorkbookPath));
+    }
+
+    [Fact]
+    public void RejectsAnUnsupportedSchemaOnOpenAndSave()
+    {
+        var project = workbook.Create(WorkbookPath, Details);
+        ExecuteSql("PRAGMA user_version = 9;");
+
+        Assert.Throws<InvalidDataException>(() => workbook.Open(WorkbookPath));
+        Assert.Throws<InvalidDataException>(() => workbook.Save(WorkbookPath, project));
+    }
+
+    [Fact]
+    public void RejectsAnUnrelatedSqliteDatabase()
+    {
+        ExecuteSql("CREATE TABLE example (value TEXT);");
+
+        Assert.Throws<InvalidDataException>(() => workbook.Open(WorkbookPath));
+    }
+
+    [Fact]
+    public void UpgradesProfileWorkbookBeforeWritingAnAgreement()
+    {
+        var saved = workbook.Create(WorkbookPath, Details with { Profile = new(Engineer: "Engineer") });
+        ExecuteSql("DROP TABLE agreement_schedule; PRAGMA user_version = 7;");
+        Assert.Empty(workbook.ReadAgreements(WorkbookPath, saved.Id));
+        Assert.Equal(7L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal("Engineer", workbook.Open(WorkbookPath).Details.Profile.Engineer);
+        Assert.Equal(8L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Single(Directory.GetFiles(directory, "site.schema7.*.estibak"));
+        var agreement = new AgreementSchedule("Contractor", RateCard.BundledVersion, 0, []);
+        Assert.Equal(1L, workbook.SaveAgreement(WorkbookPath, saved.Id, agreement, false).Revision);
+    }
+
+    [Fact]
+    public void SaveDoesNotRecreateAMissingWorkbook()
+    {
+        var created = workbook.Create(WorkbookPath, Details);
+        File.Delete(WorkbookPath);
+
+        Assert.Throws<SqliteException>(() => workbook.Save(WorkbookPath, created));
+        Assert.False(File.Exists(WorkbookPath));
+    }
+
+    [Fact]
+    public void OpensVersionOneAndPreservesItsContentsInAnAutomaticBackup()
+    {
+        var created = workbook.Create(WorkbookPath, Details);
+        ExecuteSql("DROP TABLE estimate_draft; DROP TABLE resource_snapshot; DROP TABLE estimate; PRAGMA user_version = 1;");
+
+        Assert.Equal(created, workbook.Open(WorkbookPath));
+        Assert.Equal(8L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Empty(workbook.ListEstimates(WorkbookPath, created.Id));
+        var backup = Assert.Single(Directory.GetFiles(directory, "site.schema1.*.estibak"));
+        Assert.Equal(1L, ExecuteSql("PRAGMA user_version;", backup));
+        Assert.Equal(created.Id, ExecuteSql("SELECT id FROM project;", backup));
+        Assert.Equal(0L, ExecuteSql("SELECT count(*) FROM sqlite_schema WHERE name = 'estimate';", backup));
+        workbook.Open(WorkbookPath);
+        Assert.Single(Directory.GetFiles(directory, "*.estibak"));
+    }
+
+    [Fact]
+    public void CreatesAndEditsIndependentEstimatesAndRejectsStaleEdits()
+    {
+        var project = workbook.Create(WorkbookPath, Details);
+        var civil = workbook.CreateEstimate(WorkbookPath, project.Id,
+            new EstimateDetails(" Civil works ", EstimateType.Civil, "Tender scope"));
+        var electrical = workbook.CreateEstimate(WorkbookPath, project.Id,
+            new EstimateDetails("Electrical services", EstimateType.Services, ""));
+
+        var updated = workbook.SaveEstimate(WorkbookPath, civil with { Details = civil.Details with { Purpose = "Budget" } });
+        Assert.Equal(civil.Version + 1, updated.Version);
+        Assert.Throws<InvalidOperationException>(() => workbook.SaveEstimate(WorkbookPath, civil));
+        Assert.Equal(new[] { updated, electrical }, new SqliteProjectWorkbook().ListEstimates(WorkbookPath, project.Id));
+        Assert.Equal(project, workbook.Open(WorkbookPath));
+    }
+
+    [Fact]
+    public void CopiesSavedEstimatesIntoAnIndependentRestoredWorkbook()
+    {
+        var project = workbook.Create(WorkbookPath, Details);
+        var estimate = workbook.CreateEstimate(WorkbookPath, project.Id,
+            new EstimateDetails("Interior", EstimateType.Interior, ""));
+        var backupPath = Path.Combine(directory, "site.estibak");
+        var restoredPath = Path.Combine(directory, "restored.esti");
+
+        workbook.CopySnapshot(WorkbookPath, backupPath);
+        workbook.SaveEstimate(WorkbookPath, estimate with { Details = estimate.Details with { Name = "Modified" } });
+        workbook.CopySnapshot(backupPath, restoredPath);
+
+        Assert.Equal(project, workbook.Open(restoredPath));
+        Assert.Equal(estimate, Assert.Single(workbook.ListEstimates(restoredPath, project.Id)));
+        Assert.Throws<IOException>(() => workbook.CopySnapshot(WorkbookPath, restoredPath));
+        Assert.Equal(estimate, Assert.Single(workbook.ListEstimates(restoredPath, project.Id)));
+    }
+
+    [Fact]
+    public void FailedSnapshotLeavesNoDestinationOrTemporaryFile()
+    {
+        File.WriteAllText(WorkbookPath, "existing file");
+        var backupPath = Path.Combine(directory, "site.estibak");
+
+        Assert.Throws<SqliteException>(() => workbook.CopySnapshot(WorkbookPath, backupPath));
+        Assert.Equal(WorkbookPath, Assert.Single(Directory.GetFiles(directory)));
+    }
+
+    [Fact]
+    public void SaveAsCreatesIndependentIdentityAndKeepsDraftDetailsInCopy()
+    {
+        var original = workbook.Create(WorkbookPath, Details);
+        var estimate = workbook.CreateEstimate(WorkbookPath, original.Id,
+            new EstimateDetails("Civil", EstimateType.Civil, ""));
+        var copyPath = Path.Combine(directory, "copy.esti");
+        workbook.Duplicate(WorkbookPath, copyPath, original with { Details = Details with { Name = "Alternative" } });
+        var copy = workbook.Open(copyPath);
+        Assert.NotEqual(original.Id, copy.Id);
+        Assert.Equal("Alternative", copy.Details.Name);
+        var copiedEstimate = Assert.Single(workbook.ListEstimates(copyPath, copy.Id));
+        workbook.SaveEstimate(copyPath, copiedEstimate with { Details = copiedEstimate.Details with { Name = "Revised" } });
+        Assert.Equal(original, workbook.Open(WorkbookPath));
+        Assert.Equal(estimate, Assert.Single(workbook.ListEstimates(WorkbookPath, original.Id)));
+        Assert.Throws<IOException>(() => workbook.Duplicate(WorkbookPath, copyPath, original));
+        workbook.Save(WorkbookPath, original);
+        var stalePath = Path.Combine(directory, "stale.esti");
+        Assert.Throws<InvalidOperationException>(() => workbook.Duplicate(WorkbookPath, stalePath, original));
+        Assert.False(File.Exists(stalePath));
+    }
+
+    [Fact]
+    public void HistorySurvivesRestartRelocationArchiveAndPreferenceChanges()
+    {
+        var database = Path.Combine(directory, "preferences.sqlite");
+        var history = new SqliteProjectHistory(database);
+        var secondSession = new SqliteProjectHistory(database);
+        var project = workbook.Create(WorkbookPath, Details);
+        var first = new RecentProject(WorkbookPath, project.Id, project.Details.Name);
+        var second = new RecentProject(Path.Combine(directory, "another.esti"), "other", "Other");
+        history.Record(first);
+        secondSession.Record(second);
+        Assert.Equal(new[] { second, first }, history.ReadRecent());
+        var moved = first with { Path = Path.Combine(directory, "moved.esti") };
+        history.Record(moved, first.Path);
+        Assert.Equal(new[] { moved, second }, secondSession.ReadRecent());
+        history.Archive(moved.Path);
+        Assert.Equal(second, Assert.Single(secondSession.ReadRecent()));
+        Assert.Equal(project, workbook.Open(WorkbookPath));
+        history.SetRememberProjects(false);
+        secondSession.Record(first);
+        Assert.False(secondSession.RememberProjects);
+        Assert.Empty(history.ReadRecent());
+        secondSession.SetRememberProjects(true);
+        history.Record(first);
+        Assert.Equal(first, Assert.Single(secondSession.ReadRecent()));
+    }
+
+    [Fact]
+    public void ReadOnlyOpenLeavesLegacyWorkbookByteIdentical()
+    {
+        var project = workbook.Create(WorkbookPath, Details);
+        ExecuteSql("DROP TABLE estimate_draft; DROP TABLE resource_snapshot; DROP TABLE estimate; PRAGMA user_version=1;");
+        var original = File.ReadAllBytes(WorkbookPath);
+        var view = workbook.OpenReadOnly(WorkbookPath);
+        Assert.Equal(project, view.Project);
+        Assert.Empty(view.Estimates);
+        Assert.Equal(original, File.ReadAllBytes(WorkbookPath));
+        Assert.Empty(Directory.GetFiles(directory, "*.estibak"));
+    }
+
+    [Fact]
+    public void ReadersSeeCommittedDataAndWriterCanRetryAfterLockRelease()
+    {
+        var project = workbook.Create(WorkbookPath, Details);
+        var estimate = workbook.CreateEstimate(WorkbookPath, project.Id, new EstimateDetails("Civil", EstimateType.Civil, ""));
+        using var lockHolder = new SqliteConnection(new SqliteConnectionStringBuilder
+            { DataSource = WorkbookPath, Pooling = false }.ToString());
+        lockHolder.Open();
+        using var transaction = lockHolder.BeginTransaction();
+        using var edit = lockHolder.CreateCommand();
+        edit.Transaction = transaction;
+        edit.CommandText = "UPDATE project SET name='Uncommitted'";
+        edit.ExecuteNonQuery();
+        var view = workbook.OpenReadOnly(WorkbookPath);
+        Assert.Equal(project, view.Project);
+        Assert.Equal(estimate, Assert.Single(view.Estimates));
+        Assert.Equal(5, Assert.Throws<SqliteException>(() => workbook.Save(WorkbookPath, project)).SqliteErrorCode);
+        transaction.Rollback();
+        Assert.Equal(project.Version + 1, workbook.Save(WorkbookPath, project).Version);
+    }
+
+    [Fact]
+    public void FailedMigrationRollsBackAndItsBackupCanBeRestored()
+    {
+        var project = workbook.Create(WorkbookPath, Details);
+        ExecuteSql("DROP TABLE estimate_draft; DROP TABLE resource_snapshot; DROP TABLE estimate; CREATE VIEW estimate AS SELECT id FROM project; PRAGMA user_version=1;");
+        Assert.Throws<SqliteException>(() => workbook.Open(WorkbookPath));
+        Assert.Equal(1L, ExecuteSql("PRAGMA user_version;"));
+        var backup = Assert.Single(Directory.GetFiles(directory, "*.estibak"));
+        var restored = Path.Combine(directory, "recovered.esti");
+        workbook.CopySnapshot(backup, restored);
+        Assert.Equal(project, workbook.OpenReadOnly(restored).Project);
+        Assert.Equal(1L, ExecuteSql("PRAGMA user_version;", restored));
+    }
+
+    [Fact]
+    public void LibraryRevisionsPreserveProjectSnapshotsAfterLibraryRemoval()
+    {
+        var libraryPath = Path.Combine(directory, "resources.sqlite");
+        var library = new SqliteResourceLibrary(libraryPath);
+        var project = workbook.Create(WorkbookPath, Details);
+        var initial = library.Publish(new WorkDefinition("", 0, "Floor finish", "m²", "Custom",
+            "2026", "Synthetic", "Test fixture", ""));
+        workbook.PinResource(WorkbookPath, project.Id, initial);
+        workbook.PinResource(WorkbookPath, project.Id, initial);
+        var revised = library.Publish(initial with { Name = "Stone finish" });
+        Assert.Equal(initial.Id, revised.Id);
+        Assert.Equal(2L, revised.Version);
+        Assert.Throws<InvalidOperationException>(() => library.Publish(initial));
+        Assert.Contains(initial, library.List());
+        Assert.Contains(revised, library.List());
+        File.Delete(libraryPath);
+        Assert.Equal(initial, Assert.Single(workbook.OpenReadOnly(WorkbookPath).Resources));
+        var copy = Path.Combine(directory, "copy.esti");
+        workbook.Duplicate(WorkbookPath, copy, project);
+        Assert.Equal(initial, Assert.Single(workbook.OpenReadOnly(copy).Resources));
+    }
+
+    [Fact]
+    public void SchemaTwoOpensReadOnlyThenUpgradesWithBackup()
+    {
+        var project = workbook.Create(WorkbookPath, Details);
+        var estimate = workbook.CreateEstimate(WorkbookPath, project.Id, new EstimateDetails("Civil", EstimateType.Civil, ""));
+        ExecuteSql("DROP TABLE resource_snapshot; PRAGMA user_version=2;");
+        Assert.Empty(workbook.OpenReadOnly(WorkbookPath).Resources);
+        Assert.Equal(2L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(project, workbook.Open(WorkbookPath));
+        Assert.Equal(estimate, Assert.Single(workbook.OpenReadOnly(WorkbookPath).Estimates));
+        Assert.Equal(8L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(2L, ExecuteSql("PRAGMA user_version;", Assert.Single(Directory.GetFiles(directory, "*.estibak"))));
+    }
+
+    [Fact]
+    public void ExistingProjectUpgradesAndIssuedReportRetainsItsPartiesAndMeasurements()
+    {
+        var created = workbook.Create(WorkbookPath, Details);
+        var estimate = workbook.CreateEstimate(WorkbookPath,created.Id,new("Site works",EstimateType.Civil,"Detailed estimate"));
+        ExecuteSql("DROP TABLE project_profile; PRAGMA user_version=6;");
+        Assert.Equal(created,workbook.OpenReadOnly(WorkbookPath).Project);
+        Assert.Equal(created,workbook.Open(WorkbookPath));
+        Assert.Single(Directory.GetFiles(directory,"*.schema6.*.estibak"));
+        var profile = new ProjectProfile(SiteAddress:" Example site ",Company:"Studio A",Engineer:"Engineer A",
+            Designation:"Civil engineer", ClientReference:"REQ-01", RateBasis:"00-Default");
+        var saved = workbook.Save(WorkbookPath,created with { Details=Details with { Profile=profile } });
+        Assert.Equal("Example site",workbook.Open(WorkbookPath).Details.Profile.SiteAddress);
+        var draft = workbook.ReadDraft(WorkbookPath,created.Id,estimate.Id);
+        var item = new DraftItem("scope","Civil","Earthwork","Surface excavation","floor",null,null,
+            [new("gross","Site",false,"1","12","3","","",""),new("opening","Opening",true,"1","2","1","","","")])
+        { Pricing = new(70,"Synthetic schedule fixture",1,[],[]) };
+        draft = workbook.SaveDraft(WorkbookPath,created.Id,estimate.Id,draft with { Items=[item] });
+        var issue = workbook.Approve(WorkbookPath,created.Id,estimate.Id,draft.Version,"Reviewer");
+        workbook.Save(WorkbookPath,saved with { Details=saved.Details with { Profile=profile with { Engineer="Engineer B" } } });
+        var reopened = Assert.Single(workbook.ReadApprovals(WorkbookPath,created.Id,estimate.Id));
+        Assert.Equal("Engineer A",reopened.Project.Details.Profile.Engineer);
+        Assert.Equal(2380m,issue.Pricing.Total);
+        var report = Path.Combine(directory,"estimate.json");
+        EstimateExport.Write(report,"Fixture","APPROVED",reopened.Pricing,true,
+            new(reopened.Project.Details,reopened.Estimate,reopened.Draft,reopened.ApprovedBy));
+        using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(report));
+        Assert.Equal("Engineer A",json.RootElement.GetProperty("cover").GetProperty("Prepared by").GetString());
+        Assert.Equal("2380.00",json.RootElement.GetProperty("total").GetString());
+        Assert.Equal("-2",json.RootElement.GetProperty("measurements").GetProperty("Rows")[1][8].GetString());
+    }
+
+    private object? ExecuteSql(string sql, string? path = null)
+    {
+        var settings = new SqliteConnectionStringBuilder { DataSource = path ?? WorkbookPath, Pooling = false };
+        using var connection = new SqliteConnection(settings.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return command.ExecuteScalar();
+    }
+
+    public void Dispose() => Directory.Delete(directory, recursive: true);
+}

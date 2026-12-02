@@ -1,0 +1,254 @@
+<Window x:Class="Esti.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ESTI" Icon="/Esti.Desktop;component/Brand/esti-blue-64.png" Width="1040" Height="680" MinWidth="640" MinHeight="500"
+        FontFamily="{StaticResource CarbonSans}" FontSize="14"
+        Background="{DynamicResource background}" Foreground="{DynamicResource text-primary}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+        <Style x:Key="ProjectField" TargetType="TextBox">
+            <Setter Property="IsReadOnly" Value="True" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding EditingProject}" Value="True"><Setter Property="IsReadOnly" Value="False" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ViewProjectChoice" TargetType="TextBox">
+            <Setter Property="IsReadOnly" Value="True" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding EditingProject}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <DockPanel>
+        <Menu DockPanel.Dock="Top" Background="{DynamicResource layer-01}">
+            <MenuItem x:Name="ProjectsMenu" Header="_Projects" Padding="12,6">
+                <MenuItem Header="_New project" InputGestureText="Ctrl+N" Command="{Binding NewProjectCommand}" />
+                <MenuItem Header="_Open project…" InputGestureText="Ctrl+O" Command="{Binding OpenProjectCommand}" />
+                <MenuItem Header="Open as read-only…" Command="{Binding OpenProjectReadOnlyCommand}" />
+                <Separator />
+                <MenuItem Header="_Save project" InputGestureText="Ctrl+S" Command="{Binding SaveProjectCommand}" />
+                <MenuItem Header="_Close project" InputGestureText="Ctrl+W" Command="{Binding CloseProjectCommand}" />
+                <MenuItem Header="Save project _as…" InputGestureText="Ctrl+Shift+S" Command="{Binding DuplicateProjectCommand}" />
+                <Separator />
+                <MenuItem Header="Create _backup…" Command="{Binding CreateBackupCommand}" />
+                <MenuItem Header="_Restore backup…" Command="{Binding RestoreBackupCommand}" />
+                <MenuItem Header="Export project package…" Command="{Binding ExportProjectPackageCommand}" />
+                <MenuItem Header="Restore project package…" Command="{Binding RestoreProjectPackageCommand}" />
+                <MenuItem Header="Export pinned resources…" Command="{Binding ExportResourcePackageCommand}" />
+                <MenuItem Header="Import pinned resources…" Command="{Binding ImportResourcePackageCommand}" />
+            </MenuItem>
+            <MenuItem Header="Company settings" Padding="12,6" Click="CompanySettings" />
+            <MenuItem Header="Clients" Padding="12,6" Click="Clients" />
+            <MenuItem Header="Contractors" Padding="12,6" Click="Contractors" />
+            <MenuItem Header="RateCard" Padding="12,6" Click="ShowRateCard" />
+        </Menu>
+    <Grid>
+    <DockPanel x:Name="ProjectWorkspace" Focusable="True">
+    <DockPanel.InputBindings>
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewProjectCommand}" />
+        <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenProjectCommand}" />
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveProjectCommand}" />
+        <KeyBinding Key="W" Modifiers="Control" Command="{Binding CloseProjectCommand}" />
+        <KeyBinding Key="S" Modifiers="Control+Shift" Command="{Binding DuplicateProjectCommand}" />
+    </DockPanel.InputBindings>
+
+
+        <StatusBar DockPanel.Dock="Bottom" Background="{DynamicResource layer-01}"
+                   BorderBrush="{DynamicResource border-subtle-01}" BorderThickness="0,1,0,0">
+            <TextBlock Margin="12,0" Text="{Binding Status}" TextTrimming="CharacterEllipsis"
+                       AutomationProperties.LiveSetting="Polite" />
+        </StatusBar>
+
+    <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <Border Background="{DynamicResource layer-01}" Padding="20"
+                    BorderBrush="{DynamicResource border-subtle-01}" BorderThickness="0,1,1,0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource g100-background}" Padding="16,4">
+                        <Image Source="{StaticResource EstiDarkLogo}" Height="36" HorizontalAlignment="Left" AutomationProperties.Name="ESTI" />
+                    </Border>
+                <StackPanel>
+                    <TextBlock Text="Project" FontWeight="SemiBold" />
+                    <TextBlock Text="Read-only" Visibility="{Binding ReadOnly, Converter={StaticResource VisibleWhenTrue}}" />
+                    <TextBlock Margin="0,12,0,0" Text="{Binding ProjectName}" TextWrapping="Wrap" />
+                    <StackPanel Margin="0,16,0,0" Visibility="{Binding ProjectActive, Converter={StaticResource VisibleWhenTrue}}">
+                        <Button Content="Project details" Tag="0" Click="SelectProjectPage" />
+                        <Button Content="Estimates" Tag="1" Click="SelectProjectPage" IsEnabled="{Binding ProjectSaved}" Margin="0,4,0,0" />
+                        <Button Content="Agreement" Click="ShowAgreement" IsEnabled="{Binding ProjectSaved}" Margin="0,4,0,0" />
+                        <Button Content="Resources" Tag="2" Click="SelectProjectPage" IsEnabled="{Binding ProjectSaved}" Margin="0,4,0,0" />
+                    </StackPanel>
+                </StackPanel>
+                </DockPanel>
+            </Border>
+            <Grid Grid.Column="1" Margin="24">
+                    <StackPanel HorizontalAlignment="Left" MaxWidth="480" Margin="8">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ProjectActive}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Projects" FontSize="32" Margin="0,0,0,20" />
+                        <WrapPanel>
+                            <Button Content="New project" Style="{StaticResource PrimaryButton}" Margin="0,0,8,8"
+                                    Command="{Binding NewProjectCommand}" />
+                            <Button Content="Open project…" Padding="16,8" Margin="0,0,0,8" Command="{Binding OpenProjectCommand}" />
+                        </WrapPanel>
+                        <CheckBox Margin="0,12" Content="Remember recent projects"
+                                  ToolTip="Turning this off clears the local recent list."
+                                  IsChecked="{Binding RememberProjects, Mode=OneWay}" Command="{Binding ToggleHistoryCommand}" />
+                        <TextBlock Text="Recent projects" FontWeight="SemiBold" Margin="0,4" />
+                        <ListBox x:Name="RecentList" ItemsSource="{Binding RecentProjects}" MaxHeight="180"
+                                 AutomationProperties.Name="Recent projects" HorizontalContentAlignment="Stretch">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="4">
+                                        <TextBlock Text="{Binding Name}" />
+                                        <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <WrapPanel Margin="0,8">
+                            <Button Content="Open or locate…" Padding="12,6" Margin="0,0,8,0"
+                                    Command="{Binding OpenRecentCommand}" CommandParameter="{Binding SelectedItem, ElementName=RecentList}" />
+                            <Button Content="Archive from list" Padding="12,6"
+                                    Command="{Binding ArchiveRecentCommand}" CommandParameter="{Binding SelectedItem, ElementName=RecentList}" />
+                        </WrapPanel>
+                    </StackPanel>
+                <TabControl Background="{DynamicResource background}"
+                            SelectedIndex="{Binding SelectedProjectTab}"
+                            Visibility="{Binding ProjectActive, Converter={StaticResource VisibleWhenTrue}}">
+                    <TabControl.Template>
+                        <ControlTemplate TargetType="TabControl"><ContentPresenter ContentSource="SelectedContent" /></ControlTemplate>
+                    </TabControl.Template>
+                    <TabItem Header="Project details" Padding="12,6">
+                        <ScrollViewer Padding="20" VerticalScrollBarVisibility="Auto">
+                            <StackPanel MaxWidth="520">
+                                <Label Content="Project _name (required)" Target="{Binding ElementName=NameInput}" />
+                                <TextBox x:Name="NameInput" Style="{StaticResource ProjectField}" Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" />
+                                <Label Margin="0,12,0,0" Content="Project n_umber" Target="{Binding ElementName=NumberInput}" />
+                                <TextBox x:Name="NumberInput" Style="{StaticResource ProjectField}" Text="{Binding ProjectNumber, UpdateSourceTrigger=PropertyChanged}" />
+                                <Label Margin="0,12,0,0" Content="_Location" Target="{Binding ElementName=LocationInput}" />
+                                <TextBox x:Name="LocationInput" Style="{StaticResource ProjectField}" Text="{Binding ProjectLocation, UpdateSourceTrigger=PropertyChanged}" />
+                                <Label Margin="0,12,0,0" Content="_Client" Target="{Binding ElementName=ClientInput}" />
+                                <Grid><TextBox Style="{StaticResource ViewProjectChoice}" Text="{Binding ProjectClient, Mode=OneWay}" /><ComboBox x:Name="ClientInput" Visibility="{Binding EditingProject, Converter={StaticResource VisibleWhenTrue}}" ItemsSource="{Binding ClientChoices}" SelectedItem="{Binding ProjectClient, Mode=TwoWay}" /></Grid>
+                                <Label Content="Contractor" Target="{Binding ElementName=ContractorInput}" />
+                                <Grid>
+                                    <TextBox Style="{StaticResource ViewProjectChoice}" Text="{Binding Contractor, Mode=OneWay}" />
+                                    <ComboBox x:Name="ContractorInput" Visibility="{Binding EditingProject, Converter={StaticResource VisibleWhenTrue}}"
+                                              ItemsSource="{Binding ContractorChoices}" SelectedItem="{Binding Contractor, Mode=TwoWay}" />
+                                </Grid>
+                                <Expander Header="Work scope" Margin="0,12,0,0">
+                                    <StackPanel>
+                                        <Label Content="Site address" Target="{Binding ElementName=ProfileSiteAddress}" />
+                                        <TextBox x:Name="ProfileSiteAddress" Style="{StaticResource ProjectField}" Text="{Binding SiteAddress, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Label Content="Scope and exclusions" Target="{Binding ElementName=ProfileScope}" />
+                                        <TextBox x:Name="ProfileScope" Style="{StaticResource ProjectField}" Text="{Binding Scope, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </Expander>
+                                <Expander Header="Client details" Margin="0,12,0,0">
+                                    <StackPanel>
+                                        <Label Content="Client address" Target="{Binding ElementName=ProfileClientAddress}" />
+                                        <TextBox x:Name="ProfileClientAddress" Style="{StaticResource ProjectField}" Text="{Binding ClientAddress, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Label Content="Client contact" Target="{Binding ElementName=ProfileClientContact}" />
+                                        <TextBox x:Name="ProfileClientContact" Style="{StaticResource ProjectField}" Text="{Binding ClientContact, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Label Content="Client requisition reference" Target="{Binding ElementName=ProfileClientReference}" />
+                                        <TextBox x:Name="ProfileClientReference" Style="{StaticResource ProjectField}" Text="{Binding ClientReference, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </Expander>
+                                <Expander Header="Preparing engineers" Margin="0,12,0,0">
+                                    <StackPanel>
+                                        <Label Content="Preparing engineer" Target="{Binding ElementName=ProfileEngineer}" />
+                                        <Grid><TextBox Style="{StaticResource ViewProjectChoice}" Text="{Binding Engineer, Mode=OneWay}" /><ComboBox x:Name="ProfileEngineer" Visibility="{Binding EditingProject, Converter={StaticResource VisibleWhenTrue}}" ItemsSource="{Binding PreparerChoices}" SelectedItem="{Binding Engineer, Mode=TwoWay}" /></Grid>
+                                        <Label Content="Designation and discipline" Target="{Binding ElementName=ProfileDesignation}" />
+                                        <TextBox x:Name="ProfileDesignation" Style="{StaticResource ProjectField}" Text="{Binding Designation, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Label Content="Registration or credentials" Target="{Binding ElementName=ProfileRegistration}" />
+                                        <TextBox x:Name="ProfileRegistration" Style="{StaticResource ProjectField}" Text="{Binding Registration, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Label Content="Checked by" Target="{Binding ElementName=ProfileCheckedBy}" />
+                                        <Grid><TextBox Style="{StaticResource ViewProjectChoice}" Text="{Binding CheckedBy, Mode=OneWay}" /><ComboBox x:Name="ProfileCheckedBy" Visibility="{Binding EditingProject, Converter={StaticResource VisibleWhenTrue}}" ItemsSource="{Binding CheckerChoices}" SelectedItem="{Binding CheckedBy, Mode=TwoWay}" /></Grid>
+                                    </StackPanel>
+                                </Expander>
+                                <Expander Header="Sanction and rates" Margin="0,12,0,0">
+                                    <StackPanel>
+                                        <Label Content="Sanction reference" Target="{Binding ElementName=ProfileSanctionReference}" />
+                                        <TextBox x:Name="ProfileSanctionReference" Style="{StaticResource ProjectField}" Text="{Binding SanctionReference, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Label Content="SOR edition and rate basis" Target="{Binding ElementName=ProfileRateBasis}" />
+                                        <TextBox x:Name="ProfileRateBasis" Style="{StaticResource ProjectField}" Text="{Binding RateBasis, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </Expander>
+                                <Button Content="Edit project details" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,20,0,0"
+                                        Visibility="{Binding CanEditProjectDetails, Converter={StaticResource VisibleWhenTrue}}" Command="{Binding BeginProjectEditCommand}" />
+                                <WrapPanel Margin="0,20,0,0" Visibility="{Binding EditingProject, Converter={StaticResource VisibleWhenTrue}}">
+                                    <Button Content="Save project" Style="{StaticResource PrimaryButton}" Command="{Binding SaveProjectCommand}" />
+                                    <Button Content="Cancel" Margin="8,0,0,0" Command="{Binding CancelProjectEditCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Estimates" Padding="12,6" IsEnabled="{Binding ProjectSaved}">
+                        <DockPanel Margin="20">
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                                <Button Content="New estimate" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                        Command="{Binding NewEstimateCommand}" />
+                                <Button Content="Edit estimate" MinHeight="40" Padding="16,8"
+                                        Command="{Binding EditEstimateCommand}" />
+                                <Button Content="Open estimate" Style="{StaticResource PrimaryButton}" MinHeight="40" Padding="16,8" Margin="8,0,0,0"
+                                        Command="{Binding OpenDraftCommand}" />
+                                <Button Content="Pricing and issue…" MinHeight="40" Padding="16,8" Margin="8,0,0,0"
+                                        Command="{Binding OpenPricingCommand}" />
+                            </WrapPanel>
+                            <DataGrid ItemsSource="{Binding Estimates}" SelectedItem="{Binding SelectedEstimate}"
+                                      AutomationProperties.Name="Project estimates" AutoGenerateColumns="False"
+                                      IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Estimate" Binding="{Binding Details.Name}" Width="2*" />
+                                    <DataGridTextColumn Header="Type" Binding="{Binding Details.Type}" Width="*" />
+                                    <DataGridTextColumn Header="Purpose" Binding="{Binding Details.Purpose}" Width="2*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Resources" Padding="12,6" IsEnabled="{Binding ProjectSaved}">
+                        <DockPanel Margin="16">
+                            <Button Content="Browse library…" Command="{Binding BrowseResourcesCommand}"
+                                    HorizontalAlignment="Left" DockPanel.Dock="Top" Padding="12,6" Margin="0,0,0,8" />
+                            <DataGrid ItemsSource="{Binding PinnedResources}" AutoGenerateColumns="False" IsReadOnly="True"
+                                      AutomationProperties.Name="Pinned project resources">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Definition" Binding="{Binding Name}" Width="*" />
+                                    <DataGridTextColumn Header="Code" Binding="{Binding Code}" />
+                                    <DataGridTextColumn Header="Rate" Binding="{Binding Rate}" />
+                                    <DataGridTextColumn Header="Currency" Binding="{Binding Currency}" />
+                                    <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" />
+                                    <DataGridTextColumn Header="Version" Binding="{Binding Version}" />
+                                    <DataGridTextColumn Header="Catalogue" Binding="{Binding Catalogue}" />
+                                    <DataGridTextColumn Header="Edition" Binding="{Binding Edition}" />
+                                    <DataGridTextColumn Header="Source" Binding="{Binding Source}" />
+                                    <DataGridTextColumn Header="Rights" Binding="{Binding Rights}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
+            </Grid>
+        </Grid>
+    </DockPanel>
+    <DockPanel x:Name="WorkflowWorkspace" Visibility="Collapsed" Margin="12">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button x:Name="BackButton" Content="_Back" Click="Back" Padding="12,5" Margin="0,0,12,0" ToolTip="Alt+Left" />
+            <TextBlock x:Name="WorkspaceTitle" FontSize="20" VerticalAlignment="Center" />
+        </StackPanel>
+        <ContentControl x:Name="WorkspaceContent" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+    </DockPanel>
+    </Grid>
+    </DockPanel>
+</Window>

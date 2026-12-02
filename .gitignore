@@ -1,0 +1,14 @@
+[Bb]in/
+[Oo]bj/
+.vs/
+TestResults/
+*.user
+*.esti
+*.esti-journal
+*.esti-shm
+*.esti-wal
+*.estibak
+*.esti-tmp
+/artifacts/
+/Esti_SOR_CSV/
+/prototype/rate-card-data.js

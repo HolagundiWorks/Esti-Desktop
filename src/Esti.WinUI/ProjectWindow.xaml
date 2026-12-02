@@ -1,0 +1,84 @@
+<Window x:Class="Esti.WinUI.ProjectWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="ShellRoot" Background="{ThemeResource EstiBackground}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" Spacing="4" Background="{ThemeResource EstiLayer}" Padding="8,2"
+                    AutomationProperties.Name="ESTI main menu">
+          <MenuBar AutomationProperties.Name="Project commands">
+            <MenuBarItem Title="Projects">
+                <MenuFlyoutItem Text="Project list" Click="ShowProjectList" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem Text="New project" Click="NewProject" />
+                <MenuFlyoutItem Text="Open project…" Click="OpenProject" />
+                <MenuFlyoutItem Text="Open as read-only…" Click="OpenReadOnly" />
+                <MenuFlyoutItem Text="Save project" Click="SaveProject" />
+                <MenuFlyoutItem Text="Save project as…" Click="DuplicateProject" />
+                <MenuFlyoutItem Text="Close project" Click="CloseProject" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem Text="Create backup…" Click="BackupProject" />
+                <MenuFlyoutItem Text="Restore backup…" Click="RestoreProject" />
+                <MenuFlyoutItem Text="Export project package…" Click="ExportProjectPackage" />
+                <MenuFlyoutItem Text="Restore project package…" Click="RestoreProjectPackage" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem Text="Export pinned resources…" Click="ExportResourcePackage" />
+                <MenuFlyoutItem Text="Import pinned resources…" Click="ImportResourcePackage" />
+            </MenuBarItem>
+          </MenuBar>
+          <Button Content="Company settings" Click="ShowCompany" />
+          <Button Content="Clients" Click="ShowClients" />
+          <Button Content="Contractors" Click="ShowContractors" />
+          <Button Content="RateCard" Click="ShowRates" />
+        </StackPanel>
+        <NavigationView x:Name="Sidebar" Grid.Row="1" PaneDisplayMode="Left"
+                        IsSettingsVisible="False" IsBackButtonVisible="Collapsed"
+                        IsPaneToggleButtonVisible="False" IsPaneOpen="True"
+                        OpenPaneLength="224" SelectionChanged="SelectSection"
+                        Background="{ThemeResource EstiLayer}" AutomationProperties.Name="Project navigation">
+            <NavigationView.PaneHeader>
+                <StackPanel Padding="16,12" Spacing="4">
+                    <TextBlock x:Name="ProjectTitle" FontFamily="{StaticResource EstiFont}" TextWrapping="WrapWholeWords" />
+                    <TextBlock x:Name="ProjectNumber" Style="{StaticResource CaptionTextBlockStyle}" />
+                </StackPanel>
+            </NavigationView.PaneHeader>
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="ProjectsLink" Content="Projects" Tag="projects" Icon="Folder" />
+                <NavigationViewItem x:Name="DetailsLink" Content="Project details" Tag="details" Icon="Document" Visibility="Collapsed" />
+                <NavigationViewItem x:Name="EstimatesLink" Content="Estimates" Tag="estimates" Icon="Calculator" Visibility="Collapsed" />
+                <NavigationViewItem x:Name="AgreementLink" Content="Agreement" Tag="agreement" Icon="Contact" Visibility="Collapsed" />
+            </NavigationView.MenuItems>
+            <NavigationView.PaneCustomContent>
+                <StackPanel x:Name="RateNavigation" Visibility="Collapsed" Padding="12,4" Spacing="4">
+                    <ComboBox x:Name="RateVersions" Header="Rate version" DisplayMemberPath="Label" HorizontalAlignment="Stretch" SelectionChanged="RefreshRates" />
+                    <Button Content="Materials" Tag="Materials" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
+                    <Expander Header="Works" IsExpanded="True" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="4">
+                            <Button Content="Work items" Tag="Works" Click="ChooseRateCategory" />
+                            <Button Content="Notes" Tag="Notes" Click="ChooseRateCategory" />
+                            <ComboBox x:Name="RateChapters" Header="Work category" DisplayMemberPath="Value"
+                                      SelectedValuePath="Key" SelectionChanged="RefreshRates" />
+                        </StackPanel>
+                    </Expander>
+                    <Button Content="Labour" Tag="Labour" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
+                    <Button Content="Hire charges" Tag="Hire charges" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </NavigationView.PaneCustomContent>
+            <NavigationView.PaneFooter>
+                <Border Background="#161616" Padding="16,8">
+                    <Image Source="ms-appx:///Assets/esti-dark.png" Height="32" HorizontalAlignment="Left"
+                           AutomationProperties.Name="ESTI" />
+                </Border>
+            </NavigationView.PaneFooter>
+            <ContentControl x:Name="Workspace" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </NavigationView>
+        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource EstiBorder}"
+                Background="{ThemeResource EstiLayer}" Padding="16,7">
+            <TextBlock x:Name="Status" Text="Ready" TextTrimming="CharacterEllipsis"
+                       AutomationProperties.LiveSetting="Polite" />
+        </Border>
+    </Grid>
+</Window>
