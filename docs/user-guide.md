@@ -1,4 +1,16 @@
-# Using the current app
+# Using ESTI
+
+The [WinUI 3 preview](#winui-3-preview) and [WPF release baseline](#wpf-release-baseline) use the same workbook format. The [migration roadmap](roadmap.md#winui-3-migration) tracks features still being ported.
+
+## WinUI 3 preview
+
+- **File** opens, saves, closes, backs up and exchanges workbooks. Use **Alt+F** to open it. **Project** opens the project list, details, estimates and agreements. Choose a breadcrumb to return to a parent workspace. **F6** moves keyboard focus to the workspace.
+- Create directory records under **Office → Clients** and **Office → Contractors**. In **New project**, select both parties from their dropdowns to fill the saved contact details. The workbook retains a copy. Enter the project-specific client requisition reference separately. **Office → Company settings** maintains company details and the preparing engineer list.
+- Open **Resources → RateCard** to browse the bundled `2026-Q1` catalogue, pin eligible work items, or export and create a quarterly version. In the table, select a heading to sort and select it again to reverse the order. Numeric rates sort by value and unpriced entries follow priced entries. Column headings stay visible during vertical scrolling. Scroll sideways to see additional columns.
+- Open **Project → Agreement**, select the contractor and base quarter, add work and enter any rate overrides. Freeze to publish an ID such as `2026-Q1-C01-A`. **Start contractor rate revision** opens an editable copy. The next freeze yields `2026-Q1-C01-B` and both versions remain available in RateCard.
+- Open **Project → Estimates** to create or open an estimate. Add a work item with a compatible quantity template, then use **Add measurement row** to enter the count, dimensions and optional formula. Open **Pricing and issue** for rate analysis, approval, revisions, and priced or unpriced reports.
+
+## WPF release baseline
 
 ESTI opens editors and workspaces inside its main window. Choose **Back** or press Alt+Left to return to the previous workspace. Windows still provides file pickers and confirmation prompts.
 
@@ -24,7 +36,7 @@ In a saved project, choose **Projects → Save project as…** or press **Ctrl+S
 
 ## Work with estimates
 
-Open **Office** to maintain company settings, clients, or contractors. Company settings opens read-only. Choose **Edit company settings** and enter one preparing engineer per line. In **New project**, select the Client and Contractor from their dropdowns to fill their saved directory details. The workbook keeps the details at the time of selection. Enter the project-specific client requisition reference separately. The office directories and preparing engineers are local to the installed or portable copy.
+Open **Company settings**, **Clients**, or **Contractors** from the menu bar to maintain the local office directory. Company settings opens read-only. Choose **Edit company settings** and enter one preparing engineer per line.
 
 Under **Project details**, expand **Work scope**, **Client details**, **Preparing engineers**, or **Sanction and rates** to enter the profile. Save the project before opening pricing. Estimate exports include the saved profile and measurement detail. Approved reports use the profile recorded when the revision was approved. Client contact details stay in the project profile.
 
@@ -49,13 +61,11 @@ Backups contain committed data. Restoring creates a separate workbook and preser
 
 ## Publish and pin work definitions
 
-Open **Resources → RateCard** for the local `2026-Q1` catalogue. **Works** expands to **Work items**, **Notes**, and a work category selector. Sub-items show the parent specification and a bold sub-item line. You can pin a work item from a main rate version to a writable project for use in estimates.
-
-Each RateCard category uses its own table columns. Select a column heading to sort and select it again to reverse the order. Numeric rates sort by value and unpriced entries follow the priced entries. Scroll sideways for additional columns, including the wage zones and source references. Column headings stay visible when scrolling the current page vertically.
+Open **RateCard** for the bundled `2026-Q1` catalogue. **Works** expands to **Work items**, **Notes**, and a work category selector. Sub-items show the parent specification and a bold sub-item line. You can pin a work item from a main rate version to a writable project for use in estimates.
 
 Choose **Export rates to CSV** from a main version. Edit the rate columns, preserve the headers and all rows, and save as UTF-8 CSV. In **Rate creator wizard**, enter a new year and quarter such as `2026-Q2` and review the changes before creating it. The format accepts Q1 through Q4.
 
-From a saved project, open **Agreement** in the sidebar. Select a contractor and a quarterly base version, add works, and enter rate overrides. Freezing publishes a version such as `2026-Q1-C01-A`, where `C01` is the contractor's code within the project. In WinUI, choose **Start contractor rate revision** to copy those rates into a new draft. The next freeze yields `2026-Q1-C01-B`. Both versions remain available in RateCard while the project is open. Carry the custom base RateCard in the app data directory for the full derived catalogue and CSV export.
+From a saved project, open **Agreement** in the sidebar. Select a contractor and a quarterly base version, add works, and enter rate overrides. Freezing publishes a version such as `2026-Q1-C01-A`, where `C01` is the contractor's code within the project. Carry the custom base RateCard in the app data directory for the full derived catalogue and CSV export.
 
 Open **RateCard → Work definition library…**. Choose **New definition**, enter the name, unit, catalogue, source and rights, and optionally an edition. Choose **Publish version**. To revise a definition, select its latest published version, edit the fields and publish again.
 

@@ -6,7 +6,7 @@ The current application supports custom work definitions, publication history an
 
 ### 00-Default source catalogue
 
-ESTI loads the five user-supplied files in `Esti_SOR_CSV` on first use of the local library. The **Work definition library** filters the edition by **Materials**, **Works**, **Labour** or **Machinery**. Select a catalogue and choose **Search**. A writable workbook can pin these records and retain their original edition and provenance.
+The WPF **Work definition library** loads the five bundled CSVs from `Esti_SOR_CSV` on first use and exposes them as edition `00-Default`. Select **Materials**, **Works**, **Labour**, or **Machinery** and choose **Search**. RateCard uses the same source tables as version `2026-Q1`. A writable workbook can keep pinned records with their edition and provenance.
 
 | Catalogue | Source | Records and pricing basis |
 | --- | --- | --- |

@@ -5,7 +5,7 @@
 | Do | Avoid |
 | --- | --- |
 | Start with a roadmap item, read its sources and define a small user-verifiable outcome. | Building unrelated features or adding placeholder frameworks for later phases. |
-| Keep the native WPF shell, application contracts, domain rules and SQLite adapters in their respective layers. | Putting SQL, parser types or authoritative arithmetic in views and view models. |
+| Keep WPF and WinUI presentation code, application contracts, domain rules and SQLite adapters in their respective layers. | Putting SQL, parser types or authoritative arithmetic in views and view models. |
 | Preserve working files, old schemas, stable IDs and normal application entry points. | Deleting user data, replacing an existing workbook silently, or inventing an upgrade when compatibility is uncertain. |
 | Use transactions, pinned versions, decimal money, explicit units and versioned calculation policies. | Floating-point currency, implicit rounding, silently converted blanks or unpriced items shown as zero. |
 | Show data provenance, actionable diagnostics and the state of incomplete results. | Reconstructing approved values from mutable library rates or allowing stale results to reach final reports. |

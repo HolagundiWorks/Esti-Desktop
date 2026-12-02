@@ -10,5 +10,6 @@ TestResults/
 *.estibak
 *.esti-tmp
 /artifacts/
+/.superdesign/
 /Esti_SOR_CSV/
 /prototype/rate-card-data.js
