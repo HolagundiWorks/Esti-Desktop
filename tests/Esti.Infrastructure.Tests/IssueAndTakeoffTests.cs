@@ -136,11 +136,15 @@ public sealed class IssueAndTakeoffTests : IDisposable
             {
                 using var p=new XLWorkbook(priced);
                 using var u=new XLWorkbook(plain);
-                Assert.Equal(197530.86,p.Worksheet("Abstract").Cell(6,3).GetDouble());
+                // Abstract: line at row 5, total at row 6 in the Amount column.
+                Assert.Equal(197530.86,p.Worksheet("Abstract").Cell(6,4).GetDouble());
+                Assert.Equal(197530.86,p.Worksheet("Bill of quantities").Cell(7,7).GetDouble());
                 Assert.Single(u.Worksheets);
-                Assert.Equal("=1+2",u.Worksheet(1).Cell(5,4).GetString());
-                Assert.False(u.Worksheet(1).Cell(5,4).HasFormula);
-                Assert.Equal(7,u.Worksheet(1).LastColumnUsed()!.ColumnNumber());
+                // Bill of quantities: package/chapter heading at row 5, the item at row 6, description in column 3.
+                Assert.Equal("Shell / Walls",u.Worksheet(1).Cell(5,1).GetString());
+                Assert.Equal("=1+2",u.Worksheet(1).Cell(6,3).GetString());
+                Assert.False(u.Worksheet(1).Cell(6,3).HasFormula);
+                Assert.Equal(5,u.Worksheet(1).LastColumnUsed()!.ColumnNumber());
             }
             if(extension==".json")
             {

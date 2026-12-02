@@ -75,7 +75,7 @@ public sealed class ProjectWorkbookTests : IDisposable
     public void RejectsAnUnsupportedSchemaOnOpenAndSave()
     {
         var project = workbook.Create(WorkbookPath, Details);
-        ExecuteSql("PRAGMA user_version = 9;");
+        ExecuteSql("PRAGMA user_version = 10;");
 
         Assert.Throws<InvalidDataException>(() => workbook.Open(WorkbookPath));
         Assert.Throws<InvalidDataException>(() => workbook.Save(WorkbookPath, project));
@@ -139,7 +139,7 @@ public sealed class ProjectWorkbookTests : IDisposable
         Assert.Empty(workbook.ReadAgreements(WorkbookPath, saved.Id));
         Assert.Equal(7L, ExecuteSql("PRAGMA user_version;"));
         Assert.Equal("Engineer", workbook.Open(WorkbookPath).Details.Profile.Engineer);
-        Assert.Equal(8L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(9L, ExecuteSql("PRAGMA user_version;"));
         Assert.Single(Directory.GetFiles(directory, "site.schema7.*.estibak"));
         var agreement = new AgreementSchedule("Contractor", RateCard.BundledVersion, 0, []);
         Assert.Equal(1L, workbook.SaveAgreement(WorkbookPath, saved.Id, agreement, false).Revision);
@@ -162,7 +162,7 @@ public sealed class ProjectWorkbookTests : IDisposable
         ExecuteSql("DROP TABLE estimate_draft; DROP TABLE resource_snapshot; DROP TABLE estimate; PRAGMA user_version = 1;");
 
         Assert.Equal(created, workbook.Open(WorkbookPath));
-        Assert.Equal(8L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(9L, ExecuteSql("PRAGMA user_version;"));
         Assert.Empty(workbook.ListEstimates(WorkbookPath, created.Id));
         var backup = Assert.Single(Directory.GetFiles(directory, "site.schema1.*.estibak"));
         Assert.Equal(1L, ExecuteSql("PRAGMA user_version;", backup));
@@ -367,7 +367,7 @@ public sealed class ProjectWorkbookTests : IDisposable
         Assert.Equal(2L, ExecuteSql("PRAGMA user_version;"));
         Assert.Equal(project, workbook.Open(WorkbookPath));
         Assert.Equal(estimate, Assert.Single(workbook.OpenReadOnly(WorkbookPath).Estimates));
-        Assert.Equal(8L, ExecuteSql("PRAGMA user_version;"));
+        Assert.Equal(9L, ExecuteSql("PRAGMA user_version;"));
         Assert.Equal(2L, ExecuteSql("PRAGMA user_version;", Assert.Single(Directory.GetFiles(directory, "*.estibak"))));
     }
 

@@ -2,7 +2,11 @@ using System.Globalization;
 
 namespace Esti.Domain;
 
-public sealed record PricingPolicy(string Currency = "INR", int Decimals = 2, bool RoundAwayFromZero = false);
+public sealed record PricingPolicy(string Currency = "INR", int Decimals = 2, bool RoundAwayFromZero = false)
+{
+    /// <summary>The SOR rate version new work items are priced from, such as 2026-Q1. Empty in older estimates.</summary>
+    public string RateVersion { get; init; } = "";
+}
 public sealed record RateComponent(string ResourceId, long Version, decimal Consumption, string Unit)
 {
     public string? NestedItemId { get; init; }

@@ -86,11 +86,18 @@ public sealed partial class ProjectWindow
         var resources = workbook.OpenReadOnly(path).Resources;
         var page = Show("draft", $"{estimate.Details.Name} · Measurements", EstimateBreadcrumbs(), "Measurements");
         var editable = !readOnly && !draft.Approved;
+        // The estimate's SOR rate version: chosen explicitly, else the edition its works already use, else the latest.
+        var versions = rates.Versions().Where(RateCard.IsMainVersion).ToArray();
+        var used = draft.Items.Select(item => resources.FirstOrDefault(entry => entry.Id == item.ResourceId
+            && entry.Version == item.ResourceVersion)?.Edition).OfType<string>().Distinct().ToArray();
+        var rateVersion = draft.PricingPolicy.RateVersion is { Length: > 0 } chosen ? chosen
+            : used.FirstOrDefault(versions.Contains) ?? versions.LastOrDefault() ?? "";
         MeasurementBook? book = null;
-        book = new MeasurementBook(draft, resources, editable, (itemId, rowId) => _ = Run(() =>
+        DraftEstimate Current() => book!.Read() with { PricingPolicy = draft.PricingPolicy with { RateVersion = rateVersion } };
+        book = MeasurementBook.ForEstimate(draft, resources, editable, (itemId, rowId) => _ = Run(() =>
         {
             // Save the table first so the row editor starts from what is on screen.
-            var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, book!.Read());
+            var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, Current());
             var item = saved.Items.First(entry => entry.Id == itemId);
             EditMeasurement(estimate, saved, item, item.Rows.FirstOrDefault(row => row.Id == rowId));
             return Task.CompletedTask;
@@ -104,16 +111,23 @@ public sealed partial class ProjectWindow
         {
             SaveEditor = () =>
             {
-                var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, book.Read());
+                var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, Current());
                 ShowDraft(estimate, selected);
                 var issues = saved.Items.Sum(item => MeasurementCalculator.Calculate(item).Rows.Values.Count(row => row.Diagnostic is not null));
                 ReportStatus(issues == 0 ? "Measurements saved." : $"Measurements saved. {issues} row(s) need attention.");
                 return Task.CompletedTask;
             };
-            hasPendingEdit = book.Changed;
+            hasPendingEdit = () => book.Changed() || rateVersion != draft.PricingPolicy.RateVersion;
             commands.Insert(0, Action("Save measurements", SaveEditor, true));
         }
         page.Children.Add(Actions([.. commands]));
+        var versionPicker = new ComboBox { Header = "SOR rate version", ItemsSource = versions, SelectedItem = rateVersion,
+            IsEnabled = editable, MinWidth = 200 };
+        page.Children.Add(versionPicker);
+        var mixed = used.Where(edition => edition != rateVersion).ToArray();
+        page.Children.Add(Label(mixed.Length == 0
+            ? $"New work items are priced from the {rateVersion} SOR. Billing uses the contractor's agreement version."
+            : $"New work items are priced from the {rateVersion} SOR. Some items still use {string.Join(", ", mixed)} rates."));
         if (!editable) page.Children.Add(Label(draft.Approved
             ? "This revision is approved. Start the next revision from Pricing and issue to change measurements."
             : "This workbook is open read-only."));
@@ -128,33 +142,60 @@ public sealed partial class ProjectWindow
             page.Children.Add(add);
             var package = AddText(form, "Package", "");
             var chapter = AddText(form, "Chapter", "");
-            var specification = AddText(form, "Custom description", "");
-            var pinned = new ComboBox { Header = "Pinned work (optional)", DisplayMemberPath = "Label", MaxWidth = 700,
-                ItemsSource = resources.Where(item => item.Catalogue is not ("Materials" or "Labour" or "Machinery")
-                    && MeasurementTemplate.ForRateUnit(item.Unit).Count > 0).ToArray() };
-            form.Children.Add(pinned);
+            var specification = AddText(form, "Short description (optional for SOR work)", "");
+            // SOR works of the estimate's rate version. Choosing one pins it to the project at that version.
+            var catalogue = rates.HasVersion(rateVersion) ? LoadWork(rateVersion) : [];
+            var search = AddText(form, $"Find SOR work in {rateVersion} by code or text", "");
+            var sor = new ComboBox { Header = "SOR work", DisplayMemberPath = "Label", MaxWidth = 700, HorizontalAlignment = HorizontalAlignment.Stretch };
+            form.Children.Add(FormColumn(sor));
+            void FindWork()
+            {
+                var query = search.Text.Trim();
+                sor.ItemsSource = catalogue.Where(choice => query.Length == 0 || choice.Row.Code.StartsWith(query, StringComparison.OrdinalIgnoreCase)
+                    || choice.Row.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || choice.Row.Parents.Any(text => text.Contains(query, StringComparison.OrdinalIgnoreCase))).Take(75).ToArray();
+                sor.SelectedIndex = -1;
+            }
+            search.TextChanged += (_, _) => FindWork();
+            FindWork();
             var template = new ComboBox { Header = "Quantity template", ItemsSource = MeasurementTemplate.All, DisplayMemberPath = "Label", SelectedIndex = 0 };
             form.Children.Add(template);
-            // The unit of the pinned work decides the dimensions: m³ → L × B × H, floors → L × B, wall finishes → L × H.
-            void SuggestTemplate()
+            versionPicker.SelectionChanged += (_, _) =>
             {
-                var work = pinned.SelectedItem as WorkDefinition;
-                var choices = work is null ? MeasurementTemplate.All : MeasurementTemplate.ForRateUnit(work.Unit);
-                template.ItemsSource = choices;
-                template.SelectedItem = work is null ? choices[0] : MeasurementTemplate.Suggest(work.Unit, $"{work.Name} {specification.Text}");
-            }
-            pinned.SelectionChanged += (_, _) => SuggestTemplate();
+                if (versionPicker.SelectedItem is not string choice || choice == rateVersion) return;
+                rateVersion = choice;
+                catalogue = rates.HasVersion(rateVersion) ? LoadWork(rateVersion) : [];
+                search.Header = $"Find SOR work in {rateVersion} by code or text";
+                FindWork();
+            };
+            // The unit of the SOR work decides the dimensions: m³ → L × B × H, floors → L × B, wall finishes → L × H.
+            sor.SelectionChanged += (_, _) =>
+            {
+                var unit = sor.SelectedItem is WorkChoice choice ? choice.Row.Get("unit") : null;
+                var choices = unit is null ? MeasurementTemplate.All : MeasurementTemplate.ForRateUnit(unit);
+                template.ItemsSource = choices.Count > 0 ? choices : MeasurementTemplate.All;
+                template.SelectedItem = sor.SelectedItem is WorkChoice work
+                    ? MeasurementTemplate.Suggest(unit!, string.Join(" ", work.Row.Parents.Append(work.Row.Description)))
+                    : MeasurementTemplate.All[0];
+            };
             form.Children.Add(Action("Add work item", () =>
             {
-                var work = pinned.SelectedItem as WorkDefinition;
                 if (template.SelectedItem is not MeasurementTemplate kind) throw new ArgumentException("Select a quantity template.");
-                if (work is null && !CheckRequiredName(specification, "Enter a custom description or choose a pinned work."))
+                var choice = sor.SelectedItem as WorkChoice;
+                if (choice is null && !CheckRequiredName(specification, "Enter a description or choose an SOR work."))
                     return Task.CompletedTask;
-                var description = specification.Text.Trim().Length > 0 ? specification.Text.Trim() : work!.Name;
+                WorkDefinition? work = null;
+                if (choice is not null)
+                {
+                    work = RateCard.EstimateWork(choice.Row, rateVersion);
+                    if (!resources.Any(entry => entry.Id == work.Id && entry.Version == work.Version))
+                        workbook.PinResource(path, owner.Id, work);
+                }
+                var description = specification.Text.Trim().Length > 0 ? specification.Text.Trim() : choice!.Row.Description.Trim();
                 var item = new DraftItem(Guid.NewGuid().ToString("N"), package.Text.Trim(), chapter.Text.Trim(),
                     description, kind.Key, work?.Id, work?.Version, []);
                 // Keep unsaved measurement edits when adding an item.
-                var current = book.Read();
+                var current = Current();
                 workbook.SaveDraft(path, owner.Id, estimate.Id, current with { Items = current.Items.Append(item).ToArray() });
                 ShowDraft(estimate, item.Id, focusWorkItem: true);
                 return Task.CompletedTask;
@@ -265,12 +306,17 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             }));
         if (priced.Lines.Count == 0) return;
-        var format = AddChoice(page, "Report format", ".pdf", [".pdf", ".xlsx", ".csv", ".json"]);
-        page.Children.Add(Actions(Action("Export priced…", () => Export(true)), Action("Export unpriced…", () => Export(false))));
-        async Task Export(bool includeRates)
+        page.Children.Add(SectionHeading("Export estimate"));
+        var withRates = new CheckBox { Content = "Include rates and amounts", IsChecked = priced.CanApprove, IsEnabled = priced.CanApprove };
+        page.Children.Add(withRates);
+        if (!priced.CanApprove) page.Children.Add(Label("Rates and amounts can be exported once pricing and measurement issues are resolved."));
+        page.Children.Add(Actions(
+            Action("Export to Excel…", () => Export(".xlsx"), true), Action("Export to PDF…", () => Export(".pdf")),
+            Action("CSV…", () => Export(".csv")), Action("JSON…", () => Export(".json"))));
+        async Task Export(string extension)
         {
-            if (format.SelectedItem is not string extension || extension.Length == 0) throw new ArgumentException("Select a report format.");
-            var output = await PickSave(extension, "Estimate report", estimate.Details.Name);
+            var includeRates = withRates.IsChecked == true;
+            var output = await PickSave(extension, ReportLabel(extension), $"{owner.Details.Name} - {estimate.Details.Name}");
             if (output is null) return;
             var reported = issue?.Draft ?? draft;
             var context = new EstimateExport.ReportContext(issue?.Project.Details ?? owner.Details,
@@ -278,7 +324,7 @@ public sealed partial class ProjectWindow
             await Task.Run(() => EstimateExport.Write(output, $"{context.Project.Name} · {context.Estimate.Name}",
                 issue is null ? $"DRAFT · Revision {draft.RevisionNumber}" : $"APPROVED · Revision {issue.Revision}",
                 priced, includeRates, context));
-            Status.Text = $"Exported · {output}";
+            await Exported(output);
         }
     }
 

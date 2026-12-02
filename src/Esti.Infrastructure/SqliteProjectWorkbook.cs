@@ -10,7 +10,7 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
 {
     // SQLite application file identifier "ESTI".
     private const int ApplicationId = 0x45535449;
-    private const int SchemaVersion = 8;
+    private const int SchemaVersion = 9;
     private const string EstimateSchema = """
         CREATE TABLE estimate (
             id TEXT PRIMARY KEY,
@@ -395,6 +395,7 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
                 payload TEXT NOT NULL CHECK(json_valid(payload))
             ) STRICT;
             """, transaction: transaction);
+        connection.Execute(BillSchema, transaction: transaction);
         connection.Execute($"PRAGMA user_version = {SchemaVersion};", transaction: transaction);
     }
 

@@ -14,6 +14,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0007 Assemblies, interchange and local release](0007-assemblies-exchange-release.md) records local tender, packaging and benchmark scope.
 - [ADR 0008 Quarterly RateCard and contractor agreements](0008-quarterly-rates-and-agreements.md) records catalogue versioning and workbook agreement storage.
 - [ADR 0009 WinUI 3 desktop migration](0009-winui-desktop.md) records the native desktop target and release gates.
+- [ADR 0010 Running account bills and estimate rate versions](0010-running-account-bills.md) records schema 9 bill storage and how agreements and estimates state their pricing version.
 
 ## Open decisions
 

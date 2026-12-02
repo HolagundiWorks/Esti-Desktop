@@ -10,6 +10,7 @@ namespace Esti.WinUI;
 public sealed partial class ProjectWindow
 {
     private sealed record WorkChoice(RateCardRow Row, string Label);
+    private sealed record EstimateSource(string Label, ApprovedEstimate Issue);
 
     private void ShowAgreement(string? selected = null, bool focusContractor = false)
     {
@@ -55,18 +56,20 @@ public sealed partial class ProjectWindow
         ComboBox? match = null;
         ComboBox? chapter = null;
         TextBox? search = null;
+        var finder = new StackPanel { Spacing = 8 };
         if (editable)
         {
+            AddFromEstimate();
             chapter = new ComboBox { Header = "Work category", ItemsSource = chapters,
                 DisplayMemberPath = "Value", SelectedValuePath = "Key", SelectedIndex = 0 };
-            page.Children.Add(chapter);
-            search = AddText(page, "Find work code or specification", "");
+            finder.Children.Add(chapter);
+            search = AddText(finder, "Find work code or specification", "");
             match = new ComboBox { Header = "Matching work items", DisplayMemberPath = "Label", MaxWidth = 460,
                 HorizontalAlignment = HorizontalAlignment.Stretch };
-            page.Children.Add(match);
+            finder.Children.Add(match);
             chapter.SelectionChanged += (_, _) => RefreshWorkMatches();
             search.TextChanged += (_, _) => RefreshWorkMatches();
-            page.Children.Add(Action("Add work item", () =>
+            finder.Children.Add(Action("Add work item", () =>
             {
                 if (match.SelectedItem is not WorkChoice item) throw new ArgumentException("No matching work item. Change the work category or search.");
                 CaptureRates();
@@ -106,7 +109,18 @@ public sealed partial class ProjectWindow
             });
             if (rates.HasVersion(baseVersion)) available = LoadWork(baseVersion);
         }
+        // Exports the schedule as shown, including unsaved agreed rates on a draft (marked DRAFT).
+        page.Children.Add(Actions(ReportButtons(() =>
+        {
+            if (editable) CaptureRates();
+            var current = editable || record is null
+                ? new AgreementSchedule(contractor, baseVersion, record?.Revision ?? 0, lines.ToArray()) { ContractorCode = record?.ContractorCode }
+                : record;
+            return Esti.Infrastructure.Reports.ProjectReports.Agreement(owner.Details, current);
+        }, () => $"{owner.Details.Name} - Agreement {record?.FrozenVersion ?? contractor}")));
         page.Children.Add(schedule);
+        if (editable) page.Children.Add(new Expander { Header = "Find SOR work", Content = finder, IsExpanded = lines.Count == 0,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch });
         DrawLines();
         RefreshWorkMatches();
         if (!editable)
@@ -152,39 +166,115 @@ public sealed partial class ProjectWindow
             return Task.CompletedTask;
         }
 
+        // Agreement schedule as a table: Sl | Code | Specification | Unit | SOR rate | Agreed rate | (remove)
         void DrawLines()
         {
             schedule.Children.Clear();
             inputs.Clear();
-            schedule.Children.Add(SectionHeading("Agreement work items"));
+            schedule.Children.Add(SectionHeading($"Agreement work items · {baseVersion} SOR"));
             if (lines.Count == 0)
-                schedule.Children.Add(Label(editable ? "No work items yet. Find a work item above and add it." : "No work items in this agreement."));
-            foreach (var work in lines)
             {
-                var item = new StackPanel { Spacing = 4 };
-                item.Children.Add(Label($"{work.Code} · {work.Unit}"));
-                foreach (var parent in work.ParentSpecifications) item.Children.Add(Label(parent));
-                var specification = Label(work.Specification);
-                if (work.ParentSpecifications.Count > 0) specification.FontWeight = Microsoft.UI.Text.FontWeights.Bold;
-                item.Children.Add(specification);
-                item.Children.Add(Label($"{work.Source} · Base rate INR {FormatRate(work.BaseRate)}"));
+                schedule.Children.Add(Label(editable ? "No work items yet. Add them from an approved estimate or find them below." : "No work items in this agreement."));
+                return;
+            }
+            GridLength[] widths = [new(44), new(84), new(1, GridUnitType.Star), new(64), new(110), new(140), new(editable ? 52 : 0)];
+            Grid TableRow()
+            {
+                var grid = new Grid();
+                foreach (var width in widths) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+                return grid;
+            }
+            var table = new StackPanel();
+            var head = TableRow();
+            head.BorderThickness = new Thickness(0, 1, 0, 0);
+            head.BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Microsoft.UI.Xaml.Application.Current.Resources["CardStrokeColorDefaultBrush"];
+            string[] titles = ["Sl", "Code", "Specification", "Unit", "SOR rate", editable ? "Agreed rate (blank = SOR)" : "Agreed rate", ""];
+            for (var column = 0; column < titles.Length - (editable ? 0 : 1); column++)
+                head.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(titles[column], true), column, header: true, right: column >= 4));
+            table.Children.Add(head);
+            foreach (var (work, number) in lines.Select((work, index) => (work, index + 1)))
+            {
+                var row = TableRow();
+                row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(number.ToString(CultureInfo.InvariantCulture)), 0));
+                row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(work.Code, true), 1));
+                var text = new StackPanel { Spacing = 2 };
+                if (work.ParentSpecifications.Count > 0)
+                    text.Children.Add(MeasurementBook.Text(MeasurementBook.Reflow(string.Join(" ", work.ParentSpecifications))));
+                text.Children.Add(MeasurementBook.Text(MeasurementBook.Reflow(work.Specification), work.ParentSpecifications.Count > 0));
+                row.Children.Add(MeasurementBook.Cell(text, 2));
+                row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(work.Unit), 3));
+                row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(work.BaseRate)), 4, right: true));
                 if (editable)
                 {
-                    var input = AddText(item, "Agreement rate override (INR)", FormatRate(work.OverrideRate));
-                    AutomationProperties.SetName(input, $"Agreement rate override for {work.Code} (INR)");
+                    var input = new TextBox { Text = FormatRate(work.OverrideRate), PlaceholderText = MeasurementBook.Money(work.BaseRate),
+                        TextAlignment = TextAlignment.Right, MinWidth = 0 };
+                    AutomationProperties.SetName(input, $"Agreed rate for {work.Code} (INR)");
                     inputs[work.SourceId] = input;
-                    item.Children.Add(Action($"Remove {work.Code}", () =>
+                    row.Children.Add(MeasurementBook.Cell(input, 5));
+                    var remove = new Button { Content = new FontIcon { Glyph = "", FontSize = 14 }, Padding = new Thickness(6), MinWidth = 0 };
+                    AutomationProperties.SetName(remove, $"Remove {work.Code}");
+                    ToolTipService.SetToolTip(remove, $"Remove {work.Code}");
+                    remove.Click += async (_, _) => await Run(() =>
                     {
                         CaptureRates();
                         lines.RemoveAll(entry => entry.SourceId == work.SourceId);
                         DrawLines();
                         RefreshWorkMatches();
                         return Task.CompletedTask;
-                    }));
+                    });
+                    row.Children.Add(MeasurementBook.Cell(remove, 6));
                 }
-                else item.Children.Add(Label($"Agreement rate INR {FormatRate(work.Rate)}"));
-                schedule.Children.Add(item);
+                else row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(work.Rate), work.OverrideRate is not null), 5, right: true));
+                table.Children.Add(row);
             }
+            var scroller = new ScrollViewer { Content = table, HorizontalScrollMode = ScrollMode.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            scroller.SizeChanged += (_, args) => table.Width = Math.Max(760, args.NewSize.Width);
+            schedule.Children.Add(scroller);
+        }
+
+        // Fill the agreement from an approved estimate: each SOR work it prices becomes an agreement item at the
+        // agreement's base version. Custom items and works missing from that version are reported, not added.
+        void AddFromEstimate()
+        {
+            var approved = workbook.ListEstimates(path, owner.Id)
+                .Select(estimate => (estimate, issue: workbook.ReadApprovals(path, owner.Id, estimate.Id).FirstOrDefault()))
+                .Where(pair => pair.issue is not null)
+                .Select(pair => new EstimateSource($"{pair.estimate.Details.Name} · approved revision {pair.issue!.Revision}", pair.issue))
+                .ToArray();
+            var picker = new ComboBox { Header = "Approved estimate", ItemsSource = approved, DisplayMemberPath = "Label",
+                SelectedIndex = approved.Length > 0 ? 0 : -1, MinWidth = 320 };
+            var add = Action("Add its SOR works", () =>
+            {
+                if (picker.SelectedItem is not EstimateSource source) throw new ArgumentException("Approve an estimate first.");
+                CaptureRates();
+                var rows = available.ToDictionary(item => item.Row.Id, item => item.Row);
+                var included = lines.Select(item => item.SourceId).ToHashSet();
+                int added = 0, skipped = 0;
+                foreach (var item in source.Issue.Draft.Items)
+                {
+                    var resource = source.Issue.Resources.FirstOrDefault(entry => entry.Id == item.ResourceId && entry.Version == item.ResourceVersion);
+                    // Pinned SOR works record their catalogue row as "<source> · <row id>".
+                    var rowId = resource?.Source.Split(" · ").LastOrDefault();
+                    if (rowId is null || !rows.TryGetValue(rowId, out var row)) { skipped++; continue; }
+                    if (!included.Add(row.Id)) continue;
+                    lines.Add(new AgreementWork(row.Id, row.Code, row.Description, row.Get("unit"), row.SourceReference, row.Parents, SourceRate(row), null));
+                    added++;
+                }
+                DrawLines();
+                RefreshWorkMatches();
+                ReportStatus(skipped == 0 ? $"Added {added} work item(s) from the estimate."
+                    : $"Added {added} work item(s). {skipped} item(s) are custom or not in the {baseVersion} SOR.");
+                return Task.CompletedTask;
+            }, true);
+            add.IsEnabled = approved.Length > 0;
+            page.Children.Add(new StackPanel { Spacing = 8, Children =
+            {
+                SectionHeading("Add from an approved estimate"),
+                Label(approved.Length > 0 ? "Each SOR work the estimate prices is added at this agreement's rate version. Agreed rates start blank, so the SOR rate applies until you enter one."
+                    : "No approved estimates yet. Approve an estimate to add its works here, or find SOR works below."),
+                picker, add
+            } });
         }
 
         void RefreshWorkMatches()

@@ -162,7 +162,7 @@ public sealed partial class ProjectWindow : Window
         ProjectTitle.Text = project?.Details.Name ?? "";
         ProjectNumber.Text = project?.Details.Number ?? "";
         ProjectNumber.Visibility = ProjectNumber.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        ProjectHeader.Visibility = DetailsLink.Visibility = EstimatesLink.Visibility = AgreementLink.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
+        ProjectHeader.Visibility = DetailsLink.Visibility = EstimatesLink.Visibility = AgreementLink.Visibility = BillingLink.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
         Sidebar.SelectedItem = SidebarItem(section);
         return page;
     }
@@ -170,6 +170,7 @@ public sealed partial class ProjectWindow : Window
     private object? SidebarItem(string? section) => section switch
     {
         "projects" => ProjectsLink, "details" => DetailsLink, "estimates" => EstimatesLink, "agreement" => AgreementLink,
+        "billing" or "bill" => BillingLink,
         "Company settings" => CompanyLink, "Clients" => ClientsLink, "Contractors" => ContractorsLink,
         "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem, _ => null
     };
@@ -223,6 +224,7 @@ public sealed partial class ProjectWindow : Window
             if (section == "details" && project is not null) ShowDetails(project.Details, false);
             else if (section == "estimates" && project is not null) ShowEstimates();
             else if (section == "agreement" && project is not null) ShowAgreement();
+            else if (section == "billing" && project is not null) ShowBilling();
             else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
             else if (section == "rates") ShowRateCard();
             else if (section == "settings") ShowAppearance();

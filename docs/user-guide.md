@@ -81,6 +81,23 @@ Choose **Export rates to CSV** from a main version. Edit the rate columns, prese
 
 From a saved project, open **Agreement** in the sidebar. Select a contractor and a quarterly base version, add works, and enter rate overrides. Freezing publishes a version such as `2026-Q1-C01-A`, where `C01` is the contractor's code within the project. Carry the custom base RateCard in the app data directory for the full derived catalogue and CSV export.
 
+The agreement sets both the specifications and the rates the contractor is paid at. In the WinUI preview it is a table of Sl, Code, Specification, Unit, SOR rate and Agreed rate. Leave an agreed rate blank to pay the SOR rate. Under **Add from an approved estimate**, choose an approved estimate and **Add its SOR works** to bring in every SOR work it prices at the agreement's base version. Custom estimate items and works missing from that version are reported and skipped. **Find SOR work** adds individual works.
+
+### Estimate rate version
+
+Each estimate's **Measurements** page shows its **SOR rate version**. New work items are found in that version's SOR and pinned at it. Changing the version affects only items added afterwards, and the page names any older editions still in use. Estimate reports state the editions actually used. Contractor billing uses the agreement version, not the estimate's.
+
+### Running account bills
+
+Open **RA bills** in the sidebar after freezing a contractor's agreement. Choose the contractor, set the bill date and choose **New RA bill**. The bill records the agreement version frozen at that time, such as `2026-Q1-C01-A`, and is priced at its agreed rates.
+
+1. Each agreement item appears as a measurement-book table with dimensions set by its unit. Measure only the work done since the previous bill. Unmeasured items count as zero.
+2. The **Abstract** lists each item's previous, this-bill and up-to-date quantities and amounts. Previous figures come from earlier final bills. It updates as you type.
+3. Choose **Save bill** to keep a draft, or **Discard draft** to delete it.
+4. Choose **Finalise bill** and confirm who certifies it. A final bill cannot change. If the agreement is revised later, new bills use the new version while final bills keep their rates.
+
+Only one draft bill per contractor is allowed. Bills are stored in the project file, schema 9. ESTI backs up older projects before upgrading them. Bill reports and deductions such as security deposit and tax are not available yet.
+
 Open **RateCard → Work definition library…**. Choose **New definition**, enter the name, unit, catalogue, source and rights, and optionally an edition. Choose **Publish version**. To revise a definition, select its latest published version, edit the fields and publish again.
 
 With a writable project open, select the published version you want and choose **Pin selected version**. The project's **Resources** tab lists its saved snapshots, including their source and rights. Pinning a later version keeps both versions available. A read-only project displays its existing pins.
@@ -94,7 +111,18 @@ Choose **Import SOR CSV…** in the resource library, map the columns, review th
 1. From the estimate register, select an item and choose **Review pricing and issue**. ESTI saves pending measurement cells and opens pricing at that item. **Back** returns to the same work item. You can also open **Pricing and issue** directly from the Estimates list. Review amounts or diagnostics for pinned work rates.
 2. Select a line to enter a manual rate and reason, or add pinned material, labour and machinery consumption. Enter the unit for a rate with an unspecified billing basis. Set the analysis output basis and add nested rates and markups in order. Choose **Save pricing**.
 3. Review the **Abstract** and **Resource statement**. Enter the local approver's name and choose **Approve**. Use **Start next revision** to continue editing. Select an earlier approved revision to see or export its frozen totals.
-4. Choose **Export priced** or **Export unpriced**, then select Excel, PDF, CSV or JSON. Draft and approved outputs carry their revision status. Unpriced exports omit rate and amount fields.
+4. Under **Export estimate**, choose **Export to Excel…**, **Export to PDF…**, **CSV…** or **JSON…**. Clear **Include rates and amounts** for an unpriced copy. Draft and approved outputs carry their revision status.
+
+### Reports in Excel and PDF
+
+Estimates, RA bills and agreement schedules export to Excel (.xlsx) and PDF. Each report opens with a cover showing the project, parties and engineers, plus the company logo when one is set, and then its tables:
+
+- **Estimate:** bill of quantities grouped by package and chapter, with rate, amount and total when priced. Then the abstract and the measurement book, with Nos, length, breadth, height or depth, and quantity, deductions shown as Less, and a net per item.
+- **RA bill:** from the bill page, **Export to Excel…** or **Export to PDF…**. The abstract shows previous, this-bill and up-to-date quantities and amounts with totals, followed by the bill's measurements. A draft exports what is on screen and is marked DRAFT.
+- **Agreement schedule:** from the Agreement page. It lists each work's code, full specification, unit, SOR rate and agreed rate. A draft is marked DRAFT.
+
+Excel reports use one sheet per table, with number formats, a frozen header and landscape fit-to-width printing. Text such as `=1+2` stays text and never becomes a formula. PDFs are A4 landscape, with the table header repeated on each page and page numbers. After saving, ESTI offers to open the file.
+
 
 ## Link measurements from drawings
 

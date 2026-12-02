@@ -51,6 +51,11 @@
                         <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8A6;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Name="BillingLink" Content="RA bills" Tag="billing" Visibility="Collapsed">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8C7;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItemHeader Content="Office" />
                 <NavigationViewItem x:Name="CompanyLink" Content="Company settings" Tag="Company settings">
                     <NavigationViewItem.Icon>

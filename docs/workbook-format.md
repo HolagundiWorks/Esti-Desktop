@@ -13,24 +13,25 @@ The `resource_snapshot` table stores each pinned definition, its catalogue metad
 
 The project profile JSON can contain optional client, contractor and preparing-office (`CompanyDirectoryDetails`) directory snapshots. Each holds the address, contact person, email, phone, directory reference and registration where available. Contractor and office snapshots can also hold the legal name, branch, designation, website, GSTIN, PAN, registration class, registering authority, registration validity date (ISO `yyyy-MM-dd`) and the logo embedded as base64 PNG or JPEG data (`LogoData`, `LogoFormat`), so a moved project keeps it. `PreparedByDetails` and `CheckedByDetails` hold the engineers' name, designation, discipline, registration and credentials copied from Company settings. The profile keeps `Designation` and `Registration` as single-line versions of the preparer's details for reports and the WPF app. `SanctionReference` and `RateBasis` are no longer edited, but existing values are kept. Client address and contact also populate the existing profile fields used by reports and the WPF app. Older profiles open with empty snapshot fields, and adding these optional JSON properties needs no SQLite migration.
 
-The schema 8 agreement payload can also carry a project-local contractor code and a list of prior frozen revisions. Starting or freezing an agreement revision updates its payload and optimistic revision in one transaction. Previously frozen schedules remain readable with their original version codes.
+The schema 8 agreement payload can also carry a project-local contractor code and a list of prior frozen revisions. Schema 9 adds `ra_bill`: each row stores a running account bill as JSON with its contractor, number, agreement version, bill date, measured items and, once final, the priced lines, certifier and time. An estimate's draft pricing policy can carry an optional `RateVersion`. See [ADR 0010](decisions/0010-running-account-bills.md). Starting or freezing an agreement revision updates its payload and optimistic revision in one transaction. Previously frozen schedules remain readable with their original version codes.
 
 ## Compatibility and recovery
 
-Opening verifies the application ID and schema version and runs SQLite's quick integrity check. On writable open of schemas 1 through 7, ESTI creates a sibling `<name>.schema<version>.<id>.estibak` snapshot before adding required tables and columns and advancing the schema in one transaction. An upgrade requires write access to the workbook and its directory. If the backup fails, the upgrade does not start.
+Opening verifies the application ID and schema version and runs SQLite's quick integrity check. On writable open of schemas 1 through 8, ESTI creates a sibling `<name>.schema<version>.<id>.estibak` snapshot before adding required tables and columns and advancing the schema in one transaction. An upgrade requires write access to the workbook and its directory. If the backup fails, the upgrade does not start.
 
 Manual backups use the SQLite backup API to copy the last committed project and estimate data. Restore creates an independent `.esti` file from a snapshot and preserves the original backup. The first writable open of a restored schema 1 file follows the normal upgrade flow.
 
 | Schema | Contents | Current application behavior |
 | --- | --- | --- |
-| 1 | Project metadata only | Check format and integrity, save a sibling backup, add estimates and resource snapshots transactionally and reopen as version 8. |
+| 1 | Project metadata only | Check format and integrity, save a sibling backup, add estimates and resource snapshots transactionally and reopen as version 9. |
 | 2 | Project metadata and estimate records | Open read-only or back up and upgrade on writable open. |
 | 3 | Project metadata, estimates and custom resource snapshots | Open read-only or back up and upgrade on writable open. |
 | 4 | Snapshots also retain SOR code, currency, exact decimal rate and original rate/unit text | Open read-only or back up and upgrade on writable open. |
 | 5 | Draft item registers and measurement inputs alongside all prior data | Open read-only or back up and upgrade on writable open. |
 | 6 | Pricing policy, draft lineage, approved estimates and embedded drawing versions | Open read-only or back up and upgrade on writable open. |
 | 7 | Structured project profile with client and preparing office details | Open read-only or back up and upgrade on writable open. |
-| 8 | Project contractor and `agreement_schedule` snapshots with per-contractor revisions and unique frozen versions | Open, edit drafts, freeze agreements, back up and restore. |
+| 8 | Project contractor and `agreement_schedule` snapshots with per-contractor revisions and unique frozen versions | Open read-only or back up and upgrade on writable open. |
+| 9 | `ra_bill` running account bills per contractor, priced at a frozen agreement version, with one draft per contractor and immutable final bills | Open, edit drafts, freeze agreements, bill, back up and restore. |
 | Later, unknown or unrelated | Outside the supported workbook contract | Reject before editing. |
 
 Backups go to a temporary file in the destination directory before publishing to a new path. Restore uses the same SQLite snapshot mechanism. Prefer this workflow for open projects. If copying with the file manager, close the project and ensure pending SQLite journal state is complete before making a portable copy.

@@ -33,6 +33,11 @@ public static class EstimateExport
             throw new InvalidOperationException("Resolve all diagnostics before exporting priced totals.");
         if (estimate.Lines.Any(line => line.Quantity is null || line.Quantity < 0))
             throw new InvalidOperationException("Resolve measurement diagnostics before exporting.");
+        if (format is ".xlsx" or ".pdf")
+        {
+            Reports.ReportWriter.Write(path, Reports.ProjectReports.Estimate(title, issue, estimate, priced, context));
+            return;
+        }
         string Number(decimal? amount) => amount?.ToString(CultureInfo.InvariantCulture) ?? "";
         string Money(decimal? amount) => amount?.ToString($"F{estimate.Policy.Decimals}",CultureInfo.InvariantCulture) ?? "";
         var headers = new List<string> { "Package", "Chapter", "Code", "Description", "Unit", "Quantity", "Item ID" };
@@ -130,7 +135,7 @@ public static class EstimateExport
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
 
-    private static string[][] Cover(ReportContext context,bool priced)
+    internal static string[][] Cover(ReportContext context,bool priced)
     {
         var project = context.Project;
         var p = project.Profile;

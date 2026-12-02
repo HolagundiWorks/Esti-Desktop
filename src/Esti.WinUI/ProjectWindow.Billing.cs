@@ -1,0 +1,268 @@
+using System.Globalization;
+using Esti.Domain;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Esti.WinUI;
+
+public sealed partial class ProjectWindow
+{
+    /// <summary>Running account bills for one contractor, priced at their frozen agreement.</summary>
+    private void ShowBilling(string? selected = null)
+    {
+        if (project is null || projectPath is null) return;
+        var path = projectPath;
+        var owner = project;
+        var page = Show("billing", "RA bills", ProjectBreadcrumbs());
+        var agreements = workbook.ReadAgreements(path, owner.Id).Where(item => item.FrozenVersions().Any()).ToArray();
+        if (agreements.Length == 0)
+        {
+            page.Children.Add(Label("Bills are priced at a contractor's frozen agreement. Freeze an agreement first."));
+            page.Children.Add(Action("Open agreement", () => { ShowAgreement(); return Task.CompletedTask; }, true));
+            return;
+        }
+        var contractor = agreements.FirstOrDefault(item => item.Contractor.Equals(selected ?? owner.Details.Profile.Contractor,
+            StringComparison.OrdinalIgnoreCase))?.Contractor ?? agreements[0].Contractor;
+        var agreement = agreements.First(item => item.Contractor == contractor);
+        var picker = new ComboBox { Header = "Contractor", ItemsSource = agreements.Select(item => item.Contractor).ToArray(),
+            SelectedItem = contractor, MinWidth = 280 };
+        picker.SelectionChanged += async (_, _) => await Run(() =>
+        {
+            if (picker.SelectedItem is string choice && choice != contractor) ShowBilling(choice);
+            return Task.CompletedTask;
+        });
+        page.Children.Add(picker);
+        var current = agreement.FrozenVersions().Last().FrozenVersion!;
+        page.Children.Add(Label($"New bills are priced at agreement {current} (base SOR {agreement.FrozenVersions().Last().BaseVersion})."
+            + (agreement.IsFrozen ? "" : " A revision of this agreement is in draft; freeze it to bill at the revised rates.")));
+
+        var bills = workbook.ReadBills(path, owner.Id).Where(item => item.Contractor.Equals(contractor, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var draft = bills.FirstOrDefault(item => !item.Final);
+        if (!readOnly && draft is null)
+        {
+            var date = new CalendarDatePicker { Header = "Bill date", Date = DateTimeOffset.Now.Date, MinWidth = 200 };
+            page.Children.Add(date);
+            page.Children.Add(Action($"New RA bill {bills.Length + 1}", () =>
+            {
+                if (date.Date is not { } chosen) throw new ArgumentException("Choose the bill date.");
+                var created = workbook.CreateBill(path, owner.Id, contractor,
+                    DateOnly.FromDateTime(chosen.Date).ToString(RaBill.DateFormat, CultureInfo.InvariantCulture));
+                ShowBill(created);
+                return Task.CompletedTask;
+            }, true));
+        }
+        page.Children.Add(SectionHeading("Bills"));
+        if (bills.Length == 0)
+        {
+            page.Children.Add(Label("No bills yet."));
+            return;
+        }
+        // No. | Date | Agreement | Status | This bill | Up to date | (open)
+        GridLength[] widths = [new(56), new(110), new(1, GridUnitType.Star), new(150), new(130), new(130), new(96)];
+        Grid TableRow()
+        {
+            var grid = new Grid();
+            foreach (var width in widths) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+            return grid;
+        }
+        var table = new StackPanel();
+        var head = TableRow();
+        string[] titles = ["No.", "Date", "Agreement", "Status", "This bill", "Up to date", ""];
+        for (var column = 0; column < titles.Length; column++)
+            head.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(titles[column], true), column, header: true, right: column is 4 or 5));
+        table.Children.Add(head);
+        foreach (var bill in bills.OrderByDescending(item => item.Number))
+        {
+            var lines = bill.Final ? bill.Lines : PriceBill(path, owner.Id, bill, bills);
+            var row = TableRow();
+            row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(bill.Number.ToString(CultureInfo.InvariantCulture), true), 0));
+            row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(FormatBillDate(bill.BillDate)), 1));
+            row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(bill.AgreementVersion), 2));
+            row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(bill.Final ? $"Final · {bill.CertifiedBy}" : "Draft"), 3));
+            row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(Sum(lines, line => line.ThisAmount))), 4, right: true));
+            row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(Sum(lines, line => line.UpToDateAmount()))), 5, right: true));
+            var open = new Button { Content = bill.Final ? "View" : "Open", MinWidth = 0 };
+            AutomationProperties.SetName(open, $"{(bill.Final ? "View" : "Open")} RA bill {bill.Number}");
+            open.Click += async (_, _) => await Run(async () => { if (await CanLeave()) ShowBill(bill); });
+            row.Children.Add(MeasurementBook.Cell(open, 6));
+            table.Children.Add(row);
+        }
+        page.Children.Add(Wide(table, 820));
+    }
+
+    private IReadOnlyList<BillLine> PriceBill(string path, string projectId, RaBill bill, IEnumerable<RaBill> all) =>
+        BillPricing.Calculate(bill, workbook.BillAgreement(path, projectId, bill),
+            all.Where(item => item.Contractor.Equals(bill.Contractor, StringComparison.OrdinalIgnoreCase)));
+
+    private static decimal? Sum(IEnumerable<BillLine> lines, Func<BillLine, decimal?> value)
+    {
+        decimal total = 0;
+        foreach (var line in lines)
+        {
+            if (value(line) is not { } amount) return null;
+            total += amount;
+        }
+        return total;
+    }
+
+    private static string FormatBillDate(string iso) =>
+        DateOnly.TryParseExact(iso, RaBill.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : iso;
+
+    private static ScrollViewer Wide(FrameworkElement table, double minimum)
+    {
+        var scroller = new ScrollViewer { Content = table, HorizontalScrollMode = ScrollMode.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        scroller.SizeChanged += (_, args) => table.Width = Math.Max(minimum, args.NewSize.Width);
+        return scroller;
+    }
+
+    /// <summary>One bill: measurement book of executed work (drafts) and the bill abstract.</summary>
+    private void ShowBill(RaBill bill)
+    {
+        var path = projectPath!;
+        var owner = project!;
+        var agreement = workbook.BillAgreement(path, owner.Id, bill);
+        var all = workbook.ReadBills(path, owner.Id);
+        var earlier = all.Where(item => item.Contractor.Equals(bill.Contractor, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var page = Show("bill", $"RA bill {bill.Number} · {bill.Contractor}",
+            [.. ProjectBreadcrumbs(), new("RA bills", () => ShowBilling(bill.Contractor))], $"RA bill {bill.Number}");
+        var editable = !readOnly && !bill.Final;
+        page.Children.Add(Label($"Agreement {bill.AgreementVersion} · base SOR {agreement.BaseVersion}. "
+            + (bill.Final ? $"Final, certified by {bill.CertifiedBy}{(bill.FinalisedAt is { } at ? $" on {at.ToLocalTime():d MMM yyyy}" : "")}."
+                : "Draft. Measure the work executed since the previous bill.")));
+        DateOnly.TryParseExact(bill.BillDate, RaBill.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var billDate);
+        var date = new CalendarDatePicker { Header = "Bill date", Date = new DateTimeOffset(billDate.ToDateTime(TimeOnly.MinValue)),
+            IsEnabled = editable, MinWidth = 200 };
+        string DateText() => date.Date is { } chosen
+            ? DateOnly.FromDateTime(chosen.Date).ToString(RaBill.DateFormat, CultureInfo.InvariantCulture) : bill.BillDate;
+
+        // Every agreement item is a measurement-book item; the template follows its unit.
+        var works = agreement.Works.ToDictionary(work => work.SourceId);
+        var items = agreement.Works.Select(work => bill.Items.FirstOrDefault(item => item.SourceId == work.SourceId)
+            ?? new BillItem(work.SourceId, MeasurementTemplate.Suggest(work.Unit, string.Join(" ", work.ParentSpecifications.Append(work.Specification))).Key, []))
+            .Select(item => BillPricing.Sheet(item, MeasurementBook.Reflow(works[item.SourceId].Specification))).ToArray();
+        RaBill Compose(DraftEstimate sheet) => bill with
+        {
+            BillDate = DateText(),
+            Items = sheet.Items.Where(item => item.Rows.Count > 0).Select(item => new BillItem(item.Id, item.Template, item.Rows)).ToArray()
+        };
+        var abstractPanel = new StackPanel { Spacing = 8 };
+        var book = new MeasurementBook(new DraftEstimate(bill.Version, items), editable,
+            item => (works[item.Id].Code, MeasurementBook.Reflow(string.Join(" ", works[item.Id].ParentSpecifications))),
+            sheet => BillPricing.Calculate(Compose(sheet), agreement, earlier).Where(line => works.ContainsKey(line.SourceId))
+                .ToDictionary(line => line.SourceId, line => new BookPrice(line.Unit, line.Rate, line.ThisAmount, line.Status)),
+            openDetails: null, quantityHeader: "This bill quantity", emptyIsZero: true);
+
+        var commands = new List<Button> { Action("Back to RA bills", () => { ShowBilling(bill.Contractor); return Task.CompletedTask; }) };
+        // Exports what is on screen: a draft's unsaved measurements are included and marked DRAFT.
+        var exports = ReportButtons(() =>
+        {
+            var current = bill.Final ? bill : Compose(book.Read());
+            var lines = bill.Final ? bill.Lines : BillPricing.Calculate(current, agreement, earlier);
+            return Esti.Infrastructure.Reports.ProjectReports.Bill(owner.Details, current, lines, agreement);
+        }, () => $"{owner.Details.Name} - RA bill {bill.Number}");
+        if (editable)
+        {
+            SaveEditor = () =>
+            {
+                var saved = workbook.SaveBill(path, owner.Id, Compose(book.Read()));
+                ShowBill(saved);
+                ReportStatus($"RA bill {saved.Number} saved.");
+                return Task.CompletedTask;
+            };
+            hasPendingEdit = () => book.Changed() || DateText() != bill.BillDate;
+            commands.Insert(0, Action("Save bill", SaveEditor, true));
+            var certifier = new TextBox { Header = "Certified by", Text = owner.Details.Profile.CheckedBy, MinWidth = 240 };
+            commands.Add(Action("Finalise bill", async () =>
+            {
+                var dialog = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Finalise RA bill {bill.Number}?",
+                    Content = new StackPanel { Spacing = 8, Children = { Label("A final bill cannot be changed. Later bills take its quantities and amounts as previous."), certifier } },
+                    PrimaryButtonText = "Finalise", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+                var saved = book.Changed() || DateText() != bill.BillDate ? workbook.SaveBill(path, owner.Id, Compose(book.Read())) : bill;
+                var final = workbook.FinaliseBill(path, owner.Id, saved, certifier.Text);
+                ShowBill(final);
+                ReportStatus($"RA bill {final.Number} is final.");
+            }));
+            commands.Add(Action("Discard draft", async () =>
+            {
+                var dialog = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Discard draft RA bill {bill.Number}?",
+                    Content = Label("Its measurements are deleted. This cannot be undone."),
+                    PrimaryButtonText = "Discard", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+                workbook.DiscardBill(path, owner.Id, bill);
+                hasPendingEdit = null;
+                ShowBilling(bill.Contractor);
+                ReportStatus($"Draft RA bill {bill.Number} discarded.");
+            }));
+        }
+        page.Children.Add(Actions([.. commands]));
+        page.Children.Add(Actions(exports));
+        page.Children.Add(date);
+        page.Children.Add(SectionHeading("Abstract"));
+        page.Children.Add(abstractPanel);
+        if (editable || bill.Items.Count > 0)
+        {
+            page.Children.Add(SectionHeading("Measurements"));
+            foreach (var block in book.Blocks) page.Children.Add(block);
+        }
+        void DrawAbstract()
+        {
+            abstractPanel.Children.Clear();
+            var lines = bill.Final ? bill.Lines : BillPricing.Calculate(Compose(book.Read()), agreement, earlier);
+            abstractPanel.Children.Add(BillAbstract(lines));
+        }
+        book.Updated += DrawAbstract;
+        DrawAbstract();
+    }
+
+    /// <summary>Code | Item | Unit | Rate | Previous, This bill and Up to date quantities and amounts, with totals.</summary>
+    private static FrameworkElement BillAbstract(IReadOnlyList<BillLine> lines)
+    {
+        GridLength[] widths = [new(64), new(1, GridUnitType.Star), new(48), new(84), new(80), new(80), new(80), new(104), new(104), new(104)];
+        Grid TableRow()
+        {
+            var grid = new Grid();
+            foreach (var width in widths) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+            return grid;
+        }
+        var table = new StackPanel();
+        var groups = TableRow();
+        groups.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(""), 0, header: true, span: 4));
+        groups.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Quantity", true), 4, header: true, span: 3));
+        groups.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Amount (INR)", true), 7, header: true, span: 3));
+        table.Children.Add(groups);
+        var head = TableRow();
+        string[] titles = ["Code", "Item", "Unit", "Rate", "Previous", "This bill", "Up to date", "Previous", "This bill", "Up to date"];
+        for (var column = 0; column < titles.Length; column++)
+            head.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(titles[column], true), column, header: true, right: column >= 3));
+        table.Children.Add(head);
+        foreach (var line in lines)
+        {
+            var row = TableRow();
+            var text = new StackPanel { Spacing = 2, Children = { MeasurementBook.Text(MeasurementBook.Reflow(line.Specification)) } };
+            if (line.Status.Length > 0)
+            {
+                var status = MeasurementBook.Text(line.Status);
+                status.Foreground = (Microsoft.UI.Xaml.Media.Brush)Microsoft.UI.Xaml.Application.Current.Resources["SystemFillColorCriticalBrush"];
+                text.Children.Add(status);
+            }
+            string[] cells = [line.Code, "", line.Unit, MeasurementBook.Money(line.Rate), MeasurementBook.Quantity(line.PreviousQuantity),
+                MeasurementBook.Quantity(line.ThisQuantity), MeasurementBook.Quantity(line.UpToDateQuantity()),
+                MeasurementBook.Money(line.PreviousAmount), MeasurementBook.Money(line.ThisAmount), MeasurementBook.Money(line.UpToDateAmount())];
+            for (var column = 0; column < cells.Length; column++)
+                row.Children.Add(MeasurementBook.Cell(column == 1 ? text : MeasurementBook.Text(cells[column], column == 0), column, right: column >= 3));
+            table.Children.Add(row);
+        }
+        var total = TableRow();
+        total.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Total", true), 0, header: true, span: 7));
+        total.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(Sum(lines, line => line.PreviousAmount)), true), 7, header: true, right: true));
+        total.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(Sum(lines, line => line.ThisAmount)), true), 8, header: true, right: true));
+        total.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(Sum(lines, line => line.UpToDateAmount())), true), 9, header: true, right: true));
+        table.Children.Add(total);
+        AutomationProperties.SetName(table, "Bill abstract");
+        return Wide(table, 900);
+    }
+}

@@ -14,6 +14,9 @@ public sealed partial class ProjectWindow
     /// over an editable table of Sl, item, deduct, Nos, Length, Breadth, Height and Quantity. Only the dimensions
     /// the item's quantity template uses are enabled, so the unit decides what is measured.
     /// </summary>
+    /// <summary>Price shown in a measurement-book item header. An empty status means ready.</summary>
+    private sealed record BookPrice(string Unit, decimal? Rate, decimal? Amount, string Status);
+
     private sealed class MeasurementBook
     {
         private static readonly CultureInfo Indian = CultureInfo.GetCultureInfo("en-IN");
@@ -25,22 +28,54 @@ public sealed partial class ProjectWindow
         ];
 
         private readonly DraftEstimate draft;
-        private readonly IReadOnlyList<WorkDefinition> resources;
+        private readonly Func<DraftItem, (string Code, string Specification)> describe;
+        private readonly Func<DraftEstimate, IReadOnlyDictionary<string, BookPrice>> price;
         private readonly bool editable;
-        private readonly Action<string, string> openDetails;
+        private readonly Action<string, string>? openDetails;
+        private readonly string quantityHeader;
+        private readonly bool emptyIsZero;
         private readonly List<ItemBlock> items = [];
 
-        /// <param name="openDetails">Opens the formula and notes editor for an item id and row id.</param>
-        public MeasurementBook(DraftEstimate draft, IReadOnlyList<WorkDefinition> resources, bool editable, Action<string, string> openDetails)
+        /// <param name="describe">The SOR code and full specification shown for an item.</param>
+        /// <param name="price">Unit, rate, amount and status per item id for the rows currently on screen.</param>
+        /// <param name="openDetails">Opens the formula and notes editor for an item id and row id; null hides it.</param>
+        public MeasurementBook(DraftEstimate draft, bool editable, Func<DraftItem, (string Code, string Specification)> describe,
+            Func<DraftEstimate, IReadOnlyDictionary<string, BookPrice>> price, Action<string, string>? openDetails,
+            string quantityHeader = "Total quantity", bool emptyIsZero = false)
         {
             this.openDetails = openDetails;
             this.draft = draft;
-            this.resources = resources;
+            this.describe = describe;
+            this.price = price;
             this.editable = editable;
+            this.quantityHeader = quantityHeader;
+            this.emptyIsZero = emptyIsZero;
             foreach (var (item, index) in draft.Items.Select((item, index) => (item, index + 1)))
                 items.Add(new ItemBlock(this, item, index));
             Recalculate();
         }
+
+        /// <summary>The estimate view: SOR text from pinned works, prices from <see cref="EstimatePricing"/>.</summary>
+        public static MeasurementBook ForEstimate(DraftEstimate draft, IReadOnlyList<WorkDefinition> resources, bool editable,
+            Action<string, string> openDetails) => new(draft, editable,
+            item =>
+            {
+                var resource = item.ResourceId is null ? null
+                    : resources.FirstOrDefault(entry => entry.Id == item.ResourceId && entry.Version == item.ResourceVersion);
+                return (resource?.Code ?? "", resource is not null && resource.Name != item.Description ? resource.Name : "");
+            },
+            current =>
+            {
+                try
+                {
+                    return EstimatePricing.Calculate(current, resources).Lines.ToDictionary(line => line.ItemId,
+                        line => new BookPrice(line.PricingUnit, line.Rate, line.Amount, line.Status == "Ready" ? "" : line.Status));
+                }
+                catch (Exception error) when (error is ArgumentException or InvalidOperationException)
+                {
+                    return new Dictionary<string, BookPrice>();
+                }
+            }, openDetails);
 
         public IEnumerable<FrameworkElement> Blocks => items.Select(block => block.Root);
 
@@ -51,22 +86,23 @@ public sealed partial class ProjectWindow
 
         public bool Changed() => !Read().Items.SequenceEqual(draft.Items, ItemComparer.Instance);
 
+        /// <summary>Raised after any edit has been recalculated.</summary>
+        public event Action? Updated;
+
         private void Recalculate()
         {
-            PricedEstimate? priced = null;
-            try { priced = EstimatePricing.Calculate(Read(), resources); }
-            catch (ArgumentException) { }
-            catch (InvalidOperationException) { }
-            foreach (var block in items) block.Refresh(priced?.Lines.FirstOrDefault(line => line.ItemId == block.Item.Id));
+            var prices = price(Read());
+            foreach (var block in items) block.Refresh(prices.GetValueOrDefault(block.Item.Id));
+            Updated?.Invoke();
         }
 
         /// <summary>Joins the line breaks and end-of-line hyphenation the SOR text carries over from its PDF source.</summary>
-        private static string Reflow(string text) =>
+        public static string Reflow(string text) =>
             System.Text.RegularExpressions.Regex.Replace(
                 System.Text.RegularExpressions.Regex.Replace(text.Replace("\r", ""), @"(?<=[a-z])-\n(?=[a-z])", ""), @"\s*\n\s*", " ").Trim();
 
-        private static string Quantity(decimal? value) => value?.ToString("0.000", CultureInfo.InvariantCulture) ?? "—";
-        private static string Money(decimal? value) => value?.ToString("N2", Indian) ?? "—";
+        public static string Quantity(decimal? value) => value?.ToString("0.000", CultureInfo.InvariantCulture) ?? "—";
+        public static string Money(decimal? value) => value?.ToString("N2", Indian) ?? "—";
 
         /// <summary>Which of the Length / Breadth / Height columns each template field fills, and the headers to show.</summary>
         private static (int[] Slots, string[] Headers) Layout(MeasurementTemplate template)
@@ -98,7 +134,7 @@ public sealed partial class ProjectWindow
             return (slots, headers);
         }
 
-        private static Border Cell(UIElement content, int column, bool header = false, int span = 1, bool right = false)
+        public static Border Cell(UIElement content, int column, bool header = false, int span = 1, bool right = false)
         {
             var border = new Border
             {
@@ -113,7 +149,7 @@ public sealed partial class ProjectWindow
             return border;
         }
 
-        private static TextBlock Text(string value, bool strong = false) => new()
+        public static TextBlock Text(string value, bool strong = false) => new()
         {
             Text = value, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center,
             FontWeight = strong ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal
@@ -148,18 +184,16 @@ public sealed partial class ProjectWindow
                 Item = item;
                 template = MeasurementTemplate.Find(item.Template);
                 (slots, headers) = Layout(template);
-                var resource = item.ResourceId is null ? null
-                    : book.resources.FirstOrDefault(entry => entry.Id == item.ResourceId && entry.Version == item.ResourceVersion);
-                var code = resource?.Code is { Length: > 0 } value ? value : "";
+                var (code, text) = book.describe(item);
                 var title = $"{number}. {(code.Length > 0 ? $"{code} · " : "")}{item.Description}";
-                var specification = resource is not null && resource.Name != item.Description ? Reflow(resource.Name) : "";
+                var specification = text.Length > 0 ? Reflow(text) : "";
 
                 // Item | UOM | Rate | Total quantity | Amount
                 var head = Row(top: true);
                 head.Children.Add(Cell(Text("Item", true), 0, header: true, span: 4));
                 head.Children.Add(Cell(Text("UOM", true), 4, header: true));
                 head.Children.Add(Cell(Text("Rate", true), 5, header: true, right: true));
-                head.Children.Add(Cell(Text("Total quantity", true), 6, header: true, right: true));
+                head.Children.Add(Cell(Text(book.quantityHeader, true), 6, header: true, right: true));
                 head.Children.Add(Cell(Text("Amount", true), 7, header: true, span: 2, right: true));
                 var body = Row();
                 var describe = new StackPanel { Spacing = 4, Children = { Text(title, true) } };
@@ -246,16 +280,17 @@ public sealed partial class ProjectWindow
                 book.Recalculate();
             }
 
-            public void Refresh(PricedLine? line)
+            public void Refresh(BookPrice? line)
             {
                 var current = Read();
                 var sheet = MeasurementCalculator.Calculate(current);
                 foreach (var row in rows.Where(row => !row.Removed)) row.Show(row.Id is { } id ? sheet.Rows.GetValueOrDefault(id) : null);
-                unit.Text = line?.PricingUnit is { Length: > 0 } pricing ? pricing : template.Unit;
+                unit.Text = line?.Unit is { Length: > 0 } pricing ? pricing : template.Unit;
                 rate.Text = Money(line?.Rate);
-                total.Text = $"{Quantity(sheet.Net)} {template.Unit}";
+                var none = book.emptyIsZero && current.Rows.Count == 0;
+                total.Text = $"{Quantity(none ? 0m : sheet.Net)} {template.Unit}";
                 amount.Text = Money(line?.Amount);
-                diagnostic.Text = sheet.Diagnostic ?? (line is not null && line.Status != "Ready" ? line.Status : "");
+                diagnostic.Text = (none ? null : sheet.Diagnostic) ?? line?.Status ?? "";
                 diagnostic.Visibility = diagnostic.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
 
@@ -300,6 +335,7 @@ public sealed partial class ProjectWindow
                     Root.Children.Add(Cell(quantity, 7, right: true));
                     if (Editable)
                     {
+                        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
                         Button Icon(string glyph, string name, RoutedEventHandler click)
                         {
                             var button = new Button { Content = new FontIcon { Glyph = glyph, FontSize = 14 }, Padding = new Thickness(6), MinWidth = 0 };
@@ -308,12 +344,13 @@ public sealed partial class ProjectWindow
                             button.Click += click;
                             return button;
                         }
-                        var details = Icon("", "Formula and notes", (_, _) =>
-                        {
-                            if (Read() is { } current) owner.book.openDetails(owner.Item.Id, current.Id);
-                        });
-                        var remove = Icon("", "Remove row", (_, _) => owner.Remove(this));
-                        Root.Children.Add(Cell(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { details, remove } }, 8));
+                        if (owner.book.openDetails is { } open)
+                            actions.Children.Add(Icon("", "Formula and notes", (_, _) =>
+                            {
+                                if (Read() is { } current) open(owner.Item.Id, current.Id);
+                            }));
+                        actions.Children.Add(Icon("", "Remove row", (_, _) => owner.Remove(this)));
+                        Root.Children.Add(Cell(actions, 8));
                     }
                     deduct.Click += (_, _) => owner.Changed();
                     Number(number);

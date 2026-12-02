@@ -27,4 +27,10 @@ public interface IProjectWorkbook
     void Duplicate(string sourcePath, string destinationPath, Project project);
     IReadOnlyList<AgreementSchedule> ReadAgreements(string path, string projectId);
     AgreementSchedule SaveAgreement(string path, string projectId, AgreementSchedule agreement, bool freeze, bool beginRevision = false);
+    IReadOnlyList<RaBill> ReadBills(string path, string projectId);
+    RaBill CreateBill(string path, string projectId, string contractor, string billDate);
+    RaBill SaveBill(string path, string projectId, RaBill bill);
+    RaBill FinaliseBill(string path, string projectId, RaBill bill, string certifiedBy);
+    void DiscardBill(string path, string projectId, RaBill bill);
+    AgreementSchedule BillAgreement(string path, string projectId, RaBill bill);
 }
