@@ -10,7 +10,8 @@ Direct NuGet dependencies are declared in `Directory.Packages.props`. Resolved d
 | Dapper | Apache-2.0 |
 | ClosedXML, PDFtoImage, SkiaSharp | MIT |
 | PdfPig | Apache-2.0 |
+| Microsoft.WindowsAppSDK | Microsoft Windows App SDK license terms, included in the NuGet package |
 | Microsoft.NET.Test.Sdk | MIT |
 | xunit, xunit.runner.visualstudio | Apache-2.0 |
 
-Complete transitive and native redistribution review and release SBOM generation are pending.
+The installer build generates an SBOM from the locked dependency graph. Complete transitive and native redistribution review remains a public release gate.

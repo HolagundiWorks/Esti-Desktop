@@ -1,14 +1,15 @@
 # Engineering architecture
 
-ESTI uses a modular monolith on C#/.NET 10 and native WPF/XAML. Dependency injection and logging are configured at the desktop entry point. CommunityToolkit.Mvvm supplies observable properties and commands. SQLite and Dapper implement workbook access. Domain models and engines remain independent of platform presentation and SQL.
+ESTI uses a modular monolith on C#/.NET 10. The WPF release baseline and the native WinUI 3 preview have separate desktop entry points and share application, domain, and infrastructure projects. The WPF host configures dependency injection and logging and uses CommunityToolkit.Mvvm. SQLite and Dapper implement workbook access. Domain models and engines remain independent of UI frameworks and SQL.
 
 | Module | Present responsibility |
 | --- | --- |
-| [Esti.Domain](../src/Esti.Domain) | Project and estimate records and validation |
-| [Esti.Application](../src/Esti.Application) | Project workbook port |
+| [Esti.Domain](../src/Esti.Domain) | Project and estimate records, validation and calculation engines |
+| [Esti.Application](../src/Esti.Application) | Workbook, project history and resource-library contracts |
 | [Esti.Infrastructure](../src/Esti.Infrastructure) | SQLite persistence, compatibility checks, migration and snapshots |
 | [Esti.UI.Carbon](../src/Esti.UI.Carbon) | WPF resources, style primitives and licensed fonts |
-| [Esti.Desktop](../src/Esti.Desktop) | Composition root, windows, dialogs and commands |
+| [Esti.Desktop](../src/Esti.Desktop) | WPF release shell and composition root |
+| [Esti.WinUI](../src/Esti.WinUI) | Preview shell, native controls and WinUI composition root |
 | [Esti.Infrastructure.Tests](../tests/Esti.Infrastructure.Tests) | Workbook integration tests |
 
 Desktop invokes application contracts. Infrastructure implements those contracts and is wired by the composition root. Platform-independent engines handle units, expressions, estimation, rates, geometry and relations as those slices arrive. Native import/viewer adapters keep parser-specific representations out of stored domain data. Reporting formats consume a common immutable export snapshot. Add projects as real implementation boundaries emerge.
@@ -29,4 +30,4 @@ Handle database lock, disk-full, corruption, invalid file, interrupted import an
 
 The combined Phase 3–4 milestone uses ClosedXML for Excel, SkiaSharp for the DXF viewport and PDF issues, PDFtoImage with PDFium for rendering, and PdfPig for supported PDF vector paths. The DXF adapter is a bounded in-repository ASCII parser. The selected versions and release review status are recorded in the [dependency notices](../THIRD-PARTY-NOTICES.md) and [ADR 0006](decisions/0006-pricing-issues-and-drawings.md).
 
-[Central versions](../Directory.Packages.props) and project lockfiles govern existing NuGet packages. A broader DXF adapter, NetTopologySuite, BenchmarkDotNet and NSIS remain roadmap candidates or targets. Confirm version, maintenance, transitive/native redistribution, architecture and performance for the relevant slice. Verify the candidate with synthetic fixtures before adoption and document the result. Python can support optional development automation outside the application runtime.
+[Central versions](../Directory.Packages.props) and project lockfiles govern NuGet packages. The [Windows installer](../installer/Build-Installer.ps1) uses NSIS. Confirm maintenance, platform support, redistribution terms, and performance before adopting dependencies. Verify candidates with synthetic fixtures and record the decision.

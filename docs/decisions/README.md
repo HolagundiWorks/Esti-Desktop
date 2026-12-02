@@ -20,7 +20,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 | ID | Decision | Needed by | Criteria |
 | --- | --- | --- | --- |
 | D-04 | Project cost rollups across estimates | Before project overview totals | Preserve scope semantics, require explicit selection and review additive scopes versus alternatives. |
-| D-05 | Lawful SOR catalogues and departmental or IS measurement rule packs | Before distributing official content or asserting conformance | Verify source edition, expert interpretation, data rights and independent acceptance fixtures. Use synthetic data meanwhile. |
+| D-05 | Lawful SOR catalogues and departmental or IS measurement rule packs | Before claiming authority-specific conformance or approving public redistribution | Verify source edition, expert interpretation, data rights and independent acceptance fixtures. The repository's PWD catalogue retains PDF provenance. |
 | D-07 | Extended UnderReview state, override authority and audit requirements | P6.1 | Confirm role semantics, transition behavior and audit content. Local approval is covered in ADR 0006. |
 | D-09 | Candidate dependencies and versions | Before each adoption | Test interoperable output, build reproducibility, maintenance, platform support and transitive/native redistribution. |
 | D-11 | Public support matrix and performance thresholds | Public release | Repeat local checks on the supported Windows configurations and validate workload and accessibility limits. |

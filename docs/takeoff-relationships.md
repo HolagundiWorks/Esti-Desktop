@@ -2,6 +2,8 @@
 
 ## Current drawing workflow
 
+The takeoff and assembly workflows in this document run in the WPF baseline. The [migration roadmap](roadmap.md#winui-3-migration) tracks their WinUI port.
+
 The [user guide](user-guide.md) covers the embedded drawing register, takeoff and replacement workflow. The ASCII DXF reader supports model-space points, lines, lightweight polylines with bulges, circles, arcs and bounded nested block transforms. Curves use one-degree chord steps. The viewport supports layer filtering, zoom, scrollbar panning and vector selection. Unsupported entities and paper-space entries are counted. Binary DXF, legacy polyline structures, tilted planes and array inserts require another adapter or a supported conversion.
 
 PDF pages render at a bounded resolution with their aspect ratio preserved. The vector picker accepts straight-line paths on unrotated pages with an origin-aligned crop. Use manual raster tracing for rotated or offset crops, curves, scans and other pages where vector alignment cannot be confirmed. Calibrate with two visible reference points on the current page. Area requires a simple outline. Trace openings separately as deductions.

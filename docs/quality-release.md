@@ -2,7 +2,7 @@
 
 ## Checks in use
 
-The repository has a Windows CI workflow for locked restore, Release build and tests. Local integration tests cover creation, open, update, duplicate destinations, missing file, invalid name, unrelated and unsupported SQLite files, stale writes, schema 1 migration backup, multiple estimates and backup/restore isolation. See [the test class](../tests/Esti.Infrastructure.Tests/ProjectWorkbookTests.cs) and [CI definition](../.github/workflows/ci.yml). For each milestone, log the command, date, environment, result and unverified gaps in the roadmap. Local tests and hosted workflow execution are separate evidence.
+The Windows CI workflow runs locked restore, a Release build and the catalogue-independent tests. Run `dotnet test -c Release --no-build` after building a full checkout to include the bundled-catalogue tests. Local integration tests cover workbook compatibility, calculation and pricing, resource exchange and contractor revision history. See [the test project](../tests/Esti.Infrastructure.Tests) and the [CI definition](../.github/workflows/ci.yml). The roadmap records local verification separately from hosted CI.
 
 ## Acceptance matrix for upcoming work
 
@@ -33,7 +33,7 @@ Local WPF checks verified keyboard command binding, the recent-project list's UI
 
 The self-contained Windows x64 installer is built with [Build-Installer.ps1](../installer/Build-Installer.ps1). [Test-Installer.ps1](../installer/Test-Installer.ps1) runs an isolated local install, startup, reinstall and uninstall. The installer follows the [NSIS command-line interface](https://nsis.sourceforge.io/Docs/Chapter3.html).
 
-For portable testing, supply the five local catalogue CSVs and run `./installer/Build-Installer.ps1 -Portable -Output ./artifacts/ESTI-Portable.zip` in PowerShell. Extract the ZIP into a writable folder and run `Esti.Desktop.exe`. Move the entire folder to carry the app and its `Data` directory, which holds the portable resource library, preferences, office directory, and custom RateCard versions. Keep any projects you want to carry in a subfolder and reopen them from the new location after moving, since recent project entries store absolute paths.
+For portable testing, run `./installer/Build-Installer.ps1 -Portable -Output ./artifacts/ESTI-Portable.zip` in PowerShell. The build uses the five RateCard CSVs included in the repository. Extract the ZIP into a writable folder and run `Esti.Desktop.exe`. Move the entire folder to carry the app and its `Data` directory, which holds the portable resource library, preferences, office directory, and custom RateCard versions. Keep any projects you want to carry in a subfolder and reopen them from the new location after moving, since recent project entries store absolute paths.
 
 To update, close ESTI, extract the new ZIP into a fresh folder, and copy the previous `Data` directory and any project subfolder into it. The archive contains application files and bundled rates. Each build includes the runtime, licenses and SBOM.
 

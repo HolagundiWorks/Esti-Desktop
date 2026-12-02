@@ -1,5 +1,7 @@
 # SOR CSV import
 
+The custom SOR import workflow uses the WPF resource library. The WinUI preview can pin eligible work from RateCard and create quarterly rate revisions from the RateCard CSV template. See [Using ESTI](user-guide.md) for the two workflows.
+
 In **Resources → Work definition library**, choose **Import SOR CSV…**. Try the [synthetic catalogue](../samples/synthetic-sor.csv) for a two-item walkthrough.
 
 1. Select a comma-delimited UTF-8 CSV with a unique header for each column. Quote fields containing commas, newlines or double quotes. Use doubled quotes inside quoted fields.

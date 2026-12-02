@@ -6,7 +6,7 @@
 | --- | --- |
 | [Roadmap](roadmap.md) | Implementation order, work slices, prerequisites, acceptance gates and current status |
 | [Product and workflows](product.md) | Product boundaries, ownership, project lifecycle and end-to-end behavior |
-| [Desktop UX](desktop-ux.md) | WPF shell, screens, interactions, accessibility and component catalogue |
+| [Desktop UX](desktop-ux.md) | WinUI preview, WPF parity baseline, navigation and accessibility |
 | [WinUI accessibility audit](accessibility-audit.md) | WCAG 2.2 AA findings, Appearance settings and verification scope |
 | [Resources and SOR](resources-sor.md) | Catalogues, versioning, rights, import, search, pinning and resource updates |
 | [SOR CSV import](sor-csv.md) | Supported format, column mapping, diagnostics, rate search and pinning |
@@ -22,23 +22,22 @@
 | [Using the current app](user-guide.md) | Workflows available in the current build |
 | [Third-party notices](../THIRD-PARTY-NOTICES.md) | Licenses, font provenance and the dependency inventory entry point |
 
-## Source documents
+## Historical references
 
-The maintained documents above organize the specification by responsibility. Use the roadmap for sequencing and the decision register to determine which proposals can guide implementation. Use the code, workbook documentation and verification evidence to establish what is available today.
+These source documents preserve earlier requirements and proposals. Use the roadmap, decision register and verification evidence for the current implementation.
 
 | Source | Role |
 | --- | --- |
 | [Complete Developer Handbook v2.0](reference/ESTI-Complete-Developer-Handbook.md) | Consolidated proposal and detailed release target. Its phase ordering informs the maintained roadmap. |
-| [Earlier functional specification](01-FUNCTIONAL-SPECIFICATION.md) | Product rationale, workflow detail and examples |
-| [Earlier master developer guidelines](ESTI-Master-Developer-Guidelines.md) | Technical baseline and earlier phase plan |
+| [Earlier functional specification](reference/01-FUNCTIONAL-SPECIFICATION.md) | Product rationale, workflow detail and examples |
+| [Earlier master developer guidelines](reference/ESTI-Master-Developer-Guidelines.md) | Technical baseline and earlier phase plan |
 
 | Handbook section | Maintained home |
 | --- | --- |
 | 1, 2, 4 and 20 | [Product and workflows](product.md) and [Roadmap](roadmap.md) |
 | 3 and accessibility from 15 | [Desktop UX](desktop-ux.md) |
 | 5 | [Resources and SOR](resources-sor.md) |
-| 6, 7 and 10–12 | [SOR CSV import](sor-csv.md) | Supported format, column mapping, diagnostics, rate search and pinning |
-| [Estimation and reporting](estimation.md) |
+| 6, 7 and 10–12 | [SOR CSV import](sor-csv.md) and [Estimation and reporting](estimation.md) |
 | 8 and 9 | [Drawing takeoff and relationships](takeoff-relationships.md) |
 | 13 | [Workbook format](workbook-format.md) and [Architecture](architecture.md) |
 | 14 and reliability from 15 | [Architecture](architecture.md) and [Developer practices](development-practices.md) |

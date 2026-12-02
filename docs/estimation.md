@@ -1,5 +1,7 @@
 # Estimation and reporting
 
+The estimation rules are shared by both desktop hosts. The WPF baseline provides the spreadsheet-style measurement grid, drawing takeoff, and tender comparison. The WinUI preview provides measurement-row forms, pricing, approvals, and report export. See the [user guide](user-guide.md) for each host's workflow.
+
 ## Register and measurement sheet
 
 An estimate contains revisions. A draft revision owns its items, measurement groups, rates, policies and results. A package or chapter provides grouping and order. Locations label contributions without creating parallel rows. The register shows item code, description, chapter, quantity unit, net quantity, rate source, rate, amount and status. Opening an item shows rows with stable ID, location, description, sign, count, template inputs, calculated quantity, source and remarks.
