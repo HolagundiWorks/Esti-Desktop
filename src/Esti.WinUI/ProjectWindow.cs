@@ -544,6 +544,24 @@ public sealed partial class ProjectWindow : Window
     {
         if (SaveEditor is { } save) await Run(save);
     }
+
+    private static void InvokeShortcut(KeyboardAcceleratorInvokedEventArgs args, MenuFlyoutItem command, RoutedEventHandler handler)
+    {
+        if (!command.IsEnabled) return;
+        args.Handled = true;
+        handler(command, new RoutedEventArgs());
+    }
+
+    private void NewProjectShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
+        InvokeShortcut(args, NewProjectCommand, NewProject);
+    private void OpenProjectShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
+        InvokeShortcut(args, OpenProjectCommand, OpenProject);
+    private void SaveProjectShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
+        InvokeShortcut(args, SaveProjectCommand, SaveProject);
+    private void DuplicateProjectShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
+        InvokeShortcut(args, DuplicateProjectCommand, DuplicateProject);
+    private void CloseProjectShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
+        InvokeShortcut(args, CloseProjectCommand, CloseProject);
     private async void CloseProject(object sender, RoutedEventArgs args) => await Run(async () =>
     {
         if (!await CanLeave()) return;

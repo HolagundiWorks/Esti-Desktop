@@ -31,10 +31,11 @@ public sealed partial class ProjectWindow
             return;
         }
         var singular = clients ? "client" : "contractor";
-        var list = new ListView { ItemsSource = clients ? profile.Clients : profile.Contractors,
+        var entries = clients ? profile.Clients : profile.Contractors;
+        var list = new ListView { ItemsSource = entries,
             DisplayMemberPath = nameof(OfficeContact.Name), MaxHeight = 230, SelectedItem = selected };
         AutomationProperties.SetName(list, section);
-        page.Children.Add(list);
+        page.Children.Add(entries.Length == 0 ? Label($"No {section.ToLowerInvariant()} yet. Select New {singular} to add one.") : list);
         var summary = new StackPanel { Spacing = 8 };
         page.Children.Add(summary);
         var edit = Action($"Edit {singular}", () =>
@@ -75,7 +76,9 @@ public sealed partial class ProjectWindow
         var existing = record ?? new OfficeContact("");
         var values = ContactValues(existing);
         var indices = company ? new[] { 0, 2, 3, 4 } : clients ? new[] { 0, 1, 2, 3, 4, 5 } : [0, 1, 2, 3, 4, 5, 6];
-        var fields = indices.ToDictionary(index => index, index => AddText(page, ContactFields[index], values[index]));
+        var fields = indices.ToDictionary(index => index, index => AddText(page, index == 0 ? "Name (required)" : ContactFields[index], values[index]));
+        AutomationProperties.SetIsRequiredForForm(fields[0], true);
+        FocusWhenLoaded(fields[0]);
         var engineers = company ? AddText(page, "Preparing engineers (one name per line)", string.Join(Environment.NewLine, snapshot.Engineers)) : null;
         if (engineers is not null) { engineers.AcceptsReturn = true; engineers.MinHeight = 92; }
         string[] ReadValues() => values.Select((value, index) => fields.TryGetValue(index, out var field) ? field.Text.Trim() : value).ToArray();
@@ -84,8 +87,8 @@ public sealed partial class ProjectWindow
         hasPendingEdit = () => !ReadValues().SequenceEqual(values) || (company && !EngineerNames().SequenceEqual(snapshot.Engineers));
         page.Children.Add(Actions(Action(company ? "Save settings" : $"Save {singular}", () =>
         {
+            if (!CheckRequiredName(fields[0], "Enter a name.")) return Task.CompletedTask;
             var input = ReadValues();
-            if (input[0].Length == 0) throw new ArgumentException("Enter a name.");
             var updated = new OfficeContact(input[0], input[1], input[2], input[3], input[4], input[5], input[6]);
             var current = office.Read();
             if (company)

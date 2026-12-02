@@ -1,13 +1,18 @@
 <Window x:Class="Esti.WinUI.ProjectWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid x:Name="ShellRoot" Background="{ThemeResource EstiBackground}">
+    <Grid x:Name="ShellRoot" Background="{ThemeResource EstiBackground}" KeyboardAcceleratorPlacementMode="Hidden">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="F6" Invoked="FocusWorkspace" />
+            <KeyboardAccelerator Modifiers="Control" Key="N" Invoked="NewProjectShortcut" />
+            <KeyboardAccelerator Modifiers="Control" Key="O" Invoked="OpenProjectShortcut" />
+            <KeyboardAccelerator Modifiers="Control" Key="S" Invoked="SaveProjectShortcut" />
+            <KeyboardAccelerator Modifiers="Control,Shift" Key="S" Invoked="DuplicateProjectShortcut" />
+            <KeyboardAccelerator Modifiers="Control" Key="W" Invoked="CloseProjectShortcut" />
         </Grid.KeyboardAccelerators>
         <TitleBar x:Name="ShellTitleBar" Title="ESTI" Visibility="Collapsed"
                   IsPaneToggleButtonVisible="True" PaneToggleRequested="ToggleNavigationPane" />
@@ -49,17 +54,17 @@
             <NavigationView.PaneCustomContent>
                 <StackPanel x:Name="RateNavigation" Visibility="Collapsed" Padding="12,4" Spacing="4">
                     <ComboBox x:Name="RateVersions" Header="Rate version" DisplayMemberPath="Label" HorizontalAlignment="Stretch" SelectionChanged="RefreshRates" />
-                    <Button Content="Materials" Tag="Materials" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
-                    <Expander Header="Works" IsExpanded="True" HorizontalAlignment="Stretch">
+                    <Button x:Name="MaterialsCategory" Content="Materials" Tag="Materials" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
+                    <Expander Header="Works" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                         <StackPanel Spacing="4">
-                            <Button Content="Work items" Tag="Works" Click="ChooseRateCategory" />
-                            <Button Content="Notes" Tag="Notes" Click="ChooseRateCategory" />
+                            <Button x:Name="WorksCategory" Content="Work items" Tag="Works" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
+                            <Button x:Name="NotesCategory" Content="Notes" Tag="Notes" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
                             <ComboBox x:Name="RateChapters" Header="Work category" DisplayMemberPath="Value"
-                                      SelectedValuePath="Key" SelectionChanged="RefreshRates" />
+                                      SelectedValuePath="Key" HorizontalAlignment="Stretch" SelectionChanged="RefreshRates" />
                         </StackPanel>
                     </Expander>
-                    <Button Content="Labour" Tag="Labour" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
-                    <Button Content="Hire charges" Tag="Hire charges" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
+                    <Button x:Name="LabourCategory" Content="Labour" Tag="Labour" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
+                    <Button x:Name="HireCategory" Content="Hire charges" Tag="Hire charges" Click="ChooseRateCategory" HorizontalAlignment="Stretch" />
                 </StackPanel>
             </NavigationView.PaneCustomContent>
             <NavigationView.PaneFooter>
@@ -88,12 +93,12 @@
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                         <MenuFlyoutSeparator />
-                        <MenuFlyoutItem Text="New project" Click="NewProject">
+                        <MenuFlyoutItem x:Name="NewProjectCommand" Text="New project" KeyboardAcceleratorTextOverride="Ctrl+N" Click="NewProject">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE710;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
-                        <MenuFlyoutItem Text="Open project…" Click="OpenProject">
+                        <MenuFlyoutItem x:Name="OpenProjectCommand" Text="Open project…" KeyboardAcceleratorTextOverride="Ctrl+O" Click="OpenProject">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE838;" />
                             </MenuFlyoutItem.Icon>
@@ -103,17 +108,17 @@
                                 <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE72E;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="SaveProjectCommand" Text="Save project" Click="SaveProject">
+                        <MenuFlyoutItem x:Name="SaveProjectCommand" KeyboardAcceleratorTextOverride="Ctrl+S" Text="Save project" Click="SaveProject">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE74E;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="DuplicateProjectCommand" Text="Save project as…" Click="DuplicateProject">
+                        <MenuFlyoutItem x:Name="DuplicateProjectCommand" KeyboardAcceleratorTextOverride="Ctrl+Shift+S" Text="Save project as…" Click="DuplicateProject">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE792;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="CloseProjectCommand" Text="Close project" Click="CloseProject">
+                        <MenuFlyoutItem x:Name="CloseProjectCommand" KeyboardAcceleratorTextOverride="Ctrl+W" Text="Close project" Click="CloseProject">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE711;" />
                             </MenuFlyoutItem.Icon>

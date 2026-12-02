@@ -62,7 +62,7 @@ try {
     Find-Control "Rate (INR)" | Out-Null
     Invoke-Control "Notes"
     Find-Control "Chapter" | Out-Null
-    Find-Control "154 records" | Out-Null
+    Find-Control "154 records · page 1 of 4" | Out-Null
     $settings = Find-Control "Settings"
     $selection = $null
     if ($settings.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$selection)) {

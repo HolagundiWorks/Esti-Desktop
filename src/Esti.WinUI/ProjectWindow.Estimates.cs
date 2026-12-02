@@ -122,6 +122,8 @@ public sealed partial class ProjectWindow
             {
                 var work = pinned.SelectedItem as WorkDefinition;
                 if (template.SelectedItem is not MeasurementTemplate kind) throw new ArgumentException("Select a quantity template.");
+                if (work is null && !CheckRequiredName(specification, "Enter a custom description or choose a pinned work."))
+                    return Task.CompletedTask;
                 var item = new DraftItem(Guid.NewGuid().ToString("N"), package.Text.Trim(), chapter.Text.Trim(),
                     work?.Name ?? specification.Text.Trim(), kind.Key, work?.Id, work?.Version, []);
                 workbook.SaveDraft(path, owner.Id, estimate.Id, draft with { Items = draft.Items.Append(item).ToArray() });
@@ -137,12 +139,16 @@ public sealed partial class ProjectWindow
             EditMeasurement(estimate, draft, selection, null);
             return Task.CompletedTask;
         }));
-        foreach (var row in selection.Rows)
+        page.Children.Add(SectionHeading("Measurement rows"));
+        if (selection.Rows.Count == 0) page.Children.Add(Label("No measurement rows for this work item."));
+        foreach (var (row, position) in selection.Rows.Select((row, index) => (row, index + 1)))
         {
             var result = quantity.Rows.GetValueOrDefault(row.Id);
-            page.Children.Add(Label($"{row.Description} · {row.Reference} · {result?.Quantity} {result?.Diagnostic}"));
+            var rowName = string.IsNullOrWhiteSpace(row.Description) ? $"Row {position}" : row.Description;
+            page.Children.Add(Label(string.Join(" · ", new[] { rowName, row.Reference, $"{result?.Quantity}", result?.Diagnostic ?? "" }
+                .Where(part => !string.IsNullOrWhiteSpace(part)))));
             if (editable && row.Evidence is null && !row.AssemblyOutput)
-                page.Children.Add(Action($"Edit {row.Description}", () =>
+                page.Children.Add(Action($"Edit {rowName}", () =>
                 {
                     EditMeasurement(estimate, draft, selection, row);
                     return Task.CompletedTask;
@@ -241,6 +247,7 @@ public sealed partial class ProjectWindow
                 if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
                 workbook.Approve(path, owner.Id, estimate.Id, draft.Version, approver.Text);
                 ShowPrice(estimate);
+                ReportStatus($"Revision {draft.RevisionNumber} approved.");
             }, true));
         }
         if (!readOnly && draft.Approved && issue?.Revision == draft.RevisionNumber)
@@ -248,6 +255,7 @@ public sealed partial class ProjectWindow
             {
                 workbook.StartNextRevision(path, owner.Id, estimate.Id, draft.Version);
                 ShowPrice(estimate);
+                ReportStatus("Next draft revision started.");
                 return Task.CompletedTask;
             }));
         if (priced.Lines.Count == 0) return;
@@ -296,6 +304,21 @@ public sealed partial class ProjectWindow
         page.Children.Add(nested);
         var componentUnit = AddText(page, "Component billing unit", "");
         var consumption = AddText(page, "Component consumption", "");
+        Button removeComponent = null!, removeMarkup = null!;
+        removeComponent = Action("Remove selected component", () =>
+        {
+            if (componentList.SelectedIndex >= 0) components.RemoveAt(componentList.SelectedIndex);
+            UpdateLists();
+            return Task.CompletedTask;
+        });
+        removeMarkup = Action("Remove selected markup", () =>
+        {
+            if (markupList.SelectedIndex >= 0) markups.RemoveAt(markupList.SelectedIndex);
+            UpdateLists();
+            return Task.CompletedTask;
+        });
+        componentList.SelectionChanged += (_, _) => removeComponent.IsEnabled = componentList.SelectedIndex >= 0;
+        markupList.SelectionChanged += (_, _) => removeMarkup.IsEnabled = markupList.SelectedIndex >= 0;
         page.Children.Add(Actions(Action("Add component", () =>
         {
             if (choices.SelectedItem is not WorkDefinition resource) throw new ArgumentException("Select a pinned component.");
@@ -311,12 +334,7 @@ public sealed partial class ProjectWindow
             components.Add(new("", 0, ParseNumber(consumption.Text, "consumption"), selectedUnit) { NestedItemId = work.Id });
             UpdateLists();
             return Task.CompletedTask;
-        }), Action("Remove selected component", () =>
-        {
-            if (componentList.SelectedIndex >= 0) components.RemoveAt(componentList.SelectedIndex);
-            UpdateLists();
-            return Task.CompletedTask;
-        })));
+        }), removeComponent));
         var componentLabel = Label("Rate components");
         AutomationProperties.SetLabeledBy(componentList, componentLabel);
         page.Children.Add(componentLabel);
@@ -325,15 +343,11 @@ public sealed partial class ProjectWindow
         var markupPercent = AddText(page, "Markup percent", "");
         page.Children.Add(Actions(Action("Add markup", () =>
         {
+            if (!CheckRequiredName(markupName, "Enter a markup name.")) return Task.CompletedTask;
             markups.Add(new(markupName.Text.Trim(), ParseNumber(markupPercent.Text, "markup percent")));
             UpdateLists();
             return Task.CompletedTask;
-        }), Action("Remove selected markup", () =>
-        {
-            if (markupList.SelectedIndex >= 0) markups.RemoveAt(markupList.SelectedIndex);
-            UpdateLists();
-            return Task.CompletedTask;
-        })));
+        }), removeMarkup));
         var markupLabel = Label("Rate markups");
         AutomationProperties.SetLabeledBy(markupList, markupLabel);
         page.Children.Add(markupLabel);
@@ -344,6 +358,8 @@ public sealed partial class ProjectWindow
                 ? $"{draft.Items.FirstOrDefault(work => work.Id == id)?.Description ?? id} · {component.Consumption} {component.Unit}"
                 : $"{resources.FirstOrDefault(resource => resource.Id == component.ResourceId && resource.Version == component.Version)?.Name ?? component.ResourceId} · {component.Consumption} {component.Unit}").ToArray();
             markupList.ItemsSource = markups.Select(markup => $"{markup.Name} · {markup.Percent}%").ToArray();
+            removeComponent.IsEnabled = componentList.SelectedIndex >= 0;
+            removeMarkup.IsEnabled = markupList.SelectedIndex >= 0;
         }
         UpdateLists();
         hasPendingEdit = () => manual.Text != FormatRate(current.ManualRate) || unit.Text != (current.ManualUnit ?? "")
@@ -368,6 +384,7 @@ public sealed partial class ProjectWindow
             EstimatePricing.Calculate(change, resources);
             workbook.SaveDraft(file, owner.Id, estimate.Id, change);
             ShowPrice(estimate);
+            ReportStatus("Rate analysis saved.");
             return Task.CompletedTask;
         };
         page.Children.Add(Actions(Action("Save rate analysis", SaveEditor, true),

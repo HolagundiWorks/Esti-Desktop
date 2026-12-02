@@ -130,6 +130,7 @@ See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration cons
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-02 | WinUI UI audit, second pass | Source review recorded in the [accessibility audit](accessibility-audit.md#second-pass-source-audit). Fixed project shortcuts, RateCard category state, agreement override names, empty states, required-name validation and confirmations. No Windows build or UI Automation run was available; Windows verification is outstanding. |
 | 2026-12-02 | WinUI workspace breadcrumbs | Locked Release build passed with zero warnings. Windows UI Automation verified navigation back through measurements, estimates, and projects, including both outcomes of the unsaved-edit prompt. |
 | 2026-12-02 | WinUI RateCard table | Locked Release build passed with zero warnings. Windows UI Automation verified category-specific headers, rate sorting in both directions, paging, fixed headers during vertical scrolling, and access to the source column by scrolling horizontally. |
 | 2026-12-02 | PWD RateCard and contractor revisions | Imported 1,969 local catalogue rows from the five supplied PDFs as 2026-Q1. The Release build passed with zero warnings and all 54 integration tests passed. WinUI UI Automation verified catalogue navigation and froze contractor revisions A and B, with both visible in RateCard. |

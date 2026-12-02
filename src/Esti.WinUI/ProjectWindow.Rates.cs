@@ -16,6 +16,7 @@ public sealed partial class ProjectWindow
     private TextBox? rateSearch;
     private ListView? rateList;
     private TextBlock? rateHeading;
+    private TextBlock? rateEmpty;
     private Button? rateWizard;
     private Button? rateExport;
     private Button? ratePin;
@@ -82,7 +83,10 @@ public sealed partial class ProjectWindow
         AutomationProperties.SetName(rateList, "RateCard results");
         rateList.SelectionChanged += (_, _) => UpdateRatePin();
         rateTableHeader = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Left };
-        rateTable = new StackPanel { Children = { rateTableHeader, rateList } };
+        rateEmpty = Label("No records match this category, work category and search.");
+        rateEmpty.Margin = new Thickness(8, 6, 8, 6);
+        rateEmpty.Visibility = Visibility.Collapsed;
+        rateTable = new StackPanel { Children = { rateTableHeader, rateEmpty, rateList } };
         rateColumnCategory = null;
         page.Children.Add(new ScrollViewer
         {
@@ -151,7 +155,7 @@ public sealed partial class ProjectWindow
         var query = rateSearch.Text.Trim();
         var notes = rateCategory == "Notes";
         ConfigureRateColumns();
-        rateHeading!.Text = $"{rateCategory} · {version.Label}";
+        MarkRateCategory();
         rateWizard!.IsEnabled = version.Frozen is null;
         rateExport!.IsEnabled = version.Frozen is null || rates.HasVersion(version.Frozen.BaseVersion);
         rateMatches = loadedRateRows.Where(row => row.Category == category &&
@@ -159,8 +163,22 @@ public sealed partial class ProjectWindow
             (query.Length == 0 || row.Code.Contains(query, StringComparison.OrdinalIgnoreCase) ||
              row.Description.Contains(query, StringComparison.OrdinalIgnoreCase) || row.Parents.Any(parent => parent.Contains(query, StringComparison.OrdinalIgnoreCase))))
             .ToArray();
+        rateHeading!.Text = $"{rateCategory} · {version.Label}";
+        rateEmpty!.Visibility = rateMatches.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         ratePage = 0;
         RenderRatePage();
+    }
+
+    private void MarkRateCategory()
+    {
+        var accent = (Style)Microsoft.UI.Xaml.Application.Current.Resources["AccentButtonStyle"];
+        foreach (var button in new[] { MaterialsCategory, WorksCategory, NotesCategory, LabourCategory, HireCategory })
+        {
+            var selected = (string)button.Tag == rateCategory;
+            if (selected) button.Style = accent;
+            else button.ClearValue(FrameworkElement.StyleProperty);
+            AutomationProperties.SetItemStatus(button, selected ? "Selected" : "");
+        }
     }
 
     private void RenderRatePage()
@@ -171,7 +189,8 @@ public sealed partial class ProjectWindow
             .Select(CreateRateRow).ToArray();
         previousRatePage!.IsEnabled = ratePage > 0;
         nextRatePage!.IsEnabled = (ratePage + 1) * pageSize < rateMatches.Length;
-        Status.Text = $"{rateMatches.Length:N0} records";
+        var pages = Math.Max(1, (rateMatches.Length + pageSize - 1) / pageSize);
+        Status.Text = $"{rateMatches.Length:N0} records · page {ratePage + 1} of {pages}";
         UpdateRatePin();
     }
 
@@ -188,6 +207,7 @@ public sealed partial class ProjectWindow
             if (review is null) return Task.CompletedTask;
             rates.Create(review);
             ShowRateCard(review.Name);
+            Status.Text = $"Created rate version {review.Name}.";
             return Task.CompletedTask;
         }, true);
         create.IsEnabled = false;
@@ -200,7 +220,9 @@ public sealed partial class ProjectWindow
         page.Children.Add(Actions(Action("Export base CSV…", async () =>
         {
             var path = await PickSave(".csv", "Rate card CSV", $"ESTI-rates-{basis}");
-            if (path is not null) rates.Export(basis, path);
+            if (path is null) return;
+            rates.Export(basis, path);
+            Status.Text = $"Base CSV exported · {path}";
         }), Action("Choose edited CSV…", async () =>
         {
             var path = await PickOpen(".csv");

@@ -1,6 +1,6 @@
 # Desktop UX
 
-The WinUI preview follows Windows appearance by default. Open **Settings → Appearance** to select System, Light, or Dark. Press F6 to move keyboard focus into the workspace. See the [WinUI accessibility audit](accessibility-audit.md) for findings and verification scope.
+The WinUI preview follows Windows appearance by default. Open **Settings → Appearance** to select System, Light, or Dark. Press F6 to move keyboard focus into the workspace. Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S and Ctrl+W match the WPF project commands and are shown in the File menu. See the [WinUI accessibility audit](accessibility-audit.md) for findings and verification scope.
 
 **Migration target** ESTI is moving to native WinUI 3. Keep one window with a File, Project, Office, and Resources menu bar. Keep project navigation and branding in the left sidebar. Use Carbon semantic tokens through WinUI resources and preserve native keyboard, scaling and high-contrast behavior. The WPF implementation described below is the existing release baseline and parity reference. [WinUI migration decision](decisions/0009-winui-desktop.md)
 

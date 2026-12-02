@@ -46,6 +46,13 @@ public sealed partial class ProjectWindow
             Appearance.Dark => ElementTheme.Dark,
             _ => lightForeground ? ElementTheme.Dark : ElementTheme.Light
         };
+        if (Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported())
+            AppWindow.TitleBar.PreferredTheme = appearance switch
+            {
+                Appearance.Light => Microsoft.UI.Windowing.TitleBarTheme.Light,
+                Appearance.Dark => Microsoft.UI.Windowing.TitleBarTheme.Dark,
+                _ => Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode
+            };
         var highContrast = contrast?.HighContrast == true;
         BrandImage.Visibility = highContrast ? Visibility.Collapsed : Visibility.Visible;
         BrandLabel.Visibility = highContrast ? Visibility.Visible : Visibility.Collapsed;

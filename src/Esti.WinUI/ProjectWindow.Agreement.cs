@@ -2,6 +2,7 @@ using System.Globalization;
 using Esti.Domain;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Esti.WinUI;
@@ -67,7 +68,7 @@ public sealed partial class ProjectWindow
             search.TextChanged += (_, _) => RefreshWorkMatches();
             page.Children.Add(Action("Add work item", () =>
             {
-                if (match.SelectedItem is not WorkChoice item) return Task.CompletedTask;
+                if (match.SelectedItem is not WorkChoice item) throw new ArgumentException("No matching work item. Change the work category or search.");
                 CaptureRates();
                 var row = item.Row;
                 lines.Add(new AgreementWork(row.Id, row.Code, row.Description, row.Get("unit"),
@@ -132,7 +133,8 @@ public sealed partial class ProjectWindow
                     PrimaryButtonText = "Freeze", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
                 if (await confirm.ShowAsync() == ContentDialogResult.Primary) await Save(true);
             }, true)));
-        Status.Text = "Draft agreement. A blank override uses the base rate.";
+        page.Children.Insert(page.Children.IndexOf(schedule), Label("Draft agreement. A blank override uses the base rate."));
+        Status.Text = "Draft agreement.";
 
         void CaptureRates()
         {
@@ -154,6 +156,9 @@ public sealed partial class ProjectWindow
         {
             schedule.Children.Clear();
             inputs.Clear();
+            schedule.Children.Add(SectionHeading("Agreement work items"));
+            if (lines.Count == 0)
+                schedule.Children.Add(Label(editable ? "No work items yet. Find a work item above and add it." : "No work items in this agreement."));
             foreach (var work in lines)
             {
                 var item = new StackPanel { Spacing = 4 };
@@ -165,7 +170,9 @@ public sealed partial class ProjectWindow
                 item.Children.Add(Label($"{work.Source} · Base rate INR {FormatRate(work.BaseRate)}"));
                 if (editable)
                 {
-                    inputs[work.SourceId] = AddText(item, "Agreement rate override (INR)", FormatRate(work.OverrideRate));
+                    var input = AddText(item, "Agreement rate override (INR)", FormatRate(work.OverrideRate));
+                    AutomationProperties.SetName(input, $"Agreement rate override for {work.Code} (INR)");
+                    inputs[work.SourceId] = input;
                     item.Children.Add(Action($"Remove {work.Code}", () =>
                     {
                         CaptureRates();

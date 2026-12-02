@@ -44,3 +44,23 @@ Full keyboard and Narrator walkthroughs, contrast measurements, text and display
 When the local catalogue is missing, RateCard and editable agreements show and announce the files needed to recover. Saved agreement lines remain readable. Windows UI Automation verified the recovery message, the saved agreement rate, and continued navigation. The documented catalogue-free test command passed all 49 tests. The three `LocalCatalogue` tests require the original local files.
 
 Windows UI Automation verified equal top-bar button dimensions at window widths of 1,425 and 430 pixels, and invoked all five commands at the narrow width with a synthetic catalogue.
+
+## Second-pass source audit
+
+Reviewed on 2026-12-02 against `main` at `fedc968`. It covered the shell, menus, RateCard, agreements, estimates, measurements, rate analysis and Office. The review environment had no .NET SDK or Windows, so it records source findings and changes only.
+
+| WCAG 2.2 or parity | Finding | Change |
+| --- | --- | --- |
+| 2.1.1, WPF parity | The WinUI shell had no Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S or Ctrl+W shortcuts. The WPF release and user guide document them. | Window-level keyboard accelerators run the matching File command when it is enabled. File menu items show the shortcut text. |
+| 1.4.11, 1.4.3 | With an explicit Light or Dark app theme, the caption buttons followed the Windows app mode. They could contrast poorly with the title bar. | The title bar's preferred theme now follows the app theme. System uses the Windows default. |
+| 1.3.1, 4.1.2 | The RateCard category buttons in the sidebar did not show or expose the current category. Work items, Notes and Work category did not stretch like the other entries. | The current category uses the accent style and reports **Selected** as its UI Automation item status. All entries stretch to the pane width. |
+| 4.1.2, 2.4.6 | Every agreement line had an identically named **Agreement rate override (INR)** field. | Each override field's accessible name includes the work code. |
+| 2.4.6, 4.1.2 | A measurement row with a blank description produced an **Edit** button with no row identity. | Rows without a description are named **Row n** in the label and the edit button. Measurement rows have a section heading. |
+| 3.3.1, 3.3.2 | Adding a custom work item allowed a blank description. Office records and markups reported a missing name only in the status bar. | These fields use the shared inline required-field validation, which focuses the field. Office editors mark Name as required and focus it on open. |
+| 3.2.2, 4.1.3 | Approving a revision, starting the next revision, saving rate analysis, exporting the base CSV and creating a rate version gave no confirmation. **Add work item** in agreements did nothing when no work matched. | Each action reports its result in the status region. An agreement add without a match explains how to find one. |
+| 1.3.1, 3.3.2 | Empty agreements, client and contractor lists, measurement rows and RateCard searches showed blank areas. The agreement override instruction appeared only in the status bar. | Each shows a visible empty-state message. The override instruction is shown above the schedule. RateCard status includes the current page. |
+| Usability | **Remove selected component** and **Remove selected markup** were enabled with no selection. | They are enabled only when an entry is selected. |
+
+**Verification** Not yet run. On Windows, run the locked Release build, the catalogue-free tests and `installer/Test-WinUIPreview.ps1`. The smoke test now expects the RateCard status `154 records · page 1 of 4`. Then use UI Automation or Narrator to check each shortcut, including the disabled-command case, the RateCard item status, the agreement override names, and caption-button contrast in Light and Dark against the opposite Windows mode.
+
+**Still open** The RateCard result list has a fixed 400-DIP height. Measurement rows and priced lines are text blocks, not a navigable list or table. Full keyboard and Narrator walkthroughs, contrast measurements, and 200% text and display scaling remain outstanding. WCAG 2.2 AA conformance remains unverified.
