@@ -1,0 +1,76 @@
+using Esti.Domain;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Esti.WinUI;
+
+public sealed partial class ProjectWindow
+{
+    private bool syncingSidebar;
+    private bool syncingProjectTabs;
+    private bool projectTabsEnabled = true;
+    private Estimate? tabEstimate;
+    private BreadcrumbStep[] MeasuredElementBreadcrumbs() =>
+        [.. ProjectBreadcrumbs(), new("Measured elements", ShowMeasuredElements)];
+
+    private static string? ProjectTab(string? section) => section switch
+    {
+        "details" => "details",
+        "levels" or "elements" or "specifications" or "level-specifications" or "measured-elements" or "room-finishes" => "levels",
+        "estimates" or "estimate-edit" or "draft" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
+        "agreement" or "billing" or "bill" => "agreement",
+        _ => null
+    };
+
+    private void SetSidebarSelection(string section)
+    {
+        syncingSidebar = true;
+        try { Sidebar.SelectedItem = SidebarItem(section); }
+        finally { syncingSidebar = false; }
+    }
+
+    private void SyncProjectTabs(bool? enabled = null)
+    {
+        if (enabled is { } show) projectTabsEnabled = show;
+        var parent = HasWorkbook && projectTabsEnabled ? ProjectTab(activeSection) : null;
+        syncingProjectTabs = true;
+        try
+        {
+            Select(ProjectTabs, parent);
+            Select(DesignTabs, parent == "levels" ? activeSection : null);
+            Select(ContractTabs, parent == "agreement" ? activeSection == "bill" ? "billing" : activeSection : null);
+            Select(EstimateTabs, parent == "estimates" && tabEstimate is not null
+                ? activeSection is "price" or "rate-analysis" ? "price" : "draft" : null);
+        }
+        finally { syncingProjectTabs = false; }
+
+        static void Select(TabView tabs, string? section)
+        {
+            tabs.Visibility = section is null ? Visibility.Collapsed : Visibility.Visible;
+            if (section is not null)
+                tabs.SelectedItem = tabs.TabItems.OfType<TabViewItem>().First(item => (string)item.Tag == section);
+        }
+    }
+
+    private async void SelectEstimateTab(object sender, SelectionChangedEventArgs args)
+    {
+        if (syncingProjectTabs || tabEstimate is not { } estimate ||
+            EstimateTabs.SelectedItem is not TabViewItem { Tag: string section }) return;
+        if (busy) { SyncProjectTabs(); return; }
+        await Run(async () =>
+        {
+            if (!await CanLeave()) { SyncProjectTabs(); return; }
+            if (section == "estimates") ShowEstimates(estimate.Id);
+            else if (section == "draft") ShowDraft(estimate);
+            else ShowPrice(estimate);
+        });
+    }
+
+    private async void SelectProjectTab(object sender, SelectionChangedEventArgs args)
+    {
+        if (syncingProjectTabs || !HasWorkbook || sender is not TabView tabs ||
+            tabs.SelectedItem is not TabViewItem { Tag: string section }) return;
+        if (busy) { SyncProjectTabs(); return; }
+        await NavigateToSection(section);
+    }
+}

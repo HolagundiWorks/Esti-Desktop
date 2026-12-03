@@ -200,14 +200,14 @@ public sealed partial class ProjectWindow
         }
         page.Children.Add(Actions([.. commands]));
         page.Children.Add(Actions(exports));
-        page.Children.Add(date);
-        page.Children.Add(SectionHeading("Abstract"));
-        page.Children.Add(abstractPanel);
+        var details = DetailCard("Bill parameters", out var parametersCard);
+        details.Children.Add(date);
         if (editable || bill.Items.Count > 0)
-        {
-            page.Children.Add(SectionHeading("Measurements"));
-            page.Children.Add(book.View);
-        }
+            page.Children.Add(WorkspaceTabs("RA bill sections", ("Bill details", CardLayout(parametersCard)),
+                ("Measurements", book.View), ("Abstract", abstractPanel)));
+        else
+            page.Children.Add(WorkspaceTabs("RA bill sections", ("Bill details", CardLayout(parametersCard)),
+                ("Abstract", abstractPanel)));
         void DrawAbstract()
         {
             abstractPanel.Children.Clear();

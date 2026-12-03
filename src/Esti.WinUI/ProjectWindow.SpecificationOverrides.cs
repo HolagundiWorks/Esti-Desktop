@@ -13,14 +13,19 @@ public sealed partial class ProjectWindow
     private void ShowSpecificationOverrides(ElementCatalogue catalogue,
         SpecificationLocation? selectedLocation = null, string? selectedFamilyId = null)
     {
-        if (project is not { } owner || projectPath is not { } path ||
-            owner.Details.Profile is not { BuildingSetup: { } buildings, ElementSetup: { } setup } profile)
+        if (project is not { } owner || projectPath is not { } path) return;
+        var page = Show("level-specifications", "Building and level specifications", ProjectBreadcrumbs());
+        if (owner.Details.Profile is not { BuildingSetup: { } buildings, ElementSetup: { } setup } profile ||
+            setup.CatalogueId != catalogue.Id || setup.CatalogueVersion != catalogue.Version)
+        {
+            page.Children.Add(Label("Save a building and a compatible element family configuration to assign level specifications."));
             return;
-        var page = Show("elements", "Building and level specifications", ProjectBreadcrumbs());
+        }
         var locations = buildings.Buildings.SelectMany(building =>
             building.Levels.Select(level => new SpecificationLocation(building.Id, level.Id, $"{building.Name} · {level.Name}"))
                 .Prepend(new SpecificationLocation(building.Id, null, building.Name))).ToArray();
-        var families = catalogue.Families.Where(family => setup.Families.Any(selection => selection.FamilyId == family.Id)).ToArray();
+        var families = catalogue.Families.Where(family => setup.Families.Any(selection =>
+            selection.FamilyId == family.Id && selection.Enabled)).ToArray();
         if (locations.Length == 0 || families.Length == 0)
         {
             page.Children.Add(Label("Save at least one building and the element family configuration first."));
@@ -36,12 +41,10 @@ public sealed partial class ProjectWindow
         var specificationPicker = new ComboBox { Header = "Specification override",
             DisplayMemberPath = nameof(OverrideChoice.Label), IsEnabled = !readOnly };
         var effectiveLabel = Label("");
-        var applicability = Label("");
         page.Children.Add(locationPicker);
         page.Children.Add(familyPicker);
         page.Children.Add(specificationPicker);
         page.Children.Add(effectiveLabel);
-        page.Children.Add(applicability);
         AutomationProperties.SetLiveSetting(effectiveLabel, AutomationLiveSetting.Polite);
         var original = (setup.SpecificationOverrides ?? []).ToDictionary(entry => (entry.FamilyId, entry.BuildingId, entry.LevelId));
         var draft = new Dictionary<(string FamilyId, string BuildingId, string? LevelId), FamilySpecificationOverride>(original);
@@ -67,18 +70,18 @@ public sealed partial class ProjectWindow
             effectiveLabel.Text = $"Effective specification · {text} · Source: {effective.Scope}";
             FrameworkElementAutomationPeer.CreatePeerForElement(effectiveLabel)
                 ?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
-            applicability.Text = setup.Families.Any(family => family.FamilyId == key.FamilyId && family.Enabled)
-                ? "" : "This family is disabled. Its specification selection is retained.";
         }
 
         void Refresh()
         {
             refreshing = true;
             var key = Selection();
+            var selection = setup.Families.Single(item => item.FamilyId == key.FamilyId);
+            var available = choices.Where(choice => choice.SourceId is null || selection.AllowsSpecification(choice.SourceId)).ToArray();
             var selected = !draft.TryGetValue(key, out var entry) ? inherit
                 : choices.FirstOrDefault(choice => !choice.Inherit && choice.SourceId == entry.SourceId)
                     ?? new OverrideChoice(false, entry.SourceId, "Saved specification unavailable");
-            specificationPicker.ItemsSource = choices.Contains(selected) ? choices : choices.Append(selected).ToArray();
+            specificationPicker.ItemsSource = available.Contains(selected) ? available : available.Append(selected).ToArray();
             specificationPicker.SelectedItem = selected;
             refreshing = false;
             ShowEffective();

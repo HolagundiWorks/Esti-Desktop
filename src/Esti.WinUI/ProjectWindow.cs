@@ -178,9 +178,11 @@ public sealed partial class ProjectWindow : Window
         return bar;
     }
 
-    private StackPanel Show(string section, string heading, BreadcrumbStep[]? parents = null, string? breadcrumbLabel = null)
+    private StackPanel Show(string section, string heading, BreadcrumbStep[]? parents = null, string? breadcrumbLabel = null,
+        bool showProjectTabs = true, Estimate? estimateTabContext = null)
     {
         activeSection = section;
+        tabEstimate = estimateTabContext;
         addReferenceSpecification = null;
         TimeFirstFrame(section);
         // A new page starts with a clear status, so messages from the previous page do not linger.
@@ -200,23 +202,19 @@ public sealed partial class ProjectWindow : Window
         ProjectTitle.Text = project?.Details.Name ?? "";
         ProjectNumber.Text = project?.Details.Number ?? "";
         ProjectNumber.Visibility = ProjectNumber.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        ProjectHeader.Visibility = DetailsLink.Visibility = EstimatesLink.Visibility = AgreementLink.Visibility = BillingLink.Visibility =
-            SpecificationsLink.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
-        LevelsLink.Visibility = SpecificationsLink.Visibility;
-        ElementsLink.Visibility = SpecificationsLink.Visibility;
-        Sidebar.SelectedItem = SidebarItem(section);
+        ProjectHeader.Visibility = ProjectLink.Visibility = HasWorkbook ? Visibility.Visible : Visibility.Collapsed;
+        SyncProjectTabs(showProjectTabs);
+        SetSidebarSelection(section);
         return page;
     }
 
     private object? SidebarItem(string? section) => section switch
     {
-        "projects" => ProjectsLink, "details" => DetailsLink, "estimates" => EstimatesLink, "agreement" => AgreementLink,
-        "billing" or "bill" => BillingLink, "specifications" => SpecificationsLink, "levels" => LevelsLink,
-        "elements" => ElementsLink, "materials" => BrandedMaterialsLink,
+        "projects" => ProjectsLink, "materials" => BrandedMaterialsLink,
         "branded-works" => BrandedWorksLink,
         "Company settings" => CompanyLink, "Clients" => ClientsLink, "Contractors" => ContractorsLink,
         "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem,
-        "support" => SupportLink, _ => null
+        "support" => SupportLink, _ => HasWorkbook && ProjectTab(section) is not null ? ProjectLink : null
     };
 
     private BreadcrumbStep[] ProjectBreadcrumbs()
@@ -241,8 +239,9 @@ public sealed partial class ProjectWindow : Window
 
     private async void SelectSection(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
+        if (syncingSidebar) return;
         var section = args.IsSettingsSelected ? "settings" : (args.SelectedItem as NavigationViewItem)?.Tag as string;
-        if (section is not null) await NavigateToSection(section);
+        if (section is not null) await NavigateToSection(section == "project-workspace" ? "details" : section);
     }
 
     private Task NavigateToSection(string section)
@@ -255,14 +254,15 @@ public sealed partial class ProjectWindow : Window
             return Run(async () =>
             {
                 if (activeSection == "rates" || await CanLeave()) await ChooseRateCategory(category);
-                else Sidebar.SelectedItem = SidebarItem(activeSection);
+                else SetSidebarSelection(activeSection);
             });
         }
         return Run(async () =>
         {
             if (!await CanLeave())
             {
-                Sidebar.SelectedItem = SidebarItem(activeSection);
+                SetSidebarSelection(activeSection);
+                SyncProjectTabs();
                 return;
             }
             if (section == "details" && project is not null) ShowDetails(project.Details, false);
@@ -270,6 +270,9 @@ public sealed partial class ProjectWindow : Window
             else if (section == "specifications" && project is not null) ShowSpecifications();
             else if (section == "levels" && project is not null) ShowBuildingSetup();
             else if (section == "elements" && project is not null) ShowElements();
+            else if (section == "level-specifications" && project is not null) ShowSpecificationOverrides(ReadElementCatalogue());
+            else if (section == "measured-elements" && project is not null) ShowMeasuredElements();
+            else if (section == "room-finishes" && project is not null) ShowRoomFinishes();
             else if (section == "materials") ShowBrandedCatalogue(work: false);
             else if (section == "branded-works") ShowBrandedCatalogue(work: true);
             else if (section == "agreement" && project is not null) ShowAgreement();
@@ -431,7 +434,7 @@ public sealed partial class ProjectWindow : Window
     {
         var page = Show("details", creating ? "New project" : editing ? "Edit project details" : "Project details",
             creating || !editing ? [new("Projects", ShowProjects)] : ProjectBreadcrumbs(),
-            !creating && !editing ? details.Name : null);
+            !creating && !editing ? details.Name : null, showProjectTabs: !creating);
         if (!editing)
         {
             var main = new List<Button>();
@@ -446,42 +449,61 @@ public sealed partial class ProjectWindow : Window
             var exchange = new List<Button> { Command("Create backup…", BackupProject), Command("Export project package…", ExportProjectPackage),
                 Command("Export pinned resources…", ExportResourcePackage) };
             if (!readOnly) exchange.Add(Command("Import pinned resources…", ImportResourcePackage));
-            page.Children.Add(new StackPanel { Spacing = 8, Children = { SectionHeading("Backup and exchange"), Actions([.. exchange]) } });
+            var files = DetailCard("Backup and exchange", out var filesCard);
+            foreach (var command in exchange) files.Children.Add(command);
             var p = details.Profile;
-            void Section(string heading, IEnumerable<(string Key, string Value)> rows, ProjectPartyDetails? party = null)
+            Border Section(string heading, IEnumerable<(string Key, string Value)> rows, ProjectPartyDetails? party = null)
             {
-                page.Children.Add(SectionHeading(heading));
-                if (PartyLogo(party) is { } logo) page.Children.Add(logo);
-                foreach (var (key, value) in rows) page.Children.Add(SummaryRow(key, value));
+                var body = DetailCard(heading, out var card);
+                if (PartyLogo(party) is { } logo) body.Children.Add(logo);
+                foreach (var (key, value) in rows) body.Children.Add(SummaryRow(key, value));
+                return card;
             }
-            Section("Project", [("Project name", details.Name), ("Project number", details.Number), ("Location", details.Location),
-                ("Site address", p.SiteAddress), ("Scope and exclusions", p.Scope)]);
-            Section("Client", [("Client", details.Client), ("Address", p.ClientAddress), ("Contact person", p.ClientContact),
+            var projectCard = Section("Identity and site", [("Project name", details.Name), ("Project number", details.Number),
+                ("Location", details.Location), ("Site address", p.SiteAddress)]);
+            var scopeCard = Section("Description", [("Scope and exclusions", p.Scope)]);
+            var clientCard = Section("Client", [("Client", details.Client), ("Address", p.ClientAddress), ("Contact person", p.ClientContact),
                 ("Requisition reference", p.ClientReference), .. PartyRows(p.ClientDirectoryDetails, withAddressAndContact: false)],
                 p.ClientDirectoryDetails);
-            Section("Contractor", [("Contractor", p.Contractor), .. PartyRows(p.ContractorDirectoryDetails)], p.ContractorDirectoryDetails);
-            Section("Preparing office", [("Company", p.Company),
+            var contractorCard = Section("Contractor", [("Contractor", p.Contractor), .. PartyRows(p.ContractorDirectoryDetails)], p.ContractorDirectoryDetails);
+            var companyCard = Section("Preparing office", [("Company", p.Company),
                 .. p.CompanyDirectoryDetails is null ? [("Address", p.CompanyAddress)] : PartyRows(p.CompanyDirectoryDetails)],
                 p.CompanyDirectoryDetails);
-            Section("Prepared by", [("Name", p.Engineer), .. p.PreparedByDetails is { } prepared ? EngineerRows(prepared)
+            var engineerCard = Section("Prepared by", [("Name", p.Engineer), .. p.PreparedByDetails is { } prepared ? EngineerRows(prepared)
                 : [("Designation and discipline", p.Designation), ("Registration or credentials", p.Registration)]]);
-            Section("Checked by", [("Name", p.CheckedBy), .. p.CheckedByDetails is { } checkedBy ? EngineerRows(checkedBy) : []]);
+            var checkerCard = Section("Checked by", [("Name", p.CheckedBy), .. p.CheckedByDetails is { } checkedBy ? EngineerRows(checkedBy) : []]);
+            page.Children.Add(WorkspaceTabs("Project detail sections",
+                ("Overview", CardLayout(projectCard, scopeCard)), ("Client and contractor", CardLayout(clientCard, contractorCard)),
+                ("Office and engineers", CardLayout(companyCard, engineerCard, checkerCard)), ("Files and backups", CardLayout(filesCard))));
             return;
         }
 
         var profile = office.Read();
-        var name = AddText(page, "Project name (required)", details.Name);
+        var identity = DetailCard("Identity and site", out var identityCard);
+        var description = DetailCard("Description", out var descriptionCard);
+        var clientFields = DetailCard("Client", out var clientForm);
+        var contractorFields = DetailCard("Contractor", out var contractorForm);
+        var preparerFields = DetailCard("Preparation", out var preparerForm);
+        var checkerFields = DetailCard("Review", out var checkerForm);
+        var sections = WorkspaceTabs("Project detail sections",
+            ("Overview", CardLayout(identityCard, descriptionCard)), ("Client and contractor", CardLayout(clientForm, contractorForm)),
+            ("Office and engineers", CardLayout(preparerForm, checkerForm)));
+        page.Children.Add(sections);
+        var name = AddText(identity, "Project name (required)", details.Name);
         AutomationProperties.SetIsRequiredForForm(name, true);
-        var number = AddText(page, "Project number", details.Number);
-        var location = AddText(page, "Location", details.Location);
-        var site = AddText(page, "Site address", details.Profile.SiteAddress);
-        var scope = AddText(page, "Scope and exclusions", details.Profile.Scope);
-        var client = AddChoice(page, "Client", details.Client, profile.Clients.Select(item => item.Name));
+        var number = AddText(identity, "Project number", details.Number);
+        var location = AddText(identity, "Location", details.Location);
+        var site = AddText(identity, "Site address", details.Profile.SiteAddress);
+        var scope = AddText(description, "Scope and exclusions", details.Profile.Scope);
+        scope.AcceptsReturn = true;
+        scope.TextWrapping = TextWrapping.Wrap;
+        scope.MinHeight = 120;
+        var client = AddChoice(clientFields, "Client", details.Client, profile.Clients.Select(item => item.Name));
         var clientDetails = details.Profile.ClientDirectoryDetails;
         var clientSummary = Label(FormatPartyDetails(clientDetails, includeAddressAndContact: creating));
-        page.Children.Add(clientSummary);
-        var address = creating ? null : AddText(page, "Client address", details.Profile.ClientAddress);
-        var contact = creating ? null : AddText(page, "Client contact", details.Profile.ClientContact);
+        clientFields.Children.Add(clientSummary);
+        var address = creating ? null : AddText(clientFields, "Client address", details.Profile.ClientAddress);
+        var contact = creating ? null : AddText(clientFields, "Client contact", details.Profile.ClientContact);
         client.SelectionChanged += (_, _) =>
         {
             clientDetails = FindPartyDetails(profile.Clients, client.SelectedItem as string);
@@ -489,24 +511,24 @@ public sealed partial class ProjectWindow : Window
             if (address is not null) address.Text = clientDetails?.Address ?? "";
             if (contact is not null) contact.Text = clientDetails?.Contact ?? "";
         };
-        var reference = AddText(page, "Client requisition reference", details.Profile.ClientReference);
-        var contractor = AddChoice(page, "Contractor", details.Profile.Contractor, profile.Contractors.Select(item => item.Name));
+        var reference = AddText(clientFields, "Client requisition reference", details.Profile.ClientReference);
+        var contractor = AddChoice(contractorFields, "Contractor", details.Profile.Contractor, profile.Contractors.Select(item => item.Name));
         var contractorDetails = details.Profile.ContractorDirectoryDetails;
         var contractorSummary = Label(FormatPartyDetails(contractorDetails));
-        page.Children.Add(contractorSummary);
+        contractorFields.Children.Add(contractorSummary);
         contractor.SelectionChanged += (_, _) =>
         {
             contractorDetails = FindPartyDetails(profile.Contractors, contractor.SelectedItem as string);
             contractorSummary.Text = FormatPartyDetails(contractorDetails);
         };
         // Engineers come from Company settings. Their designation, discipline, registration and credentials are copied in.
-        var engineer = AddChoice(page, "Prepared by", details.Profile.Engineer, profile.Engineers);
+        var engineer = AddChoice(preparerFields, "Prepared by", details.Profile.Engineer, profile.Engineers);
         var engineerSummary = Label("");
-        page.Children.Add(engineerSummary);
-        var checker = AddChoice(page, "Checked by", details.Profile.CheckedBy, profile.Engineers);
+        preparerFields.Children.Add(engineerSummary);
+        var checker = AddChoice(checkerFields, "Checked by", details.Profile.CheckedBy, profile.Engineers);
         var checkerSummary = Label("");
-        page.Children.Add(checkerSummary);
-        if (profile.Engineers.Length == 0) page.Children.Add(Label("Add engineers in Company settings to choose them here."));
+        checkerFields.Children.Add(checkerSummary);
+        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers in Company settings to choose them here."));
         ProjectPerson? Person(ComboBox box, string previousName, ProjectPerson? previous)
         {
             var chosen = (string?)box.SelectedItem ?? "";
@@ -551,6 +573,11 @@ public sealed partial class ProjectWindow : Window
         hasPendingEdit = () => Read() != details;
         SaveEditor = async () =>
         {
+            if (string.IsNullOrWhiteSpace(name.Text) && sections.SelectedIndex != 0)
+            {
+                sections.SelectedIndex = 0;
+                FocusWhenLoaded(name);
+            }
             if (!CheckRequiredName(name, "Enter a project name.")) return;
             var input = Read().Validated();
             if (profile.Company.Name.Length > 0)

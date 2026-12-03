@@ -20,7 +20,13 @@ public sealed record ElementCatalogue(int SchemaVersion, string Id, int Version,
     }
 }
 
-public sealed record FamilySelection(string FamilyId, bool Enabled, string? SpecificationSourceId);
+public sealed record FamilySelection(string FamilyId, bool Enabled, string? SpecificationSourceId)
+{
+    public IReadOnlyList<string>? AllowedSpecificationSourceIds { get; init; }
+
+    public bool AllowsSpecification(string sourceId) =>
+        AllowedSpecificationSourceIds is null || AllowedSpecificationSourceIds.Contains(sourceId, StringComparer.Ordinal);
+}
 
 public sealed record FamilySpecificationOverride(string FamilyId, string BuildingId, string? LevelId, string? SourceId);
 
@@ -41,7 +47,10 @@ public sealed record ElementSetup(string CatalogueId, int CatalogueVersion, IRea
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var family in Families)
             if (family is null || string.IsNullOrWhiteSpace(family.FamilyId) || !ids.Add(family.FamilyId) ||
-                family.SpecificationSourceId is { } source && string.IsNullOrWhiteSpace(source))
+                family.SpecificationSourceId is { } source &&
+                    (string.IsNullOrWhiteSpace(source) || !family.AllowsSpecification(source)) ||
+                family.AllowedSpecificationSourceIds is { } allowed &&
+                    (allowed.Any(string.IsNullOrWhiteSpace) || allowed.Distinct(StringComparer.Ordinal).Count() != allowed.Count))
                 throw new ArgumentException("Each family needs a unique ID and a valid specification reference.");
         if (SpecificationOverrides is { Count: > 10_000 })
             throw new ArgumentException("A project may have up to 10,000 specification overrides.");

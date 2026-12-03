@@ -13,7 +13,13 @@ public sealed partial class ProjectWindow
     {
         if (project is not { } owner) return;
         var profile = owner.Details.Profile;
-        var page = Show("elements", "Room finish schedule", ProjectBreadcrumbs());
+        var page = Show("room-finishes", "Room finish schedule", ProjectBreadcrumbs());
+        if (profile.ElementSetup?.Families.Any(family => family.FamilyId == "finishes" && family.Enabled) != true &&
+            profile.RoomFinishes is not { Count: > 0 })
+        {
+            page.Children.Add(Label("Enable Finishes under Element families to start a room finish schedule."));
+            return;
+        }
         var list = new ListView { Header = "Floor and ceiling finishes", DisplayMemberPath = nameof(RoomFinishRow.Label), MaxHeight = 330,
             ItemsSource = (profile.RoomFinishes ?? []).Select(item => new RoomFinishRow(item,
                 $"{item.Room} · {item.Surface} · Gross {item.GrossArea} · Excluded {item.ExcludedArea} · Net {item.NetArea} m²")).ToArray() };
@@ -34,7 +40,8 @@ public sealed partial class ProjectWindow
     {
         if (readOnly || project is not { } owner || projectPath is not { } path) return;
         var profile = owner.Details.Profile;
-        var page = Show("elements", current is null ? "Add room finish" : "Edit room finish", ProjectBreadcrumbs());
+        var page = Show("room-finishes", current is null ? "Add room finish" : "Edit room finish",
+            [.. ProjectBreadcrumbs(), new("Room finishes", ShowRoomFinishes)]);
         var locations = (profile.BuildingSetup?.Buildings ?? []).SelectMany(building =>
             building.Levels.Select(level => new RoomLocation(building.Id, level.Id, $"{building.Name} · {level.Name}"))).ToArray();
         var specifications = (profile.Specifications ?? []).Where(item =>

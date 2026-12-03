@@ -12,7 +12,7 @@ public sealed partial class ProjectWindow
     private void ShowWallFinishes(MeasuredElement wall)
     {
         if (project is not { } owner || projectPath is not { } path || wall.Kind != MeasuredElementKind.MasonryWall) return;
-        var page = Show("elements", $"{wall.Name} · Wall finish surfaces", ProjectBreadcrumbs());
+        var page = Show("measured-elements", $"{wall.Name} · Wall finish surfaces", MeasuredElementBreadcrumbs());
         var profile = owner.Details.Profile;
         var current = wall.Finishes ?? [];
         var sources = (profile.Specifications ?? []).Where(item => MeasurementCalculator.Compatible(item.Unit, MeasurementTemplate.Find("area")))

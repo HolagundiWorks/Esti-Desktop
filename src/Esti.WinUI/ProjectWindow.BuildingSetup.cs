@@ -13,32 +13,31 @@ public sealed partial class ProjectWindow
         if (project is not { } owner || projectPath is not { } path) return;
         var setup = owner.Details.Profile.BuildingSetup ?? new BuildingSetup(0, []);
         var page = Show("levels", "Building and levels", ProjectBreadcrumbs());
-        page.Children.Add(Action("Open element families", async () =>
-        {
-            if (await CanLeave()) ShowElements();
-        }));
+        var datumPanel = DetailCard("Elevation reference", out var datumCard);
+        var buildings = WorkspaceTabs("Building and level sections", ("Project datum", CardLayout(datumCard)));
+        page.Children.Add(buildings);
         if (readOnly)
         {
-            page.Children.Add(Label($"Project datum · {setup.Datum} m"));
+            datumPanel.Children.Add(SummaryRow("Project datum", $"{setup.Datum} m"));
             foreach (var building in setup.Buildings)
             {
-                page.Children.Add(SectionHeading(building.Name));
                 var heights = building.Resolve(setup.Datum);
-                foreach (var level in building.Levels) page.Children.Add(Label($"{level.Name} · {heights[level.Id]} m"));
+                var levelPanel = DetailCard("Levels", out var levelsCard);
+                foreach (var level in building.Levels) levelPanel.Children.Add(SummaryRow(level.Name, $"{heights[level.Id]} m"));
+                buildings.TabItems.Add(new TabViewItem { Header = building.Name, Content = CardLayout(levelsCard), IsClosable = false });
             }
             return;
         }
 
-        page.Children.Add(Label("Enter signed elevations in metres. Offsets can refer to the project datum or an earlier level in the building."));
+        datumPanel.Children.Add(Label("Enter signed elevations in metres. Offsets can refer to the project datum or an earlier level in the building."));
         var dirty = false;
-        var datum = Field(page, "Project datum (m)", setup.Datum.ToString(CultureInfo.CurrentCulture));
-        var buildings = new StackPanel { Spacing = 12 };
-        page.Children.Add(buildings);
+        var datum = Field(datumPanel, "Project datum (m)", setup.Datum.ToString(CultureInfo.CurrentCulture));
         var readBuildings = new List<Func<BuildingLevels>>();
         foreach (var building in setup.Buildings) AddBuilding(building);
         page.Children.Add(Actions(Action("Add building", () =>
         {
             AddBuilding(new BuildingLevels(Guid.NewGuid().ToString("N"), "", []));
+            buildings.SelectedIndex = buildings.TabItems.Count - 1;
             dirty = true;
             return Task.CompletedTask;
         })));
@@ -63,9 +62,13 @@ public sealed partial class ProjectWindow
 
         void AddBuilding(BuildingLevels building)
         {
-            var panel = new StackPanel { Spacing = 8 };
-            buildings.Children.Add(panel);
+            var panel = DetailCard("Building and levels", out var card);
+            var fallback = $"Building {buildings.TabItems.Count}";
+            var tab = new TabViewItem { Header = string.IsNullOrWhiteSpace(building.Name) ? fallback : building.Name,
+                Content = CardLayout(card), IsClosable = false };
+            buildings.TabItems.Add(tab);
             var name = Field(panel, "Building name", building.Name);
+            name.TextChanged += (_, _) => tab.Header = string.IsNullOrWhiteSpace(name.Text) ? fallback : name.Text.Trim();
             var rows = new StackPanel { Spacing = 8 };
             panel.Children.Add(rows);
             var references = new List<LevelReference> { new(null, "Project datum") };
@@ -83,13 +86,15 @@ public sealed partial class ProjectWindow
             void AddLevel(BuildingLevel level)
             {
                 var number = references.Count;
-                var levelName = Field(rows, $"Level {number} name", level.Name);
-                var elevation = Field(rows, "Elevation or offset (m)", level.ElevationOrOffset.ToString(CultureInfo.CurrentCulture));
+                var levelFields = DetailCard($"Level {number}", out var levelCard);
+                rows.Children.Add(levelCard);
+                var levelName = Field(levelFields, $"Level {number} name", level.Name);
+                var elevation = Field(levelFields, "Elevation or offset (m)", level.ElevationOrOffset.ToString(CultureInfo.CurrentCulture));
                 if (savedLevels.TryGetValue(level.Id, out var saved))
-                    rows.Children.Add(Label($"Saved elevation · {saved} m"));
+                    levelFields.Children.Add(Label($"Saved elevation · {saved} m"));
                 var reference = new ComboBox { Header = "Reference elevation", ItemsSource = references.ToArray(),
                     DisplayMemberPath = "Label", SelectedItem = references.FirstOrDefault(option => option.Id == level.ReferenceLevelId) };
-                rows.Children.Add(reference);
+                levelFields.Children.Add(reference);
                 reference.SelectionChanged += (_, _) => dirty = true;
                 references.Add(new LevelReference(level.Id, string.IsNullOrEmpty(level.Name) ? $"Level {number}" : level.Name));
                 readLevels.Add(() => new BuildingLevel(level.Id, levelName.Text.Trim(), Metres(elevation.Text),

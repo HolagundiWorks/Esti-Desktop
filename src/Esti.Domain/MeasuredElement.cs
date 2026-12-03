@@ -3,7 +3,7 @@ namespace Esti.Domain;
 public enum MeasuredElementKind
 {
     RectangularFooting, MasonryWall, RectangularColumn, RectangularBeam, StairWaist, FabricatedMember, GlazingPanel, AcpPanel,
-    StairLanding, StairTreads, StairRisers
+    StairLanding, StairTreads, StairRisers, RectangularSlab
 }
 
 public sealed record MeasuredElementType(string Id, string Name, MeasuredElementKind Kind, decimal Breadth,
@@ -48,6 +48,7 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
         MeasuredElementKind.RectangularFooting => "foundations",
         MeasuredElementKind.RectangularColumn => "rcc-vertical",
         MeasuredElementKind.RectangularBeam => "rcc-horizontal",
+        MeasuredElementKind.RectangularSlab => "slabs",
         MeasuredElementKind.StairWaist or MeasuredElementKind.StairLanding or MeasuredElementKind.StairTreads
             or MeasuredElementKind.StairRisers => "stairs",
         MeasuredElementKind.FabricatedMember => "fabrication",
@@ -139,6 +140,7 @@ public static class MeasuredElementQuantities
             case MeasuredElementKind.RectangularBeam:
             case MeasuredElementKind.StairWaist:
             case MeasuredElementKind.StairLanding:
+            case MeasuredElementKind.RectangularSlab:
                 if (element.FootingThickness is not > 0 || element.TopLevelId is not null || element.OpeningArea != 0)
                     throw new ArgumentException("A rectangular member requires an approved clear length and two positive section dimensions.");
                 nodes.AddRange([
@@ -155,9 +157,12 @@ public static class MeasuredElementQuantities
                     MeasuredElementKind.RectangularColumn => "column-concrete",
                     MeasuredElementKind.RectangularBeam => "beam-concrete",
                     MeasuredElementKind.StairWaist => "stair-waist-concrete",
+                    MeasuredElementKind.RectangularSlab => "slab-concrete",
                     _ => "stair-landing-concrete"
                 };
-                formula = "Approved clear length × section breadth × section depth × count";
+                formula = element.Kind == MeasuredElementKind.RectangularSlab
+                    ? "Clear plan length × plan breadth × slab thickness × count"
+                    : "Approved clear length × section breadth × section depth × count";
                 break;
             default:
                 throw new ArgumentException("Choose a supported element kind.");

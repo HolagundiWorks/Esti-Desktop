@@ -108,7 +108,8 @@ public sealed partial class ProjectWindow
         var owner = project!;
         var draft = workbook.ReadDraft(path, owner.Id, estimate.Id);
         var resources = workbook.OpenReadOnly(path).Resources;
-        var page = Show("draft", $"{estimate.Details.Name} · Measurements", EstimateBreadcrumbs(), "Measurements");
+        var page = Show("draft", $"{estimate.Details.Name} · Measurements", EstimateBreadcrumbs(), "Measurements",
+            estimateTabContext: estimate);
         var editable = !readOnly && !draft.Approved;
         // The estimate's SOR rate version: chosen explicitly, else the edition its works already use, else the latest.
         var versions = rates.Versions().Where(RateCard.IsMainVersion).ToArray();
@@ -194,7 +195,7 @@ public sealed partial class ProjectWindow
         var owner = project!;
         var initial = existing ?? new MeasurementRow(Guid.NewGuid().ToString("N"), "", false, "1", "", "", "", "", "");
         var page = Show("measurement-edit", "Measurement row",
-            [.. EstimateBreadcrumbs(), new("Measurements", () => ShowDraft(estimate, item.Id))]);
+            [.. EstimateBreadcrumbs(), new("Measurements", () => ShowDraft(estimate, item.Id))], estimateTabContext: estimate);
         var description = AddText(page, "Location or description", initial.Description);
         FocusWhenLoaded(description);
         var deduct = new CheckBox { Content = "Deduct", IsChecked = initial.Deduct };
@@ -241,7 +242,8 @@ public sealed partial class ProjectWindow
             : draft.Approved ? issues.FirstOrDefault(item => item.Revision == draft.RevisionNumber) : null;
         var priced = issue?.Pricing ?? EstimatePricing.Calculate(draft, resources);
         var page = Show("price", $"{estimate.Details.Name} · Pricing and issue",
-            [.. EstimateBreadcrumbs(), new("Measurements", () => ShowDraft(estimate))], "Pricing and issue");
+            [.. EstimateBreadcrumbs(), new("Measurements", () => ShowDraft(estimate))], "Pricing and issue",
+            estimateTabContext: estimate);
         var choices = issues.Select(item => new IssueChoice($"Approved · Revision {item.Revision}", item)).ToList();
         if (!draft.Approved) choices.Insert(0, new IssueChoice($"Draft · Revision {draft.RevisionNumber}", null));
         var picker = new ComboBox { Header = "Revision", ItemsSource = choices, DisplayMemberPath = "Label",
@@ -319,7 +321,7 @@ public sealed partial class ProjectWindow
         var owner = project!;
         var page = Show("rate-analysis", "Rate analysis",
             [.. EstimateBreadcrumbs(), new("Measurements", () => ShowDraft(estimate)),
-                new("Pricing and issue", () => ShowPrice(estimate))]);
+                new("Pricing and issue", () => ShowPrice(estimate))], estimateTabContext: estimate);
         page.Children.Add(Label(item.Description));
         var current = item.Pricing ?? new ItemPricing(null, "", 1, [], []);
         var currency = AddText(page, "Currency", draft.PricingPolicy.Currency);

@@ -10,7 +10,7 @@ public sealed partial class ProjectWindow
     private void ShowElementDrawingLink(MeasuredElement element)
     {
         if (readOnly || project is not { } owner || projectPath is not { } path) return;
-        var page = Show("elements", "Link saved drawing length", ProjectBreadcrumbs());
+        var page = Show("measured-elements", "Link saved drawing length", MeasuredElementBreadcrumbs());
         var files = workbook.ListDrawings(path);
         var latest = files.GroupBy(item => item.Number).Select(group => group.MaxBy(item => item.Revision)!)
             .ToDictionary(item => item.Id, StringComparer.Ordinal);

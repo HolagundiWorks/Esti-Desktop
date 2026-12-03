@@ -13,6 +13,41 @@ public sealed class MeasuredElementTests
         new("wall", "Wall 1", MeasuredElementKind.MasonryWall, "house", "base", "upper", 5m, .23m, null, 1, 1.89m, "Fixture A");
 
     [Fact]
+    public void SlabShortlistPersistsAndLevelsCanUseDifferentGrades()
+    {
+        var family = new FamilySelection("slabs", true, "m20")
+            { AllowedSpecificationSourceIds = ["m20", "m30"] };
+        var setup = new ElementSetup("fixture", 1, [family])
+            { SpecificationOverrides = [new("slabs", "house", "upper", "m30")] };
+        var slab = new MeasuredElement("slab", "RCC slab", MeasuredElementKind.RectangularSlab,
+            "house", "base", null, 5m, 4m, .15m, 2, 0, "Synthetic slab plan");
+        var temp = Directory.CreateTempSubdirectory("esti-slab-spec-");
+        try
+        {
+            var path = Path.Combine(temp.FullName, "slab.esti");
+            var store = new SqliteProjectWorkbook();
+            store.Create(path, new("SLAB", "Synthetic slab", "", "")
+                { Profile = new() { BuildingSetup = Buildings(), ElementSetup = setup, MeasuredElements = [slab] } });
+            var profile = store.Open(path).Details.Profile;
+            var saved = Assert.Single(profile.ElementSetup!.Families);
+            Assert.Equal(new[] { "m20", "m30" }, saved.AllowedSpecificationSourceIds);
+            Assert.False(saved.AllowsSpecification("unrelated"));
+            var storedSlab = Assert.Single(profile.MeasuredElements!);
+            var lower = MeasuredElementQuantities.Calculate(storedSlab, profile.BuildingSetup, profile.ElementSetup);
+            var upper = MeasuredElementQuantities.Calculate(storedSlab with { BaseLevelId = "upper" },
+                profile.BuildingSetup, profile.ElementSetup);
+            Assert.Equal("slab:slab-concrete", lower.ActivityId);
+            Assert.Equal(6m, lower.Net);
+            Assert.Equal(new EffectiveFamilySpecification("m20", SpecificationScope.Project), lower.Specification);
+            Assert.Equal(new EffectiveFamilySpecification("m30", SpecificationScope.Level), upper.Specification);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void ElementTypeAndInstanceOverrideLevelSpecification()
     {
         var type = new MeasuredElementType("type", "Wall type", MeasuredElementKind.MasonryWall, .23m, null, null)

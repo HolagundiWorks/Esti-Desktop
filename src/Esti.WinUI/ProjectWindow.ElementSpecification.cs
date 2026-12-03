@@ -13,7 +13,7 @@ public sealed partial class ProjectWindow
         var profile = owner.Details.Profile;
         var types = profile.MeasuredElementTypes ?? [];
         var type = types.FirstOrDefault(item => item.Id == element.TypeId);
-        var page = Show("elements", $"{element.Name} · Element specification", ProjectBreadcrumbs());
+        var page = Show("measured-elements", $"{element.Name} · Element specification", MeasuredElementBreadcrumbs());
         var template = MeasurementTemplate.Find(element.Kind switch
         {
             MeasuredElementKind.FabricatedMember => "weight",
@@ -21,7 +21,9 @@ public sealed partial class ProjectWindow
                 or MeasuredElementKind.StairRisers => "area",
             _ => "volume"
         });
-        var available = (profile.Specifications ?? []).Where(item => MeasurementCalculator.Compatible(item.Unit, template))
+        var family = profile.ElementSetup?.Families.FirstOrDefault(item => item.FamilyId == element.FamilyId);
+        var available = (profile.Specifications ?? []).Where(item => MeasurementCalculator.Compatible(item.Unit, template) &&
+                (family?.AllowsSpecification(item.SourceId) ?? true))
             .Select(item => new ElementSpecChoice(new(item.SourceId), $"{item.Code} · {item.Specification}"))
             .Prepend(new ElementSpecChoice(new(null), "Clear specification at this scope"))
             .Prepend(new ElementSpecChoice(null, "Inherit parent specification")).ToArray();
@@ -50,8 +52,13 @@ public sealed partial class ProjectWindow
 
         ComboBox Picker(string header, ElementSpecificationSelection? selection)
         {
-            var selected = available.FirstOrDefault(item => item.Selection == selection)
-                ?? new ElementSpecChoice(selection, "Saved specification unavailable");
+            var selected = available.FirstOrDefault(item => item.Selection == selection);
+            if (selected is null)
+            {
+                var saved = profile.Specifications?.FirstOrDefault(item => item.SourceId == selection?.SourceId);
+                selected = new ElementSpecChoice(selection, saved is null ? "Saved specification unavailable"
+                    : $"{saved.Code} · {saved.Specification} (saved selection)");
+            }
             var picker = new ComboBox { Header = header, DisplayMemberPath = nameof(ElementSpecChoice.Label),
                 ItemsSource = available.Contains(selected) ? available : available.Append(selected).ToArray(), SelectedItem = selected };
             page.Children.Add(picker);

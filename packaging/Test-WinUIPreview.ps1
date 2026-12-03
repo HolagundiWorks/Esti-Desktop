@@ -90,6 +90,12 @@ try {
     Find-Control "Works · 2026-Q1" | Out-Null
     Find-Control "Specification" | Out-Null
     Find-Control "Rate (INR)" | Out-Null
+    $rateCard = Find-Control "RateCard"
+    $expansion = $null
+    if ($rateCard.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$expansion) -and
+        $expansion.Current.ExpandCollapseState -eq [Windows.Automation.ExpandCollapseState]::Collapsed) {
+        $expansion.Expand()
+    }
     Select-Navigation "Notes"
     Find-Control "Chapter" | Out-Null
     Find-Control "154 records · page 1 of 4" | Out-Null

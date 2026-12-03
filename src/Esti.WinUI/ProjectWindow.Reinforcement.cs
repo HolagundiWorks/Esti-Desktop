@@ -16,7 +16,7 @@ public sealed partial class ProjectWindow
     private void ShowReinforcement(MeasuredElement element)
     {
         if (project is not { } owner || projectPath is not { } path || !ReinforcementTakeoff.Supports(element.Kind)) return;
-        var page = Show("elements", $"{element.Name} · Reinforcement schedule", ProjectBreadcrumbs());
+        var page = Show("measured-elements", $"{element.Name} · Reinforcement schedule", MeasuredElementBreadcrumbs());
         var quantities = ReinforcementTakeoff.Calculate(element);
         page.Children.Add(Label($"Member count: {element.Count}"));
         if (element.SteelAllowance is { } allowance)
@@ -88,7 +88,7 @@ public sealed partial class ProjectWindow
         if (readOnly || project is not { } owner || projectPath is not { } path) return;
         var file = await PickOpen(".csv");
         if (file is null) return;
-        var page = Show("elements", "Review approved reinforcement import", ProjectBreadcrumbs());
+        var page = Show("measured-elements", "Review approved reinforcement import", MeasuredElementBreadcrumbs());
         page.Children.Add(Label("Import replaces the schedule for this element. Counts in the CSV are per member."));
         var reference = AddText(page, "Approved drawing or BBS revision", "");
         var preview = new ListView { Header = "Imported bar marks", MaxHeight = 300 };
@@ -136,7 +136,7 @@ public sealed partial class ProjectWindow
     {
         if (readOnly || project is not { } owner || projectPath is not { } path) return;
         var current = element.Reinforcement;
-        var page = Show("elements", existing is null ? "Add bar mark" : "Edit bar mark", ProjectBreadcrumbs());
+        var page = Show("measured-elements", existing is null ? "Add bar mark" : "Edit bar mark", MeasuredElementBreadcrumbs());
         page.Children.Add(Label($"Enter values from the approved detailing for one member. ESTI multiplies the count across {element.Count} identical members."));
         var reference = AddText(page, "Approved drawing or BBS revision", current?.ApprovedReference ?? "");
         reference.IsReadOnly = current is not null;
@@ -193,7 +193,7 @@ public sealed partial class ProjectWindow
     private void EditSteelAllowance(MeasuredElement element)
     {
         if (readOnly || project is not { } owner || projectPath is not { } path || element.Reinforcement is not null) return;
-        var page = Show("elements", "Preliminary steel allowance", ProjectBreadcrumbs());
+        var page = Show("measured-elements", "Preliminary steel allowance", MeasuredElementBreadcrumbs());
         page.Children.Add(Label("Use a documented project allowance for early planning. The result stays in the measured element review."));
         var rate = AddText(page, "Allowance (kg/m³)", element.SteelAllowance?.KilogramsPerCubicMetre.ToString(CultureInfo.CurrentCulture) ?? "");
         var source = AddText(page, "Allowance source", element.SteelAllowance?.Source ?? "");

@@ -16,7 +16,7 @@ public sealed partial class ProjectWindow
     private void ShowWallOpenings(MeasuredElement wall)
     {
         if (project is not { } owner || projectPath is not { } path || wall.Kind != MeasuredElementKind.MasonryWall) return;
-        var page = Show("elements", $"{wall.Name} · Wall opening schedule", ProjectBreadcrumbs());
+        var page = Show("measured-elements", $"{wall.Name} · Wall opening schedule", MeasuredElementBreadcrumbs());
         var items = wall.WallOpenings ?? [];
         page.Children.Add(Label(wall.WallOpenings is null
             ? $"Current aggregate opening area: {wall.OpeningArea} m². Adding positioned openings replaces that area."
@@ -70,7 +70,7 @@ public sealed partial class ProjectWindow
     private void EditWallOpening(MeasuredElement wall, WallOpening? existing)
     {
         if (readOnly || project is not { } owner || projectPath is not { } path) return;
-        var page = Show("elements", existing is null ? "Add wall opening" : "Edit wall opening", ProjectBreadcrumbs());
+        var page = Show("measured-elements", existing is null ? "Add wall opening" : "Edit wall opening", MeasuredElementBreadcrumbs());
         page.Children.Add(Label("Enter the rough opening dimensions in metres. Use the same wall start reference for each opening."));
         var mark = AddText(page, "Opening mark", existing?.Mark ?? "");
         var savedTypes = owner.Details.Profile.WallOpeningTypes ?? [];
