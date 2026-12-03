@@ -79,12 +79,24 @@ try {
 }
 finally {
     if (-not $app.HasExited) {
-        if (-not $app.CloseMainWindow() -or -not $app.WaitForExit(3000)) { Stop-Process -Id $app.Id }
+        if (-not $app.CloseMainWindow() -or -not $app.WaitForExit(3000)) {
+            $app.Kill()
+            if (-not $app.WaitForExit(10000)) { throw "The application did not stop after the startup check." }
+        }
     }
     Remove-Item -LiteralPath $portableMarker
 }
 $expectedExeHash = (Get-FileHash -LiteralPath $exe).Hash
-Remove-Item -LiteralPath $exe
+for ($attempt = 1; ; $attempt++) {
+    try {
+        Remove-Item -LiteralPath $exe -ErrorAction Stop
+        break
+    }
+    catch [IO.IOException], [UnauthorizedAccessException] {
+        if ($attempt -ge 8) { throw }
+        Start-Sleep -Milliseconds 500
+    }
+}
 Install-Esti
 if ((Get-FileHash -LiteralPath $exe).Hash -ne $expectedExeHash) {
     throw "Repair failed to restore the executable."

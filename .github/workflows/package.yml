@@ -7,6 +7,10 @@ permissions:
 jobs:
   packages:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [desktop, winui, portable]
     defaults:
       run:
         shell: pwsh
@@ -19,23 +23,29 @@ jobs:
       - run: dotnet build -c Release --no-restore
       - run: dotnet test -c Release --no-build --filter "Data!=LocalCatalogue"
       - name: Create workbook preservation fixture
+        if: matrix.package != 'portable'
         run: dotnet run --project tools/Esti.Benchmarks -c Release -p:RestoreLockedMode=true -- --release-fixture "$env:RUNNER_TEMP/release-fixture.esti"
       - name: Build and verify packages
+        env:
+          ESTI_PACKAGE: ${{ matrix.package }}
         run: |
           $ErrorActionPreference = 'Stop'
-          choco install nsis --version=3.11 -y --no-progress
-          if ($LASTEXITCODE -ne 0) { throw 'Could not install NSIS.' }
-          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe'
-          ./packaging/Build-Installer.ps1 -MakeNsis $nsis -OmitCatalogue -Output release/ESTI-Setup-x64.exe
-          ./packaging/Build-Installer.ps1 -MakeNsis $nsis -WinUIPreview -OmitCatalogue -Output release/ESTI-WinUI-Setup-x64.exe
-          ./packaging/Build-Installer.ps1 -Portable -WinUIPreview -OmitCatalogue -Output release/ESTI-WinUI-Preview-x64.zip
-          ./packaging/Test-ReleaseArtifact.ps1 -Artifact release/ESTI-Setup-x64.exe
-          ./packaging/Test-ReleaseArtifact.ps1 -Artifact release/ESTI-WinUI-Preview-x64.zip
-          ./packaging/Test-ReleaseArtifact.ps1 -Artifact release/ESTI-WinUI-Setup-x64.exe
-          ./packaging/Test-Installer.ps1 -Setup release/ESTI-Setup-x64.exe -WithoutCatalogue -WorkbookFixture "$env:RUNNER_TEMP/release-fixture.esti"
-          ./packaging/Test-Installer.ps1 -Setup release/ESTI-WinUI-Setup-x64.exe -WithoutCatalogue -WinUI -WorkbookFixture "$env:RUNNER_TEMP/release-fixture.esti"
+          if ($env:ESTI_PACKAGE -eq 'portable') {
+            $output = 'release/ESTI-WinUI-Preview-x64.zip'
+            ./packaging/Build-Installer.ps1 -Portable -WinUIPreview -OmitCatalogue -Output $output
+            ./packaging/Test-ReleaseArtifact.ps1 -Artifact $output
+          } else {
+            choco install nsis --version=3.11 -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Could not install NSIS.' }
+            $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe'
+            $winui = $env:ESTI_PACKAGE -eq 'winui'
+            $output = if ($winui) { 'release/ESTI-WinUI-Setup-x64.exe' } else { 'release/ESTI-Setup-x64.exe' }
+            ./packaging/Build-Installer.ps1 -MakeNsis $nsis -WinUIPreview:$winui -OmitCatalogue -Output $output
+            ./packaging/Test-ReleaseArtifact.ps1 -Artifact $output
+            ./packaging/Test-Installer.ps1 -Setup $output -WithoutCatalogue -WinUI:$winui -WorkbookFixture "$env:RUNNER_TEMP/release-fixture.esti"
+          }
       - uses: actions/upload-artifact@v4
         with:
-          name: esti-unsigned-windows-packages
+          name: esti-unsigned-${{ matrix.package }}-x64
           path: release/*
           if-no-files-found: error
