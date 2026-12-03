@@ -8,6 +8,7 @@
         </Grid.RowDefinitions>
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="F6" Invoked="FocusWorkspace" />
+            <KeyboardAccelerator Key="F1" Invoked="OpenContextHelp" />
             <KeyboardAccelerator Modifiers="Control" Key="N" Invoked="NewProjectShortcut" />
             <KeyboardAccelerator Modifiers="Control" Key="O" Invoked="OpenProjectShortcut" />
             <KeyboardAccelerator Modifiers="Control" Key="S" Invoked="SaveProjectShortcut" />
@@ -46,6 +47,7 @@
                         <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8EF;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Name="SpecificationsLink" Content="Specifications" Tag="specifications" Visibility="Collapsed" Icon="Document" />
                 <NavigationViewItem x:Name="AgreementLink" Content="Agreement" Tag="agreement" Visibility="Collapsed">
                     <NavigationViewItem.Icon>
                         <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8A6;" />
@@ -73,6 +75,8 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItemHeader Content="Resources" />
+                <NavigationViewItem x:Name="BrandedMaterialsLink" Content="Branded materials" Tag="materials" Icon="Library" />
+                <NavigationViewItem x:Name="BrandedWorksLink" Content="Branded works" Tag="branded-works" Icon="Library" />
                 <NavigationViewItem x:Name="RatesLink" Content="RateCard" Tag="rates">
                     <NavigationViewItem.Icon>
                         <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE82D;" />
@@ -106,6 +110,9 @@
                     </NavigationViewItem.MenuItems>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem x:Name="SupportLink" Content="Support and help" Tag="support" Icon="Help" />
+            </NavigationView.FooterMenuItems>
             <NavigationView.PaneFooter>
                 <Border Padding="16,12">
                     <Grid>

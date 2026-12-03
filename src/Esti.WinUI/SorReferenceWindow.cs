@@ -41,8 +41,10 @@ internal sealed class SorReferenceWindow : Window
         AutomationProperties.SetName(tree, "SOR items by chapter");
         AutomationProperties.SetName(addButton, "Add selected SOR item to the open estimate");
 
+        var pin = ToolWindows.KeepOnTop(this);
+        pin.VerticalAlignment = VerticalAlignment.Bottom;
         var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = ToolWindows.Spacing, Padding = new Thickness(24, 16, 24, 8),
-            Children = { version, search } };
+            Children = { version, search, pin } };
         var hint = ToolWindows.Body("Double-click an item to add it to the estimate open in ESTI. Its unit sets the measurement dimensions.");
         hint.Margin = new Thickness(24, 0, 24, 8);
         var body = new Grid { ColumnSpacing = 0 };

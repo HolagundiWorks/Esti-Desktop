@@ -1,7 +1,9 @@
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 
 namespace Esti.WinUI;
@@ -30,6 +32,27 @@ internal static class ToolWindows
         var block = new TextBlock { Text = text, Style = (Style)Resources[style], TextWrapping = TextWrapping.Wrap };
         block.FontFamily = Font;
         return block;
+    }
+
+    public static ToggleButton KeepOnTop(Window window, bool pinned = false, bool compact = false)
+    {
+        var toggle = new ToggleButton
+        {
+            Content = compact ? new SymbolIcon(Symbol.Pin) : "Keep on top",
+            MinHeight = 32,
+            IsChecked = pinned
+        };
+        AutomationProperties.SetName(toggle, "Keep on top");
+        ToolTipService.SetToolTip(toggle, "Keep on top");
+        if (window.AppWindow.Presenter is not OverlappedPresenter presenter)
+        {
+            toggle.IsEnabled = false;
+            return toggle;
+        }
+        presenter.IsAlwaysOnTop = pinned;
+        toggle.Checked += (_, _) => presenter.IsAlwaysOnTop = true;
+        toggle.Unchecked += (_, _) => presenter.IsAlwaysOnTop = false;
+        return toggle;
     }
 
     public static void Prepare(Window window, FrameworkElement root, string title, int width, int height, ElementTheme theme)

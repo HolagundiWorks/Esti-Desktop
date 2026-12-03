@@ -46,6 +46,7 @@ Plan for a menu, primary navigation, document tabs, contextual toolbar, optional
 | Interaction | Keys |
 | --- | --- |
 | Project file commands | Ctrl+N / O / S / Shift+S |
+| Context help in WinUI | F1 |
 | Editing history | Ctrl+Z / Y |
 | Grid editing and search | Ctrl+C / V / D / F, F2, Enter, Tab, Esc |
 | Print or report preview | Ctrl+P |

@@ -53,7 +53,12 @@ public sealed partial class ProjectWindow
     private void EditEstimate(Estimate? estimate)
     {
         var file = projectPath!;
-        var id = project!.Id;
+        var owner = project!;
+        if (estimate is null && owner.Details.Profile.SpecificationsFrozenAt is null)
+        {
+            ShowSpecifications(startEstimate: true);
+            return;
+        }
         var initial = estimate?.Details ?? new EstimateDetails("", EstimateType.Detailed, "");
         var page = Show("estimate-edit", estimate is null ? "New estimate" : "Edit estimate", EstimateBreadcrumbs());
         var name = AddText(page, "Estimate name (required)", initial.Name);
@@ -68,13 +73,14 @@ public sealed partial class ProjectWindow
         {
             if (!CheckRequiredName(name, "Enter an estimate name.")) return Task.CompletedTask;
             var details = Read();
-            var saved = estimate is null ? workbook.CreateEstimate(file, id, details)
+            var saved = estimate is null ? workbook.CreateEstimateFromSpecifications(file, owner, details)
                 : workbook.SaveEstimate(file, estimate with { Details = details });
-            ShowEstimates(saved.Id);
-            ReportStatus("Estimate saved.");
+            if (estimate is null) ShowDraft(saved);
+            else ShowEstimates(saved.Id);
+            ReportStatus(estimate is null ? "Estimate created from the frozen specifications." : "Estimate saved.");
             return Task.CompletedTask;
         };
-        page.Children.Add(Actions(Action("Save estimate", SaveEditor, true),
+        page.Children.Add(Actions(Action(estimate is null ? "Create estimate" : "Save estimate", SaveEditor, true),
             Action("Cancel", () => { ShowEstimates(estimate?.Id); return Task.CompletedTask; })));
     }
 

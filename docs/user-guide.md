@@ -59,13 +59,13 @@ Save the project first. In **Estimates**, choose **New estimate** and enter the 
 The bottom bar has two tools that open in their own windows:
 
 - **SOR reference:** lists the SOR by chapter, then specification, then item, with code, short text, unit and rate. Choose the rate version, or search by code or text. Select an item to see its full specification. Double-click it, press Enter, or choose **Add to estimate** to add it to the estimate whose **Measurements** page is open. ESTI pins the item at that version, picks the measurement columns from its unit, and keeps any unsaved measurements. Items whose unit cannot be measured are refused with a message.
-- **Calculator:** the Architect Calculator from the ARCHICAL Android app, in a small window that stays on top. It is operated from the keyboard, with no keypad.
+- **Calculator:** a compact keyboard-operated window. Select the **ⓘ** button for instructions.
   - **Dimensions:** type them separated by `x` or `*`, using `'` for feet and `"` for inches, for example `10'6" x 20'`. One factor is a running length, two an area, and three or more a volume.
   - **Results:** the badge shows which kind it is. The display shows the result in feet units when you typed feet or inches, and metric otherwise. The cells show metres, feet, square metres, square feet, cubic metres and cubic feet.
   - **Arithmetic:** + − / ^ and brackets work, so `(2 + 3) x 4` is an area of 20 m². Results are exact decimals.
   - **Keys:** Enter calculates, and the result stays in the box so an operator continues from it. Esc clears. Click a result cell to copy it for a measurement or rate field.
 
-Both windows close with ESTI.
+Both windows have a **Keep on top** toggle and close with ESTI. The calculator starts pinned, and SOR starts unpinned.
 
 In the WinUI preview, **Measurements** is laid out like a measurement book. Each work item has a header showing the item and its SOR text, the UOM, the rate, the total quantity and the amount. Below it is a table with columns Sl, Item, Deduct, Nos, Length, Breadth, Height and Quantity. The work's unit sets which dimension columns can be filled:
 
@@ -85,6 +85,17 @@ When you pin an SOR work, ESTI suggests the matching template from its unit and 
 4. Open the restored file from the Projects menu. Compare it with your original before deciding which copy to use.
 
 Backups contain committed data. Restoring creates a separate workbook and preserves the original backup. See [workbook compatibility](workbook-format.md) for schema details.
+
+## Freeze project specifications and start an estimate
+
+1. In the WinUI preview, open **Estimates → New estimate** to start the specification wizard, or open **Specifications** directly.
+2. Choose a catalogue version, filter by category, code or description, and add the work items you want. For extra work, expand **Publish additional work**, enter the specification and unit, then publish and add it. Choose **Save specification draft** if you want to resume later.
+3. Select **Review specifications**, check the selected work and units, then confirm **Freeze specifications**. The frozen project list is locked. You can still open estimates that existed before the freeze.
+4. Enter the name and type of the new estimate. **Create estimate** opens Measurements with the frozen work items already listed. Catalogue work keeps the selected rate and source. Older saved specifications without a catalogue snapshot start unpriced.
+
+To request contractor rates, open **Agreement** and choose a contractor. New schedules use the saved project specifications. Use **Add missing project specifications** to bring additions into an existing draft. Export a blank quote request, ask the contractor to fill **RateINR** while retaining the headers and identifiers, then import and review the rates before freezing the agreement.
+
+Under **Resources → Branded materials** or **Branded works**, expand the add-rate form. Search the existing list and choose an item from the dropdown to copy its description and billing unit. For works, searches such as `uPVC window`, `fire door`, or `fabrication` can help locate an item. Choose **Manual entry** for an item outside the catalogue. Enter the brand, INR rate, and supplier reference before publishing. Pin a branded material for rate analysis or a branded work for estimate pricing. Branded works are also available in the project specification picker.
 
 ## Publish and pin work definitions
 

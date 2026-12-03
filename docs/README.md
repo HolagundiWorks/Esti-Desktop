@@ -13,6 +13,7 @@
 | [Estimation and reporting](estimation.md) | Item register, measurement input, units, formulas, rates, totals, BOQ, approvals and exports |
 | [CPWD-oriented workflow specification](cpwd-workflow.md) | Planned project and party records, detailed estimates, MB, rate analysis, reconciliation and contractor bills |
 | [Drawing takeoff and relationships](takeoff-relationships.md) | Drawing versions, calibration, geometry evidence, generated quantities and graph behavior |
+| [CAD takeoff companion](cad-kit-takeoff-plan.md) | CAD grids, member and opening marks, room finishes, RCC quantities and ESTI packaging |
 | [Architecture](architecture.md) | Module boundaries, persistence ownership, commands, dependency choices and diagnostics |
 | [Workbook format](workbook-format.md) | Shipped schema, file compatibility, migrations, backups and future logical model |
 | [Developer practices](development-practices.md) | Do’s and don’ts, onboarding and change workflow |
@@ -20,6 +21,15 @@
 | [Verification and release](quality-release.md) | Test matrix, benchmark workloads, build and packaging gates |
 | [Decision register](decisions/README.md) | Accepted baselines and open choices with their required evidence |
 | [Using the current app](user-guide.md) | Workflows available in the current build |
+| [Quick start](QUICK_START_GUIDE.md) | Start a project and produce an estimate |
+| [Installation and distribution](INSTALLATION_AND_DISTRIBUTION.md) | Install, repair, upgrade, portable mode and rollback |
+| [Backup and recovery](BACKUP_AND_RECOVERY.md) | Checkpoints, manual backups and workbook recovery |
+| [Troubleshooting](TROUBLESHOOTING.md) | Common faults and recovery actions |
+| [Support policy](SUPPORT_POLICY.md) | Reporting, sharing diagnostics and support scope |
+| [Product readiness audit](PRODUCT_READINESS_AUDIT.md) | Packaging gaps, implementation priorities and approvals |
+| [Release engineering](RELEASE_ENGINEERING.md) | Versioning, channels, signatures and artifact checks |
+| [Licensing architecture](LICENSING_ARCHITECTURE.md) | Open-source compliance and package inventory |
+| [Branding guidelines](BRANDING_GUIDELINES.md) | Marks, icons, templates and typography |
 | [Third-party notices](../THIRD-PARTY-NOTICES.md) | Licenses, font provenance and the dependency inventory entry point |
 
 ## Historical references

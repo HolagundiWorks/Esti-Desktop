@@ -1,6 +1,6 @@
 # ESTI
 
-The repository includes the five `2026-Q1` RateCard CSVs in `Esti_SOR_CSV` for catalogue tests and Windows packaging. Run `./prototype/Build-RateCard.ps1` to prepare the browser mockup from those files. A checkout without the catalogue can use `dotnet test -c Release --filter "Data!=LocalCatalogue"`.
+The repository includes the five `2026-Q1` RateCard CSVs in `Esti_SOR_CSV` for local catalogue tests. Release review artifacts omit those files while redistribution is reviewed. Run `./prototype/Build-RateCard.ps1` to prepare the browser mockup from the local sources. A checkout without the catalogue can use `dotnet test -c Release --filter "Data!=LocalCatalogue"`.
 
 ESTI is a Windows-native, offline-first application for construction estimation and quantity takeoff. The WPF release baseline supports workbook management, resource libraries, measurements, pricing, approved estimates, drawing takeoff, assemblies and tender review. The WinUI 3 preview provides the new desktop shell and the workflows listed in the [migration roadmap](docs/roadmap.md#winui-3-migration).
 
@@ -12,6 +12,8 @@ The WPF header, WinUI sidebar, and executable icons use the supplied [ESTi brand
 - [Development roadmap](docs/roadmap.md) for the next milestone and acceptance criteria.
 - [Agent rules](AGENTS.md) and [development practices](docs/development-practices.md) for contributors.
 - [User guide](docs/user-guide.md) for the current app.
+- [Quick start](docs/QUICK_START_GUIDE.md), [installation](docs/INSTALLATION_AND_DISTRIBUTION.md), and [support](docs/SUPPORT_POLICY.md).
+- [Product readiness audit](docs/PRODUCT_READINESS_AUDIT.md), [licence and compliance](docs/LICENSING_ARCHITECTURE.md), and [release engineering](docs/RELEASE_ENGINEERING.md).
 
 ## Build and run
 

@@ -56,7 +56,7 @@ public sealed class SqliteResourceLibrary(string path, string? defaultFolder = n
                     PRAGMA user_version=2;
                     """, transaction: tx);
             }
-            if (defaultFolder is not null)
+            if (defaultFolder is not null && Directory.Exists(defaultFolder))
             {
                 db.Execute("CREATE TABLE IF NOT EXISTS seed_edition (edition TEXT PRIMARY KEY) STRICT", transaction: tx);
                 if (db.Execute("INSERT OR IGNORE INTO seed_edition VALUES (@edition)",

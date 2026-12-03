@@ -191,6 +191,8 @@ public sealed partial class ProjectViewModel : ObservableObject
         Profile = new ProjectProfile(SiteAddress, Scope, ClientAddress, ClientContact, ClientReference, Company, CompanyAddress, Engineer, Designation, Registration, CheckedBy, SanctionReference, RateBasis)
         {
             Contractor = Contractor,
+            Specifications = project?.Details.Profile.Specifications,
+            SpecificationsFrozenAt = project?.Details.Profile.SpecificationsFrozenAt,
             ClientDirectoryDetails = project?.Details.Client == ProjectClient
                 ? project.Details.Profile.ClientDirectoryDetails is { } client
                     ? client with { Address = ClientAddress, Contact = ClientContact } : null
@@ -260,7 +262,7 @@ public sealed partial class ProjectViewModel : ObservableObject
         OpenWorkbook(dialog.FileName, readOnly: readOnly);
     }
 
-    private void OpenWorkbook(string filePath, RecentProject? previous = null, bool readOnly = false)
+    internal void OpenWorkbook(string filePath, RecentProject? previous = null, bool readOnly = false)
     {
         TryWorkbookAction(() =>
         {
@@ -473,9 +475,10 @@ public sealed partial class ProjectViewModel : ObservableObject
     {
         var editor = new EstimateEditor(existing?.Details, (owner, details) => TryWorkbookAction(() =>
         {
-            var saved = existing is null
-                ? workbooks.CreateEstimate(path!, project!.Id, details)
-                : workbooks.SaveEstimate(path!, existing with { Details = details });
+            var saved = existing is not null ? workbooks.SaveEstimate(path!, existing with { Details = details })
+                : project!.Details.Profile.SpecificationsFrozenAt is not null
+                    ? workbooks.CreateEstimateFromSpecifications(path!, project, details)
+                    : workbooks.CreateEstimate(path!, project.Id, details);
             if (existing is null)
                 Estimates.Add(saved);
             else

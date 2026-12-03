@@ -26,6 +26,8 @@ public sealed partial class ProjectWindow : Window
     private readonly SqliteProjectHistory history;
     private readonly OfficeDirectory office;
     private readonly RateCard rates;
+    private readonly ProjectRecovery recovery;
+    private readonly HashSet<string> recoveryCaptured = new(StringComparer.OrdinalIgnoreCase);
     private Project? project;
     private string? projectPath;
     private bool readOnly;
@@ -58,6 +60,8 @@ public sealed partial class ProjectWindow : Window
         history = new SqliteProjectHistory(Path.Combine(data, "preferences.sqlite"));
         office = new OfficeDirectory(Path.Combine(data, "office.json"));
         rates = new RateCard(Path.Combine(folder, "Esti_SOR_CSV"), Path.Combine(data, "RateCards"));
+        localCatalogue = new SqliteResourceLibrary(Path.Combine(data, "local-catalogue.sqlite"));
+        recovery = new ProjectRecovery(workbook, Path.Combine(data, "Recovery"));
         AppWindow.Closing += GuardClose;
         Closed += (_, _) => CloseToolWindows();
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
@@ -196,7 +200,8 @@ public sealed partial class ProjectWindow : Window
         ProjectTitle.Text = project?.Details.Name ?? "";
         ProjectNumber.Text = project?.Details.Number ?? "";
         ProjectNumber.Visibility = ProjectNumber.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        ProjectHeader.Visibility = DetailsLink.Visibility = EstimatesLink.Visibility = AgreementLink.Visibility = BillingLink.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
+        ProjectHeader.Visibility = DetailsLink.Visibility = EstimatesLink.Visibility = AgreementLink.Visibility = BillingLink.Visibility =
+            SpecificationsLink.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
         Sidebar.SelectedItem = SidebarItem(section);
         return page;
     }
@@ -204,9 +209,11 @@ public sealed partial class ProjectWindow : Window
     private object? SidebarItem(string? section) => section switch
     {
         "projects" => ProjectsLink, "details" => DetailsLink, "estimates" => EstimatesLink, "agreement" => AgreementLink,
-        "billing" or "bill" => BillingLink,
+        "billing" or "bill" => BillingLink, "specifications" => SpecificationsLink, "materials" => BrandedMaterialsLink,
+        "branded-works" => BrandedWorksLink,
         "Company settings" => CompanyLink, "Clients" => ClientsLink, "Contractors" => ContractorsLink,
-        "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem, _ => null
+        "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem,
+        "support" => SupportLink, _ => null
     };
 
     private BreadcrumbStep[] ProjectBreadcrumbs()
@@ -257,11 +264,15 @@ public sealed partial class ProjectWindow : Window
             }
             if (section == "details" && project is not null) ShowDetails(project.Details, false);
             else if (section == "estimates" && project is not null) ShowEstimates();
+            else if (section == "specifications" && project is not null) ShowSpecifications();
+            else if (section == "materials") ShowBrandedCatalogue(work: false);
+            else if (section == "branded-works") ShowBrandedCatalogue(work: true);
             else if (section == "agreement" && project is not null) ShowAgreement();
             else if (section == "billing" && project is not null) ShowBilling();
             else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
             else if (section == "rates") ShowRateCard();
             else if (section == "settings") ShowAppearance();
+            else if (section == "support") ShowSupport();
             else ShowProjects();
         });
     }
@@ -294,7 +305,12 @@ public sealed partial class ProjectWindow : Window
     {
         var page = Show("projects", "Projects");
         page.Children.Add(Actions(Action("New project", CreateProject, true), Action("Open project…", () => ChooseProject(false)),
-            Command("Open as read-only…", OpenReadOnly)));
+            Command("Open as read-only…", OpenReadOnly),
+            Action("Quick start", () =>
+            {
+                ShowSupport("Quick start");
+                return Task.CompletedTask;
+            })));
         if (HasWorkbook)
         {
             var current = Action($"Go to {project!.Details.Name}", () =>
@@ -377,11 +393,26 @@ public sealed partial class ProjectWindow : Window
         if (recent is not null && snapshot.Project.Id != recent.ProjectId)
             throw new InvalidDataException("The selected workbook belongs to a different project.");
         var fileReadOnly = inspection || File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly);
+        var checkpointFailed = false;
+        if (!fileReadOnly && !recoveryCaptured.Contains(Path.GetFullPath(file)))
+        {
+            try
+            {
+                recovery.Capture(file, snapshot.Project.Id);
+                recoveryCaptured.Add(Path.GetFullPath(file));
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or DbException or InvalidDataException)
+            {
+                App.Log.Error("recovery checkpoint", error);
+                checkpointFailed = true;
+            }
+        }
         project = fileReadOnly ? snapshot.Project : workbook.Open(file);
         projectPath = file;
         readOnly = fileReadOnly;
         ShowDetails(project.Details, false);
         Status.Text = $"Opened{(readOnly ? " read-only" : "")} · {file}";
+        if (checkpointFailed) Status.Text += " · Recovery copy failed. Use Create backup.";
         history.Record(new RecentProject(file, project.Id, project.Details.Name), recent?.Path);
     }
 

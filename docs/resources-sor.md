@@ -1,5 +1,7 @@
 # Resources and schedules of rates
 
+The WinUI workflow for project-selected specifications, contractor quotes and manually entered branded materials is defined in [ADR 0011](decisions/0011-project-specifications-and-branded-materials.md).
+
 The current application supports custom work definitions, publication history and project pins. See [Using the current app](user-guide.md) and [ADR 0004](decisions/0004-resource-library.md). The [custom SOR CSV workflow](#custom-sor-csv-import) stages, validates and imports priced items.
 
 ## Definition and snapshot contract

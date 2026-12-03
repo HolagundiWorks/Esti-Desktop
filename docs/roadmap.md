@@ -76,6 +76,8 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 
 **Gate** Confirm calibrated vector and raster takeoff with original evidence. [Takeoff and relationships](takeoff-relationships.md)
 
+The [CAD takeoff companion plan](cad-kit-takeoff-plan.md) tracks the separate CAD kit, draft BOQ handoff, host checks and remaining measurement-profile and workbook-import work.
+
 ## Combined release milestone · Phases 5–7
 
 ### Phase 5 · Parametric quantities
@@ -130,6 +132,10 @@ See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration cons
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-03 | Specification-first estimation and tool widgets | Release build passed with zero warnings and all 122 tests passed. Packaged WinUI automation completed selection, review, freeze and estimate creation, then verified the seeded work and pinned rate source in the workbook. It also verified both native always-on-top toggles and the calculator help flyout. |
+| 2026-12-03 | CAD takeoff companion pilot | 674 CAD kit logic tests and 120 ESTI tests passed. The CAD-free compile check, AutoCAD 2022 API build and ESTI Release build passed. ESTI portable startup, installer startup/reinstall/uninstall, artifact checksums and the bundled CAD ZIP/SBOM hash checks passed. Live CAD workflow and authority-specific quantity checks remain open. |
+| 2026-12-03 | Branded material and work selection | All 120 integration tests passed, including pricing an estimate from a pinned branded work. The portable WinUI smoke test opened both existing-item dropdowns. The supplied catalogue contains matches for uPVC windows, fire doors, doors and fabrication. |
+| 2026-12-03 | Project specifications and branded materials | Release build passed with zero warnings. All 120 tests passed, including project scope persistence, blank quote export, contractor mismatch rejection, frozen custom work rates, and branded material pins. The portable WinUI smoke test opened Branded materials. |
 | 2026-12-03 | Enterprise hardening Phase 7 | 119 tests passed with locked restore. The Release solution and benchmark builds had zero warnings. The WPF installer and portable WinUI preview passed local smoke checks. Cross-version upgrade and public release gates remain open. [Phase 7 report](enterprise-readiness/FINAL_ENTERPRISE_READINESS_REPORT.md) |
 | 2026-12-02 | WinUI UI audit, second pass | Source review recorded in the [accessibility audit](accessibility-audit.md#second-pass-source-audit). Fixed project shortcuts, RateCard category state, agreement override names, empty states, required-name validation and confirmations. No Windows build or UI Automation run was available; Windows verification is outstanding. |
 | 2026-12-02 | WinUI preview and shared workflows | Locked Release build passed with zero warnings and all 54 integration tests passed. WinUI checks covered the adaptive shell, four menus, breadcrumbs, pending-edit protection, party autofill, RateCard table navigation, and contractor revisions A and B. The 2026-Q1 catalogue contains 1,969 rows. A prior self-contained preview ZIP passed startup and navigation smoke checks. See the [accessibility audit](accessibility-audit.md) for outstanding checks. |

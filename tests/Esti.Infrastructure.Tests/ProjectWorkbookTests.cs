@@ -45,6 +45,24 @@ public sealed class ProjectWorkbookTests : IDisposable
     }
 
     [Fact]
+    public void RecoveryCopiesCommittedDataAndKeepsCheckpointOnFailure()
+    {
+        var created = workbook.Create(WorkbookPath, Details);
+        var recoveryDirectory = Path.Combine(directory, "recovery");
+        var recovery = new ProjectRecovery(workbook, recoveryDirectory);
+        var snapshot = recovery.Capture(WorkbookPath, created.Id);
+        Assert.Equal(created, workbook.Open(snapshot));
+
+        var updated = workbook.Save(WorkbookPath, created with { Details = Details with { Client = "Updated client" } });
+        Assert.Equal(snapshot, recovery.Capture(WorkbookPath, created.Id));
+        Assert.Equal(updated, workbook.Open(snapshot));
+
+        Assert.Throws<SqliteException>(() => recovery.Capture(Path.Combine(directory, "missing.esti"), created.Id));
+        Assert.Equal(updated, workbook.Open(snapshot));
+        Assert.Single(Directory.GetFiles(recoveryDirectory));
+    }
+
+    [Fact]
     public void RejectsSavingAStaleCopy()
     {
         var created = workbook.Create(WorkbookPath, Details);

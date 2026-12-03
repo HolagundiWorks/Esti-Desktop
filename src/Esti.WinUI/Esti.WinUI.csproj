@@ -11,9 +11,11 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <Content Include="../../docs/QUICK_START_GUIDE.md;../../docs/user-guide.md;../../docs/desktop-ux.md;../../docs/INSTALLATION_AND_DISTRIBUTION.md;../../docs/BACKUP_AND_RECOVERY.md;../../docs/TROUBLESHOOTING.md;../../docs/SUPPORT_POLICY.md;../../CHANGELOG.md;../../PRIVACY.md;../../LICENSE;../../NOTICE;../../THIRD-PARTY-NOTICES.md;../../AUTHORS.md"
+             Link="Help/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../Esti.Application/Esti.Application.csproj" />
     <ProjectReference Include="../Esti.Infrastructure/Esti.Infrastructure.csproj" />
-    <Content Include="../../Esti_SOR_CSV/*.csv" Link="Esti_SOR_CSV/%(Filename)%(Extension)"
+    <Content Include="../../Esti_SOR_CSV/*.csv" Condition="'$(EstiOmitCatalogue)' != 'True'" Link="Esti_SOR_CSV/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../ESTi-brand-kit/logos/esti-dark.png" Link="Assets/esti-dark.png"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

@@ -17,6 +17,8 @@ The schema 8 agreement payload can also carry a project-local contractor code an
 
 ## Compatibility and recovery
 
+The optional `Specifications` field in the project profile stores selected work snapshots with source IDs, descriptions, units, categories and provenance. New catalogue selections can include a work definition snapshot. `SpecificationsFrozenAt` marks a frozen list. Both fields use the existing profile JSON and project edit version. A scoped estimate starts with ordinary draft items and resource pins saved together. Frozen agreement rates and published branded material pins keep their separate snapshots. [Project specification decision](decisions/0011-project-specifications-and-branded-materials.md)
+
 Opening verifies the application ID and schema version and runs SQLite's quick integrity check. On writable open of schemas 1 through 8, ESTI creates a sibling `<name>.schema<version>.<id>.estibak` snapshot before adding required tables and columns and advancing the schema in one transaction. An upgrade requires write access to the workbook and its directory. If the backup fails, the upgrade does not start.
 
 Manual backups use the SQLite backup API to copy the last committed project and estimate data. Restore creates an independent `.esti` file from a snapshot and preserves the original backup. The first writable open of a restored schema 1 file follows the normal upgrade flow.

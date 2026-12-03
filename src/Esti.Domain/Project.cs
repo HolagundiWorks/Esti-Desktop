@@ -47,6 +47,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     string SanctionReference = "", string RateBasis = "")
 {
     public string Contractor { get; init; } = "";
+    public IReadOnlyList<ProjectSpecification>? Specifications { get; init; }
+    public DateTimeOffset? SpecificationsFrozenAt { get; init; }
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
     public ProjectPartyDetails? ContractorDirectoryDetails { get; init; }
     /// <summary>Preparing-office details copied from company settings when the project is saved.</summary>
@@ -59,12 +61,34 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
         Designation.Trim(), Registration.Trim(), CheckedBy.Trim(), SanctionReference.Trim(), RateBasis.Trim())
         {
             Contractor = Contractor.Trim(),
+            Specifications = Specifications,
+            SpecificationsFrozenAt = SpecificationsFrozenAt,
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),
             CompanyDirectoryDetails = CompanyDirectoryDetails?.Trimmed(),
             PreparedByDetails = PreparedByDetails,
             CheckedByDetails = CheckedByDetails
         };
+
+    public IReadOnlyList<ProjectSpecification> EstimatableSpecifications()
+    {
+        if (Specifications is not { Count: > 0 and <= 10_000 } items)
+            throw new ArgumentException("Select at least one specification and up to 10,000 before freezing.");
+        var sources = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in items)
+        {
+            if (string.IsNullOrWhiteSpace(item.SourceId) || string.IsNullOrWhiteSpace(item.Code)
+                || string.IsNullOrWhiteSpace(item.Specification) || !sources.Add(item.SourceId))
+                throw new ArgumentException("Each selected specification must have a unique source, code and description.");
+            if (MeasurementTemplate.ForRateUnit(item.Unit).Count == 0)
+                throw new ArgumentException($"The unit '{item.Unit}' for {item.Code} is not supported for measurement.");
+            if (item.CatalogueWork is { } work &&
+                (work.Code != item.Code || !MeasurementCalculator.Compatible(work.Unit,
+                    MeasurementTemplate.Suggest(item.Unit, item.Specification))))
+                throw new ArgumentException($"The resource for {item.Code} does not match the specification.");
+        }
+        return items;
+    }
 }
 
 public sealed record ProjectDetails(string Number, string Name, string Location, string Client)

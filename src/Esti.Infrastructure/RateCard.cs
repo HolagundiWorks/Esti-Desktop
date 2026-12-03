@@ -27,6 +27,7 @@ public sealed record RateCardReview(string Name, string BaseVersion, int Changed
 public sealed class RateCard(string source, string versionsFolder)
 {
     public const string BundledVersion = "2026-Q1";
+    public static string BillingUnit(string sourceUnit) => DefaultResources.NormalizeUnit(sourceUnit.Trim());
     private const string LegacyBundledVersion = "2026-27-Q1";
     public static IReadOnlyDictionary<string, string[]> RateFields { get; } = new Dictionary<string, string[]>
     {
@@ -74,13 +75,19 @@ public sealed class RateCard(string source, string versionsFolder)
         var rows = allowMissingBase && !HasVersion(agreement.BaseVersion)
             ? catalogue.Value.Rows.Where(row => works.ContainsKey(row.Id))
             : Rows(agreement.BaseVersion);
-        return rows.Select(row => row.Category == "Works" && works.TryGetValue(row.Id, out var work)
+        var result = rows.Select(row => row.Category == "Works" && works.TryGetValue(row.Id, out var work)
             ? row with { Fields = new Dictionary<string, string>(row.Fields)
                 {
                     ["item_code"] = work.Code, ["description"] = work.Specification, ["unit"] = work.Unit,
                     ["rate_inr"] = work.Rate?.ToString(CultureInfo.InvariantCulture) ?? ""
                 }, Parents = work.ParentSpecifications }
-            : row).ToArray();
+            : row);
+        return result.Concat(agreement.Works.Where(work => work.SourceId.StartsWith("custom:", StringComparison.Ordinal))
+            .Select(work => new RateCardRow(work.SourceId, "Works", work.Source, new Dictionary<string, string>
+            {
+                ["item_code"] = work.Code, ["description"] = work.Specification, ["unit"] = work.Unit,
+                ["rate_inr"] = work.Rate?.ToString(CultureInfo.InvariantCulture) ?? "", ["row_type"] = "item"
+            }) { Parents = work.ParentSpecifications })).ToArray();
     }
 
     public void Export(string version, string path, AgreementSchedule? agreement = null)

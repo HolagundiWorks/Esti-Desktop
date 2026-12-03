@@ -47,12 +47,31 @@ try {
         }
     }
 
+    function Check-BrandPicker([string]$Navigation, [string]$Item) {
+        Select-Navigation $Navigation
+        $expander = Find-Control "Add branded $Item rate"
+        $pattern = $null
+        if ($expander.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
+            $pattern.Expand()
+        } else {
+            Invoke-Control "Add branded $Item rate"
+        }
+        Find-Control "Existing $Item" | Out-Null
+    }
+
     Find-Control "New project" | Out-Null
+    Invoke-Control "Quick start"
+    Find-Control "About ESTI" | Out-Null
+    Find-Control "Offline help topic" | Out-Null
+    $documentation = (Find-Control "Documentation").GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+    if ($documentation.Current.Value -notmatch 'Quick start') { throw "Bundled quick start did not open." }
     if (!(Test-Path -LiteralPath (Join-Path $folder "Data/preferences.sqlite"))) {
         throw "Portable startup did not create local preferences."
     }
     Select-Navigation "Company settings"
     Find-Control "Edit company settings" | Out-Null
+    Check-BrandPicker "Branded materials" "material"
+    Check-BrandPicker "Branded works" "work"
     Select-Navigation "RateCard"
     Find-Control "RateCard results" | Out-Null
     Find-Control "Works · 2026-Q1" | Out-Null
@@ -75,7 +94,7 @@ try {
         (Find-Control $theme).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
         Find-Control "App theme set to $theme." | Out-Null
     }
-    "WinUI startup, local preferences, Company settings, RateCard, Notes and all three appearance choices passed."
+    "WinUI startup, offline Quick start, About, local preferences, Company settings, branded catalogue pickers, RateCard, Notes and all three appearance choices passed."
 } finally {
     if (!$app.HasExited -and (!$app.CloseMainWindow() -or !$app.WaitForExit(2000))) {
         Stop-Process -Id $app.Id

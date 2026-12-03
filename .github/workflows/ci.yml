@@ -20,7 +20,9 @@ jobs:
         shell: pwsh
         run: |
           $report = dotnet list Esti.slnx package --vulnerable --include-transitive 2>&1 | Out-String
+          $scanExit = $LASTEXITCODE
           Write-Output $report
+          if ($scanExit -ne 0 -or $report -match 'NU1900|NU1905') { throw 'Dependency scan did not complete.' }
           if ($report -match 'has the following vulnerable packages') { throw 'Vulnerable packages found.' }
       # Keep the performance harness compiling so baselines stay reproducible.
       - run: dotnet build tools/Esti.Benchmarks -c Release

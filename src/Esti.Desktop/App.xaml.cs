@@ -34,6 +34,8 @@ public partial class App : System.Windows.Application
 
         MainWindow = services.GetRequiredService<MainWindow>();
         MainWindow.Show();
+        if (e.Args is [var workbook] && string.Equals(Path.GetExtension(workbook), ".esti", StringComparison.OrdinalIgnoreCase))
+            Dispatcher.InvokeAsync(() => services.GetRequiredService<ProjectViewModel>().OpenWorkbook(workbook));
     }
 
     protected override void OnExit(ExitEventArgs e)

@@ -1,4 +1,6 @@
 using Dapper;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Esti.Application;
 using Esti.Domain;
@@ -149,6 +151,13 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
         RequireCurrentSchema(connection, transaction);
         if (connection.ExecuteScalar<string>("SELECT id FROM project", transaction: transaction) != projectId)
             throw new InvalidOperationException("The workbook has changed. Reopen it before pinning resources.");
+        InsertResourcePins(connection, transaction, resources);
+        transaction.Commit();
+    }
+
+    private static void InsertResourcePins(SqliteConnection connection, SqliteTransaction transaction,
+        IReadOnlyList<WorkDefinition> resources)
+    {
         foreach (var resource in resources)
         {
             if (connection.Execute($"INSERT INTO resource_snapshot VALUES {SqliteResourceLibrary.Values} ON CONFLICT(id,version) DO NOTHING",
@@ -157,7 +166,6 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
                     resource,transaction) != resource)
                 throw new InvalidDataException("A resource ID and version already exists with different data.");
         }
-        transaction.Commit();
     }
 
     public Project Save(string path, Project project)
@@ -166,6 +174,16 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
         using var connection = Connect(path, SqliteOpenMode.ReadWrite);
         using var transaction = connection.BeginTransaction();
         RequireCurrentSchema(connection, transaction);
+        var savedProfile = connection.ExecuteScalar<string>(
+            "SELECT payload FROM project_profile WHERE singleton=1", transaction: transaction);
+        var existingProfile = savedProfile is null ? new ProjectProfile() : Stored<ProjectProfile>(savedProfile, "profile");
+        var updatedProfile = project.Details.Profile;
+        if (existingProfile.SpecificationsFrozenAt is not null &&
+            (updatedProfile.SpecificationsFrozenAt != existingProfile.SpecificationsFrozenAt ||
+                JsonSerializer.Serialize(updatedProfile.Specifications) != JsonSerializer.Serialize(existingProfile.Specifications)))
+            throw new InvalidOperationException("The project's frozen specifications cannot be changed.");
+        if (existingProfile.SpecificationsFrozenAt is null && updatedProfile.SpecificationsFrozenAt is not null)
+            _ = BuildSpecifiedDraft(project);
         var rows = connection.Execute("""
             UPDATE project
             SET number = @Number, name = @Name, location = @Location, client = @Client,
@@ -200,18 +218,54 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
     }
 
     public Estimate CreateEstimate(string path, string projectId, EstimateDetails details)
+        => CreateEstimate(path, projectId, details, expectedProjectVersion: null);
+
+    public Estimate CreateEstimateFromSpecifications(string path, Project project, EstimateDetails details)
+        => CreateEstimate(path, project.Id, details, project.Version);
+
+    private Estimate CreateEstimate(string path, string projectId, EstimateDetails details, long? expectedProjectVersion)
     {
         var estimate = new Estimate(Guid.NewGuid().ToString("D"), projectId, details.Validated(), 1);
         using var connection = Connect(path, SqliteOpenMode.ReadWrite);
         using var transaction = connection.BeginTransaction();
         RequireCurrentSchema(connection, transaction);
+        DraftItem[] items = [];
+        if (expectedProjectVersion is not null)
+        {
+            var owner = ReadProject(connection, transaction);
+            if (owner.Id != projectId || owner.Version != expectedProjectVersion)
+                throw new InvalidOperationException("The project changed on disk. Reopen it before creating the estimate.");
+            var draft = BuildSpecifiedDraft(owner);
+            InsertResourcePins(connection, transaction, draft.Resources);
+            items = draft.Items;
+        }
         connection.Execute("""
             INSERT INTO estimate (id, project_id, name, type, purpose, version)
             VALUES (@Id, @ProjectId, @Name, @Type, @Purpose, @Version);
             """, EstimateParameters(estimate), transaction);
-        connection.Execute("INSERT INTO estimate_draft VALUES (@Id,0,'[]')", estimate, transaction);
+        connection.Execute("INSERT INTO estimate_draft VALUES (@Id,0,@payload)",
+            new { estimate.Id, payload = JsonSerializer.Serialize(items) }, transaction);
         transaction.Commit();
         return estimate;
+    }
+
+    private static (WorkDefinition[] Resources, DraftItem[] Items) BuildSpecifiedDraft(Project project)
+    {
+        var profile = project.Details.Profile;
+        var frozen = profile.SpecificationsFrozenAt
+            ?? throw new InvalidOperationException("Freeze the project's specifications before creating an estimate.");
+        var specifications = profile.EstimatableSpecifications();
+        var resources = specifications.Select(spec => spec.CatalogueWork ?? new WorkDefinition(
+            new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"{project.Id}:{spec.SourceId}")).AsSpan(0, 16)).ToString("D"),
+            1, string.Join(Environment.NewLine, spec.ParentSpecifications.Append(spec.Specification)), spec.Unit,
+            "Project specifications", "", $"{spec.Source} · {spec.SourceId}", "Project specification snapshot", frozen.ToString("O"))
+            { Code = spec.Code, OriginalUnit = spec.Unit }).ToArray();
+        DefinitionExchange.ValidateResources(resources);
+        var items = specifications.Select((spec, index) => new DraftItem(Guid.NewGuid().ToString("N"), "", spec.Category,
+            spec.Specification, MeasurementTemplate.Suggest(spec.Unit,
+                string.Join(" ", spec.ParentSpecifications.Append(spec.Specification))).Key,
+            resources[index].Id, resources[index].Version, [])).ToArray();
+        return (resources, items);
     }
 
     public Estimate SaveEstimate(string path, Estimate estimate)

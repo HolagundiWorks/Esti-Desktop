@@ -1,0 +1,36 @@
+name: Windows package validation
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore --locked-mode
+      - run: dotnet build -c Release --no-restore
+      - run: dotnet test -c Release --no-build --filter "Data!=LocalCatalogue"
+      - name: Build and verify packages
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install nsis --version=3.11 -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install NSIS.' }
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe'
+          ./installer/Build-Installer.ps1 -MakeNsis $nsis -OmitCatalogue -Output release/ESTI-Setup-x64.exe
+          ./installer/Build-Installer.ps1 -Portable -WinUIPreview -OmitCatalogue -Output release/ESTI-WinUI-Preview-x64.zip
+          ./installer/Test-ReleaseArtifact.ps1 -Artifact release/ESTI-Setup-x64.exe
+          ./installer/Test-ReleaseArtifact.ps1 -Artifact release/ESTI-WinUI-Preview-x64.zip
+          ./installer/Test-Installer.ps1 -Setup release/ESTI-Setup-x64.exe -WithoutCatalogue
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esti-unsigned-windows-packages
+          path: release/*
+          if-no-files-found: error

@@ -28,7 +28,7 @@ internal sealed class CalculatorWindow : Window
 
     private readonly TextBox input = new()
     {
-        PlaceholderText = "Type dimensions, e.g. 10'6\" x 20'", MinHeight = 32, TextAlignment = TextAlignment.Right,
+        PlaceholderText = "Dimensions", MinHeight = 32, TextAlignment = TextAlignment.Right,
         Foreground = new SolidColorBrush(Carbon10), Background = new SolidColorBrush(Carbon90),
         BorderBrush = new SolidColorBrush(Accent), BorderThickness = new Thickness(0, 0, 0, 2)
     };
@@ -54,42 +54,55 @@ internal sealed class CalculatorWindow : Window
         AutomationProperties.SetName(display, "Result");
         AutomationProperties.SetLiveSetting(display, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
 
-        // Header: accent bar, brand, and the kind badge.
-        var badge = new Border { Background = new SolidColorBrush(Accent), Padding = new Thickness(12, 0, 12, 0),
-            MinWidth = 112, Height = 32, VerticalAlignment = VerticalAlignment.Center, Child = kind };
-        kind.HorizontalAlignment = HorizontalAlignment.Center;
-        kind.VerticalAlignment = VerticalAlignment.Center;
-        var header = new Grid { ColumnSpacing = 12 };
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        header.Children.Add(new Border { Width = 4, Height = 40, Background = new SolidColorBrush(Accent) });
-        var brand = new StackPanel { VerticalAlignment = VerticalAlignment.Center,
-            Children = { Text(ToolWindows.Heading("Architect Calculator"), Carbon10), Text(ToolWindows.Caption("Length · area · volume"), Carbon30) } };
-        Grid.SetColumn(brand, 1);
-        header.Children.Add(brand);
-        Grid.SetColumn(badge, 2);
+        var help = new Button
+        {
+            Content = new FontIcon { Glyph = "\uE946", FontSize = 16 },
+            MinHeight = 32,
+            Flyout = new Flyout
+            {
+                Content = new StackPanel { Spacing = 6, MaxWidth = 270, Children =
+                {
+                    ToolWindows.Heading("Calculator instructions"),
+                    ToolWindows.Body("Type dimensions separated by ×, x or *. Use ' for feet and \" for inches. For example, 10'6\" × 20'."),
+                    ToolWindows.Body("Press Enter to calculate or Esc to clear. Select any result to copy it.")
+                } }
+            }
+        };
+        AutomationProperties.SetName(help, "Calculator instructions");
+        ToolTipService.SetToolTip(help, "Calculator instructions");
+        var header = new Grid { ColumnSpacing = 6 };
+        header.ColumnDefinitions.Add(new());
+        header.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        header.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        var badge = new Border { Background = new SolidColorBrush(Accent), Padding = new Thickness(8, 4, 8, 4),
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Child = kind };
+        var pin = ToolWindows.KeepOnTop(this, pinned: true, compact: true);
+        Grid.SetColumn(pin, 1);
+        Grid.SetColumn(help, 2);
         header.Children.Add(badge);
+        header.Children.Add(pin);
+        header.Children.Add(help);
 
         // Results: metres and feet for length, area and volume.
-        var grid = new Grid { RowSpacing = 8, ColumnSpacing = 8 };
+        var grid = new Grid { RowSpacing = 4, ColumnSpacing = 4 };
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition());
-        for (var row = 0; row < 3; row++) grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        (string Key, string Label, int Row, int Column)[] layout =
+        for (var row = 0; row < 3; row++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        (string Key, string Label, int Row, int Column)[] resultCells =
         [
             ("m", "METRES", 0, 0), ("ft", "FEET", 0, 1), ("m2", "SQUARE METRES", 1, 0),
             ("ft2", "SQUARE FEET", 1, 1), ("m3", "CUBIC METRES", 2, 0), ("ft3", "CUBIC FEET", 2, 1)
         ];
-        foreach (var (key, label, row, column) in layout)
+        foreach (var (key, label, row, column) in resultCells)
         {
             var value = Text(ToolWindows.Heading("0.00"), Carbon10);
             cells[key] = value;
             var cell = new Button
             {
                 Background = new SolidColorBrush(Carbon90), BorderBrush = new SolidColorBrush(Carbon80), BorderThickness = new Thickness(1),
-                HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, MinHeight = 64,
-                Content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Spacing = 2,
+                HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
+                MinHeight = 40, Padding = new Thickness(4, 2, 4, 2),
+                Content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center,
                     Children = { Text(ToolWindows.Caption(label), Carbon30), value } }
             };
             ((StackPanel)cell.Content).Children[1].SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
@@ -102,28 +115,19 @@ internal sealed class CalculatorWindow : Window
             grid.Children.Add(cell);
         }
 
-        var hint = Text(ToolWindows.Caption("Enter = calculate · Esc = clear · x or * multiplies · ' feet · \" inches · click a result to copy"), Carbon30);
-        var layoutRoot = new Grid { Padding = ToolWindows.PagePadding, RowSpacing = ToolWindows.Spacing, Background = new SolidColorBrush(Carbon100) };
-        // Header, expression, result, results grid, then the keyboard input at the bottom.
-        foreach (var height in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto,
-                     GridLength.Auto, GridLength.Auto })
-            layoutRoot.RowDefinitions.Add(new RowDefinition { Height = height });
-        UIElement[] rows = [header, summary, display, grid, note, input, hint];
-        for (var index = 0; index < rows.Length; index++)
-        {
-            Grid.SetRow((FrameworkElement)rows[index], index);
-            layoutRoot.Children.Add(rows[index]);
-        }
-        ToolWindows.Prepare(this, layoutRoot, "ESTI · Architect Calculator", 400, 640, ElementTheme.Dark);
+        summary.MaxLines = 1;
+        summary.TextTrimming = TextTrimming.CharacterEllipsis;
+        var layout = new StackPanel { Padding = new Thickness(10, 8, 10, 8), Spacing = 4,
+            Background = new SolidColorBrush(Carbon100),
+            Children = { header, summary, display, input, grid, note } };
+        ToolWindows.Prepare(this, new ScrollViewer { Content = layout, Background = layout.Background },
+            "ESTI · Architect Calculator", 390, 360, ElementTheme.Dark);
         if (AppWindow.Presenter is OverlappedPresenter presenter)
-        {
-            presenter.IsAlwaysOnTop = true;
             presenter.IsMaximizable = false;
-        }
 
         input.KeyDown += OnKey;
         input.TextChanged += (_, _) => Preview();
-        Activated += (_, _) => input.Focus(FocusState.Programmatic);
+        input.Loaded += (_, _) => input.Focus(FocusState.Programmatic);
         Render();
     }
 

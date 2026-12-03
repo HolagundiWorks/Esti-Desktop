@@ -40,9 +40,11 @@ public sealed partial class ProjectWindow
             return;
         }
         var editable = !readOnly && record?.IsFrozen != true;
+        var specifications = owner.Details.Profile.Specifications ?? [];
+        var scoped = specifications.Count > 0;
         var catalogueError = "";
-        var chapters = editable ? ReadRateChapters(out catalogueError) : null;
-        if (editable && chapters is null)
+        var chapters = editable && !scoped ? ReadRateChapters(out catalogueError) : null;
+        if (editable && !scoped && chapters is null)
         {
             editable = false;
             page.Children.Add(Label(catalogueError));
@@ -57,7 +59,7 @@ public sealed partial class ProjectWindow
         ComboBox? chapter = null;
         TextBox? search = null;
         var finder = new StackPanel { Spacing = 8 };
-        if (editable)
+        if (editable && !scoped)
         {
             AddFromEstimate();
             chapter = new ComboBox { Header = "Work category", ItemsSource = chapters,
@@ -80,6 +82,23 @@ public sealed partial class ProjectWindow
                 RefreshWorkMatches();
                 return Task.CompletedTask;
             }));
+            if (rates.HasVersion(baseVersion)) available = LoadWork(baseVersion);
+        }
+        if (editable && scoped)
+        {
+            page.Children.Add(Label("This contractor schedule uses the project's selected specifications."));
+            if (record is null) lines.AddRange(ProjectWorks());
+            page.Children.Add(Action("Add missing project specifications", () =>
+            {
+                CaptureRates();
+                var included = lines.Select(item => item.SourceId).ToHashSet();
+                lines.AddRange(ProjectWorks().Where(item => included.Add(item.SourceId)));
+                DrawLines();
+                return Task.CompletedTask;
+            }));
+        }
+        if (editable)
+        {
             basis.SelectionChanged += async (_, _) => await Run(() =>
             {
                 if (basis.SelectedItem is not string choice || choice.Length == 0 || choice == baseVersion)
@@ -107,7 +126,6 @@ public sealed partial class ProjectWindow
                 }
                 return Task.CompletedTask;
             });
-            if (rates.HasVersion(baseVersion)) available = LoadWork(baseVersion);
         }
         // Exports the schedule as shown, including unsaved agreed rates on a draft (marked DRAFT).
         page.Children.Add(Actions(ReportButtons(() =>
@@ -119,7 +137,7 @@ public sealed partial class ProjectWindow
             return Esti.Infrastructure.Reports.ProjectReports.Agreement(owner.Details, current);
         }, () => $"{owner.Details.Name} - Agreement {record?.FrozenVersion ?? contractor}")));
         page.Children.Add(schedule);
-        if (editable) page.Children.Add(new Expander { Header = "Find SOR work", Content = finder, IsExpanded = lines.Count == 0,
+        if (editable && !scoped) page.Children.Add(new Expander { Header = "Find SOR work", Content = finder, IsExpanded = lines.Count == 0,
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch });
         DrawLines();
         RefreshWorkMatches();
@@ -136,10 +154,28 @@ public sealed partial class ProjectWindow
             else Status.Text = record?.FrozenVersion is { } frozen ? $"Frozen agreement · {frozen}" : "Read-only project.";
             return;
         }
+        var initialLines = lines.ToArray();
         hasPendingEdit = () => baseVersion != (record?.BaseVersion ?? versions.Last()) ||
-            !lines.SequenceEqual(record?.Works ?? []) ||
+            !lines.SequenceEqual(initialLines) ||
             lines.Any(item => inputs.TryGetValue(item.SourceId, out var input) && input.Text.Trim() != FormatRate(item.OverrideRate));
         SaveEditor = () => Save(false);
+        page.Children.Add(Actions(Action("Export contractor quote request…", async () =>
+        {
+            if (lines.Count == 0) throw new ArgumentException("Add work items before exporting a quote request.");
+            var output = await PickSave(".csv", "Contractor quote CSV", "Contractor quote request");
+            if (output is null) return;
+            ContractorQuoteCsv.Export(output, owner.Id, contractor, lines);
+            ReportStatus("Quote request exported with blank rate cells.");
+        }), Action("Import contractor quote…", async () =>
+        {
+            var input = await PickOpen(".csv");
+            if (input is null) return;
+            CaptureRates();
+            var quoted = ContractorQuoteCsv.Read(input, owner.Id, contractor, lines);
+            lines = lines.Select(item => quoted.TryGetValue(item.SourceId, out var rate) ? item with { OverrideRate = rate } : item).ToList();
+            DrawLines();
+            ReportStatus($"Applied {quoted.Count} quoted rates to the draft. Review and save.");
+        })));
         page.Children.Add(Actions(Action("Save draft", SaveEditor),
             Action("Freeze agreement", async () =>
             {
@@ -149,6 +185,21 @@ public sealed partial class ProjectWindow
             }, true)));
         page.Children.Insert(page.Children.IndexOf(schedule), Label("Draft agreement. A blank override uses the base rate."));
         Status.Text = "Draft agreement.";
+
+        IEnumerable<AgreementWork> ProjectWorks()
+        {
+            Dictionary<string, RateCardRow> source = [];
+            try
+            {
+                if (rates.HasVersion(baseVersion)) source = rates.Rows(baseVersion)
+                    .Where(row => row.Category == "Works").ToDictionary(row => row.Id);
+            }
+            catch (IOException) { ReportStatus("SOR files are unavailable. Enter or import rates for the selected specifications."); }
+            return specifications.OrderBy(item => item.Category, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(item => item.Code, StringComparer.OrdinalIgnoreCase)
+                .Select(item => new AgreementWork(item.SourceId, item.Code, item.Specification, item.Unit, item.Source,
+                    item.ParentSpecifications, source.TryGetValue(item.SourceId, out var row) ? SourceRate(row) : null, null));
+        }
 
         void CaptureRates()
         {

@@ -9,6 +9,93 @@ public sealed class RateAgreementTests : IDisposable
     private readonly string folder = Directory.CreateTempSubdirectory("esti-rate-agreement-").FullName;
 
     [Fact]
+    public void ScopedEstimateRequiresFrozenCurrentSpecificationsAndPinsTheirWork()
+    {
+        var store = new SqliteProjectWorkbook();
+        var path = Path.Combine(folder, "frozen-scope.esti");
+        var project = store.Create(path, new("SYN", "Test scope", "", ""));
+        var estimate = new EstimateDetails("Works", EstimateType.Detailed, "");
+        Assert.Throws<InvalidOperationException>(() => store.CreateEstimateFromSpecifications(path, project, estimate));
+        var existing = store.CreateEstimate(path, project.Id, new("Earlier estimate", EstimateType.Detailed, ""));
+        var priced = new WorkDefinition("catalogue-1", 1, "Work heading\nFloor finish", "m²", "Works", "2026-Q1",
+            "Synthetic SOR", "Test fixture", "") { Code = "FL", Currency = "INR", Rate = "12.50" };
+        var floor = new ProjectSpecification("floor-source", "FL", "Floor finish", "m2", "Synthetic SOR", "Finishes",
+            ["Work heading"]) { CatalogueWork = priced };
+        var excavation = new ProjectSpecification("exc-source", "EX", "Excavate foundations", "m³", "Engineer",
+            "Earthworks", []);
+        var when = DateTimeOffset.UtcNow;
+        Project WithScope(params ProjectSpecification[] items) => project with { Details = project.Details with
+            { Profile = project.Details.Profile with { Specifications = items, SpecificationsFrozenAt = when } } };
+        Assert.Throws<ArgumentException>(() => store.Save(path, WithScope()));
+        Assert.Throws<ArgumentException>(() => store.Save(path, WithScope(floor, floor)));
+        Assert.Throws<ArgumentException>(() => store.Save(path, WithScope(excavation with { Unit = "unsupported" })));
+        var saved = store.Save(path, WithScope(floor, excavation));
+        Assert.Equal(when, store.Open(path).Details.Profile.SpecificationsFrozenAt);
+        Assert.Throws<InvalidOperationException>(() => store.CreateEstimateFromSpecifications(path, project, estimate));
+        Assert.Throws<InvalidOperationException>(() => store.Save(path, saved with { Details = saved.Details with
+            { Profile = saved.Details.Profile with { Specifications = [floor] } } }));
+        var reloaded = store.Open(path);
+        saved = store.Save(path, reloaded with { Details = reloaded.Details with { Location = "Test location" } });
+        var created = store.CreateEstimateFromSpecifications(path, saved, estimate);
+        var draft = store.ReadDraft(path, saved.Id, created.Id);
+        Assert.Collection(draft.Items, item =>
+        {
+            Assert.Equal("floor", item.Template);
+            Assert.Equal(priced.Id, item.ResourceId);
+            Assert.Empty(item.Rows);
+        }, item =>
+        {
+            Assert.Equal("excavation", item.Template);
+            Assert.NotNull(item.ResourceId);
+            Assert.Empty(item.Rows);
+        });
+        Assert.Empty(store.ReadDraft(path, saved.Id, existing.Id).Items);
+        Assert.Equal(2, store.OpenReadOnly(path).Resources.Count);
+        store.CreateEstimateFromSpecifications(path, saved, new("Second estimate", EstimateType.Detailed, ""));
+        Assert.Equal(2, store.OpenReadOnly(path).Resources.Count);
+    }
+
+    [Fact]
+    public void ProjectSpecificationsBrandPinsAndContractorQuotesPersistSeparately()
+    {
+        var store = new SqliteProjectWorkbook();
+        var workbook = Path.Combine(folder, "scope.esti");
+        var project = store.Create(workbook, new("SYN", "Synthetic scope", "", ""));
+        var library = new SqliteResourceLibrary(Path.Combine(folder, "catalogue.sqlite"));
+        var custom = library.Publish(new WorkDefinition("", 0, "Test work", "m²", "Custom works", "Test", "Engineer", "Synthetic", "") { Code = "CUS-1" });
+        var specification = new ProjectSpecification($"custom:{custom.Id}:1", custom.Code, custom.Name, custom.Unit,
+            custom.Source, custom.Edition, ["Shared context"]);
+        store.Save(workbook, project with { Details = project.Details with { Profile = new() { Specifications = [specification] } } });
+        var recovered = Assert.Single(store.Open(workbook).Details.Profile.Specifications!);
+        Assert.Equal(specification.SourceId, recovered.SourceId);
+        Assert.Equal(specification.ParentSpecifications, recovered.ParentSpecifications);
+        var material = library.Publish(new WorkDefinition("", 0, "Aggregate", "m³", "Materials", "Example Brand", "Supplier", "Synthetic", "")
+            { Code = "MAT-1", Currency = "INR", Rate = "12.50" });
+        store.PinResource(workbook, project.Id, material);
+        Assert.Equal(material, Assert.Single(store.OpenReadOnly(workbook).Resources));
+        var brandedWork = library.Publish(new WorkDefinition("", 0, "Window installation", RateCard.BillingUnit("m2"),
+            "Branded works", "Example Brand", "Supplier · catalogue row", "Synthetic", "")
+            { Code = "BWK-1", Currency = "INR", Rate = "15.50" });
+        store.PinResource(workbook, project.Id, brandedWork);
+        var estimate = new DraftEstimate(0, [new DraftItem("item", "", "", brandedWork.Name, "area", brandedWork.Id, brandedWork.Version,
+            [new MeasurementRow("row", "", false, "1", "2", "", "", "", "")])]);
+        Assert.Equal(31m, EstimatePricing.Calculate(estimate, store.OpenReadOnly(workbook).Resources).Total);
+        var work = new AgreementWork(recovered.SourceId, recovered.Code, recovered.Specification, recovered.Unit, recovered.Source,
+            recovered.ParentSpecifications, null, null);
+        var csv = Path.Combine(folder, "quote.csv");
+        ContractorQuoteCsv.Export(csv, project.Id, "Builder", [work]);
+        var blank = File.ReadAllText(csv).TrimEnd();
+        Assert.EndsWith(",\"\"", blank);
+        File.WriteAllText(csv, blank[..^2] + "\"25.50\"");
+        Assert.Throws<InvalidDataException>(() => ContractorQuoteCsv.Read(csv, project.Id, "Other builder", [work]));
+        var rates = ContractorQuoteCsv.Read(csv, project.Id, "Builder", [work]);
+        var saved = store.SaveAgreement(workbook, project.Id, new("Builder", RateCard.BundledVersion, 0,
+            [work with { OverrideRate = rates[work.SourceId] }]), freeze: true);
+        Assert.Equal(25.50m, Assert.Single(saved.Works).Rate);
+        Assert.Empty(Assert.Single(library.List(), item => item.Code == "CUS-1").Rate);
+    }
+
+    [Fact]
     [Trait("Data", "LocalCatalogue")]
     public void QuarterlyRateCsvAndFrozenAgreementsRetainTheCatalogueAndScope()
     {

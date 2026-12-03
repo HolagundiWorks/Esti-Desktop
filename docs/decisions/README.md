@@ -15,6 +15,8 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0008 Quarterly RateCard and contractor agreements](0008-quarterly-rates-and-agreements.md) records catalogue versioning and workbook agreement storage.
 - [ADR 0009 WinUI 3 desktop migration](0009-winui-desktop.md) records the native desktop target and release gates.
 - [ADR 0010 Running account bills and estimate rate versions](0010-running-account-bills.md) records schema 9 bill storage and how agreements and estimates state their pricing version.
+- [ADR 0011 Project specifications and branded materials](0011-project-specifications-and-branded-materials.md) records project scope, contractor quotes and local catalogue extensions.
+- [ADR 0012 CAD takeoff companion](0012-cad-kit-companion.md) records the data boundary and draft quantity basis.
 
 ## Open decisions
 

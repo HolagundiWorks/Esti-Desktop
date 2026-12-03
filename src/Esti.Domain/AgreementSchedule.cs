@@ -1,5 +1,11 @@
 namespace Esti.Domain;
 
+public sealed record ProjectSpecification(string SourceId, string Code, string Specification, string Unit, string Source,
+    string Category, IReadOnlyList<string> ParentSpecifications)
+{
+    public WorkDefinition? CatalogueWork { get; init; }
+}
+
 public sealed record AgreementWork(string SourceId, string Code, string Specification, string Unit, string Source,
     IReadOnlyList<string> ParentSpecifications, decimal? BaseRate, decimal? OverrideRate)
 {

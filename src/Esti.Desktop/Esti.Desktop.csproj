@@ -9,7 +9,7 @@
     <PackageReference Include="PDFtoImage" />
     <PackageReference Include="PdfPig" />
     <Resource Include="../../ESTi-brand-kit/icons/esti-blue-64.png" Link="Brand/esti-blue-64.png" />
-    <Content Include="../../Esti_SOR_CSV/*.csv" Link="Esti_SOR_CSV/%(Filename)%(Extension)"
+    <Content Include="../../Esti_SOR_CSV/*.csv" Condition="'$(EstiOmitCatalogue)' != 'True'" Link="Esti_SOR_CSV/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../Esti.Application/Esti.Application.csproj" />
     <ProjectReference Include="../Esti.Infrastructure/Esti.Infrastructure.csproj" />
