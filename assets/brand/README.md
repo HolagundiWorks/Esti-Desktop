@@ -9,4 +9,11 @@ The vector master is a manual geometric reconstruction of the supplied logo, not
 Use ICO for Windows executable and installer; SVG for scalable in-app branding; PNG where vector support is unavailable. Use IBM Plex Sans for interface text and IBM Plex Mono for numeric data where appropriate. Use Carbon design tokens for functional UI, including accessible theme-specific action colors; brand blue is not a universal action color. Keep estimate grids compact and aligned. Backgrounds are optional desktop/splash artwork.
 
 ## Notes
-Reference board is conceptual, not authoritative for color values or geometry. Fonts are not bundled. CSS is an optional reference; native desktop implementation should consume equivalent JSON/native resources.
+The concept board records the original direction. Use the master artwork and colors for production.
+
+| Location | Format and use | Provenance |
+| --- | --- | --- |
+| `logos/` | SVG masters and PNG exports. WinUI ships the light and dark PNGs. WPF uses geometry derived from the dark master. | Supplied ESTI mark, covered by the [trademark policy](../../TRADEMARK_POLICY.md). |
+| `icons/` | ICO, SVG and PNG size variants. NSIS and the hosts use the blue ICO. WPF also uses the 64 px blue PNG. | Derived from the ESTI mark. |
+| `backgrounds/`, `reference/`, `tokens/` | Design graphics, original references and CSS/JSON design tokens. | Supplied ESTI brand kit. |
+| [IBM Plex fonts](../../src/Esti.UI.Carbon/Fonts) | Desktop TTF assets. | IBM Plex under the bundled [OFL](../../src/Esti.UI.Carbon/Fonts/OFL.txt). |

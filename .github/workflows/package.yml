@@ -24,11 +24,14 @@ jobs:
           choco install nsis --version=3.11 -y --no-progress
           if ($LASTEXITCODE -ne 0) { throw 'Could not install NSIS.' }
           $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe'
-          ./installer/Build-Installer.ps1 -MakeNsis $nsis -OmitCatalogue -Output release/ESTI-Setup-x64.exe
-          ./installer/Build-Installer.ps1 -Portable -WinUIPreview -OmitCatalogue -Output release/ESTI-WinUI-Preview-x64.zip
-          ./installer/Test-ReleaseArtifact.ps1 -Artifact release/ESTI-Setup-x64.exe
-          ./installer/Test-ReleaseArtifact.ps1 -Artifact release/ESTI-WinUI-Preview-x64.zip
-          ./installer/Test-Installer.ps1 -Setup release/ESTI-Setup-x64.exe -WithoutCatalogue
+          ./packaging/Build-Installer.ps1 -MakeNsis $nsis -OmitCatalogue -Output release/ESTI-Setup-x64.exe
+          ./packaging/Build-Installer.ps1 -MakeNsis $nsis -WinUIPreview -OmitCatalogue -Output release/ESTI-WinUI-Setup-x64.exe
+          ./packaging/Build-Installer.ps1 -Portable -WinUIPreview -OmitCatalogue -Output release/ESTI-WinUI-Preview-x64.zip
+          ./packaging/Test-ReleaseArtifact.ps1 -Artifact release/ESTI-Setup-x64.exe
+          ./packaging/Test-ReleaseArtifact.ps1 -Artifact release/ESTI-WinUI-Preview-x64.zip
+          ./packaging/Test-ReleaseArtifact.ps1 -Artifact release/ESTI-WinUI-Setup-x64.exe
+          ./packaging/Test-Installer.ps1 -Setup release/ESTI-Setup-x64.exe -WithoutCatalogue
+          ./packaging/Test-Installer.ps1 -Setup release/ESTI-WinUI-Setup-x64.exe -WithoutCatalogue -WinUI
       - uses: actions/upload-artifact@v4
         with:
           name: esti-unsigned-windows-packages

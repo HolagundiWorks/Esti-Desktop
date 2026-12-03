@@ -3,12 +3,12 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <OutputType>WinExe</OutputType>
-    <ApplicationIcon>../../ESTi-brand-kit/icons/esti-blue.ico</ApplicationIcon>
+    <ApplicationIcon>../../assets/brand/icons/esti-blue.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="PDFtoImage" />
     <PackageReference Include="PdfPig" />
-    <Resource Include="../../ESTi-brand-kit/icons/esti-blue-64.png" Link="Brand/esti-blue-64.png" />
+    <Resource Include="../../assets/brand/icons/esti-blue-64.png" Link="Brand/esti-blue-64.png" />
     <Content Include="../../Esti_SOR_CSV/*.csv" Condition="'$(EstiOmitCatalogue)' != 'True'" Link="Esti_SOR_CSV/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../Esti.Application/Esti.Application.csproj" />

@@ -15,11 +15,11 @@ Reviewed on 2026-12-03 against the Windows repository, locked package graphs, cu
 | Support | Repository and bounded local diagnostics | P1. Support and vulnerability reporting routes, minimal reviewable diagnostic bundle |
 | Engineering | Locked restore, CI tests, package vulnerability query, NSIS/ZIP automation | P1. Versioned draft artifacts, checksums, dependency inventory, fail-closed release checks |
 
-Sequence: verify the baseline and distribution boundary, implement local support surfaces, validate the install and recovery lifecycle, and record outstanding release gates. See the [release checklist](PRODUCT_READINESS_CHECKLIST.md).
+Sequence: verify the baseline and distribution boundary, implement local support surfaces, validate the install and recovery lifecycle, and record outstanding release gates. See the [release checklist](product-readiness-checklist.md).
 
 ## External gates
 
-Publisher identity and trademark terms, catalogue redistribution, native dependency redistribution, a code-signing identity and public release approval require maintainers' decisions. No configuration in this work grants any of those rights. Stable promotion also requires the wider platform and app parity checks in the [roadmap](roadmap.md).
+Publisher identity and trademark terms, catalogue redistribution, native dependency redistribution, a code-signing identity and public release approval require maintainers' decisions. No configuration in this work grants any of those rights. Stable promotion also requires the wider platform and app parity checks in the [roadmap](../roadmap.md).
 
 ## Implementation and local evidence
 

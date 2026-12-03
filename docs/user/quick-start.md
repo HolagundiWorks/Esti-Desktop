@@ -6,4 +6,4 @@
 4. Enter a rate or select a pinned work rate. Review **Pricing and issue**, then export a priced or unpriced report.
 5. Create a backup from the Projects workspace before sharing a workbook or upgrading the app.
 
-Open the [user manual](user-guide.md) for project parties, catalogue workflows, agreements, and running account bills. The [synthetic SOR sample](../samples/synthetic-sor.csv) is available for testing the custom CSV import workflow.
+Open the [user manual](manual.md) for project parties, catalogue workflows, agreements, and running account bills. The [synthetic SOR sample](../../samples/synthetic-sor.csv) is available for testing the custom CSV import workflow.

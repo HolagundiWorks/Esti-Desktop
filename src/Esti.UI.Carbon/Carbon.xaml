@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Native vector equivalent of ESTi-brand-kit/logos/esti-dark.svg, including its clear space. -->
+    <!-- Native vector equivalent of assets/brand/logos/esti-dark.svg, including its clear space. -->
     <DrawingImage x:Key="EstiDarkLogo">
         <DrawingImage.Drawing>
             <DrawingGroup>

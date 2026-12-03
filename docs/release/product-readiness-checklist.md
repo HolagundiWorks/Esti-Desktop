@@ -1,6 +1,6 @@
 # Product readiness checklist
 
-Use this checklist with the [audit](PRODUCT_READINESS_AUDIT.md) and [release engineering guide](RELEASE_ENGINEERING.md). Update evidence for each build.
+Use this checklist with the [audit](product-readiness-audit.md) and [release engineering guide](build-and-release.md). Update evidence for each build.
 
 - [x] Locked restore, Release build, full local tests (121 passed) and portable UI smoke test on the development machine.
 - [ ] Clean installation, repair, cross-version upgrade, uninstall, rollback and data preservation.
@@ -10,4 +10,4 @@ Use this checklist with the [audit](PRODUCT_READINESS_AUDIT.md) and [release eng
 - [ ] Verify the release channel, version, checksums, signing identity and Authenticode signatures.
 - [ ] Confirm supported Windows platforms and approve stable promotion.
 
-The [audit evidence](PRODUCT_READINESS_AUDIT.md#implementation-and-local-evidence) records the checks completed for each open gate.
+The [audit evidence](product-readiness-audit.md#implementation-and-local-evidence) records the checks completed for each open gate.

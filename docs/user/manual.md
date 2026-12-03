@@ -1,6 +1,6 @@
 # Using ESTI
 
-The [WinUI 3 preview](#winui-3-preview) and [WPF release baseline](#wpf-release-baseline) use the same workbook format. The [migration roadmap](roadmap.md#winui-3-migration) tracks features still being ported.
+The [WinUI 3 preview](#winui-3-preview) and [WPF release baseline](#wpf-release-baseline) use the same workbook format. The [migration roadmap](../roadmap.md#winui-3-migration) tracks features still being ported.
 
 ## WinUI 3 preview
 
@@ -84,7 +84,7 @@ When you pin an SOR work, ESTI suggests the matching template from its unit and 
 3. To recover a snapshot, choose **Projects → Restore backup** and name a new `.esti` file.
 4. Open the restored file from the Projects menu. Compare it with your original before deciding which copy to use.
 
-Backups contain committed data. Restoring creates a separate workbook and preserves the original backup. See [workbook compatibility](workbook-format.md) for schema details.
+Backups contain committed data. Restoring creates a separate workbook and preserves the original backup. See [workbook compatibility](../workbook-format.md) for schema details.
 
 ## Freeze project specifications and start an estimate
 
@@ -128,7 +128,7 @@ With a writable project open, select the published version you want and choose *
 
 ## Import priced SOR items
 
-Choose **Import SOR CSV…** in the resource library, map the columns, review the preview and import. Search by code prefix and pin an item to the active project. See [CSV format and walkthrough](resources-sor.md#custom-sor-csv-import).
+Choose **Import SOR CSV…** in the resource library, map the columns, review the preview and import. Search by code prefix and pin an item to the active project. See [CSV format and walkthrough](../resources-sor.md#custom-sor-csv-import).
 
 ## Price and issue an estimate
 

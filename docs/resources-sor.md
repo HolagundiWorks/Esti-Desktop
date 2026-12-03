@@ -2,7 +2,7 @@
 
 The WinUI workflow for project-selected specifications, contractor quotes and manually entered branded materials is defined in [ADR 0011](decisions/0011-project-specifications-and-branded-materials.md).
 
-The current application supports custom work definitions, publication history and project pins. See [Using the current app](user-guide.md) and [ADR 0004](decisions/0004-resource-library.md). The [custom SOR CSV workflow](#custom-sor-csv-import) stages, validates and imports priced items.
+The current application supports custom work definitions, publication history and project pins. See [Using the current app](user/manual.md) and [ADR 0004](decisions/0004-resource-library.md). The [custom SOR CSV workflow](#custom-sor-csv-import) stages, validates and imports priced items.
 
 ## Definition and snapshot contract
 
@@ -39,7 +39,7 @@ Material purchase and consumption units require explicit conversions, such as a 
 
 ## Custom SOR CSV import
 
-The custom SOR import workflow uses the WPF resource library. The WinUI preview can pin eligible work from RateCard and create quarterly rate revisions from the RateCard CSV template. See [Using ESTI](user-guide.md) for the two workflows.
+The custom SOR import workflow uses the WPF resource library. The WinUI preview can pin eligible work from RateCard and create quarterly rate revisions from the RateCard CSV template. See [Using ESTI](user/manual.md) for the two workflows.
 
 In **Resources → Work definition library**, choose **Import SOR CSV…**. Try the [synthetic catalogue](../samples/synthetic-sor.csv) for a two-item walkthrough.
 

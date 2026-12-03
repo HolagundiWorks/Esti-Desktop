@@ -9,4 +9,4 @@
 | Installer cannot replace files | Close ESTI, then rerun the installer into the installed folder. |
 | Unexpected WinUI error | Reopen the last saved workbook or restore a checkpoint. Export the diagnostics bundle from **Support and help** and inspect it before sharing. |
 
-See [backup and recovery](BACKUP_AND_RECOVERY.md) and the [support policy](SUPPORT_POLICY.md).
+See [backup and recovery](backup-and-recovery.md) and the [support policy](../../SUPPORT.md).

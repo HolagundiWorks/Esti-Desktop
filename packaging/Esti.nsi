@@ -17,8 +17,8 @@ OutFile "${SETUP}"
 InstallDir "$LOCALAPPDATA\Programs\${APPNAME}"
 InstallDirRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "InstallLocation"
 RequestExecutionLevel user
-Icon "..\ESTi-brand-kit\icons\esti-blue.ico"
-UninstallIcon "..\ESTi-brand-kit\icons\esti-blue.ico"
+Icon "..\assets\brand\icons\esti-blue.ico"
+UninstallIcon "..\assets\brand\icons\esti-blue.ico"
 
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"

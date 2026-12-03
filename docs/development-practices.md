@@ -17,6 +17,8 @@
 
 ## Development workflow
 
+Use short-lived topic branches and imperative commit subjects. Keep structural moves separate from behavioural changes where practical. Apply [.editorconfig](../.editorconfig) to new edits. The [build and release guide](release/build-and-release.md) owns versioning and packaging.
+
 1. Read [AGENTS.md](../AGENTS.md), the [roadmap](roadmap.md), its linked documentation and relevant decisions. Inspect the working tree and identify the earliest unblocked deliverable in scope.
 2. Identify the normal entry point, data ownership, failure behavior, backward compatibility and verification. Record a new decision only when it changes a persistent boundary, architecture, dependency or policy.
 3. Implement the smallest complete slice across domain, storage and UI as required. Keep user data and files discoverable and recoverable. Use synthetic fixtures.

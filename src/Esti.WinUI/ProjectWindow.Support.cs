@@ -16,10 +16,10 @@ public sealed partial class ProjectWindow
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "Development build";
     private static readonly (string Title, string File)[] HelpTopics =
     [
-        ("Quick start", "QUICK_START_GUIDE.md"), ("User manual", "user-guide.md"),
-        ("Keyboard shortcuts", "desktop-ux.md"), ("Install and migrate", "INSTALLATION_AND_DISTRIBUTION.md"),
-        ("Backup and recovery", "BACKUP_AND_RECOVERY.md"), ("Troubleshooting", "TROUBLESHOOTING.md"),
-        ("Support policy", "SUPPORT_POLICY.md"), ("What's new", "CHANGELOG.md"), ("Privacy", "PRIVACY.md"),
+        ("Quick start", "quick-start.md"), ("User manual", "manual.md"),
+        ("Keyboard shortcuts", "desktop-ux.md"), ("Install and migrate", "installation.md"),
+        ("Backup and recovery", "backup-and-recovery.md"), ("Troubleshooting", "troubleshooting.md"),
+        ("Support policy", "SUPPORT.md"), ("What's new", "CHANGELOG.md"), ("Privacy", "PRIVACY.md"),
         ("Apache 2.0 licence", "LICENSE"), ("Attribution and NOTICE", "NOTICE"),
         ("Third-party notices", "THIRD-PARTY-NOTICES.md"), ("Contributors", "AUTHORS.md")
     ];

@@ -24,4 +24,4 @@ A project may contain multiple estimate scopes. Preliminary, detailed, civil, se
 6. Validate and approve a revision. Later changes start a new draft with lineage. The WPF baseline can compare approved revisions and tender returns.
 7. Back up or export portable copies using the permission and integrity rules for attachments and resource definitions.
 
-Each project should travel with the definitions and versions needed for its estimates. External drawing references retain identity and a visible missing or stale state when unavailable. Licence and rights metadata travels with reusable content. The [current user guide](user-guide.md) lists the subset available today.
+Each project should travel with the definitions and versions needed for its estimates. External drawing references retain identity and a visible missing or stale state when unavailable. Licence and rights metadata travels with reusable content. The [current user guide](user/manual.md) lists the subset available today.

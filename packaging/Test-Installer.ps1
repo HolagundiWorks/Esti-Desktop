@@ -33,6 +33,10 @@ if ($PreviousSetup -and ($currentVersion -eq $previousVersion -or (Get-Content -
     throw "Upgrade failed to change version or preserve the user file."
 }
 $sbom = Get-Content -Raw -LiteralPath (Join-Path $test "sbom.cdx.json") | ConvertFrom-Json
+$missingLicence = @($sbom.components | Where-Object { !$_.licenses })
+if ($missingLicence.Count) {
+    throw "SBOM licence declarations are missing for $($missingLicence.name -join ', ')."
+}
 $cataloguePath = Join-Path $test "Esti_SOR_CSV"
 $catalogueCount = if (Test-Path -LiteralPath $cataloguePath) {
     @(Get-ChildItem -LiteralPath $cataloguePath -Filter "*.csv").Count

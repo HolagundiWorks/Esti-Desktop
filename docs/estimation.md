@@ -1,6 +1,6 @@
 # Estimation and reporting
 
-The estimation rules are shared by both desktop hosts. The WPF baseline provides the spreadsheet-style measurement grid, drawing takeoff, and tender comparison. The WinUI preview provides measurement-row forms, pricing, approvals, and report export. See the [user guide](user-guide.md) for each host's workflow.
+The estimation rules are shared by both desktop hosts. The WPF baseline provides the spreadsheet-style measurement grid, drawing takeoff, and tender comparison. The WinUI preview provides measurement-row forms, pricing, approvals, and report export. See the [user guide](user/manual.md) for each host's workflow.
 
 ## Register and measurement sheet
 
@@ -46,7 +46,7 @@ Count may default to one on new rows. Required blanks remain incomplete. Dimensi
 
 The dimensions and quantities are illustrative. The rates and billing units come from the supplied catalogue rows. Selecting a pinned work filters the input templates by compatible unit. Pricing and priced exports show both the measured quantity and the converted billing quantity. A source rate with a blank unit needs a verified billing basis before use. A manual rate can specify a compatible billing unit and requires a reason.
 
-The current pricing and issue screen supports pinned work rates, manual rates with reasons, component and nested analyses, ordered markups, abstracts, priced and unpriced BOQ exports, and immutable local approvals. See the [user guide](user-guide.md) and [pricing and drawing decisions](decisions/0006-pricing-issues-and-drawings.md).
+The current pricing and issue screen supports pinned work rates, manual rates with reasons, component and nested analyses, ordered markups, abstracts, priced and unpriced BOQ exports, and immutable local approvals. See the [user guide](user/manual.md) and [pricing and drawing decisions](decisions/0006-pricing-issues-and-drawings.md).
 
 Rate sources include SOR, market, supplier, contract, analyzed and custom. Pin version, unit, currency, date, inclusions and justification. Rate analysis divides converted resource consumption costs by an explicit output basis. Model transport, fixed costs, wastage and ordered markups with explicit bases. Detect nested cycles and duplicate tax or overhead across rate and abstract. Resource statements distinguish theoretical consumption from procurement allowances.
 

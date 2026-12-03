@@ -6,14 +6,14 @@ ESTI is a Windows-native, offline-first application for construction estimation 
 
 ## Documentation
 
-The WPF header, WinUI sidebar, and executable icons use the supplied [ESTi brand kit](ESTi-brand-kit/README.md). The [desktop UX guide](docs/desktop-ux.md) identifies the assets used on each surface.
+The WPF header, WinUI sidebar, and executable icons use the supplied [ESTi brand kit](assets/brand/README.md). The [desktop UX guide](docs/desktop-ux.md) identifies the assets used on each surface.
 
 - [Documentation index](docs/README.md) for product behavior and technical references.
 - [Development roadmap](docs/roadmap.md) for the next milestone and acceptance criteria.
 - [Agent rules](AGENTS.md) and [development practices](docs/development-practices.md) for contributors.
-- [User guide](docs/user-guide.md) for the current app.
-- [Quick start](docs/QUICK_START_GUIDE.md), [installation](docs/INSTALLATION_AND_DISTRIBUTION.md), and [support](docs/SUPPORT_POLICY.md).
-- [Product readiness audit](docs/PRODUCT_READINESS_AUDIT.md), [licence and compliance](docs/LICENSING_ARCHITECTURE.md), and [release engineering](docs/RELEASE_ENGINEERING.md).
+- [User guide](docs/user/manual.md) for the current app.
+- [Quick start](docs/user/quick-start.md), [installation](docs/user/installation.md), and [support](SUPPORT.md).
+- [Product readiness audit](docs/release/product-readiness-audit.md), [licence and compliance](docs/LICENSING_ARCHITECTURE.md), and [release engineering](docs/release/build-and-release.md).
 
 ## Build and run
 
