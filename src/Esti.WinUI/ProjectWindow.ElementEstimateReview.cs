@@ -27,7 +27,6 @@ public sealed partial class ProjectWindow
         page.Children.Insert(2, itemPicker);
         page.Children.Insert(3, coveringPicker);
         page.Children.Add(applied);
-        var changed = false;
         var refreshing = false;
         void ReadSelection()
         {
@@ -39,7 +38,6 @@ public sealed partial class ProjectWindow
             approved.Text = current?.ContractQuantity?.ToString(CultureInfo.CurrentCulture) ?? "";
             source.Text = current?.Reference ?? "";
             refreshing = false;
-            changed = false;
             itemPicker.IsEnabled = true;
             applied.ItemsSource = decisions.Values.Select(decision =>
                 $"{byId[decision.ActivityId].Label} · {(decision.ContractQuantity is { } quantity ? $"Contract {quantity} · " : "")}" +
@@ -49,14 +47,21 @@ public sealed partial class ProjectWindow
         void MarkChanged()
         {
             if (refreshing) return;
-            changed = true;
-            itemPicker.IsEnabled = false;
+            itemPicker.IsEnabled = !HasUnappliedDecision();
+        }
+        bool HasUnappliedDecision()
+        {
+            if (itemPicker.SelectedItem is not ActivityChoice { Id: { } id }) return false;
+            var expected = decisions.GetValueOrDefault(id);
+            return approved.Text != (expected?.ContractQuantity?.ToString(CultureInfo.CurrentCulture) ?? "") ||
+                source.Text != (expected?.Reference ?? "") ||
+                (coveringPicker.SelectedItem as ActivityChoice)?.Id != expected?.CoveringActivityId;
         }
         coveringPicker.SelectionChanged += (_, _) => MarkChanged();
         approved.TextChanged += (_, _) => MarkChanged();
         source.TextChanged += (_, _) => MarkChanged();
         ReadSelection();
-        hasPendingEdit = () => changed || decisions.Count > 0;
+        hasPendingEdit = () => HasUnappliedDecision() || decisions.Count > 0;
         page.Children.Add(Actions(Action("Apply decision", () =>
         {
             var selected = (ActivityChoice)itemPicker.SelectedItem;
@@ -79,7 +84,7 @@ public sealed partial class ProjectWindow
         }), Action("Reset decision fields", () => { ReadSelection(); return Task.CompletedTask; }),
         Action("Create reviewed estimate", () =>
         {
-            if (changed) throw new ArgumentException("Apply the current decision before creating the estimate.");
+            if (HasUnappliedDecision()) throw new ArgumentException("Apply the current decision before creating the estimate.");
             var estimate = workbook.CreateEstimateFromElements(path, owner, details, decisions.Values.ToArray());
             ShowDraft(estimate);
             ReportStatus("Estimate created from reviewed measured elements.");
