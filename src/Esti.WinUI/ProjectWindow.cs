@@ -202,7 +202,8 @@ public sealed partial class ProjectWindow : Window
         ProjectNumber.Visibility = ProjectNumber.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         ProjectHeader.Visibility = DetailsLink.Visibility = EstimatesLink.Visibility = AgreementLink.Visibility = BillingLink.Visibility =
             SpecificationsLink.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
-            LevelsLink.Visibility = SpecificationsLink.Visibility;
+        LevelsLink.Visibility = SpecificationsLink.Visibility;
+        ElementsLink.Visibility = SpecificationsLink.Visibility;
         Sidebar.SelectedItem = SidebarItem(section);
         return page;
     }
@@ -210,7 +211,8 @@ public sealed partial class ProjectWindow : Window
     private object? SidebarItem(string? section) => section switch
     {
         "projects" => ProjectsLink, "details" => DetailsLink, "estimates" => EstimatesLink, "agreement" => AgreementLink,
-        "billing" or "bill" => BillingLink, "specifications" => SpecificationsLink, "levels" => LevelsLink, "materials" => BrandedMaterialsLink,
+        "billing" or "bill" => BillingLink, "specifications" => SpecificationsLink, "levels" => LevelsLink,
+        "elements" => ElementsLink, "materials" => BrandedMaterialsLink,
         "branded-works" => BrandedWorksLink,
         "Company settings" => CompanyLink, "Clients" => ClientsLink, "Contractors" => ContractorsLink,
         "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem,
@@ -267,6 +269,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "estimates" && project is not null) ShowEstimates();
             else if (section == "specifications" && project is not null) ShowSpecifications();
             else if (section == "levels" && project is not null) ShowBuildingSetup();
+            else if (section == "elements" && project is not null) ShowElements();
             else if (section == "materials") ShowBrandedCatalogue(work: false);
             else if (section == "branded-works") ShowBrandedCatalogue(work: true);
             else if (section == "agreement" && project is not null) ShowAgreement();

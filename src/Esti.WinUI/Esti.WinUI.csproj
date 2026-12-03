@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <Content Include="Catalogues/esti-elements-v1.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../docs/user/quick-start.md;../../docs/user/manual.md;../../docs/desktop-ux.md;../../docs/user/installation.md;../../docs/user/backup-and-recovery.md;../../docs/user/troubleshooting.md;../../SUPPORT.md;../../CHANGELOG.md;../../PRIVACY.md;../../LICENSE;../../NOTICE;../../THIRD-PARTY-NOTICES.md;../../AUTHORS.md"
              Link="Help/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../Esti.Application/Esti.Application.csproj" />

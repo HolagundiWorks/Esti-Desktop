@@ -193,6 +193,7 @@ public sealed partial class ProjectViewModel : ObservableObject
             Contractor = Contractor,
             Specifications = project?.Details.Profile.Specifications,
             BuildingSetup = project?.Details.Profile.BuildingSetup,
+            ElementSetup = project?.Details.Profile.ElementSetup,
             SpecificationsFrozenAt = project?.Details.Profile.SpecificationsFrozenAt,
             ClientDirectoryDetails = project?.Details.Client == ProjectClient
                 ? project.Details.Profile.ClientDirectoryDetails is { } client

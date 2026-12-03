@@ -13,6 +13,10 @@ public sealed partial class ProjectWindow
         if (project is not { } owner || projectPath is not { } path) return;
         var setup = owner.Details.Profile.BuildingSetup ?? new BuildingSetup(0, []);
         var page = Show("levels", "Building and levels", ProjectBreadcrumbs());
+        page.Children.Add(Action("Open element families", async () =>
+        {
+            if (await CanLeave()) ShowElements();
+        }));
         if (readOnly)
         {
             page.Children.Add(Label($"Project datum · {setup.Datum} m"));

@@ -86,6 +86,45 @@ public sealed class ProjectWorkbookTests : IDisposable
     }
 
     [Fact]
+    public void ElementSetupKeepsSpecificationWhenFamilyIsDisabled()
+    {
+        var legacy = workbook.Create(WorkbookPath, Details);
+        var specification = new ProjectSpecification("source", "S1", "Synthetic masonry", "m³", "Fixture", "Masonry", []);
+        var setup = new ElementSetup("fixture-catalogue", 1, [new("masonry", true, specification.SourceId)]);
+        var settings = Details with { Profile = Details.Profile with { ElementSetup = setup, Specifications = [specification] } };
+        var saved = workbook.Save(WorkbookPath, legacy with { Details = settings });
+        var reopened = workbook.Open(WorkbookPath);
+        var stored = Assert.IsType<ElementSetup>(reopened.Details.Profile.ElementSetup);
+        Assert.True(Assert.Single(stored.Families).Enabled);
+        Assert.Equal(Assert.Single(reopened.Details.Profile.Specifications!).SourceId,
+            Assert.Single(stored.Families).SpecificationSourceId);
+        var disabled = stored with { Families = [Assert.Single(stored.Families) with { Enabled = false }] };
+        var updated = workbook.Save(WorkbookPath, saved with { Details = settings with
+            { Profile = settings.Profile with { ElementSetup = disabled } } });
+        var persisted = Assert.IsType<ElementSetup>(workbook.Open(WorkbookPath).Details.Profile.ElementSetup);
+        Assert.False(Assert.Single(persisted.Families).Enabled);
+        Assert.Equal(specification.SourceId, Assert.Single(persisted.Families).SpecificationSourceId);
+        Assert.Empty(workbook.OpenReadOnly(WorkbookPath).Estimates);
+        Assert.Equal(saved.Version + 1, updated.Version);
+    }
+
+    [Fact]
+    public void ElementCatalogueReaderValidatesVersionAndRejectsUnknownFields()
+    {
+        var path = Path.Combine(directory, "elements.json");
+        const string json = """
+            {"schemaVersion":1,"id":"fixture","version":2,"source":"Test","licence":"Apache-2.0",
+             "families":[{"id":"masonry","name":"Masonry","group":"Structure"}]}
+            """;
+        File.WriteAllText(path, json);
+        Assert.Equal(2, ElementCatalogueReader.Read(path).Version);
+        File.WriteAllText(path, json.Replace("\"schemaVersion\":1", "\"schemaVersion\":2"));
+        Assert.Throws<ArgumentException>(() => ElementCatalogueReader.Read(path));
+        File.WriteAllText(path, json.Replace("\"source\":\"Test\"", "\"script\":\"test\""));
+        Assert.Throws<System.Text.Json.JsonException>(() => ElementCatalogueReader.Read(path));
+    }
+
+    [Fact]
     public void RejectsSavingAStaleCopy()
     {
         var created = workbook.Create(WorkbookPath, Details);

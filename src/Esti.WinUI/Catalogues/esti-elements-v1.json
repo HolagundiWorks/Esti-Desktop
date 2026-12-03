@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "esti-elements",
+  "version": 1,
+  "source": "ESTI Developer Architecture, starter element families",
+  "licence": "Apache-2.0",
+  "families": [
+    { "id": "earthworks", "name": "Earthworks", "group": "Site and foundations" },
+    { "id": "foundations", "name": "Foundations", "group": "Site and foundations" },
+    { "id": "rcc-vertical", "name": "Vertical RCC", "group": "Structure" },
+    { "id": "rcc-horizontal", "name": "Horizontal RCC", "group": "Structure" },
+    { "id": "slabs", "name": "Slabs", "group": "Structure" },
+    { "id": "stairs", "name": "Stairs and ramps", "group": "Structure" },
+    { "id": "masonry", "name": "Masonry", "group": "Envelope and finishes" },
+    { "id": "openings", "name": "Openings", "group": "Envelope and finishes" },
+    { "id": "finishes", "name": "Finishes", "group": "Envelope and finishes" },
+    { "id": "fabrication", "name": "Fabrication", "group": "Specialist work" },
+    { "id": "commercial-envelope", "name": "Glazing and cladding", "group": "Specialist work" }
+  ]
+}

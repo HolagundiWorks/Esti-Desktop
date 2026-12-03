@@ -49,6 +49,7 @@
                 </NavigationViewItem>
                 <NavigationViewItem x:Name="SpecificationsLink" Content="Specifications" Tag="specifications" Visibility="Collapsed" Icon="Document" />
                 <NavigationViewItem x:Name="LevelsLink" Content="Building and levels" Tag="levels" Visibility="Collapsed" Icon="Map" />
+                <NavigationViewItem x:Name="ElementsLink" Content="Element families" Tag="elements" Visibility="Collapsed" Icon="List" />
                 <NavigationViewItem x:Name="AgreementLink" Content="Agreement" Tag="agreement" Visibility="Collapsed">
                     <NavigationViewItem.Icon>
                         <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8A6;" />

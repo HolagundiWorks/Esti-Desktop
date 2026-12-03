@@ -49,6 +49,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public string Contractor { get; init; } = "";
     public IReadOnlyList<ProjectSpecification>? Specifications { get; init; }
     public BuildingSetup? BuildingSetup { get; init; }
+    public ElementSetup? ElementSetup { get; init; }
     public DateTimeOffset? SpecificationsFrozenAt { get; init; }
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
     public ProjectPartyDetails? ContractorDirectoryDetails { get; init; }
@@ -64,6 +65,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             Contractor = Contractor.Trim(),
             Specifications = Specifications,
             BuildingSetup = BuildingSetup?.Validated(),
+            ElementSetup = ElementSetup?.Validated(),
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),
