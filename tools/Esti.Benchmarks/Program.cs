@@ -6,6 +6,7 @@ using Esti.Domain;
 using Esti.Infrastructure;
 using Esti.Infrastructure.Reports;
 
+if (args is ["--release-fixture", var fixture]) return CreateReleaseFixture(fixture);
 var options = Options.Parse(args);
 if (args.Length >= 2 && args[0] == "--seed-app") return SeedApp(args[1], options);
 var folder = Directory.CreateTempSubdirectory("esti-bench-").FullName;
@@ -101,6 +102,23 @@ try
 finally
 {
     try { Directory.Delete(folder, recursive: true); } catch (IOException) { }
+}
+
+static int CreateReleaseFixture(string path)
+{
+    var store = new SqliteProjectWorkbook();
+    var project = store.Create(path, new ProjectDetails("RELEASE-FIXTURE", "Synthetic release workbook", "", ""));
+    var estimate = store.CreateEstimate(path, project.Id, new("Release fixture estimate", EstimateType.Detailed, ""));
+    var draft = store.ReadDraft(path, project.Id, estimate.Id);
+    var row = new MeasurementRow("fixture-row", "Synthetic masonry", false, "1", "3.0153", "", "", "", "Release verification");
+    var item = new DraftItem("fixture-item", "", "Masonry", "Synthetic masonry", "volume", null, null, [row])
+        { Pricing = new ItemPricing(100m, "Synthetic release fixture", 1m, [], []) };
+    draft = store.SaveDraft(path, project.Id, estimate.Id, draft with { Items = [item] });
+    store.Approve(path, project.Id, estimate.Id, draft.Version, "Release verification");
+    var approved = store.ReadApprovals(path, project.Id, estimate.Id).Single();
+    if (approved.Pricing.Total != 301.53m) throw new InvalidDataException("Synthetic approval did not reproduce.");
+    Console.WriteLine("Created a synthetic workbook with one approved INR 301.53 estimate.");
+    return 0;
 }
 
 /// <summary>Writes a portable app data folder holding one large estimate, for timing the UI against it.</summary>

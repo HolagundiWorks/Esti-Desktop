@@ -3,6 +3,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Setup,
     [string]$PreviousSetup,
+    [string]$WorkbookFixture,
     [switch]$WithoutCatalogue,
     [switch]$WinUI,
     [string[]]$CadKitBundle = @()
@@ -21,16 +22,31 @@ function Read-Version {
     (Get-Content -Raw -LiteralPath (Join-Path $test "release.json") | ConvertFrom-Json).version
 }
 $fixture = Join-Path $test "user-project.esti"
+$fixtureHash = $null
+function New-PreservationFixture {
+    if ($WorkbookFixture) { Copy-Item -LiteralPath $WorkbookFixture -Destination $fixture }
+    else { Set-Content -LiteralPath $fixture -Value "preservation fixture" }
+    (Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash
+}
+function Confirm-Preservation([string]$Stage) {
+    if (!(Test-Path -LiteralPath $fixture -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash -cne $fixtureHash) {
+        throw "$Stage changed or removed the preservation fixture."
+    }
+}
 if ($PreviousSetup) {
     $PreviousSetup = (Resolve-Path -LiteralPath $PreviousSetup).Path
     Install-Esti $PreviousSetup
     $previousVersion = Read-Version
-    Set-Content -LiteralPath $fixture -Value "preservation fixture"
+    $fixtureHash = New-PreservationFixture
 }
 Install-Esti
 $currentVersion = Read-Version
-if ($PreviousSetup -and ($currentVersion -eq $previousVersion -or (Get-Content -LiteralPath $fixture) -ne "preservation fixture")) {
-    throw "Upgrade failed to change version or preserve the user file."
+if ($PreviousSetup) {
+    if ($currentVersion -eq $previousVersion) { throw "Upgrade did not change the installed version." }
+    Confirm-Preservation "Upgrade"
+} else {
+    $fixtureHash = New-PreservationFixture
 }
 $sbom = Get-Content -Raw -LiteralPath (Join-Path $test "sbom.cdx.json") | ConvertFrom-Json
 $missingLicence = @($sbom.components | Where-Object { !$_.licenses })
@@ -67,28 +83,27 @@ finally {
     }
     Remove-Item -LiteralPath $portableMarker
 }
-Set-Content -LiteralPath $fixture -Value "preservation fixture"
 $expectedExeHash = (Get-FileHash -LiteralPath $exe).Hash
 Remove-Item -LiteralPath $exe
 Install-Esti
-if ((Get-FileHash -LiteralPath $exe).Hash -ne $expectedExeHash -or (Get-Content -LiteralPath $fixture) -ne "preservation fixture") {
-    throw "Repair failed to restore the executable or preserve the user file."
+if ((Get-FileHash -LiteralPath $exe).Hash -ne $expectedExeHash) {
+    throw "Repair failed to restore the executable."
 }
+Confirm-Preservation "Repair"
 Start-Process -FilePath (Join-Path $test "Uninstall.exe") -ArgumentList "/S" -WindowStyle Hidden -Wait
 for ($i = 0; $i -lt 30 -and (Test-Path -LiteralPath $exe); $i++) { Start-Sleep -Milliseconds 250 }
-if ((Test-Path -LiteralPath $exe) -or (Get-Content -LiteralPath $fixture) -ne "preservation fixture") {
-    throw "Uninstall failed to remove the application or preserve the user file."
-}
+if (Test-Path -LiteralPath $exe) { throw "Uninstall failed to remove the application." }
+Confirm-Preservation "Uninstall"
 if ($CadKitBundle.Count -gt 0 -and (Test-Path -LiteralPath $cadDirectory)) {
     throw "Uninstall left files in the CAD kit directory."
 }
 if ($PreviousSetup) {
     Install-Esti $PreviousSetup
-    if ((Read-Version) -ne $previousVersion -or (Get-Content -LiteralPath $fixture) -ne "preservation fixture") {
-        throw "Rollback failed to restore the previous version or preserve the user file."
-    }
+    if ((Read-Version) -ne $previousVersion) { throw "Rollback failed to restore the previous version." }
+    Confirm-Preservation "Rollback"
     Start-Process -FilePath (Join-Path $test "Uninstall.exe") -ArgumentList "/S" -WindowStyle Hidden -Wait
 }
+Confirm-Preservation "Final uninstall"
 Remove-Item -LiteralPath $fixture
 Write-Output "Install, startup, repair and uninstall passed. SBOM contains $($sbom.components.Count) components."
 if ($PreviousSetup) { Write-Output "Upgrade and rollback passed for $previousVersion and $currentVersion." }
