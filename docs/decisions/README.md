@@ -19,6 +19,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0012 CAD takeoff companion](0012-cad-kit-companion.md) records the data boundary and draft quantity basis.
 - [ADR 0013 Building and level setup](0013-building-level-profile.md) records the compatible first element-first persistence change.
 - [ADR 0014 Versioned element family selection](0014-element-family-catalogue.md) records the starter pack and project defaults.
+- [ADR 0015 Geometric quantities for measured footings and walls](0015-measured-footing-wall-quantities.md) records formula, activity identity and persistence.
 
 ## Open decisions
 

@@ -120,7 +120,7 @@ Project profiles and estimate reporting retain saved client and preparer details
 
 The [architecture brief](../ESTI_Developer_Architecture.md#19-implementation-phases-and-exit-gates) defines the phased rollout. The first slice stores building IDs, a project datum and referenced levels in the existing project profile. The next slices are versioned element catalogues and specification inheritance, then traceable footing and wall assembly evaluation. Structural and BBS inputs, openings and finishes, rate mapping, drawing imports and final migration gates follow the brief. Manual workflows continue during rollout.
 
-The WinUI family checklist pins the starter catalogue version and records applicability and project defaults. The specification inspector resolves building and level overrides, with separate inherit and clear options. The next milestone is the footing and wall slice, which introduces measured types and instances and traceable quantities.
+The WinUI family checklist pins the starter catalogue version and records applicability and project defaults. The specification inspector resolves building and level overrides, with separate inherit and clear options. The measured-element editor evaluates rectangular footings and masonry walls through the assembly graph and exposes quantity provenance. Reusable element types, structural and reinforcement inputs, and placement-based opening schedules follow in later slices.
 
 | Slice | Release gate |
 | --- | --- |
@@ -138,6 +138,7 @@ See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration cons
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-03 | Measured footing and wall quantity pilot | Release build passed without warnings and 128 tests passed. Packaged WinUI automation saved footings and a wall, verified 3.6 m³ and 3.0153 m³ respectively, and inspected source and deduction evidence. The wall test verified recalculation from a level change with the same activity ID. |
 | 2026-12-03 | Building and level specification inheritance | 126 tests passed, including scope precedence, explicit clear, reset, and invalid-scope rejection. Published WinUI automation saved and reset a building override and verified the effective source shown by the inspector. |
 | 2026-12-03 | Element family catalogue and project applicability | 125 tests passed. The published WinUI app loaded the bundled catalogue, marked an enabled masonry family incomplete without a specification, and saved and reopened the applicability setting. |
 | 2026-12-03 | Element-first building and level slice | 123 tests passed. Packaged WinUI automation saved a synthetic basement level and an SOR selection to the specification draft. The x64 installer passed checksum, startup, repair and removal checks with the AutoCAD companion. |

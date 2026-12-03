@@ -50,6 +50,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public IReadOnlyList<ProjectSpecification>? Specifications { get; init; }
     public BuildingSetup? BuildingSetup { get; init; }
     public ElementSetup? ElementSetup { get; init; }
+    public IReadOnlyList<MeasuredElement>? MeasuredElements { get; init; }
     public DateTimeOffset? SpecificationsFrozenAt { get; init; }
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
     public ProjectPartyDetails? ContractorDirectoryDetails { get; init; }
@@ -66,6 +67,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             Specifications = Specifications,
             BuildingSetup = BuildingSetup?.Validated(),
             ElementSetup = ElementSetup?.Validated(BuildingSetup),
+            MeasuredElements = ValidateMeasuredElements(),
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),
@@ -73,6 +75,17 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             PreparedByDetails = PreparedByDetails,
             CheckedByDetails = CheckedByDetails
         };
+
+    private IReadOnlyList<MeasuredElement>? ValidateMeasuredElements()
+    {
+        if (MeasuredElements is null) return null;
+        if (MeasuredElements.Count > 10_000) throw new ArgumentException("A project may have up to 10,000 measured elements.");
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var element in MeasuredElements)
+            if (element is null || string.IsNullOrWhiteSpace(element.Id) || !ids.Add(element.Id))
+                throw new ArgumentException("Each measured element must have a unique ID.");
+        return MeasuredElements;
+    }
 
     public IReadOnlyList<ProjectSpecification> EstimatableSpecifications()
     {

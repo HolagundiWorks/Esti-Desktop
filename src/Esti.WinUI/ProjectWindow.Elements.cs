@@ -24,6 +24,11 @@ public sealed partial class ProjectWindow
         page.Children.Add(Label($"Catalogue · {catalogue.Id} v{catalogue.Version}"));
         page.Children.Add(Label("Choose applicable families and assign project specifications. Enabled families still need measurements."));
         if (existing is not null && profile.BuildingSetup?.Buildings.Count > 0)
+            page.Children.Add(Action("Measured elements", async () =>
+            {
+                if (await CanLeave()) ShowMeasuredElements();
+            }));
+        if (existing is not null && profile.BuildingSetup?.Buildings.Count > 0)
             page.Children.Add(Action("Building and level specifications", async () =>
             {
                 if (await CanLeave()) ShowSpecificationOverrides(catalogue);
@@ -31,6 +36,7 @@ public sealed partial class ProjectWindow
         var specifications = (profile.Specifications ?? []).Select(specification =>
             new FamilySpecification(specification.SourceId, $"{specification.Code} · {specification.Specification}")).ToArray();
         var previous = (existing?.Families ?? []).ToDictionary(family => family.FamilyId, StringComparer.Ordinal);
+        var measuredCounts = (profile.MeasuredElements ?? []).CountBy(element => element.FamilyId).ToDictionary();
         var readFamilies = new List<Func<FamilySelection>>();
         var dirty = false;
         foreach (var group in catalogue.Families.GroupBy(family => family.Group))
@@ -57,7 +63,9 @@ public sealed partial class ProjectWindow
                     status.Text = enabled.IsChecked != true ? "Not applicable"
                         : specification.SelectedItem is FamilySpecification { SourceId: { } id } &&
                             specifications.Any(choice => choice.SourceId == id)
-                            ? "Not started · Enter measurements when available."
+                            ? measuredCounts.TryGetValue(family.Id, out var count)
+                                ? $"{count} measured · Review quantities."
+                                : "Not started · Enter measurements when available."
                             : "Incomplete · Select a project specification.";
                 }
                 Refresh();

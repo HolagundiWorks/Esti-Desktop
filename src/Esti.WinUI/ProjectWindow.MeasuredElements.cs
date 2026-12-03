@@ -1,0 +1,146 @@
+using System.Globalization;
+using Esti.Domain;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Esti.WinUI;
+
+public sealed partial class ProjectWindow
+{
+    private sealed record QuantityRow(MeasuredElement Element, string Label);
+
+    private void ShowMeasuredElements()
+    {
+        if (project is not { } owner || projectPath is not { } path) return;
+        var profile = owner.Details.Profile;
+        var page = Show("elements", "Measured elements", ProjectBreadcrumbs());
+        page.Children.Add(Label("Geometric quantities from saved measurements"));
+        var elements = profile.MeasuredElements ?? [];
+        var list = new ListView { Header = "Element quantities", DisplayMemberPath = nameof(QuantityRow.Label), MaxHeight = 280,
+            ItemsSource = elements.Select(element => new QuantityRow(element, Describe(element))).ToArray() };
+        page.Children.Add(list);
+        var details = Label("");
+        page.Children.Add(details);
+        list.SelectionChanged += (_, _) => details.Text = list.SelectedItem is QuantityRow row ? Describe(row.Element, true) : "";
+        if (!readOnly)
+        {
+            page.Children.Add(Actions(Add("Add rectangular footing", MeasuredElementKind.RectangularFooting, "foundations"),
+                Add("Add masonry wall", MeasuredElementKind.MasonryWall, "masonry"),
+                Action("Edit selected element", () =>
+                {
+                    if (list.SelectedItem is QuantityRow row) EditMeasuredElement(row.Element.Kind, row.Element);
+                    return Task.CompletedTask;
+                }),
+                Action("Remove selected element", async () =>
+                {
+                    if (list.SelectedItem is not QuantityRow row) return;
+                    var confirmation = new ContentDialog { Title = "Remove measured element?", XamlRoot = ShellRoot.XamlRoot,
+                        PrimaryButtonText = "Remove", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
+                    if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
+                    project = workbook.Save(path, owner with { Details = owner.Details with
+                        { Profile = profile with { MeasuredElements = elements.Where(item => item.Id != row.Element.Id).ToArray() } } });
+                    ShowMeasuredElements();
+                    ReportStatus("Measured element removed.");
+                })));
+        }
+        page.Children.Add(Action("Back to element families", () => { ShowElements(); return Task.CompletedTask; }));
+
+        Button Add(string label, MeasuredElementKind kind, string family)
+        {
+            var button = Action(label, () => { EditMeasuredElement(kind, null); return Task.CompletedTask; });
+            button.IsEnabled = Enabled(family) && profile.BuildingSetup?.Buildings.Any(building => building.Levels.Count > 0) == true;
+            return button;
+        }
+
+        bool Enabled(string family) => profile.ElementSetup?.Families.Any(item => item.FamilyId == family && item.Enabled) == true;
+
+        string Describe(MeasuredElement element, bool trace = false)
+        {
+            if (!Enabled(element.FamilyId)) return $"{element.Name} · Not applicable";
+            try
+            {
+                var value = MeasuredElementQuantities.Calculate(element, profile.BuildingSetup, profile.ElementSetup);
+                if (!trace) return $"{element.Name} · Net {value.Net} {value.Unit}";
+                var source = value.Specification?.SourceId is { } id
+                    ? profile.Specifications?.FirstOrDefault(item => item.SourceId == id)?.Code ?? "Saved specification unavailable"
+                    : "Unassigned";
+                return $"Gross {value.Gross} · Deductions {value.Deductions} · Net {value.Net} {value.Unit}\n" +
+                    $"{value.Formula} · Formula v{value.FormulaVersion}\n" +
+                    $"{string.Join(" · ", value.Steps.Select(step => $"{step.Name}: {step.Value} {step.Unit}"))}\n" +
+                    $"Specification: {source} · {value.Specification?.Scope}\n" +
+                    $"Measurement source: {value.MeasurementSource}\nActivity: {value.ActivityId}";
+            }
+            catch (Exception error) when (error is ArgumentException or ArithmeticException)
+            {
+                return $"{element.Name} · {error.Message}";
+            }
+        }
+    }
+
+    private void EditMeasuredElement(MeasuredElementKind kind, MeasuredElement? existing)
+    {
+        if (readOnly || project is not { } owner || projectPath is not { } path) return;
+        var profile = owner.Details.Profile;
+        var choices = profile.BuildingSetup?.Buildings.Where(building => building.Levels.Count > 0).ToArray() ?? [];
+        if (choices.Length == 0) { ReportStatus("Save a building with levels before editing measurements."); return; }
+        var wall = kind == MeasuredElementKind.MasonryWall;
+        var page = Show("elements", wall ? "Masonry wall" : "Rectangular footing", ProjectBreadcrumbs());
+        var name = AddText(page, "Element name", existing?.Name ?? "");
+        var building = new ComboBox { Header = "Building", ItemsSource = choices, DisplayMemberPath = nameof(BuildingLevels.Name),
+            SelectedItem = choices.FirstOrDefault(choice => choice.Id == existing?.BuildingId) ?? choices[0] };
+        var bottom = new ComboBox { Header = wall ? "Base level" : "Footing base level", DisplayMemberPath = nameof(BuildingLevel.Name) };
+        var top = wall ? new ComboBox { Header = "Top level", DisplayMemberPath = nameof(BuildingLevel.Name) } : null;
+        page.Children.Add(building);
+        page.Children.Add(bottom);
+        if (top is not null) page.Children.Add(top);
+        void SetLevels(string? lower, string? upper)
+        {
+            var levels = ((BuildingLevels)building.SelectedItem).Levels;
+            bottom.ItemsSource = levels;
+            bottom.SelectedItem = levels.FirstOrDefault(level => level.Id == lower);
+            if (top is null) return;
+            top.ItemsSource = levels;
+            top.SelectedItem = levels.FirstOrDefault(level => level.Id == upper);
+        }
+        SetLevels(existing?.BaseLevelId, existing?.TopLevelId);
+        var length = AddText(page, "Length (m)", Text(existing?.Length));
+        var breadth = AddText(page, wall ? "Wall thickness (m)" : "Breadth (m)", Text(existing?.BreadthOrThickness));
+        var thickness = wall ? null : AddText(page, "Footing thickness (m)", Text(existing?.FootingThickness));
+        var count = wall ? null : AddText(page, "Identical footings", existing?.Count.ToString(CultureInfo.CurrentCulture) ?? "1");
+        var openings = wall ? AddText(page, "Verified total opening area (m²)", Text(existing?.OpeningArea)) : null;
+        var source = AddText(page, "Measurement source or drawing reference", existing?.MeasurementSource ?? "");
+        if (wall) page.Children.Add(Label("Enter zero for a solid wall or the total non-overlapping opening area for this wall."));
+        var dirty = false;
+        building.SelectionChanged += (_, _) => { dirty = true; SetLevels(null, null); };
+        bottom.SelectionChanged += (_, _) => dirty = true;
+        if (top is not null) top.SelectionChanged += (_, _) => dirty = true;
+        foreach (var field in new[] { name, length, breadth, thickness, count, openings, source })
+            if (field is not null) field.TextChanged += (_, _) => dirty = true;
+        hasPendingEdit = () => dirty;
+        SaveEditor = () =>
+        {
+            if (bottom.SelectedItem is not BuildingLevel baseLevel) throw new ArgumentException("Choose a base level.");
+            var number = 1;
+            if (count is not null && !int.TryParse(count.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out number))
+                throw new ArgumentException("Enter a whole number of footings.");
+            var item = new MeasuredElement(existing?.Id ?? Guid.NewGuid().ToString("N"), name.Text.Trim(), kind,
+                ((BuildingLevels)building.SelectedItem).Id, baseLevel.Id, (top?.SelectedItem as BuildingLevel)?.Id,
+                Number(length), Number(breadth), thickness is null ? null : Number(thickness), number,
+                openings is null ? 0 : Number(openings), source.Text.Trim());
+            _ = MeasuredElementQuantities.Calculate(item, profile.BuildingSetup, profile.ElementSetup);
+            var saved = (profile.MeasuredElements ?? []).Where(element => element.Id != item.Id).Append(item).ToArray();
+            project = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile with { MeasuredElements = saved } } });
+            ShowMeasuredElements();
+            ReportStatus("Measured element saved.");
+            return Task.CompletedTask;
+        };
+        page.Children.Add(Actions(Action("Save measured element", SaveEditor, true), Action("Back to measured elements", async () =>
+        {
+            if (await CanLeave()) ShowMeasuredElements();
+        })));
+
+        static string Text(decimal? value) => value?.ToString(CultureInfo.CurrentCulture) ?? "";
+        static decimal Number(TextBox field) =>
+            decimal.TryParse(field.Text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.CurrentCulture, out var value) ? value : throw new ArgumentException($"Enter a decimal value for {field.Header}.");
+    }
+}
