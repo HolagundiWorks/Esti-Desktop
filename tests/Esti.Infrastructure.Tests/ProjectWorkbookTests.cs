@@ -109,6 +109,37 @@ public sealed class ProjectWorkbookTests : IDisposable
     }
 
     [Fact]
+    public void SpecificationOverridesPersistPrecedenceClearAndReset()
+    {
+        var legacy = workbook.Create(WorkbookPath, Details);
+        var buildings = new BuildingSetup(0m, [
+            new("main", "Main", [new("ground", "Ground", 0m, null), new("upper", "Upper", 3m, "ground")]),
+            new("annex", "Annex", [new("ground", "Ground", 0m, null)])
+        ]);
+        var setup = new ElementSetup("fixture", 1, [new("masonry", true, "p")])
+        {
+            SpecificationOverrides = [new("masonry", "main", null, "b"), new("masonry", "main", "upper", null)]
+        };
+        var profile = Details.Profile with { BuildingSetup = buildings, ElementSetup = setup };
+        workbook.Save(WorkbookPath, legacy with { Details = Details with { Profile = profile } });
+        var owner = workbook.Open(WorkbookPath);
+        var stored = Assert.IsType<ElementSetup>(owner.Details.Profile.ElementSetup);
+        Assert.Equal(new EffectiveFamilySpecification("p", SpecificationScope.Project), stored.ResolveSpecification("masonry", "annex", "ground"));
+        Assert.Equal(new EffectiveFamilySpecification("b", SpecificationScope.Building), stored.ResolveSpecification("masonry", "main", "ground"));
+        Assert.Equal(new EffectiveFamilySpecification(null, SpecificationScope.Level), stored.ResolveSpecification("masonry", "main", "upper"));
+
+        var reset = stored with { SpecificationOverrides = [stored.SpecificationOverrides![0]] };
+        workbook.Save(WorkbookPath, owner with { Details = owner.Details with { Profile = profile with { ElementSetup = reset } } });
+        Assert.Equal(new EffectiveFamilySpecification("b", SpecificationScope.Building),
+            workbook.Open(WorkbookPath).Details.Profile.ElementSetup!.ResolveSpecification("masonry", "main", "upper"));
+
+        Assert.Throws<ArgumentException>(() => (stored with
+            { SpecificationOverrides = [new("masonry", "annex", "upper", "x")] }).Validated(buildings));
+        Assert.Throws<ArgumentException>(() => (stored with
+            { SpecificationOverrides = [new("masonry", "main", null, "x"), new("masonry", "main", null, null)] }).Validated(buildings));
+    }
+
+    [Fact]
     public void ElementCatalogueReaderValidatesVersionAndRejectsUnknownFields()
     {
         var path = Path.Combine(directory, "elements.json");

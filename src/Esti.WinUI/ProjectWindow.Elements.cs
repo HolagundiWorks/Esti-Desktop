@@ -23,6 +23,11 @@ public sealed partial class ProjectWindow
         }
         page.Children.Add(Label($"Catalogue · {catalogue.Id} v{catalogue.Version}"));
         page.Children.Add(Label("Choose applicable families and assign project specifications. Enabled families still need measurements."));
+        if (existing is not null && profile.BuildingSetup?.Buildings.Count > 0)
+            page.Children.Add(Action("Building and level specifications", async () =>
+            {
+                if (await CanLeave()) ShowSpecificationOverrides(catalogue);
+            }));
         var specifications = (profile.Specifications ?? []).Select(specification =>
             new FamilySpecification(specification.SourceId, $"{specification.Code} · {specification.Specification}")).ToArray();
         var previous = (existing?.Families ?? []).ToDictionary(family => family.FamilyId, StringComparer.Ordinal);
@@ -68,7 +73,8 @@ public sealed partial class ProjectWindow
         hasPendingEdit = () => dirty;
         SaveEditor = () =>
         {
-            var setup = new ElementSetup(catalogue.Id, catalogue.Version, readFamilies.Select(read => read()).ToArray());
+            var setup = new ElementSetup(catalogue.Id, catalogue.Version, readFamilies.Select(read => read()).ToArray())
+                { SpecificationOverrides = existing?.SpecificationOverrides };
             project = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile with { ElementSetup = setup } } });
             ShowElements();
             ReportStatus("Element families saved.");

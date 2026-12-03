@@ -4,4 +4,4 @@ The WinUI checklist uses the bundled `Catalogues/esti-elements-v1.json` pack. Th
 
 The optional project profile extension stores the pack ID and version, family applicability, and references to saved project specifications. Disabling a family retains its assignment. An unavailable pack or specification is surfaced explicitly. Existing SQLite profile writes, transactions and optimistic concurrency apply without a schema migration.
 
-This slice establishes project-level defaults. Scoped inheritance and measured element types and instances follow in separate slices. The checklist records configuration and creates no quantities or estimate lines.
+Specification selection resolves from project to building to level using stable IDs. A missing override inherits its parent. A saved override with a null work reference explicitly clears that scope. Saving validates family and level ownership and rejects duplicate scopes. Missing work references remain visible so they can be replaced deliberately. Measured types and instances will extend these rules when their IDs and editor exist.
