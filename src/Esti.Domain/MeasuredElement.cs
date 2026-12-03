@@ -1,12 +1,32 @@
 namespace Esti.Domain;
 
-public enum MeasuredElementKind { RectangularFooting, MasonryWall }
+public enum MeasuredElementKind { RectangularFooting, MasonryWall, RectangularColumn, RectangularBeam }
+
+public sealed record MeasuredElementType(string Id, string Name, MeasuredElementKind Kind, decimal Breadth,
+    decimal? Depth, decimal? FootingLength)
+{
+    public MeasuredElementType Validated()
+    {
+        if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(Name) || !Enum.IsDefined(Kind) || Breadth <= 0
+            || (Kind == MeasuredElementKind.MasonryWall ? Depth is not null : Depth is not > 0)
+            || (Kind == MeasuredElementKind.RectangularFooting ? FootingLength is not > 0 : FootingLength is not null))
+            throw new ArgumentException("Enter a type name and positive dimensions for its element kind.");
+        return this;
+    }
+}
 
 public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind Kind, string BuildingId,
     string BaseLevelId, string? TopLevelId, decimal Length, decimal BreadthOrThickness,
     decimal? FootingThickness, int Count, decimal OpeningArea, string MeasurementSource)
 {
-    public string FamilyId => Kind == MeasuredElementKind.RectangularFooting ? "foundations" : "masonry";
+    public string? TypeId { get; init; }
+    public string FamilyId => Kind switch
+    {
+        MeasuredElementKind.RectangularFooting => "foundations",
+        MeasuredElementKind.RectangularColumn => "rcc-vertical",
+        MeasuredElementKind.RectangularBeam => "rcc-horizontal",
+        _ => "masonry"
+    };
 }
 
 public sealed record ElementQuantity(string ActivityId, string ElementId, int FormulaVersion,
@@ -70,6 +90,22 @@ public static class MeasuredElementQuantities
                 ]);
                 activity = "wall-masonry";
                 formula = "(Length × (top elevation − base elevation) − opening area) × thickness";
+                break;
+            case MeasuredElementKind.RectangularColumn:
+            case MeasuredElementKind.RectangularBeam:
+                if (element.FootingThickness is not > 0 || element.TopLevelId is not null || element.OpeningArea != 0)
+                    throw new ArgumentException("A rectangular member requires an approved clear length and two positive section dimensions.");
+                nodes.AddRange([
+                    Input("breadth", "Section breadth", "m", element.BreadthOrThickness),
+                    Input("depth", "Section depth", "m", element.FootingThickness.Value),
+                    Input("count", "Count", "scalar", element.Count),
+                    Multiply("section", "Section area", "m²", "breadth", "depth"),
+                    Multiply("unit", "Volume per member", "m³", "section", "length"),
+                    Multiply("gross", "Gross concrete", "m³", "unit", "count"),
+                    Input("deductions", "Deductions", "m³", 0)
+                ]);
+                activity = element.Kind == MeasuredElementKind.RectangularColumn ? "column-concrete" : "beam-concrete";
+                formula = "Approved clear length × section breadth × section depth × count";
                 break;
             default:
                 throw new ArgumentException("Choose a supported element kind.");

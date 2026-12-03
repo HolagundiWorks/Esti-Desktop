@@ -51,6 +51,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public BuildingSetup? BuildingSetup { get; init; }
     public ElementSetup? ElementSetup { get; init; }
     public IReadOnlyList<MeasuredElement>? MeasuredElements { get; init; }
+    public IReadOnlyList<MeasuredElementType>? MeasuredElementTypes { get; init; }
     public DateTimeOffset? SpecificationsFrozenAt { get; init; }
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
     public ProjectPartyDetails? ContractorDirectoryDetails { get; init; }
@@ -68,6 +69,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             BuildingSetup = BuildingSetup?.Validated(),
             ElementSetup = ElementSetup?.Validated(BuildingSetup),
             MeasuredElements = ValidateMeasuredElements(),
+            MeasuredElementTypes = MeasuredElementTypes,
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),
@@ -78,12 +80,23 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
 
     private IReadOnlyList<MeasuredElement>? ValidateMeasuredElements()
     {
+        var types = new Dictionary<string, MeasuredElementType>(StringComparer.Ordinal);
+        if (MeasuredElementTypes is { Count: > 10_000 }) throw new ArgumentException("A project may have up to 10,000 element types.");
+        foreach (var type in MeasuredElementTypes ?? [])
+            if (type is null || !types.TryAdd(type.Validated().Id, type))
+                throw new ArgumentException("Each element type must have a unique ID.");
         if (MeasuredElements is null) return null;
         if (MeasuredElements.Count > 10_000) throw new ArgumentException("A project may have up to 10,000 measured elements.");
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var element in MeasuredElements)
+        {
             if (element is null || string.IsNullOrWhiteSpace(element.Id) || !ids.Add(element.Id))
                 throw new ArgumentException("Each measured element must have a unique ID.");
+            if (element.TypeId is { } id && (!types.TryGetValue(id, out var type) || type.Kind != element.Kind
+                || type.Breadth != element.BreadthOrThickness || type.Depth != element.FootingThickness
+                || (type.FootingLength is { } length && length != element.Length)))
+                throw new ArgumentException("The measured element must match its selected type.");
+        }
         return MeasuredElements;
     }
 

@@ -31,6 +31,37 @@ public sealed class MeasuredElementTests
     }
 
     [Fact]
+    public void SavedStructuralTypeAppliesToMatchingMembersWithIndependentLengths()
+    {
+        var root = Directory.CreateTempSubdirectory("esti-structural-type-");
+        try
+        {
+            var path = Path.Combine(root.FullName, "fixture.esti");
+            var workbook = new SqliteProjectWorkbook();
+            var owner = workbook.Create(path, new ProjectDetails("P", "Synthetic project", "", ""));
+            var type = new MeasuredElementType("T1", "Section A", MeasuredElementKind.RectangularBeam, .23m, .45m, null);
+            var beam = new MeasuredElement("E1", "Beam A", type.Kind, "house", "base", null, 5m, type.Breadth, type.Depth, 1, 0,
+                "Approved fixture") { TypeId = type.Id };
+            var second = beam with { Id = "E2", Length = 3m, Count = 2 };
+            var profile = owner.Details.Profile with
+                { BuildingSetup = Buildings(), MeasuredElementTypes = [type], MeasuredElements = [beam, second] };
+            var saved = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile } });
+            var reopened = workbook.Open(path).Details.Profile;
+            Assert.Equal(type, Assert.Single(reopened.MeasuredElementTypes!));
+            var results = reopened.MeasuredElements!.Select(item => MeasuredElementQuantities.Calculate(item, reopened.BuildingSetup, null)).ToArray();
+            Assert.Equal(.5175m, results[0].Net);
+            Assert.Equal(.621m, results[1].Net);
+            Assert.NotEqual(results[0].ActivityId, results[1].ActivityId);
+            var column = beam with { Kind = MeasuredElementKind.RectangularColumn, Length = 3m, TypeId = null };
+            Assert.Equal(.3105m, MeasuredElementQuantities.Calculate(column, reopened.BuildingSetup, null).Net);
+            var mismatched = profile with { MeasuredElements = [beam with { BreadthOrThickness = .30m }] };
+            Assert.Throws<ArgumentException>(() => workbook.Save(path, saved with { Details = saved.Details with { Profile = mismatched } }));
+            Assert.Equal(saved.Version, workbook.Open(path).Version);
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Fact]
     public void RectangularFootingRoundTripsAsMeasuredInput()
     {
         var root = Directory.CreateTempSubdirectory("esti-measured-element-");

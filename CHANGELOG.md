@@ -1,5 +1,10 @@
 # ESTI changelog
 
+## 0.1.0-beta.4
+
+- Added the element family catalogue, building and level specification inheritance, and measured footing and wall quantities.
+- Added reusable dimension types and rectangular beam and column measurements from approved clear dimensions.
+
 ## 0.1.0-beta.3
 
 - Added optional project datum, building and relative level setup in WinUI.

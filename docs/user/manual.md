@@ -72,6 +72,8 @@ In **Building and levels**, choose **Open element families** to select the trade
 After saving the building and family settings, choose **Building and level specifications**. Select the location and family, then inherit the parent selection, clear it at this scope, or choose a saved work specification. The inspector shows the effective specification and its source. Save to apply the changes.
 
 In **Element families**, enable **Foundations** or **Masonry**, save, and open **Measured elements**. For a rectangular footing, enter the approved or measured length, breadth, thickness and count of identical footings. For a wall, select its base and top levels, then enter length, thickness and the verified total opening area. Enter zero opening area for a solid wall. Select a saved element to review its gross volume, deductions, net geometric volume, source and formula.
+
+To reuse standard dimensions, enter an optional type name before saving a manual measurement. Choose that type when adding another element of the same kind. Enable **Vertical RCC** for rectangular columns or **Horizontal RCC** for rectangular beams. Use the approved clear length, section and count from the detail and record its reference.
   - **Dimensions:** type them separated by `x` or `*`, using `'` for feet and `"` for inches, for example `10'6" x 20'`. One factor is a running length, two an area, and three or more a volume.
   - **Results:** the badge shows which kind it is. The display shows the result in feet units when you typed feet or inches, and metric otherwise. The cells show metres, feet, square metres, square feet, cubic metres and cubic feet.
   - **Arithmetic:** + − / ^ and brackets work, so `(2 + 3) x 4` is an area of 20 m². Results are exact decimals.
