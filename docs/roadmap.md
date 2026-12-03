@@ -147,6 +147,7 @@ See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration cons
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-03 | Reviewed scope, drawn lengths and measurement extensions | 149 tests passed. Published WinUI saved a documented quantity override and created the reviewed estimate, then imported a CAD draft. Integration tests verified coverage without double billing, explicit specification inheritance, room finishes, and stale drawing revision rejection. |
 | 2026-12-03 | Finish and specialist quantities, draft generation, CAD and BBS imports | 141 tests passed. Published WinUI automation created a measured-element snapshot, previewed and imported CAD quantities into an unpriced draft, and previewed and replaced a bar schedule. Beta 7 passed checksum, install, startup, repair, uninstall and beta 6 upgrade and rollback smoke checks with a preserved synthetic file. |
 | 2026-12-03 | Positioned wall openings | 133 tests passed with a warning-free Release build. Published WinUI automation saved the golden opening, displayed 0.4347 m³ deduction and 3.0153 m³ net wall volume, and rejected an overlapping opening. |
 | 2026-12-03 | Approved-input reinforcement schedule | 131 tests passed with a warning-free Release build. The golden bar mark measured 17.76 kg for one member. Published WinUI automation saved the approved bar mark and displayed 53.28 kg across three identical footings. Workbook tests confirmed successful reopen and rejection of duplicate marks. |
