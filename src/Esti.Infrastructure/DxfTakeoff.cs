@@ -15,7 +15,8 @@ public sealed record DxfTakeoff(IReadOnlyList<DrawingPath> Paths, string UnitHin
 
     public static DxfTakeoff Read(byte[] bytes)
     {
-        using var reader = new StringReader(Encoding.UTF8.GetString(bytes));
+        using var reader = new StreamReader(new MemoryStream(bytes, writable: false), Encoding.UTF8,
+            detectEncodingFromByteOrderMarks: true);
         var pairs = new List<(int Code,string Value)>();
         while (reader.ReadLine() is { } group)
         {
@@ -95,7 +96,11 @@ public sealed record DxfTakeoff(IReadOnlyList<DrawingPath> Paths, string UnitHin
             switch(entity.Kind)
             {
                 case "POINT": points.Add(new(entity.Number(10),entity.Number(20))); break;
-                case "LINE": points.Add(new(entity.Number(10),entity.Number(20))); points.Add(new(entity.Number(11),entity.Number(21))); break;
+                case "LINE":
+                    if (entity.Number(30) != entity.Number(31)) { skipped++; return; }
+                    points.Add(new(entity.Number(10),entity.Number(20)));
+                    points.Add(new(entity.Number(11),entity.Number(21)));
+                    break;
                 case "CIRCLE":
                 case "ARC":
                     closed = entity.Kind == "CIRCLE";
@@ -157,6 +162,8 @@ public sealed record DxfTakeoff(IReadOnlyList<DrawingPath> Paths, string UnitHin
             var mapped = points.Select(transform).ToArray();
             if (mapped.Any(point => !double.IsFinite(point.X) || !double.IsFinite(point.Y)))
                 throw new InvalidDataException("DXF transform produced non-finite coordinates.");
+            if (mapped.Length > 500_000 - vertices)
+                throw new InvalidDataException("DXF exceeds the supported expanded geometry limit.");
             vertices += mapped.Length;
             paths.Add(new(id,layer,mapped,closed));
         }

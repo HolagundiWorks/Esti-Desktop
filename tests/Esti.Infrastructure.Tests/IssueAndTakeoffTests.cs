@@ -171,6 +171,69 @@ public sealed class IssueAndTakeoffTests : IDisposable
     private static DraftItem Item(string template)=>
         new("item","Shell","Walls","Fixture",template,null,null,[new("row","",false,"1","2","1","1","","")]);
 
+    [Fact]
+    public void DxfAcceptsBomWithoutChangingItsMeasurementPaths()
+    {
+        var payload = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(Dxf)).ToArray();
+        var baseline = DxfTakeoff.Read(System.Text.Encoding.UTF8.GetBytes(Dxf));
+        var withBom = DxfTakeoff.Read(payload);
+        Assert.Equal(baseline.UnitHint, withBom.UnitHint);
+        Assert.Equal(baseline.Paths.Select(path => path.Id), withBom.Paths.Select(path => path.Id));
+        Assert.Equal(baseline.Paths.SelectMany(path => path.Points), withBom.Paths.SelectMany(path => path.Points));
+    }
+
+    [Fact]
+    public void DxfSkipsSlopedLineWithoutUnderstatingItsThreeDimensionalLength()
+    {
+        const string source = """
+            0
+            SECTION
+            2
+            ENTITIES
+            0
+            LINE
+            5
+            A1
+            10
+            0
+            20
+            0
+            30
+            0
+            11
+            3
+            21
+            4
+            31
+            12
+            0
+            LINE
+            5
+            A2
+            10
+            0
+            20
+            0
+            30
+            4
+            11
+            3
+            21
+            4
+            31
+            4
+            0
+            ENDSEC
+            0
+            EOF
+            """;
+        var drawing = DxfTakeoff.Read(System.Text.Encoding.ASCII.GetBytes(source));
+        Assert.Equal(1, drawing.Skipped);
+        var horizontal = Assert.Single(drawing.Paths);
+        Assert.Equal("A2", horizontal.Id);
+        Assert.Equal(5m, new DrawingEvidence("", "", 0, "Length", "m", 1m, horizontal.Points).Quantity());
+    }
+
     private const string Dxf = """
         0
         SECTION

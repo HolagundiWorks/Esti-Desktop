@@ -1,5 +1,10 @@
 # ESTI changelog
 
+## 0.1.0-beta.9
+
+- Rejects sloped DXF lines that cannot be represented faithfully in the planar takeoff viewer.
+- Streams DXF text decoding and accepts UTF-8 input with a byte-order mark.
+
 ## 0.1.0-beta.8
 
 - Added contract quantity and composite coverage review, element type and instance specification overrides, and saved calibrated drawing length links.
