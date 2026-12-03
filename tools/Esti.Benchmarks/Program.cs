@@ -7,6 +7,9 @@ using Esti.Infrastructure;
 using Esti.Infrastructure.Reports;
 
 if (args is ["--release-fixture", var fixture]) return CreateReleaseFixture(fixture);
+if (args is ["--cad-qualification", var references, var reportPath]) return CadQualification.Run(references, reportPath);
+if (args is ["--cad-estimate-fixture", var drawingPath, var fixtureOutput])
+    return CadQualification.CreateEstimateFixture(drawingPath, fixtureOutput);
 var options = Options.Parse(args);
 if (args.Length >= 2 && args[0] == "--seed-app") return SeedApp(args[1], options);
 var folder = Directory.CreateTempSubdirectory("esti-bench-").FullName;

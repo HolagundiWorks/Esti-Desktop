@@ -19,6 +19,7 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 | Phases 3 and 4 | Verified locally as one milestone | Pinned and analyzed rates, local approved issues and calibrated drawing-linked quantities. See [ADR 0006](decisions/0006-pricing-issues-and-drawings.md). |
 | Phases 5 and 6 | Verified locally in the release milestone | Parametric assemblies, approved issue review, tender reconciliation and exchange packages. |
 | Phase 7 | Local Windows x64 release candidate | Public platform coverage, redistribution review and release sign-off remain open. |
+| Full-system qualification | Local beta.9 candidate | [Numerical references, test coverage and outstanding acceptance checks](testing/FINAL_RELEASE_QUALIFICATION.md). |
 
 ## Phase 0 · Engineering baseline
 

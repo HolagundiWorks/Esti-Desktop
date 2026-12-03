@@ -1,0 +1,61 @@
+# ESTI beta.9 system qualification
+
+2026-12-03 · `codex/system-qualification` · Windows x64
+
+**Disposition:** local beta candidate. Stable release remains open under the [release gates](../quality-release.md).
+
+## Environment and baseline
+
+Windows 11 Home x64 build 26300, AMD Ryzen 7 7435HS (8 cores, 16 logical), 15.8 GiB reported RAM, NVIDIA GeForce RTX 4060 Laptop GPU, 1920×1080. AutoCAD 2022 Core Console R24.1.51.0.0. Display scaling, other Windows versions, and other GPU configurations were outside this run.
+
+Baseline `9dce621`: locked restore and Release build succeeded with zero errors and warnings. ESTI passed 157 tests before changes and 159 after. The CAD Kit host source at `e1cc7e0` built against the installed AutoCAD 2022 assemblies. Its suite passed 674 managed tests using .NET runtime roll-forward and 14 Core Console host smoke cases. These covered host loading, walls, openings, columns, unit cases and bridge operations. The graphical ribbon and dialogs were outside the host smoke.
+
+## Independent CAD references and integration
+
+The [generator](../../tools/AutoCADReferenceGenerator/New-ReferenceDrawings.ps1) creates synthetic DWG files in AutoCAD and exports ASCII DXF. It captures native point distances, AutoCAD object areas and analytical curve lengths from native entity parameters. [Machine-readable results](cad-reference-results.json) record each drawing, handle, metric, expected and measured values, absolute and relative errors, and pass tolerance. Unitless fixtures use an explicit calibration. Straight quantities use absolute tolerance 0.000001 m or m². Curve quantities use the greater of that tolerance and 0.01% of the reference value.
+
+| Requested group | Observed coverage |
+| --- | --- |
+| CAD-01 basic and CAD-02 complex | Lines, rectangles, concave paths, circles, arc and bulged semicircle checked. Unsupported ellipse skipped. Spline and hatch reference comparisons outstanding. |
+| CAD-03 architectural, CAD-04 structural, CAD-05 commercial | Measured room, footing, partition, glazing and plate outlines. Full buildings, schedules and independently checked structural drawings outstanding. |
+| CAD-06 layers, CAD-07 units and coordinates | Metres, millimetres, centimetres, inches, feet, explicit unitless calibration, rotated and negative coordinates and large offsets. Layer/render presentation and comprehensive block and coordinate-system compatibility outstanding. |
+| CAD-08 stress | 1,000 and 10,000 entities parsed. 50,000, 100,000, 500,000 and 1,000,000 rejected at parser bounds as expected. The largest two also exceed the 32 MiB application import limit. |
+| CAD-09 formats, CAD-10 invalid | Native AutoCAD DWG generation and ASCII DXF ingestion verified. Parser suite covers malformed DXF and unsupported geometry. ESTI does not offer general DWG ingestion. Historical AutoCAD versions, broad malformed-file corpus, and cross-host CAD Kit compatibility outstanding. |
+
+40 reference checks and 14 drawing parses completed with zero unexpected outcomes. Measured parser timings include file read and managed allocation. 1,000 entities took 7.26 ms and allocated 5.46 MB. 10,000 entities took 102.21 ms and allocated 39.49 MB. Oversized fixtures reached a parser bound in 118–171 ms in this raw-parser harness. The application applies its separate file-size guard before loading drawings. These measurements do not cover GPU rendering, process peak memory or UI input latency.
+
+An AutoCAD-generated rectangular slab was imported into a real SQLite workbook through the same storage and pricing contracts used by ESTI. Independent calculation was 4 m × 3 m = 12 m² and 12 m² × INR 100/m² = INR 1,200. Approval and reopen reproduced the total and original drawing hash. Excel, PDF and CSV exports were produced. The interactive CAD Kit `HCWESTI` selection/export and GUI import journey were not completed. The Core Console trial timed out during its interactive commands, which does not establish a product defect.
+
+## Defects and regression
+
+| Priority | Finding | Resolution and evidence |
+| --- | --- | --- |
+| P1 | ESTI exposed a sloped line as 5 m. AutoCAD measured 13 m in 3D. The value could be used in takeoff. | Sloped lines are skipped. A horizontal line at common nonzero elevation remains measurable. Verified with the original native drawing and regression test. |
+| P2 | DXF decoding allocated a complete decoded copy before group checks. | The reader decodes by line. Added BOM and slope regressions and enforces the vertex budget before adding an expanded instance. |
+
+## Coverage and remaining acceptance checks
+
+The 1,000-item benchmark used eight rows per item and 25 final bills. Draft save took 80.5 ms, median draft read 59.6 ms, pricing 40.3 ms, Excel export 954.5 ms, and PDF export 482.7 ms across five repeat samples where applicable. Retained managed heap after the run was 21.0 MiB.
+
+The local Windows installer passed silent install, installed startup, beta.8 to beta.9 upgrade, repair, silent uninstall and rollback to beta.8. The synthetic workbook hash was preserved. Installed payload verification covered five catalogue CSVs, the bundled AutoCAD ZIP and a 34-component SBOM. An installed WinUI session opened all 13 offline help topics and UI Automation matched them to the packaged files. Authenticode reported `NotSigned`. NSIS emitted a version-resource warning for the missing `LegalCopyright` field.
+
+| Areas | Evidence and limitations |
+| --- | --- |
+| Project model, RCC, BBS, masonry and openings | Repository regression suite covers project metadata, measured geometry, opening deductions and approved reinforcement lengths and provenance. Independent full-building quantity reconciliation is pending. |
+| Assemblies, costing, SOR, exports and reports | Repository regression suite covers rate mapping, assemblies, agreement and billing checks, and report exports. The synthetic CAD slab verifies one complete costing path. Full commercial tender, schedule reconciliation and visual report review are pending. |
+| Reference projects A–F | No complete single-storey residential, multi-storey residential, commercial, basement/retaining, renovation or large-scale project was independently validated. The synthetic outlines and benchmark are component evidence. |
+| UI, accessibility and reliability | Interactive render, navigation, selection, snapping, editing and keyboard/accessibility matrices remain open. Long-duration operation, resource monitoring, crash-injection matrix and external clean-machine GUI checks remain open. |
+| Recovery and integrity | Repository tests exercise workbook recovery, stale writes, immutable approval and compatibility. Extended interruption, network/removable storage and endurance scenarios remain open. |
+| Security | NuGet reported no vulnerable direct or transitive packages across seven solution projects from the configured source. Repository credential scan found no configured patterns in tracked files or available history. The managed source scan did not start because its required Python runtime was unavailable. The source scan and independent security sign-off remain open. |
+| Documentation and distribution rights | Installed payload and licence declarations are checked by the installer harness. Final distribution rights for catalogues, signed release, clean no-AutoCAD machine validation and independent quantity rules approval remain open. |
+
+## Reproduction
+
+Use a headless-capable AutoCAD installation and a clean template from that release. Supply new output paths. The stress generator creates large files, so reserve disk space and keep outputs outside Git.
+
+```powershell
+./tools/AutoCADReferenceGenerator/New-ReferenceDrawings.ps1 -Output $references -CoreConsole $coreConsole -Template $template -StressCounts @(1000,10000,50000,100000,500000,1000000)
+dotnet run --project tools/Esti.Benchmarks -c Release -- --cad-qualification $references $comparisonJson
+dotnet run --project tools/Esti.Benchmarks -c Release -- --cad-estimate-fixture (Join-Path $references 'geometry-mm/reference.dxf') $estimateOutput
+dotnet test Esti.slnx -c Release
+```

@@ -23,6 +23,7 @@
 | [Developer practices](development-practices.md) | Do’s and don’ts, onboarding and change workflow |
 | [Agent rules](../AGENTS.md) | Repository-wide instructions for development agents |
 | [Verification and release](quality-release.md) | Test matrix, benchmark workloads, build and packaging gates |
+| [Full-system qualification](testing/FINAL_RELEASE_QUALIFICATION.md) | Beta.9 AutoCAD comparisons, release evidence and remaining acceptance checks |
 | [Decision register](decisions/README.md) | Accepted baselines and open choices with their required evidence |
 | [Using the current app](user/manual.md) | Workflows available in the current build |
 | [Quick start](user/quick-start.md) | Start a project and produce an estimate |
