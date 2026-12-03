@@ -1,0 +1,7 @@
+# ADR 0018 · Element quantities and CAD takeoff drafts
+
+Wall finish assignments identify a face, layer, saved area-based specification, measurement reference and explicit geometric deduction basis. A layer can use its gross face or deduct all measured openings. The assignment does not encode a departmental deduction rule. Stairs use measured inclined waist dimensions. Fabricated members use approved mass per length. Rectangular glazing and ACP use measured panel dimensions.
+
+Creating an estimate from measured elements snapshots quantities and source evidence in new measurement rows. The workbook transaction checks the project edit version and pins only the explicitly selected, dimensionally compatible catalogue work. Other rates require review. The estimator reviews contract quantities and composite rate coverage through the existing draft and pricing workflow. Later geometry edits leave previously created estimates and approved revisions reproducible.
+
+The CAD companion CSV adapter previews one drawing's declared quantities. It preserves the source handle, geometry fingerprint, inputs and basis, plus a hash of the exact CSV bytes. The import creates a separate unpriced draft and records its file hash in the project. Duplicate marks in a batch and repeat imports of the same file are rejected. A revised export remains a separate draft for comparison. This adapter consumes quantities already measured in CAD and performs no scale inference.

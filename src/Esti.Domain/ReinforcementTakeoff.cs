@@ -30,7 +30,8 @@ public sealed record ReinforcementQuantity(string ActivityId, ReinforcementBar B
 public static class ReinforcementTakeoff
 {
     public static bool Supports(MeasuredElementKind kind) =>
-        kind is MeasuredElementKind.RectangularFooting or MeasuredElementKind.RectangularColumn or MeasuredElementKind.RectangularBeam;
+        kind is MeasuredElementKind.RectangularFooting or MeasuredElementKind.RectangularColumn or MeasuredElementKind.RectangularBeam
+            or MeasuredElementKind.StairWaist;
 
     public static IReadOnlyList<ReinforcementQuantity> Calculate(MeasuredElement element)
     {

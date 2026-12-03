@@ -25,6 +25,25 @@ public sealed class ReinforcementTakeoffTests
     }
 
     [Fact]
+    public void ApprovedCsvPreservesBarIdentityAcrossRevisions()
+    {
+        var root = Directory.CreateTempSubdirectory("esti-bbs-import-");
+        try
+        {
+            var path = Path.Combine(root.FullName, "schedule.csv");
+            const string header = "mark,grade,diameter_mm,shape,cutting_length_m,bars_per_member,unit_mass_kg_m";
+            const string row = "B1,Fixture grade,12,Fixture straight,2,10,0.888";
+            File.WriteAllLines(path, [header, row]);
+            var result = ApprovedReinforcementCsv.Read(path, "Synthetic rev B", Schedule);
+            Assert.Equal(Bar.Id, Assert.Single(result.Bars).Id);
+            Assert.Equal(17.76m, Assert.Single(ReinforcementTakeoff.Calculate(Beam with { Reinforcement = result })).TotalMassKg);
+            File.WriteAllLines(path, [header, row, row]);
+            Assert.Throws<ArgumentException>(() => ApprovedReinforcementCsv.Read(path, "Synthetic rev B", Schedule));
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Fact]
     public void WorkbookReopensScheduleAndRejectsInvalidUpdates()
     {
         var root = Directory.CreateTempSubdirectory("esti-rebar-");

@@ -120,7 +120,16 @@ Project profiles and estimate reporting retain saved client and preparer details
 
 The [architecture brief](../ESTI_Developer_Architecture.md#19-implementation-phases-and-exit-gates) defines the phased rollout. The first slice stores building IDs, a project datum and referenced levels in the existing project profile. The next slices are versioned element catalogues and specification inheritance, then traceable footing and wall assembly evaluation. Structural and BBS inputs, openings and finishes, rate mapping, drawing imports and final migration gates follow the brief. Manual workflows continue during rollout.
 
-The WinUI family checklist pins the starter catalogue version and records applicability and project defaults. The specification inspector resolves building and level overrides. The measured-element editor evaluates rectangular footings, masonry walls, columns and beams through the assembly graph. Named types preserve standard dimensions across instances. Approved-input reinforcement schedules derive bar lengths and masses. A positioned opening schedule computes host wall deductions. Opening type schedules, finish surfaces, and independent contract deductions remain later slices.
+The WinUI family checklist pins the starter catalogue version and records applicability and project defaults. The specification inspector resolves building and level overrides. The measured-element editor calculates structural geometry, approved-input reinforcement, positioned opening deductions, wall face finishes, stair waist volumes, fabricated member mass and rectangular panel areas. The estimate workflow snapshots geometric inputs and compatible selected rates. The CAD CSV adapter stages measured quantities into an unpriced draft.
+
+| Phase | Remaining gate |
+| --- | --- |
+| 2–4 | Scoped type and instance specification inheritance, remaining structural definitions, preliminary allowances and approved parametric detailing. |
+| 5 | Reusable opening types, room finish schedules, reveals and independently reviewed contractual deductions. |
+| 6 | Full stair assemblies, complex panels and fabrication assemblies. |
+| 7 | Composite rate coverage review, generated scope reconciliation and additional reports. |
+| 8 | New element links for calibrated DXF/PDF and worksheet imports, plus source-revision reconciliation. Existing drawing workflows remain available. |
+| 9 | Published compatibility and accessibility acceptance, signed release, native cutover and independent verification of rule packs. |
 
 | Slice | Release gate |
 | --- | --- |

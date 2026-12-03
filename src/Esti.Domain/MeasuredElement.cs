@@ -1,6 +1,9 @@
 namespace Esti.Domain;
 
-public enum MeasuredElementKind { RectangularFooting, MasonryWall, RectangularColumn, RectangularBeam }
+public enum MeasuredElementKind
+{
+    RectangularFooting, MasonryWall, RectangularColumn, RectangularBeam, StairWaist, FabricatedMember, GlazingPanel, AcpPanel
+}
 
 public sealed record MeasuredElementType(string Id, string Name, MeasuredElementKind Kind, decimal Breadth,
     decimal? Depth, decimal? FootingLength)
@@ -8,7 +11,8 @@ public sealed record MeasuredElementType(string Id, string Name, MeasuredElement
     public MeasuredElementType Validated()
     {
         if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(Name) || !Enum.IsDefined(Kind) || Breadth <= 0
-            || (Kind == MeasuredElementKind.MasonryWall ? Depth is not null : Depth is not > 0)
+            || (Kind is MeasuredElementKind.MasonryWall or MeasuredElementKind.FabricatedMember
+                or MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel ? Depth is not null : Depth is not > 0)
             || (Kind == MeasuredElementKind.RectangularFooting ? FootingLength is not > 0 : FootingLength is not null))
             throw new ArgumentException("Enter a type name and positive dimensions for its element kind.");
         return this;
@@ -22,6 +26,8 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
     public string? TypeId { get; init; }
     public ReinforcementSet? Reinforcement { get; init; }
     public IReadOnlyList<WallOpening>? WallOpenings { get; init; }
+    public IReadOnlyList<WallFinish>? Finishes { get; init; }
+    public decimal? ApprovedUnitMass { get; init; }
 
     public void ValidateOpeningSchedule()
     {
@@ -35,6 +41,9 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
         MeasuredElementKind.RectangularFooting => "foundations",
         MeasuredElementKind.RectangularColumn => "rcc-vertical",
         MeasuredElementKind.RectangularBeam => "rcc-horizontal",
+        MeasuredElementKind.StairWaist => "stairs",
+        MeasuredElementKind.FabricatedMember => "fabrication",
+        MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel => "commercial-envelope",
         _ => "masonry"
     };
 }
@@ -53,7 +62,7 @@ public static class MeasuredElementQuantities
         if (string.IsNullOrWhiteSpace(element.Id) || string.IsNullOrWhiteSpace(element.Name) ||
             string.IsNullOrWhiteSpace(element.MeasurementSource))
             throw new ArgumentException("Enter an element name and measurement source.");
-        if (element.Length <= 0 || element.BreadthOrThickness <= 0 || element.Count <= 0)
+        if (element.Length <= 0 || (element.Kind != MeasuredElementKind.FabricatedMember && element.BreadthOrThickness <= 0) || element.Count <= 0)
             throw new ArgumentException("Dimensions and count must be positive.");
         if (element.WallOpenings is not null && (element.Kind != MeasuredElementKind.MasonryWall || element.OpeningArea != 0))
             throw new ArgumentException("Use the positioned opening schedule or one aggregate opening area.");
@@ -63,6 +72,8 @@ public static class MeasuredElementQuantities
         var elevations = building.Resolve(setup!.Datum);
         if (!elevations.TryGetValue(element.BaseLevelId, out var bottom))
             throw new ArgumentException("Choose a base level in the element's building.");
+        if (element.Kind is MeasuredElementKind.FabricatedMember or MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel)
+            return CalculateLinearOrPanel(element, configuration);
 
         var nodes = new List<AssemblyNode> { Input("length", "Length", "m", element.Length) };
         string activity;
@@ -108,6 +119,7 @@ public static class MeasuredElementQuantities
                 break;
             case MeasuredElementKind.RectangularColumn:
             case MeasuredElementKind.RectangularBeam:
+            case MeasuredElementKind.StairWaist:
                 if (element.FootingThickness is not > 0 || element.TopLevelId is not null || element.OpeningArea != 0)
                     throw new ArgumentException("A rectangular member requires an approved clear length and two positive section dimensions.");
                 nodes.AddRange([
@@ -119,7 +131,12 @@ public static class MeasuredElementQuantities
                     Multiply("gross", "Gross concrete", "m³", "unit", "count"),
                     Input("deductions", "Deductions", "m³", 0)
                 ]);
-                activity = element.Kind == MeasuredElementKind.RectangularColumn ? "column-concrete" : "beam-concrete";
+                activity = element.Kind switch
+                {
+                    MeasuredElementKind.RectangularColumn => "column-concrete",
+                    MeasuredElementKind.RectangularBeam => "beam-concrete",
+                    _ => "stair-waist-concrete"
+                };
                 formula = "Approved clear length × section breadth × section depth × count";
                 break;
             default:
@@ -132,6 +149,29 @@ public static class MeasuredElementQuantities
         return new($"{element.Id}:{activity}", element.Id, ElementQuantity.CurrentFormulaVersion,
             quantities["gross"], quantities["deductions"], quantities["net"], "m³", formula, element.MeasurementSource,
             configuration?.ResolveSpecification(element.FamilyId, element.BuildingId, element.BaseLevelId), steps);
+    }
+
+    private static ElementQuantity CalculateLinearOrPanel(MeasuredElement element, ElementSetup? configuration)
+    {
+        if (element.FootingThickness is not null || element.TopLevelId is not null || element.OpeningArea != 0)
+            throw new ArgumentException("Measure each clear member or panel independently.");
+        var fabricated = element.Kind == MeasuredElementKind.FabricatedMember;
+        if (fabricated && element.ApprovedUnitMass is not > 0)
+            throw new ArgumentException("Enter a positive approved unit mass in kg/m.");
+        var factor = fabricated ? element.ApprovedUnitMass!.Value : element.BreadthOrThickness;
+        var unit = fabricated ? "kg" : "m²";
+        var total = element.Length * factor * element.Count;
+        var activity = element.Kind switch
+        {
+            MeasuredElementKind.FabricatedMember => "fabricated-member-mass",
+            MeasuredElementKind.GlazingPanel => "glazing-panel-area",
+            _ => "acp-panel-area"
+        };
+        return new ElementQuantity($"{element.Id}:{activity}", element.Id, ElementQuantity.CurrentFormulaVersion, total, 0,
+            total, unit, fabricated ? "Clear length × approved unit mass × count" : "Panel length × panel breadth × count",
+            element.MeasurementSource, configuration?.ResolveSpecification(element.FamilyId, element.BuildingId, element.BaseLevelId),
+            [new("length", "Length", "m", element.Length), new("factor", fabricated ? "Approved unit mass" : "Breadth",
+                fabricated ? "kg/m" : "m", factor), new("count", "Count", "each", element.Count)]);
     }
 
     private static AssemblyNode Input(string id, string label, string unit, decimal value) => new(id, label, "Input", unit, value);

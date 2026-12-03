@@ -1,5 +1,11 @@
 # ESTI changelog
 
+## 0.1.0-beta.7
+
+- Added wall-face finishes, stair waist volumes, fabricated member mass and rectangular glazing and ACP takeoff.
+- Added measured-element draft generation with compatible rate pins, and reviewed CAD takeoff CSV import.
+- Added preview and replacement of approved bar schedules from CSV.
+
 ## 0.1.0-beta.6
 
 - Added positioned wall openings with host containment and overlap validation, measurement provenance, and recalculated geometric masonry deductions.

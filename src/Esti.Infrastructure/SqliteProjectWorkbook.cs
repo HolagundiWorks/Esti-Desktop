@@ -223,7 +223,14 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
     public Estimate CreateEstimateFromSpecifications(string path, Project project, EstimateDetails details)
         => CreateEstimate(path, project.Id, details, project.Version);
 
-    private Estimate CreateEstimate(string path, string projectId, EstimateDetails details, long? expectedProjectVersion)
+    public Estimate CreateEstimateFromElements(string path, Project project, EstimateDetails details)
+        => CreateEstimate(path, project.Id, details, project.Version, fromElements: true);
+
+    public Estimate CreateEstimateFromCadTakeoff(string path, Project project, EstimateDetails details, CadTakeoffBatch batch)
+        => CreateEstimate(path, project.Id, details, project.Version, cadTakeoff: batch);
+
+    private Estimate CreateEstimate(string path, string projectId, EstimateDetails details, long? expectedProjectVersion,
+        bool fromElements = false, CadTakeoffBatch? cadTakeoff = null)
     {
         var estimate = new Estimate(Guid.NewGuid().ToString("D"), projectId, details.Validated(), 1);
         using var connection = Connect(path, SqliteOpenMode.ReadWrite);
@@ -235,9 +242,23 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
             var owner = ReadProject(connection, transaction);
             if (owner.Id != projectId || owner.Version != expectedProjectVersion)
                 throw new InvalidOperationException("The project changed on disk. Reopen it before creating the estimate.");
-            var draft = BuildSpecifiedDraft(owner);
-            InsertResourcePins(connection, transaction, draft.Resources);
-            items = draft.Items;
+            if (cadTakeoff is not null)
+            {
+                items = CadTakeoffCsv.CreateItems(cadTakeoff);
+                var profile = owner.Details.Profile;
+                var imports = profile.CadTakeoffImports ?? [];
+                if (imports.Contains(cadTakeoff.ContentHash, StringComparer.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("This CAD takeoff file was already imported into the project.");
+                if (imports.Count >= 10_000) throw new InvalidOperationException("The project has reached its CAD import limit.");
+                SaveProfile(connection, transaction, profile with { CadTakeoffImports = imports.Append(cadTakeoff.ContentHash).ToArray() });
+                connection.Execute("UPDATE project SET version = version + 1 WHERE singleton = 1", transaction: transaction);
+            }
+            else
+            {
+                var draft = fromElements ? ElementEstimateDraft.Build(owner) : BuildSpecifiedDraft(owner);
+                InsertResourcePins(connection, transaction, draft.Resources);
+                items = draft.Items;
+            }
         }
         connection.Execute("""
             INSERT INTO estimate (id, project_id, name, type, purpose, version)

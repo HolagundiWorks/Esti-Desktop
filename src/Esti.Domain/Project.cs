@@ -52,6 +52,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public ElementSetup? ElementSetup { get; init; }
     public IReadOnlyList<MeasuredElement>? MeasuredElements { get; init; }
     public IReadOnlyList<MeasuredElementType>? MeasuredElementTypes { get; init; }
+    public IReadOnlyList<string>? CadTakeoffImports { get; init; }
     public DateTimeOffset? SpecificationsFrozenAt { get; init; }
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
     public ProjectPartyDetails? ContractorDirectoryDetails { get; init; }
@@ -70,6 +71,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             ElementSetup = ElementSetup?.Validated(BuildingSetup),
             MeasuredElements = ValidateMeasuredElements(),
             MeasuredElementTypes = MeasuredElementTypes,
+            CadTakeoffImports = CadTakeoffImports,
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),
@@ -98,6 +100,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
                 throw new ArgumentException("The measured element must match its selected type.");
             _ = ReinforcementTakeoff.Calculate(element).Sum(row => row.TotalMassKg);
             element.ValidateOpeningSchedule();
+            WallFinishQuantities.Validate(element);
         }
         return MeasuredElements;
     }

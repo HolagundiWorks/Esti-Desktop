@@ -75,9 +75,17 @@ In **Element families**, enable **Foundations** or **Masonry**, save, and open *
 
 Select a masonry wall and open **Wall opening schedule** to record a positioned opening. Enter its mark, offset from the chosen wall start, sill above the wall base, rough width, rough height and source. Openings may touch edges and must fit without overlapping. Confirm before replacing a previously saved aggregate opening area. Remove or edit a scheduled opening to recalculate the same wall activity.
 
+Choose **Wall finish surfaces** to assign plaster, paint or cladding separately on faces A and B. Select a saved area-based specification and choose whether to measure the whole face or deduct all measured openings. The result shows gross, deductions and net area.
+
+Enable **Stairs and ramps**, **Fabrication**, or **Glazing and cladding** to add a stair waist, fabricated member or rectangular panel. Enter the measured inclined length for a stair waist or the approved unit mass for a fabricated member. Glazing and ACP quantities use rectangular panel dimensions.
+
+Choose **Estimates → New estimate from measured elements** to create a separate snapshot of the saved quantities. Review geometric quantities against contract measurement rules, resolve unmapped rates and check composite coverage before issue. For CAD quantities, choose **Import CAD takeoff CSV**, review the rows and create an unpriced draft. A revised export creates a separate draft for comparison.
+
 To reuse standard dimensions, enter an optional type name before saving a manual measurement. Choose that type when adding another element of the same kind. Enable **Vertical RCC** for rectangular columns or **Horizontal RCC** for rectangular beams. Use the approved clear length, section and count from the detail and record its reference.
 
 Select a footing, beam or column in **Measured elements**, then open **Reinforcement schedule → Add bar mark**. Enter the approved drawing or BBS revision, mark, grade, diameter, shape reference, cutting length, bars per member and approved unit mass. The schedule multiplies bars per member by the saved count of identical members. Select a mark to inspect its total cutting length, mass and calculation. Each schedule uses a single approved source revision.
+
+Use **Import approved BBS CSV** to preview a replacement schedule. Supply the approved revision and a CSV with the columns `mark,grade,diameter_mm,shape,cutting_length_m,bars_per_member,unit_mass_kg_m`. Use decimal points and counts per member. Confirm replacement after reviewing the marks and total mass.
   - **Dimensions:** type them separated by `x` or `*`, using `'` for feet and `"` for inches, for example `10'6" x 20'`. One factor is a running length, two an area, and three or more a volume.
   - **Results:** the badge shows which kind it is. The display shows the result in feet units when you typed feet or inches, and metric otherwise. The cells show metres, feet, square metres, square feet, cubic metres and cubic feet.
   - **Arithmetic:** + − / ^ and brackets work, so `(2 + 3) x 4` is an area of 20 m². Results are exact decimals.

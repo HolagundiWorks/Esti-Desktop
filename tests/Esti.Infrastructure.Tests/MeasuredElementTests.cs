@@ -31,6 +31,66 @@ public sealed class MeasuredElementTests
     }
 
     [Fact]
+    public void WallFinishUsesItsOwnDeductionBasisAndRejectsDuplicateLayer()
+    {
+        var plaster = new WallFinish(WallFace.A, FinishLayer.Plaster, FinishAreaBasis.DeductAllMeasuredOpenings, "finish", "Fixture");
+        var paint = new WallFinish(WallFace.B, FinishLayer.Paint, FinishAreaBasis.GrossFace, "paint", "Fixture");
+        var wall = Wall with { Finishes = [plaster, paint] };
+        var areas = WallFinishQuantities.Calculate(wall, MeasuredElementQuantities.Calculate(wall, Buildings(), null));
+        Assert.Equal(13.11m, areas[0].Net);
+        Assert.Equal(15m, areas[1].Net);
+        Assert.Throws<ArgumentException>(() => WallFinishQuantities.Validate(wall with { Finishes = [plaster, plaster] }));
+    }
+
+    [Theory]
+    [InlineData(MeasuredElementKind.StairWaist, "m³", "0.9")]
+    [InlineData(MeasuredElementKind.FabricatedMember, "kg", "24")]
+    [InlineData(MeasuredElementKind.GlazingPanel, "m²", "6")]
+    [InlineData(MeasuredElementKind.AcpPanel, "m²", "6")]
+    public void AdditionalElementKindsUseTheMeasuredBasis(MeasuredElementKind kind, string unit, string total)
+    {
+        var item = new MeasuredElement("item", "Fixture", kind, "house", "base", null, 3m, 1m,
+            kind == MeasuredElementKind.StairWaist ? .15m : null, 2, 0, "Measured fixture")
+            { ApprovedUnitMass = kind == MeasuredElementKind.FabricatedMember ? 4m : null };
+        var result = MeasuredElementQuantities.Calculate(item, Buildings(), null);
+        Assert.Equal(unit, result.Unit);
+        Assert.Equal(decimal.Parse(total, System.Globalization.CultureInfo.InvariantCulture), result.Net);
+    }
+
+    [Fact]
+    public void MeasuredDraftPinsExactRatesAndDoesNotChangeWhenGeometryChanges()
+    {
+        var root = Directory.CreateTempSubdirectory("esti-element-draft-");
+        try
+        {
+            var path = Path.Combine(root.FullName, "fixture.esti");
+            var workbook = new SqliteProjectWorkbook();
+            var owner = workbook.Create(path, new ProjectDetails("P", "Synthetic project", "", ""));
+            var work = new WorkDefinition("fixture-rate", 1, "Masonry", "m³", "Fixture", "1", "Synthetic", "Test", "")
+                { Rate = "100", Currency = "INR", Code = "F1" };
+            var spec = new ProjectSpecification("masonry-ref", "F1", "Masonry", "m³", "Fixture", "Wall", []) { CatalogueWork = work };
+            var setup = new ElementSetup("fixture", 1, [new("masonry", true, spec.SourceId)]);
+            var profile = owner.Details.Profile with { BuildingSetup = Buildings(), ElementSetup = setup,
+                MeasuredElements = [Wall], Specifications = [spec] };
+            var saved = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile } });
+            var estimate = workbook.CreateEstimateFromElements(path, saved, new("Measured draft", EstimateType.Detailed, ""));
+            var draft = workbook.ReadDraft(path, saved.Id, estimate.Id);
+            var item = Assert.Single(draft.Items);
+            Assert.Equal(work.Id, item.ResourceId);
+            Assert.Contains("wall:wall-masonry", Assert.Single(item.Rows).Notes);
+            Assert.Equal(3.0153m, MeasurementCalculator.Calculate(item).Net);
+            Assert.Equal(work, Assert.Single(workbook.OpenReadOnly(path).Resources));
+            var approval = workbook.Approve(path, saved.Id, estimate.Id, draft.Version, "Fixture approver");
+            Assert.Equal(301.53m, approval.Pricing.Total);
+            workbook.Save(path, saved with { Details = saved.Details with { Profile = profile with { BuildingSetup = Buildings(4m) } } });
+            Assert.Equal(3.0153m, MeasurementCalculator.Calculate(Assert.Single(workbook.ReadDraft(path, saved.Id, estimate.Id).Items)).Net);
+            Assert.Equal(301.53m, Assert.Single(workbook.ReadApprovals(path, saved.Id, estimate.Id)).Pricing.Total);
+            Assert.Throws<InvalidOperationException>(() => workbook.CreateEstimateFromElements(path, saved, estimate.Details));
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Fact]
     public void PositionedOpeningsReplaceAggregateAndRecalculateOneWallActivity()
     {
         var door = new WallOpening("D1", "Door", 1m, 0m, .9m, 2.1m, "Fixture opening");

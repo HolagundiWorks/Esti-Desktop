@@ -4,4 +4,4 @@ Footings, rectangular columns and beams may carry an optional reinforcement sche
 
 Total count is the bar count per member multiplied by the saved count of identical members. Total cutting length is total count multiplied by approved cutting length. Total mass is total cutting length multiplied by approved unit mass. Calculations use decimal quantities and keep the source revision. This slice uses approved inputs only. It introduces no detailing rules, default grades, bar-mass tables or assumed bend, hook or lap allowances.
 
-The schedule stores raw inputs and recalculates from them. The profile transaction rejects invalid schedules and duplicate marks. Existing workbooks open with no reinforcement until entered. Approval snapshots, file import and reinforcement pricing are subsequent work.
+The schedule stores raw inputs and recalculates from them. The profile transaction rejects invalid schedules and duplicate marks. Existing workbooks open with no reinforcement until entered. A bounded CSV import previews an approved replacement schedule and preserves IDs for matching marks. Approval of priced quantities follows the estimate workflow.

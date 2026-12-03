@@ -41,6 +41,12 @@ public sealed partial class ProjectWindow
         add.IsEnabled = !readOnly;
         var manual = Action("New manual estimate", () => { EditEstimate(null, manual: true); return Task.CompletedTask; });
         manual.IsEnabled = !readOnly;
+        var generated = Action("New estimate from measured elements", () =>
+        {
+            EditEstimate(null, fromElements: true);
+            return Task.CompletedTask;
+        });
+        generated.IsEnabled = !readOnly && project.Details.Profile.MeasuredElements is { Count: > 0 };
         void UpdateActions()
         {
             open.IsEnabled = price.IsEnabled = list.SelectedItem is EstimateChoice;
@@ -49,20 +55,23 @@ public sealed partial class ProjectWindow
         list.SelectionChanged += (_, _) => UpdateActions();
         UpdateActions();
         page.Children.Add(Actions(add, manual, edit, open, price));
+        page.Children.Add(generated);
+        if (!readOnly) page.Children.Add(Action("Import CAD takeoff CSV", ImportCadTakeoff));
         page.Children.Add(entries.Length == 0 ? Label("No estimates in this workbook.") : list);
     }
 
-    private void EditEstimate(Estimate? estimate, bool manual = false)
+    private void EditEstimate(Estimate? estimate, bool manual = false, bool fromElements = false)
     {
         var file = projectPath!;
         var owner = project!;
-        if (estimate is null && !manual && owner.Details.Profile.SpecificationsFrozenAt is null)
+        if (estimate is null && !manual && !fromElements && owner.Details.Profile.SpecificationsFrozenAt is null)
         {
             ShowSpecifications(startEstimate: true);
             return;
         }
         var initial = estimate?.Details ?? new EstimateDetails("", EstimateType.Detailed, "");
         var page = Show("estimate-edit", estimate is null ? "New estimate" : "Edit estimate", EstimateBreadcrumbs());
+        if (fromElements) page.Children.Add(Label("This creates a separate draft from saved geometric quantities. Review contractual quantities and unresolved rates before issue."));
         var name = AddText(page, "Estimate name (required)", initial.Name);
         AutomationProperties.SetIsRequiredForForm(name, true);
         FocusWhenLoaded(name);
@@ -77,10 +86,12 @@ public sealed partial class ProjectWindow
             var details = Read();
             var saved = estimate is not null ? workbook.SaveEstimate(file, estimate with { Details = details })
                 : manual ? workbook.CreateEstimate(file, owner.Id, details)
+                : fromElements ? workbook.CreateEstimateFromElements(file, owner, details)
                 : workbook.CreateEstimateFromSpecifications(file, owner, details);
             if (estimate is null) ShowDraft(saved);
             else ShowEstimates(saved.Id);
-            ReportStatus(estimate is null && !manual ? "Estimate created from the frozen specifications." : "Estimate saved.");
+            ReportStatus(fromElements ? "Estimate created from saved measured elements." :
+                estimate is null && !manual ? "Estimate created from the frozen specifications." : "Estimate saved.");
             return Task.CompletedTask;
         };
         page.Children.Add(Actions(Action(estimate is null ? "Create estimate" : "Save estimate", SaveEditor, true),

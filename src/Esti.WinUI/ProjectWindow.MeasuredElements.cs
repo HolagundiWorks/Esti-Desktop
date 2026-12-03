@@ -41,6 +41,16 @@ public sealed partial class ProjectWindow
         page.Children.Add(openings);
         list.SelectionChanged += (_, _) => openings.IsEnabled = list.SelectedItem is QuantityRow selected
             && selected.Element.Kind == MeasuredElementKind.MasonryWall;
+        var finishes = Action("Wall finish surfaces", () =>
+        {
+            if (list.SelectedItem is QuantityRow row && row.Element.Kind == MeasuredElementKind.MasonryWall)
+                ShowWallFinishes(row.Element);
+            return Task.CompletedTask;
+        });
+        finishes.IsEnabled = false;
+        page.Children.Add(finishes);
+        list.SelectionChanged += (_, _) => finishes.IsEnabled = list.SelectedItem is QuantityRow selected
+            && selected.Element.Kind == MeasuredElementKind.MasonryWall;
         list.SelectionChanged += (_, _) => details.Text = list.SelectedItem is QuantityRow row ? Describe(row.Element, true) : "";
         if (!readOnly)
         {
@@ -48,6 +58,10 @@ public sealed partial class ProjectWindow
                 Add("Add masonry wall", MeasuredElementKind.MasonryWall, "masonry"),
                 Add("Add rectangular column", MeasuredElementKind.RectangularColumn, "rcc-vertical"),
                 Add("Add rectangular beam", MeasuredElementKind.RectangularBeam, "rcc-horizontal")));
+            page.Children.Add(Actions(Add("Add stair waist", MeasuredElementKind.StairWaist, "stairs"),
+                Add("Add fabricated member", MeasuredElementKind.FabricatedMember, "fabrication"),
+                Add("Add glazing panel", MeasuredElementKind.GlazingPanel, "commercial-envelope"),
+                Add("Add ACP panel", MeasuredElementKind.AcpPanel, "commercial-envelope")));
             page.Children.Add(Actions(
                 Action("Edit selected element", () =>
                 {
@@ -109,11 +123,17 @@ public sealed partial class ProjectWindow
         if (choices.Length == 0) { ReportStatus("Save a building with levels before editing measurements."); return; }
         var wall = kind == MeasuredElementKind.MasonryWall;
         var footing = kind == MeasuredElementKind.RectangularFooting;
+        var fabricated = kind == MeasuredElementKind.FabricatedMember;
+        var panel = kind is MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel;
         var title = kind switch
         {
             MeasuredElementKind.MasonryWall => "Masonry wall",
             MeasuredElementKind.RectangularColumn => "Rectangular column",
             MeasuredElementKind.RectangularBeam => "Rectangular beam",
+            MeasuredElementKind.StairWaist => "Stair waist slab",
+            MeasuredElementKind.FabricatedMember => "Fabricated member",
+            MeasuredElementKind.GlazingPanel => "Glazing panel",
+            MeasuredElementKind.AcpPanel => "ACP panel",
             _ => "Rectangular footing"
         };
         var page = Show("elements", title, ProjectBreadcrumbs());
@@ -123,7 +143,7 @@ public sealed partial class ProjectWindow
             .Prepend(new TypeChoice(null, "Manual dimensions")).ToArray();
         var typePicker = new ComboBox { Header = "Element type", ItemsSource = available, DisplayMemberPath = nameof(TypeChoice.Label),
             SelectedItem = available.FirstOrDefault(choice => choice.Type?.Id == existing?.TypeId) ?? available[0] };
-        page.Children.Add(typePicker);
+        if (!fabricated) page.Children.Add(typePicker);
         var building = new ComboBox { Header = "Building", ItemsSource = choices, DisplayMemberPath = nameof(BuildingLevels.Name),
             SelectedItem = choices.FirstOrDefault(choice => choice.Id == existing?.BuildingId) ?? choices[0] };
         var bottom = new ComboBox { Header = footing ? "Footing base level" : "Base level", DisplayMemberPath = nameof(BuildingLevel.Name) };
@@ -141,29 +161,31 @@ public sealed partial class ProjectWindow
             top.SelectedItem = levels.FirstOrDefault(level => level.Id == upper);
         }
         SetLevels(existing?.BaseLevelId, existing?.TopLevelId);
-        var length = AddText(page, wall || footing ? "Length (m)" : "Approved clear length (m)", Text(existing?.Length));
-        var breadth = AddText(page, wall ? "Wall thickness (m)" : footing ? "Breadth (m)" : "Section breadth (m)", Text(existing?.BreadthOrThickness));
-        var thickness = wall ? null : AddText(page, footing ? "Footing thickness (m)" : "Section depth (m)", Text(existing?.FootingThickness));
+        var length = AddText(page, kind == MeasuredElementKind.StairWaist ? "Inclined waist length (m)"
+            : wall || footing || panel ? "Length (m)" : "Approved clear length (m)", Text(existing?.Length));
+        var breadth = fabricated ? null : AddText(page, wall ? "Wall thickness (m)" : footing || panel ? "Breadth (m)" : "Section breadth (m)", Text(existing?.BreadthOrThickness));
+        var thickness = wall || panel || fabricated ? null : AddText(page, footing ? "Footing thickness (m)" : "Section depth (m)", Text(existing?.FootingThickness));
+        var mass = fabricated ? AddText(page, "Approved unit mass (kg/m)", Text(existing?.ApprovedUnitMass)) : null;
         var count = wall ? null : AddText(page, footing ? "Identical footings" : "Identical members",
             existing?.Count.ToString(CultureInfo.CurrentCulture) ?? "1");
         var openings = wall && existing?.WallOpenings is null
             ? AddText(page, "Verified total opening area (m²)", Text(existing?.OpeningArea)) : null;
         var source = AddText(page, "Measurement source or drawing reference", existing?.MeasurementSource ?? "");
-        var newType = AddText(page, "Save dimensions as new type (optional name)", "");
+        var newType = fabricated ? null : AddText(page, "Save dimensions as new type (optional name)", "");
         if (openings is not null) page.Children.Add(Label("Enter zero for a solid wall or the total non-overlapping opening area for this wall."));
         else if (wall) page.Children.Add(Label("Opening deductions use the saved wall opening schedule."));
-        else if (!footing) page.Children.Add(Label("Use the approved clear member length so shared concrete is counted once."));
+        else if (!footing && !panel && !fabricated) page.Children.Add(Label("Use the approved clear member length so shared concrete is counted once."));
         var dirty = false;
         void ApplyType()
         {
             var type = (typePicker.SelectedItem as TypeChoice)?.Type;
             length.IsReadOnly = footing && type is not null;
-            breadth.IsReadOnly = type is not null;
+            if (breadth is not null) breadth.IsReadOnly = type is not null;
             if (thickness is not null) thickness.IsReadOnly = type is not null;
-            newType.IsEnabled = type is null;
+            if (newType is not null) newType.IsEnabled = type is null;
             if (type is null) return;
             if (footing) length.Text = Text(type.FootingLength);
-            breadth.Text = Text(type.Breadth);
+            if (breadth is not null) breadth.Text = Text(type.Breadth);
             if (thickness is not null) thickness.Text = Text(type.Depth);
         }
         ApplyType();
@@ -171,7 +193,7 @@ public sealed partial class ProjectWindow
         building.SelectionChanged += (_, _) => { dirty = true; SetLevels(null, null); };
         bottom.SelectionChanged += (_, _) => dirty = true;
         if (top is not null) top.SelectionChanged += (_, _) => dirty = true;
-        foreach (var field in new[] { name, length, breadth, thickness, count, openings, source, newType })
+        foreach (var field in new[] { name, length, breadth, thickness, count, openings, source, newType, mass })
             if (field is not null) field.TextChanged += (_, _) => dirty = true;
         hasPendingEdit = () => dirty;
         SaveEditor = () =>
@@ -183,12 +205,13 @@ public sealed partial class ProjectWindow
             var type = (typePicker.SelectedItem as TypeChoice)?.Type;
             var item = new MeasuredElement(existing?.Id ?? Guid.NewGuid().ToString("N"), name.Text.Trim(), kind,
                 ((BuildingLevels)building.SelectedItem).Id, baseLevel.Id, (top?.SelectedItem as BuildingLevel)?.Id,
-                Number(length), Number(breadth), thickness is null ? null : Number(thickness), number,
+                Number(length), breadth is null ? 0 : Number(breadth), thickness is null ? null : Number(thickness), number,
                 openings is null ? 0 : Number(openings), source.Text.Trim())
-                { TypeId = type?.Id, Reinforcement = existing?.Reinforcement, WallOpenings = existing?.WallOpenings };
+                { TypeId = type?.Id, Reinforcement = existing?.Reinforcement, WallOpenings = existing?.WallOpenings,
+                    Finishes = existing?.Finishes, ApprovedUnitMass = mass is null ? null : Number(mass) };
             _ = MeasuredElementQuantities.Calculate(item, profile.BuildingSetup, profile.ElementSetup);
             var savedTypes = types;
-            if (type is null && !string.IsNullOrWhiteSpace(newType.Text))
+            if (type is null && newType is not null && !string.IsNullOrWhiteSpace(newType.Text))
             {
                 var typeName = newType.Text.Trim();
                 if (types.Any(candidate => candidate.Kind == kind && candidate.Name.Equals(typeName, StringComparison.OrdinalIgnoreCase)))

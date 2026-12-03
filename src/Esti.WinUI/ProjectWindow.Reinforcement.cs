@@ -1,5 +1,6 @@
 using System.Globalization;
 using Esti.Domain;
+using Esti.Infrastructure;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Esti.WinUI;
@@ -62,8 +63,58 @@ public sealed partial class ProjectWindow
             list.SelectionChanged += (_, _) => edit.IsEnabled = remove.IsEnabled = list.SelectedItem is BarQuantityRow;
             page.Children.Add(Actions(Action("Add bar mark", () => { EditReinforcementBar(element, null); return Task.CompletedTask; }),
                 edit, remove));
+            page.Children.Add(Action("Import approved BBS CSV", () => ImportReinforcement(element)));
         }
         page.Children.Add(Action("Back to measured elements", () => { ShowMeasuredElements(); return Task.CompletedTask; }));
+    }
+
+    private async Task ImportReinforcement(MeasuredElement element)
+    {
+        if (readOnly || project is not { } owner || projectPath is not { } path) return;
+        var file = await PickOpen(".csv");
+        if (file is null) return;
+        var page = Show("elements", "Review approved reinforcement import", ProjectBreadcrumbs());
+        page.Children.Add(Label("Import replaces the schedule for this element. Counts in the CSV are per member."));
+        var reference = AddText(page, "Approved drawing or BBS revision", "");
+        var preview = new ListView { Header = "Imported bar marks", MaxHeight = 300 };
+        page.Children.Add(preview);
+        var total = Label("");
+        page.Children.Add(total);
+        MeasuredElement? pending = null;
+        var commit = Action("Replace reinforcement schedule", () =>
+        {
+            if (pending is not { } updated) return Task.CompletedTask;
+            SaveReinforcement(owner, path, updated);
+            ShowReinforcement(updated);
+            ReportStatus("Approved reinforcement imported.");
+            return Task.CompletedTask;
+        });
+        commit.IsEnabled = false;
+        reference.TextChanged += (_, _) =>
+        {
+            commit.IsEnabled = false;
+            pending = null;
+            preview.ItemsSource = null;
+            total.Text = "";
+        };
+        page.Children.Add(Actions(Action("Preview approved reinforcement", async () =>
+        {
+            var approved = reference.Text;
+            commit.IsEnabled = false;
+            pending = null;
+            preview.ItemsSource = null;
+            total.Text = "";
+            var schedule = await Task.Run(() => ApprovedReinforcementCsv.Read(file, approved, element.Reinforcement));
+            if (!ReferenceEquals(Workspace.Content is ScrollViewer viewer ? viewer.Content : null, page) || approved != reference.Text)
+                return;
+            var updated = element with { Reinforcement = schedule };
+            var quantities = ReinforcementTakeoff.Calculate(updated);
+            preview.ItemsSource = quantities.Select(item => new BarQuantityRow(item)).ToArray();
+            preview.DisplayMemberPath = nameof(BarQuantityRow.Label);
+            total.Text = $"Scheduled steel: {quantities.Sum(item => item.TotalMassKg)} kg";
+            pending = updated;
+            commit.IsEnabled = true;
+        }, true), commit, Action("Cancel", () => { ShowReinforcement(element); return Task.CompletedTask; })));
     }
 
     private void EditReinforcementBar(MeasuredElement element, ReinforcementBar? existing)
