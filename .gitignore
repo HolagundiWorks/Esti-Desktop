@@ -10,6 +10,9 @@ TestResults/
 *.estibak
 *.esti-tmp
 /artifacts/
+/release/
+*.msi
+*.msix
 /.superdesign/
 /Esti_SOR_CSV/
 /prototype/rate-card-data.js
