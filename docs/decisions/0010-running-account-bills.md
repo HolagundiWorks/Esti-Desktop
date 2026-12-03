@@ -27,7 +27,7 @@ The agreement can be filled from an approved estimate. Each pinned SOR work, ide
 
 Opening a schema 8 workbook for writing makes the usual sibling `.schema8.<id>.estibak` backup, then adds the table and index in one transaction. Schema 8 workbooks still open read-only. Older ESTI builds reject schema 9 workbooks, as for any later schema.
 
-Bills are not yet exported as reports. Deductions such as security deposit, tax and recoveries are not modelled.
+The WinUI preview exports running account bills to Excel and PDF. Deductions such as security deposit, tax and recoveries remain outside the current workflow.
 
 ## Verification
 

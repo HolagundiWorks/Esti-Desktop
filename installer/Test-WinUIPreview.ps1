@@ -37,13 +37,13 @@ try {
         $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     }
 
-    function Open-Menu([string]$Name) {
-        $menu = Find-Control $Name
+    function Select-Navigation([string]$Name) {
+        $item = Find-Control $Name
         $pattern = $null
-        if ($menu.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
-            $pattern.Expand()
+        if ($item.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) {
+            $pattern.Select()
         } else {
-            $menu.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Invoke-Control $Name
         }
     }
 
@@ -51,18 +51,14 @@ try {
     if (!(Test-Path -LiteralPath (Join-Path $folder "Data/preferences.sqlite"))) {
         throw "Portable startup did not create local preferences."
     }
-    Open-Menu "Project"
-    Invoke-Control "Project list"
-    Open-Menu "Office"
-    Invoke-Control "Company settings"
+    Select-Navigation "Company settings"
     Find-Control "Edit company settings" | Out-Null
-    Open-Menu "Resources"
-    Invoke-Control "RateCard"
+    Select-Navigation "RateCard"
     Find-Control "RateCard results" | Out-Null
     Find-Control "Works · 2026-Q1" | Out-Null
     Find-Control "Specification" | Out-Null
     Find-Control "Rate (INR)" | Out-Null
-    Invoke-Control "Notes"
+    Select-Navigation "Notes"
     Find-Control "Chapter" | Out-Null
     Find-Control "154 records · page 1 of 4" | Out-Null
     $settings = Find-Control "Settings"

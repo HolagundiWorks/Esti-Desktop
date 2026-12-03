@@ -2,7 +2,7 @@
 
 ## Current schema
 
-A workbook is a SQLite database with extension `.esti` and application ID `0x45535449`. The current schema version is `8`. The creation transaction initializes the schema and inserts one project. The `project` table holds the project ID, number, name, location, client and edit version. The `estimate` table holds one record per estimate with its project ID foreign key, name, type, purpose and edit version. IDs are UUIDs stored as text. Edit versions reject writes from stale editors.
+A workbook is a SQLite database with extension `.esti` and application ID `0x45535449`. The current schema version is `9`. The creation transaction initializes the schema and inserts one project. The `project` table holds the project ID, number, name, location, client and edit version. The `estimate` table holds one record per estimate with its project ID foreign key, name, type, purpose and edit version. IDs are UUIDs stored as text. Edit versions reject writes from stale editors.
 
 | Table | Keys and constraints |
 | --- | --- |

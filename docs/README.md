@@ -8,8 +8,8 @@
 | [Product and workflows](product.md) | Product boundaries, ownership, project lifecycle and end-to-end behavior |
 | [Desktop UX](desktop-ux.md) | WinUI preview, WPF parity baseline, navigation and accessibility |
 | [WinUI accessibility audit](accessibility-audit.md) | WCAG 2.2 AA findings, Appearance settings and verification scope |
+| [Enterprise readiness audit](enterprise-readiness/ENTERPRISE_READINESS_AUDIT.md) | Hardening findings, measured performance, test evidence and outstanding release gates |
 | [Resources and SOR](resources-sor.md) | Catalogues, versioning, rights, import, search, pinning and resource updates |
-| [SOR CSV import](sor-csv.md) | Supported format, column mapping, diagnostics, rate search and pinning |
 | [Estimation and reporting](estimation.md) | Item register, measurement input, units, formulas, rates, totals, BOQ, approvals and exports |
 | [CPWD-oriented workflow specification](cpwd-workflow.md) | Planned project and party records, detailed estimates, MB, rate analysis, reconciliation and contractor bills |
 | [Drawing takeoff and relationships](takeoff-relationships.md) | Drawing versions, calibration, geometry evidence, generated quantities and graph behavior |
@@ -37,7 +37,7 @@ These source documents preserve earlier requirements and proposals. Use the road
 | 1, 2, 4 and 20 | [Product and workflows](product.md) and [Roadmap](roadmap.md) |
 | 3 and accessibility from 15 | [Desktop UX](desktop-ux.md) |
 | 5 | [Resources and SOR](resources-sor.md) |
-| 6, 7 and 10–12 | [SOR CSV import](sor-csv.md) and [Estimation and reporting](estimation.md) |
+| 6, 7 and 10–12 | [SOR CSV import](resources-sor.md#custom-sor-csv-import) and [Estimation and reporting](estimation.md) |
 | 8 and 9 | [Drawing takeoff and relationships](takeoff-relationships.md) |
 | 13 | [Workbook format](workbook-format.md) and [Architecture](architecture.md) |
 | 14 and reliability from 15 | [Architecture](architecture.md) and [Developer practices](development-practices.md) |

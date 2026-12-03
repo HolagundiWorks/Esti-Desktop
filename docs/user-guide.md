@@ -117,7 +117,7 @@ With a writable project open, select the published version you want and choose *
 
 ## Import priced SOR items
 
-Choose **Import SOR CSV…** in the resource library, map the columns, review the preview and import. Search by code prefix and pin an item to the active project. See [CSV format and walkthrough](sor-csv.md).
+Choose **Import SOR CSV…** in the resource library, map the columns, review the preview and import. Search by code prefix and pin an item to the active project. See [CSV format and walkthrough](resources-sor.md#custom-sor-csv-import).
 
 ## Price and issue an estimate
 

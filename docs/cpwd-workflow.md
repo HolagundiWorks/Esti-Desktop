@@ -1,6 +1,6 @@
 # CPWD-oriented estimating and billing specification
 
-**Status** The Windows app supports project and party setup, estimate reporting, quarterly rate cards, and contractor agreement schedules with frozen rates. Work-done measurement books, reconciliation and contractor bills are planned. Confirm the governing documents for each project before issuing authority-specific forms.
+**Status** The WinUI preview supports project and party setup, estimate reporting, quarterly RateCard versions, frozen contractor agreements, and running account bills with work-done measurements and Excel/PDF exports. A standalone measurement book, material reconciliation, deductions, and payment tracking remain planned. Confirm the governing documents for each project before issuing authority-specific forms. [Using ESTI](user-guide.md)
 
 ## Source basis
 

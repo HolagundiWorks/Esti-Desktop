@@ -110,7 +110,7 @@ Optional AORMS interoperability and AI-assisted workflows can be considered sepa
 
 Implement project profiles and estimate reporting first, followed by agreement schedules and rate analysis, work-done measurement books and reconciliation, then running account and final bills. Confirm the governing forms and contract profile against the acceptance fixture before implementation. [CPWD-oriented workflow specification](cpwd-workflow.md)
 
-Project profiles and estimate reporting retain saved client and preparer details on approved reports. The native app now includes office directories, quarterly RateCard versions and contractor agreement schedules stored in schema 8. Work-done measurement books, reconciliation and contractor billing remain planned.
+Project profiles and estimate reporting retain saved client and preparer details on approved reports. The WinUI preview includes office directories, quarterly RateCard versions, contractor agreements and running account bills stored in schema 9. Bills include work-done measurement rows and carry forward certified quantities. Standalone measurement-book, reconciliation and payment workflows remain planned.
 
 ## WinUI 3 migration
 
@@ -130,6 +130,7 @@ See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration cons
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-03 | Enterprise hardening Phase 7 | 119 tests passed with locked restore. The Release solution and benchmark builds had zero warnings. The WPF installer and portable WinUI preview passed local smoke checks. Cross-version upgrade and public release gates remain open. [Phase 7 report](enterprise-readiness/FINAL_ENTERPRISE_READINESS_REPORT.md) |
 | 2026-12-02 | WinUI UI audit, second pass | Source review recorded in the [accessibility audit](accessibility-audit.md#second-pass-source-audit). Fixed project shortcuts, RateCard category state, agreement override names, empty states, required-name validation and confirmations. No Windows build or UI Automation run was available; Windows verification is outstanding. |
 | 2026-12-02 | WinUI preview and shared workflows | Locked Release build passed with zero warnings and all 54 integration tests passed. WinUI checks covered the adaptive shell, four menus, breadcrumbs, pending-edit protection, party autofill, RateCard table navigation, and contractor revisions A and B. The 2026-Q1 catalogue contains 1,969 rows. A prior self-contained preview ZIP passed startup and navigation smoke checks. See the [accessibility audit](accessibility-audit.md) for outstanding checks. |
 | 2026-12-02 | Native RateCard and agreement hardening | Windows Release build had zero warnings. All 51 integration tests passed. WPF checks exercised project editing, company navigation, frozen rates with a missing custom base, and search selection retention. A local WPF benchmark of 72 simulated changes in eight typing bursts measured a median of 5.59 s in the previous portable build and 1.94 s in the updated Release build. |
