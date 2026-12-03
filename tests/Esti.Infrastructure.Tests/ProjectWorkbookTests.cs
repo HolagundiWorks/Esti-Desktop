@@ -503,6 +503,49 @@ public sealed class ProjectWorkbookTests : IDisposable
         Assert.Equal(2L, ExecuteSql("PRAGMA user_version;", Assert.Single(Directory.GetFiles(directory, "*.estibak"))));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void EveryLegacySchemaOpensReadOnlyAndBacksUpBeforeUpgrade(int schema)
+    {
+        var project = workbook.Create(WorkbookPath, Details);
+        var estimate = schema >= 2 ? workbook.CreateEstimate(WorkbookPath, project.Id,
+            new EstimateDetails("Legacy fixture", EstimateType.Detailed, "")) : null;
+        var resource = new WorkDefinition("fixture", 1, "Legacy material", "m", "Fixture", "1", "Synthetic", "Test", "");
+        if (schema >= 3) workbook.PinResource(WorkbookPath, project.Id, resource);
+        ExecuteSql("DROP TABLE ra_bill;");
+        if (schema < 8) ExecuteSql("DROP TABLE agreement_schedule;");
+        if (schema < 7) ExecuteSql("DROP TABLE project_profile;");
+        if (schema < 6) ExecuteSql("DROP TABLE draft_policy; DROP TABLE draft_revision; DROP TABLE approved_estimate; DROP TABLE drawing;");
+        if (schema < 5) ExecuteSql("DROP TABLE estimate_draft;");
+        if (schema < 3) ExecuteSql("DROP TABLE resource_snapshot;");
+        if (schema == 3)
+            foreach (var column in new[] { "code", "currency", "rate", "originalRate", "originalUnit" })
+                ExecuteSql($"ALTER TABLE resource_snapshot DROP COLUMN {column};");
+        if (schema < 2) ExecuteSql("DROP TABLE estimate;");
+        ExecuteSql($"PRAGMA user_version={schema};");
+
+        var before = File.ReadAllBytes(WorkbookPath);
+        Assert.Equal(project, workbook.OpenReadOnly(WorkbookPath).Project);
+        Assert.Equal(before, File.ReadAllBytes(WorkbookPath));
+        Assert.Equal(project, workbook.Open(WorkbookPath));
+        Assert.Equal(9L, ExecuteSql("PRAGMA user_version;"));
+        var backup = Assert.Single(Directory.GetFiles(directory, "*.estibak"));
+        Assert.Equal((long)schema, ExecuteSql("PRAGMA user_version;", backup));
+        Assert.Equal(project, workbook.OpenReadOnly(backup).Project);
+        var upgraded = workbook.OpenReadOnly(WorkbookPath);
+        if (estimate is null) Assert.Empty(upgraded.Estimates);
+        else Assert.Equal(estimate, Assert.Single(upgraded.Estimates));
+        if (schema < 3) Assert.Empty(upgraded.Resources);
+        else Assert.Equal(resource, Assert.Single(upgraded.Resources));
+    }
+
     [Fact]
     public void ExistingProjectUpgradesAndIssuedReportRetainsItsPartiesAndMeasurements()
     {
