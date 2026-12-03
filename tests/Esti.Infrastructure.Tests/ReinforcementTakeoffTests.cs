@@ -1,0 +1,50 @@
+using Esti.Domain;
+using Esti.Infrastructure;
+using Xunit;
+
+namespace Esti.Infrastructure.Tests;
+
+public sealed class ReinforcementTakeoffTests
+{
+    private static readonly ReinforcementBar Bar = new("bar-1", "B1", "Test grade", 12, "Test shape", 2m, 10, .888m);
+    private static readonly ReinforcementSet Schedule = new("Synthetic BBS rev A", [Bar]);
+    private static readonly MeasuredElement Beam = new("member", "Beam", MeasuredElementKind.RectangularBeam,
+        "building", "base", null, 3, .23m, .45m, 1, 0, "Synthetic drawing") { Reinforcement = Schedule };
+
+    [Fact]
+    public void QuantifiesApprovedBarsAndKeepsActivityKeyWhenMemberCountChanges()
+    {
+        var result = Assert.Single(ReinforcementTakeoff.Calculate(Beam));
+        Assert.Equal(20m, result.TotalLengthMetres);
+        Assert.Equal(17.76m, result.TotalMassKg);
+        Assert.Equal(Schedule.ApprovedReference, result.ApprovedReference);
+        var revised = Assert.Single(ReinforcementTakeoff.Calculate(Beam with { Count = 3 }));
+        Assert.Equal(30L, revised.TotalCount);
+        Assert.Equal(53.28m, revised.TotalMassKg);
+        Assert.Equal(result.ActivityId, revised.ActivityId);
+    }
+
+    [Fact]
+    public void WorkbookReopensScheduleAndRejectsInvalidUpdates()
+    {
+        var root = Directory.CreateTempSubdirectory("esti-rebar-");
+        try
+        {
+            var path = Path.Combine(root.FullName, "fixture.esti");
+            var workbook = new SqliteProjectWorkbook();
+            var owner = workbook.Create(path, new ProjectDetails("P", "Synthetic project", "", ""));
+            var profile = owner.Details.Profile with { MeasuredElements = [Beam] };
+            var saved = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile } });
+            var restored = Assert.Single(workbook.Open(path).Details.Profile.MeasuredElements!);
+            Assert.Equal(Bar, Assert.Single(restored.Reinforcement!.Bars));
+            Assert.Equal(17.76m, Assert.Single(ReinforcementTakeoff.Calculate(restored)).TotalMassKg);
+            var duplicate = Schedule with { Bars = [Bar, Bar with { Id = "other-id", Mark = "b1" }] };
+            var invalid = profile with { MeasuredElements = [Beam with { Reinforcement = duplicate }] };
+            Assert.Throws<ArgumentException>(() => workbook.Save(path, saved with { Details = saved.Details with { Profile = invalid } }));
+            Assert.Equal(saved.Version, workbook.Open(path).Version);
+            Assert.Throws<ArgumentException>(() => ReinforcementTakeoff.Calculate(Beam with { Kind = MeasuredElementKind.MasonryWall }));
+            Assert.Throws<ArgumentException>(() => (Schedule with { Bars = [Bar with { UnitMassKgPerMetre = 0 }] }).Validated());
+        }
+        finally { root.Delete(recursive: true); }
+    }
+}

@@ -120,7 +120,7 @@ Project profiles and estimate reporting retain saved client and preparer details
 
 The [architecture brief](../ESTI_Developer_Architecture.md#19-implementation-phases-and-exit-gates) defines the phased rollout. The first slice stores building IDs, a project datum and referenced levels in the existing project profile. The next slices are versioned element catalogues and specification inheritance, then traceable footing and wall assembly evaluation. Structural and BBS inputs, openings and finishes, rate mapping, drawing imports and final migration gates follow the brief. Manual workflows continue during rollout.
 
-The WinUI family checklist pins the starter catalogue version and records applicability and project defaults. The specification inspector resolves building and level overrides. The measured-element editor evaluates rectangular footings, masonry walls, columns and beams through the assembly graph. Named types preserve standard dimensions across instances. Reinforcement and placement-based openings remain later slices.
+The WinUI family checklist pins the starter catalogue version and records applicability and project defaults. The specification inspector resolves building and level overrides. The measured-element editor evaluates rectangular footings, masonry walls, columns and beams through the assembly graph. Named types preserve standard dimensions across instances. Approved-input reinforcement schedules derive bar lengths and masses per measured structural member. Schedule imports, preliminary allowances, parametric detailing and placement-based openings remain later slices.
 
 | Slice | Release gate |
 | --- | --- |
@@ -138,6 +138,7 @@ See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration cons
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-03 | Approved-input reinforcement schedule | 131 tests passed with a warning-free Release build. The golden bar mark measured 17.76 kg for one member, and the same activity measured 53.28 kg for three identical members. Workbook tests confirmed successful reopen and rejection of duplicate marks. |
 | 2026-12-03 | Reusable dimension types and rectangular structural members | 129 tests passed with a warning-free Release build. Fixtures verified type persistence, compatible instance dimensions, distinct activity IDs, and clear-length concrete volumes. Remote interactive acceptance is pending. |
 | 2026-12-03 | Measured footing and wall quantity pilot | Release build passed without warnings and 128 tests passed. Packaged WinUI automation saved footings and a wall, verified 3.6 m³ and 3.0153 m³ respectively, and inspected source and deduction evidence. The wall test verified recalculation from a level change with the same activity ID. |
 | 2026-12-03 | Building and level specification inheritance | 126 tests passed, including scope precedence, explicit clear, reset, and invalid-scope rejection. Published WinUI automation saved and reset a building override and verified the effective source shown by the inspector. |

@@ -1,0 +1,48 @@
+namespace Esti.Domain;
+
+public sealed record ReinforcementBar(string Id, string Mark, string Grade, decimal DiameterMillimetres,
+    string ShapeReference, decimal CuttingLengthMetres, int CountPerMember, decimal UnitMassKgPerMetre);
+
+public sealed record ReinforcementSet(string ApprovedReference, IReadOnlyList<ReinforcementBar> Bars)
+{
+    public ReinforcementSet Validated()
+    {
+        if (string.IsNullOrWhiteSpace(ApprovedReference) || Bars is not { Count: > 0 and <= 1_000 })
+            throw new ArgumentException("Enter an approved drawing or BBS revision and between 1 and 1,000 bar marks.");
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var marks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var bar in Bars)
+        {
+            if (bar is null || string.IsNullOrWhiteSpace(bar.Id) || !ids.Add(bar.Id) ||
+                string.IsNullOrWhiteSpace(bar.Mark) || !marks.Add(bar.Mark.Trim()))
+                throw new ArgumentException("Each bar needs a unique mark.");
+            if (string.IsNullOrWhiteSpace(bar.Grade) || string.IsNullOrWhiteSpace(bar.ShapeReference) ||
+                bar.DiameterMillimetres <= 0 || bar.CuttingLengthMetres <= 0 || bar.CountPerMember <= 0 || bar.UnitMassKgPerMetre <= 0)
+                throw new ArgumentException($"Enter the approved grade, shape, diameter, cutting length, count and unit mass for {bar.Mark}.");
+        }
+        return this;
+    }
+}
+
+public sealed record ReinforcementQuantity(string ActivityId, ReinforcementBar Bar, long TotalCount,
+    decimal TotalLengthMetres, decimal TotalMassKg, string ApprovedReference);
+
+public static class ReinforcementTakeoff
+{
+    public static bool Supports(MeasuredElementKind kind) =>
+        kind is MeasuredElementKind.RectangularFooting or MeasuredElementKind.RectangularColumn or MeasuredElementKind.RectangularBeam;
+
+    public static IReadOnlyList<ReinforcementQuantity> Calculate(MeasuredElement element)
+    {
+        if (element.Reinforcement is not { } set) return [];
+        if (!Supports(element.Kind) || element.Count <= 0)
+            throw new ArgumentException("Reinforcement requires a supported structural member and a positive member count.");
+        return set.Validated().Bars.Select(bar =>
+        {
+            var count = (long)bar.CountPerMember * element.Count;
+            var length = count * bar.CuttingLengthMetres;
+            return new ReinforcementQuantity($"{element.Id}:reinforcement:{bar.Id}", bar,
+                count, length, length * bar.UnitMassKgPerMetre, set.ApprovedReference);
+        }).ToArray();
+    }
+}

@@ -20,6 +20,7 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
     decimal? FootingThickness, int Count, decimal OpeningArea, string MeasurementSource)
 {
     public string? TypeId { get; init; }
+    public ReinforcementSet? Reinforcement { get; init; }
     public string FamilyId => Kind switch
     {
         MeasuredElementKind.RectangularFooting => "foundations",

@@ -20,6 +20,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0013 Building and level setup](0013-building-level-profile.md) records the compatible first element-first persistence change.
 - [ADR 0014 Versioned element family selection](0014-element-family-catalogue.md) records the starter pack and project defaults.
 - [ADR 0015 Geometric quantities for measured footings and walls](0015-measured-footing-wall-quantities.md) records formula, activity identity and persistence.
+- [ADR 0016 Approved-input reinforcement schedule](0016-approved-reinforcement-schedule.md) records steel measurement and provenance.
 
 ## Open decisions
 

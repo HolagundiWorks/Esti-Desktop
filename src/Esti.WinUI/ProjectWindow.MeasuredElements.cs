@@ -21,6 +21,16 @@ public sealed partial class ProjectWindow
         page.Children.Add(list);
         var details = Label("");
         page.Children.Add(details);
+        var reinforcement = Action("Reinforcement schedule", () =>
+        {
+            if (list.SelectedItem is QuantityRow row && ReinforcementTakeoff.Supports(row.Element.Kind))
+                ShowReinforcement(row.Element);
+            return Task.CompletedTask;
+        });
+        reinforcement.IsEnabled = false;
+        page.Children.Add(reinforcement);
+        list.SelectionChanged += (_, _) => reinforcement.IsEnabled = list.SelectedItem is QuantityRow selected
+            && ReinforcementTakeoff.Supports(selected.Element.Kind);
         list.SelectionChanged += (_, _) => details.Text = list.SelectedItem is QuantityRow row ? Describe(row.Element, true) : "";
         if (!readOnly)
         {
@@ -162,7 +172,8 @@ public sealed partial class ProjectWindow
             var item = new MeasuredElement(existing?.Id ?? Guid.NewGuid().ToString("N"), name.Text.Trim(), kind,
                 ((BuildingLevels)building.SelectedItem).Id, baseLevel.Id, (top?.SelectedItem as BuildingLevel)?.Id,
                 Number(length), Number(breadth), thickness is null ? null : Number(thickness), number,
-                openings is null ? 0 : Number(openings), source.Text.Trim()) { TypeId = type?.Id };
+                openings is null ? 0 : Number(openings), source.Text.Trim())
+                { TypeId = type?.Id, Reinforcement = existing?.Reinforcement };
             _ = MeasuredElementQuantities.Calculate(item, profile.BuildingSetup, profile.ElementSetup);
             var savedTypes = types;
             if (type is null && !string.IsNullOrWhiteSpace(newType.Text))

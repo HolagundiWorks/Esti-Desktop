@@ -1,5 +1,9 @@
 # ESTI changelog
 
+## 0.1.0-beta.5
+
+- Added approved-input reinforcement schedules for measured footings, beams and columns. Each bar mark retains its approved source, cutting length, count and unit mass.
+
 ## 0.1.0-beta.4
 
 - Added the element family catalogue, building and level specification inheritance, and measured footing and wall quantities.

@@ -1,0 +1,122 @@
+using System.Globalization;
+using Esti.Domain;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Esti.WinUI;
+
+public sealed partial class ProjectWindow
+{
+    private sealed record BarQuantityRow(ReinforcementQuantity Quantity)
+    {
+        public string Label => $"{Quantity.Bar.Mark} · {Quantity.Bar.Grade} · Ø{Quantity.Bar.DiameterMillimetres} mm · " +
+            $"{Quantity.TotalCount} bars · {Quantity.TotalMassKg} kg";
+    }
+
+    private void ShowReinforcement(MeasuredElement element)
+    {
+        if (project is not { } owner || projectPath is not { } path || !ReinforcementTakeoff.Supports(element.Kind)) return;
+        var page = Show("elements", $"{element.Name} · Reinforcement schedule", ProjectBreadcrumbs());
+        var quantities = ReinforcementTakeoff.Calculate(element);
+        page.Children.Add(Label($"Member count: {element.Count}"));
+        if (element.Reinforcement is { } set)
+        {
+            page.Children.Add(Label($"Approved source: {set.ApprovedReference}"));
+            page.Children.Add(Label($"Scheduled steel: {quantities.Sum(row => row.TotalMassKg)} kg"));
+        }
+        else page.Children.Add(Label("No bar marks have been recorded."));
+        var list = new ListView { Header = "Bar bending schedule", DisplayMemberPath = nameof(BarQuantityRow.Label),
+            ItemsSource = quantities.Select(item => new BarQuantityRow(item)).ToArray(), MaxHeight = 300 };
+        var detail = Label("");
+        list.SelectionChanged += (_, _) =>
+        {
+            if (list.SelectedItem is not BarQuantityRow row) { detail.Text = ""; return; }
+            var quantity = row.Quantity;
+            var bar = quantity.Bar;
+            detail.Text = $"Shape reference: {bar.ShapeReference}\n" +
+                $"{bar.CountPerMember} per member × {element.Count} members × {bar.CuttingLengthMetres} m × " +
+                $"{bar.UnitMassKgPerMetre} kg/m = {quantity.TotalMassKg} kg\n" +
+                $"Total cutting length: {quantity.TotalLengthMetres} m\nActivity: {quantity.ActivityId}";
+        };
+        page.Children.Add(list);
+        page.Children.Add(detail);
+        if (!readOnly)
+        {
+            var edit = Action("Edit selected bar mark", () =>
+            {
+                if (list.SelectedItem is BarQuantityRow row) EditReinforcementBar(element, row.Quantity.Bar);
+                return Task.CompletedTask;
+            });
+            var remove = Action("Remove selected bar mark", async () =>
+            {
+                if (list.SelectedItem is not BarQuantityRow row || element.Reinforcement is not { } saved) return;
+                var confirmation = new ContentDialog { Title = "Remove bar mark?", XamlRoot = ShellRoot.XamlRoot,
+                    PrimaryButtonText = "Remove", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
+                if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
+                var remaining = saved.Bars.Where(bar => bar.Id != row.Quantity.Bar.Id).ToArray();
+                var updated = element with { Reinforcement = remaining.Length == 0 ? null : saved with { Bars = remaining } };
+                SaveReinforcement(owner, path, updated);
+                ShowReinforcement(updated);
+                ReportStatus("Bar mark removed.");
+            });
+            edit.IsEnabled = remove.IsEnabled = false;
+            list.SelectionChanged += (_, _) => edit.IsEnabled = remove.IsEnabled = list.SelectedItem is BarQuantityRow;
+            page.Children.Add(Actions(Action("Add bar mark", () => { EditReinforcementBar(element, null); return Task.CompletedTask; }),
+                edit, remove));
+        }
+        page.Children.Add(Action("Back to measured elements", () => { ShowMeasuredElements(); return Task.CompletedTask; }));
+    }
+
+    private void EditReinforcementBar(MeasuredElement element, ReinforcementBar? existing)
+    {
+        if (readOnly || project is not { } owner || projectPath is not { } path) return;
+        var current = element.Reinforcement;
+        var page = Show("elements", existing is null ? "Add bar mark" : "Edit bar mark", ProjectBreadcrumbs());
+        page.Children.Add(Label($"Enter values from the approved detailing for one member. ESTI multiplies the count across {element.Count} identical members."));
+        var reference = AddText(page, "Approved drawing or BBS revision", current?.ApprovedReference ?? "");
+        reference.IsReadOnly = current is not null;
+        var mark = AddText(page, "Bar mark", existing?.Mark ?? "");
+        var grade = AddText(page, "Steel grade", existing?.Grade ?? "");
+        var shape = AddText(page, "Shape reference", existing?.ShapeReference ?? "");
+        var diameter = AddText(page, "Diameter (mm)", Format(existing?.DiameterMillimetres));
+        var length = AddText(page, "Approved cutting length (m)", Format(existing?.CuttingLengthMetres));
+        var count = AddText(page, "Bars per member", existing?.CountPerMember.ToString(CultureInfo.CurrentCulture) ?? "");
+        var mass = AddText(page, "Approved unit mass (kg/m)", Format(existing?.UnitMassKgPerMetre));
+        var dirty = false;
+        foreach (var field in new[] { reference, mark, grade, shape, diameter, length, count, mass })
+            field.TextChanged += (_, _) => dirty = true;
+        hasPendingEdit = () => dirty;
+        SaveEditor = () =>
+        {
+            if (!int.TryParse(count.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var barsPerMember))
+                throw new ArgumentException("Enter a whole number of bars per member.");
+            var bar = new ReinforcementBar(existing?.Id ?? Guid.NewGuid().ToString("N"), mark.Text.Trim(), grade.Text.Trim(),
+                ReadDecimal(diameter), shape.Text.Trim(), ReadDecimal(length), barsPerMember, ReadDecimal(mass));
+            var previous = current?.Bars ?? [];
+            var bars = existing is null ? previous.Append(bar).ToArray()
+                : previous.Select(item => item.Id == bar.Id ? bar : item).ToArray();
+            var updated = element with { Reinforcement = new ReinforcementSet(reference.Text.Trim(), bars) };
+            SaveReinforcement(owner, path, updated);
+            ShowReinforcement(updated);
+            ReportStatus("Reinforcement schedule saved.");
+            return Task.CompletedTask;
+        };
+        page.Children.Add(Actions(Action("Save bar mark", SaveEditor, true), Action("Back to reinforcement schedule", async () =>
+        {
+            if (await CanLeave()) ShowReinforcement(element);
+        })));
+
+        static string Format(decimal? value) => value?.ToString(CultureInfo.CurrentCulture) ?? "";
+        static decimal ReadDecimal(TextBox field) =>
+            decimal.TryParse(field.Text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite |
+                NumberStyles.AllowTrailingWhite, CultureInfo.CurrentCulture, out var value)
+                ? value : throw new ArgumentException($"Enter a decimal value for {field.Header}.");
+    }
+
+    private void SaveReinforcement(Project owner, string path, MeasuredElement updated)
+    {
+        var profile = owner.Details.Profile;
+        project = workbook.Save(path, owner with { Details = owner.Details with
+            { Profile = profile with { MeasuredElements = profile.MeasuredElements!.Select(element =>
+                element.Id == updated.Id ? updated : element).ToArray() } } });
+    }
+}
