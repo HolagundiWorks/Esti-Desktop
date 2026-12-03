@@ -4,10 +4,10 @@
 
 ESTI builds self-contained Windows x64 packages. The per-user installer rejects non-x64 systems and versions before Windows 10. Local verification covers Windows 11 x64. The WinUI preview requires Windows build 19041 or later. See [verification and release](../quality-release.md) for platform coverage and the distinction between the WPF installer and WinUI preview.
 
-Beta 0.1.0-beta.1 offers the standard ESTI setup and a separate ESTI WinUI Beta setup. WinUI Beta has its own install folder and Start menu entry and includes the calculator and SOR reference UI changes. Both can include the AutoCAD companion ZIP when it is supplied at packaging. The beta keeps the shipped workbook format and existing app data location.
+The local 1.0.0 WinUI setup uses the existing **ESTI WinUI Beta** install folder and Start menu entry so it can upgrade the existing app. It includes offline help, catalogue CSVs and the AutoCAD companion ZIP. See the [qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md) for the scope of verification.
 
-- Run the installer to install per user. It creates a Start menu shortcut and registers ESTI as an **Open with** option for `.esti` files. Choose the default app in Windows if desired.
-- For silent installation run `ESTI-Setup.exe /S`. To specify a folder, place `/D=absolute-path` last, with no quotes. Wait for the process and check its exit code.
+- Run the installer to install per user. It creates a Start menu shortcut. The WPF installer also registers an **Open with** option for `.esti` files.
+- For silent installation run `ESTI-WinUI-1.0.0-Setup-x64.exe /S`. To specify a folder, place `/D=absolute-path` last, with no quotes. Wait for the process and check its exit code.
 - For repair, close ESTI and rerun the same installer into the existing folder. For an upgrade, first back up the workbook, then run the newer installer into the existing folder. Review the [changelog](../../CHANGELOG.md).
 - Use Windows Installed apps or `Uninstall.exe /S` to remove the application. Workbooks and settings are held separately. Copy any workbook stored inside the installation folder before changing it.
 - For portable mode, extract the entire archive into a writable folder. Move or copy its `Data` folder and any project folder when refreshing the portable app. Open moved workbooks from their new location.

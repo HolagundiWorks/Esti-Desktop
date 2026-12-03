@@ -1,5 +1,10 @@
 # ESTI changelog
 
+## 1.0.0
+
+- Prepared the first production-version Windows x64 WinUI package for local acceptance with offline help, the rate catalogue and the AutoCAD companion.
+- See the [release qualification record](docs/testing/FINAL_RELEASE_QUALIFICATION.md) for public distribution and desktop cutover gates.
+
 ## 0.1.0-beta.9
 
 - Rejects sloped DXF lines that cannot be represented faithfully in the planar takeoff viewer.

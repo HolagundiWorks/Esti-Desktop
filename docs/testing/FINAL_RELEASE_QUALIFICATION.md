@@ -1,8 +1,12 @@
-# ESTI beta.9 system qualification
+# ESTI system qualification
 
 2026-12-03 · `codex/system-qualification` · Windows x64
 
-**Disposition:** local beta candidate. Stable release remains open under the [release gates](../quality-release.md).
+**Disposition:** 1.0.0 local production-version candidate. The numerical and full-system baseline below comes from beta.9. Stable release remains open under the [release gates](../quality-release.md).
+
+## 1.0.0 package verification
+
+The Windows x64 WinUI installer checksum matched. Silent install, startup, repair, uninstall, upgrade from beta.9 and rollback all passed using the synthetic approved workbook. Its SHA-256 was preserved. The installer contained five catalogue CSVs, the AutoCAD companion and a 34-component SBOM. The installed WinUI smoke passed Quick start, Company settings, branded catalogue pickers, RateCard, Notes and all three appearance options. The ESTI suite passed 159 tests. This local installer is unsigned and retains the existing WinUI install identity to support upgrade.
 
 ## Environment and baseline
 

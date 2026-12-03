@@ -2,7 +2,11 @@
 
 Use this checklist with the [audit](product-readiness-audit.md) and [release engineering guide](build-and-release.md). Update evidence for each build.
 
-## Beta 8 local gate
+## 1.0.0 local acceptance
+
+See the [system qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md) for the current package and test results.
+
+## Beta 8 historical evidence
 
 - [x] Clean checkout, locked restore, warning-free Release build and 149 baseline tests. The expanded suite passed 157 tests, including synthetic workbook fixtures for every historical schema from 1 through 8. Read-only inspection preserved the original bytes, and writable upgrade retained both usable data and a pre-upgrade backup.
 - [x] WinUI install, startup, repair, beta 7 upgrade, uninstall and rollback. A real synthetic approved workbook retained its SHA-256 at each stage and reopened read-only in the installed app.
