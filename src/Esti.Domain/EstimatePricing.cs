@@ -67,6 +67,17 @@ public static class EstimatePricing
                     quantity.Net, quote?.Unit ?? unit, quote?.Rate, amount, status, use ?? []);
             if (quantity.Diagnostic is not null || quantity.Net is not decimal net)
                 return Line(quantity.Diagnostic ?? "Incomplete measurements.");
+            if (item.CoveredBy is { } coverage)
+            {
+                if (string.IsNullOrWhiteSpace(coverage.Reference) || string.IsNullOrWhiteSpace(coverage.CoveringItemId) ||
+                    coverage.CoveringItemId == item.Id || !items.TryGetValue(coverage.CoveringItemId, out var covering) ||
+                    covering.CoveredBy is not null)
+                    return Line("Confirm a direct composite rate item and coverage reference.");
+                var coveringPrice = Price(covering);
+                return coveringPrice.Amount.HasValue
+                    ? Line($"Included in {covering.Description} · {coverage.Reference}", 0)
+                    : Line($"Resolve the covering rate and quantity for {covering.Description}.");
+            }
             try
             {
                 quote = QuoteItem(item);

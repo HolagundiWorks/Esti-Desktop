@@ -23,6 +23,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0016 Approved-input reinforcement schedule](0016-approved-reinforcement-schedule.md) records steel measurement and provenance.
 - [ADR 0017 Host-linked wall openings](0017-host-linked-wall-openings.md) records positioned geometry and the deduction basis.
 - [ADR 0018 Element quantities and CAD takeoff drafts](0018-element-draft-and-cad-import.md) records finish rules, rate pinning and interchange provenance.
+- [ADR 0019 Reviewed quantities, coverage and drawing evidence](0019-reviewed-quantities-and-drawing-links.md) records explicit contract decisions, scoped selections and calibrated length links.
 
 ## Open decisions
 

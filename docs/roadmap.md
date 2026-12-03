@@ -124,11 +124,11 @@ The WinUI family checklist pins the starter catalogue version and records applic
 
 | Phase | Remaining gate |
 | --- | --- |
-| 2–4 | Scoped type and instance specification inheritance, remaining structural definitions, preliminary allowances and approved parametric detailing. |
-| 5 | Reusable opening types, room finish schedules, reveals and independently reviewed contractual deductions. |
-| 6 | Full stair assemblies, complex panels and fabrication assemblies. |
-| 7 | Composite rate coverage review, generated scope reconciliation and additional reports. |
-| 8 | New element links for calibrated DXF/PDF and worksheet imports, plus source-revision reconciliation. Existing drawing workflows remain available. |
+| 2–4 | Remaining structural definitions and parametric reinforcement layout rules beyond documented segment lengths. |
+| 5 | Reveals, layered room finishes and independently reviewed automatic contractual deductions. |
+| 6 | Complex panels and multi-component fabrication assemblies. |
+| 7 | Automatic composite-rule selection, revision-wide reconciliation and additional reports. |
+| 8 | Worksheet-to-element import, other calibrated drawing dimensions and automatic revision reconciliation. Saved calibrated drawing lengths can be linked to elements, and newer drawing revisions block draft creation until relinking. |
 | 9 | Published compatibility and accessibility acceptance, signed release, native cutover and independent verification of rule packs. |
 
 | Slice | Release gate |

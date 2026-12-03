@@ -52,6 +52,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public ElementSetup? ElementSetup { get; init; }
     public IReadOnlyList<MeasuredElement>? MeasuredElements { get; init; }
     public IReadOnlyList<MeasuredElementType>? MeasuredElementTypes { get; init; }
+    public IReadOnlyList<WallOpeningType>? WallOpeningTypes { get; init; }
+    public IReadOnlyList<RoomFinish>? RoomFinishes { get; init; }
     public IReadOnlyList<string>? CadTakeoffImports { get; init; }
     public DateTimeOffset? SpecificationsFrozenAt { get; init; }
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
@@ -71,6 +73,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             ElementSetup = ElementSetup?.Validated(BuildingSetup),
             MeasuredElements = ValidateMeasuredElements(),
             MeasuredElementTypes = MeasuredElementTypes,
+            WallOpeningTypes = WallOpeningTypes,
+            RoomFinishes = RoomFinish.Validate(RoomFinishes, BuildingSetup),
             CadTakeoffImports = CadTakeoffImports,
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
@@ -87,6 +91,11 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
         foreach (var type in MeasuredElementTypes ?? [])
             if (type is null || !types.TryAdd(type.Validated().Id, type))
                 throw new ArgumentException("Each element type must have a unique ID.");
+        var openingTypes = new Dictionary<string, WallOpeningType>(StringComparer.Ordinal);
+        if (WallOpeningTypes is { Count: > 10_000 }) throw new ArgumentException("A project may have up to 10,000 opening types.");
+        foreach (var type in WallOpeningTypes ?? [])
+            if (type is null || !openingTypes.TryAdd(type.Validated().Id, type))
+                throw new ArgumentException("Each opening type must have a unique ID.");
         if (MeasuredElements is null) return null;
         if (MeasuredElements.Count > 10_000) throw new ArgumentException("A project may have up to 10,000 measured elements.");
         var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -99,7 +108,12 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
                 || (type.FootingLength is { } length && length != element.Length)))
                 throw new ArgumentException("The measured element must match its selected type.");
             _ = ReinforcementTakeoff.Calculate(element).Sum(row => row.TotalMassKg);
+            element.SteelAllowance?.Validate(element);
             element.ValidateOpeningSchedule();
+            foreach (var opening in element.WallOpenings ?? [])
+                if (opening.TypeId is { } openingId && (!openingTypes.TryGetValue(openingId, out var openingType)
+                    || openingType.RoughWidthMetres != opening.RoughWidthMetres || openingType.RoughHeightMetres != opening.RoughHeightMetres))
+                    throw new ArgumentException("The opening dimensions must match the selected opening type.");
             WallFinishQuantities.Validate(element);
         }
         return MeasuredElements;

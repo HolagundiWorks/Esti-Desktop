@@ -223,14 +223,15 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
     public Estimate CreateEstimateFromSpecifications(string path, Project project, EstimateDetails details)
         => CreateEstimate(path, project.Id, details, project.Version);
 
-    public Estimate CreateEstimateFromElements(string path, Project project, EstimateDetails details)
-        => CreateEstimate(path, project.Id, details, project.Version, fromElements: true);
+    public Estimate CreateEstimateFromElements(string path, Project project, EstimateDetails details,
+        IReadOnlyList<ElementDraftDecision>? decisions = null)
+        => CreateEstimate(path, project.Id, details, project.Version, fromElements: true, decisions: decisions);
 
     public Estimate CreateEstimateFromCadTakeoff(string path, Project project, EstimateDetails details, CadTakeoffBatch batch)
         => CreateEstimate(path, project.Id, details, project.Version, cadTakeoff: batch);
 
     private Estimate CreateEstimate(string path, string projectId, EstimateDetails details, long? expectedProjectVersion,
-        bool fromElements = false, CadTakeoffBatch? cadTakeoff = null)
+        bool fromElements = false, CadTakeoffBatch? cadTakeoff = null, IReadOnlyList<ElementDraftDecision>? decisions = null)
     {
         var estimate = new Estimate(Guid.NewGuid().ToString("D"), projectId, details.Validated(), 1);
         using var connection = Connect(path, SqliteOpenMode.ReadWrite);
@@ -255,7 +256,9 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
             }
             else
             {
-                var draft = fromElements ? ElementEstimateDraft.Build(owner) : BuildSpecifiedDraft(owner);
+                var draft = fromElements ? ElementEstimateDraft.Build(owner, decisions) : BuildSpecifiedDraft(owner);
+                if (fromElements)
+                    ValidateEvidence(connection, transaction, draft.Items.Select(item => item.SourceDrawing).OfType<DrawingEvidence>(), requireCurrent: true);
                 InsertResourcePins(connection, transaction, draft.Resources);
                 items = draft.Items;
             }

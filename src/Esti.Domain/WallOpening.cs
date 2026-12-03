@@ -1,9 +1,20 @@
 namespace Esti.Domain;
 
+public sealed record WallOpeningType(string Id, string Name, decimal RoughWidthMetres, decimal RoughHeightMetres)
+{
+    public WallOpeningType Validated()
+    {
+        if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(Name) || RoughWidthMetres <= 0 || RoughHeightMetres <= 0)
+            throw new ArgumentException("Enter a type name and positive rough dimensions.");
+        return this;
+    }
+}
+
 public sealed record WallOpening(string Id, string Mark, decimal OffsetMetres, decimal SillMetres,
     decimal RoughWidthMetres, decimal RoughHeightMetres, string MeasurementSource)
 {
     public const int MaximumPerWall = 250;
+    public string? TypeId { get; init; }
 
     public static void ValidateSchedule(IReadOnlyList<WallOpening> openings)
     {

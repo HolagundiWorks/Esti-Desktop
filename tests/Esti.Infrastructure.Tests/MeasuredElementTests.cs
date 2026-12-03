@@ -13,6 +13,22 @@ public sealed class MeasuredElementTests
         new("wall", "Wall 1", MeasuredElementKind.MasonryWall, "house", "base", "upper", 5m, .23m, null, 1, 1.89m, "Fixture A");
 
     [Fact]
+    public void ElementTypeAndInstanceOverrideLevelSpecification()
+    {
+        var type = new MeasuredElementType("type", "Wall type", MeasuredElementKind.MasonryWall, .23m, null, null)
+            { SpecificationOverride = new("type-spec") };
+        var setup = new ElementSetup("fixture", 1, [new("masonry", true, "project-spec")])
+            { SpecificationOverrides = [new("masonry", "house", "base", "level-spec")] };
+        var wall = Wall with { TypeId = type.Id };
+        Assert.Equal(new EffectiveFamilySpecification("type-spec", SpecificationScope.ElementType),
+            MeasuredElementQuantities.Calculate(wall, Buildings(), setup, [type]).Specification);
+        Assert.Equal(new EffectiveFamilySpecification(null, SpecificationScope.ElementInstance),
+            MeasuredElementQuantities.Calculate(wall with { SpecificationOverride = new(null) }, Buildings(), setup, [type]).Specification);
+        Assert.Equal(new EffectiveFamilySpecification("level-spec", SpecificationScope.Level),
+            MeasuredElementQuantities.Calculate(wall, Buildings(), setup, [type with { SpecificationOverride = null }]).Specification);
+    }
+
+    [Fact]
     public void WallUsesCurrentLevelHeightAndMatchesGoldenFixture()
     {
         var config = new ElementSetup("fixture", 1, [new("masonry", true, "manual-source")]);
@@ -28,6 +44,72 @@ public sealed class MeasuredElementTests
         Assert.Equal(4.1653m, revised.Net);
         Assert.Throws<ArgumentException>(() => MeasuredElementQuantities.Calculate(Wall with { OpeningArea = 15.01m }, Buildings(), config));
         Assert.Throws<ArgumentException>(() => MeasuredElementQuantities.Calculate(Wall, Buildings(0), config));
+    }
+
+    [Fact]
+    public void ReviewedQuantityAndCompositeCoveragePreservePhysicalQuantity()
+    {
+        var work = new WorkDefinition("fixture", 1, "Wall", "m³", "Fixture", "1", "Test", "Test", "")
+            { Rate = "100", Currency = "INR", Code = "W1" };
+        var spec = new ProjectSpecification("wall-spec", "W1", "Wall", "m³", "Fixture", "Wall", []) { CatalogueWork = work };
+        var wall = Wall with { Finishes = [new(WallFace.A, FinishLayer.Plaster, FinishAreaBasis.DeductAllMeasuredOpenings, "finish", "Fixture")] };
+        var profile = new ProjectProfile { BuildingSetup = Buildings(), Specifications = [spec], MeasuredElements = [wall],
+            ElementSetup = new("fixture", 1, [new("masonry", true, spec.SourceId)]) };
+        var owner = new Project("P", new ProjectDetails("P", "Fixture", "", "") { Profile = profile }, 1);
+        const string geometry = "wall:wall-masonry";
+        const string finish = "wall:finish:A:Plaster";
+        var generated = ElementEstimateDraft.Build(owner,
+            [new(geometry, 2.5m, null, "Agreement clause 1"), new(finish, null, geometry, "Included by clause 1")]);
+        var estimate = EstimatePricing.Calculate(new DraftEstimate(0, generated.Items), generated.Resources);
+        Assert.Equal(250m, estimate.Total);
+        Assert.Equal(13.11m, estimate.Lines[1].Quantity);
+        Assert.Equal(0m, estimate.Lines[1].Amount);
+        Assert.Contains("Geometric quantity 3.0153", Assert.Single(generated.Items[0].Rows).Notes);
+        Assert.Throws<ArgumentException>(() => ElementEstimateDraft.Build(owner,
+            [new(geometry, null, finish, "Clause"), new(finish, null, geometry, "Clause")]));
+        var incomplete = EstimatePricing.Calculate(new DraftEstimate(0, generated.Items), []);
+        Assert.Null(incomplete.Lines[1].Amount);
+        Assert.False(incomplete.CanApprove);
+    }
+
+    [Fact]
+    public void DrawingRevisionBlocksNewElementDraftUntilRelinked()
+    {
+        var root = Directory.CreateTempSubdirectory("esti-direct-drawing-");
+        try
+        {
+            var path = Path.Combine(root.FullName, "fixture.esti");
+            var file = Path.Combine(root.FullName, "fixture.dxf");
+            File.WriteAllText(file, "0\nSECTION\n2\nENTITIES\n0\nLINE\n10\n0\n20\n0\n11\n5\n21\n0\n0\nENDSEC\n0\nEOF\n");
+            var workbook = new SqliteProjectWorkbook();
+            var owner = workbook.Create(path, new ProjectDetails("P", "Fixture", "", ""));
+            var drawing = workbook.AddDrawing(path, owner.Id, "A1", "Fixture", file);
+            var evidence = new DrawingEvidence(drawing.Id, drawing.Hash, 0, "Length", "m", 1, [new(0, 0), new(5, 0)]);
+            var wall = Wall with { LengthEvidence = evidence };
+            var profile = owner.Details.Profile with { BuildingSetup = Buildings(), MeasuredElements = [wall],
+                ElementSetup = new("fixture", 1, [new("masonry", true, null)]) };
+            var saved = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile } });
+            var details = new EstimateDetails("Linked estimate", EstimateType.Detailed, "");
+            var estimate = workbook.CreateEstimateFromElements(path, saved, details);
+            Assert.Equal(drawing.Id, Assert.Single(workbook.ReadDraft(path, saved.Id, estimate.Id).Items).SourceDrawing!.DrawingId);
+            File.WriteAllText(file, File.ReadAllText(file).Replace("11\n5", "11\n6", StringComparison.Ordinal));
+            workbook.AddDrawing(path, owner.Id, "A1", "New fixture", file);
+            Assert.Throws<InvalidOperationException>(() => workbook.CreateEstimateFromElements(path, saved, details));
+            Assert.Single(workbook.OpenReadOnly(path).Estimates);
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void RoomFinishDraftUsesNetAreaAndDoesNotDuplicateSurface()
+    {
+        var finish = new RoomFinish("room", "Room 1", "house", "base", RoomFinishSurface.Floor, 15m, 1m, "fixture", "Room schedule");
+        var profile = new ProjectProfile { BuildingSetup = Buildings(), RoomFinishes = [finish],
+            ElementSetup = new("fixture", 1, [new("finishes", true, null)]) };
+        var details = new ProjectDetails("P", "Fixture", "", "") { Profile = profile };
+        var draft = ElementEstimateDraft.Build(new Project("P", details.Validated(), 1));
+        Assert.Equal(14m, MeasurementCalculator.Calculate(Assert.Single(draft.Items)).Net);
+        Assert.Throws<ArgumentException>(() => RoomFinish.Validate([finish, finish with { Id = "duplicate" }], Buildings()));
     }
 
     [Fact]
@@ -47,10 +129,13 @@ public sealed class MeasuredElementTests
     [InlineData(MeasuredElementKind.FabricatedMember, "kg", "24")]
     [InlineData(MeasuredElementKind.GlazingPanel, "m²", "6")]
     [InlineData(MeasuredElementKind.AcpPanel, "m²", "6")]
+    [InlineData(MeasuredElementKind.StairLanding, "m³", "0.9")]
+    [InlineData(MeasuredElementKind.StairTreads, "m²", "6")]
+    [InlineData(MeasuredElementKind.StairRisers, "m²", "6")]
     public void AdditionalElementKindsUseTheMeasuredBasis(MeasuredElementKind kind, string unit, string total)
     {
         var item = new MeasuredElement("item", "Fixture", kind, "house", "base", null, 3m, 1m,
-            kind == MeasuredElementKind.StairWaist ? .15m : null, 2, 0, "Measured fixture")
+            kind is MeasuredElementKind.StairWaist or MeasuredElementKind.StairLanding ? .15m : null, 2, 0, "Measured fixture")
             { ApprovedUnitMass = kind == MeasuredElementKind.FabricatedMember ? 4m : null };
         var result = MeasuredElementQuantities.Calculate(item, Buildings(), null);
         Assert.Equal(unit, result.Unit);

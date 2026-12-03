@@ -46,7 +46,8 @@ public sealed partial class ProjectWindow
             EditEstimate(null, fromElements: true);
             return Task.CompletedTask;
         });
-        generated.IsEnabled = !readOnly && project.Details.Profile.MeasuredElements is { Count: > 0 };
+        generated.IsEnabled = !readOnly && (project.Details.Profile.MeasuredElements is { Count: > 0 } ||
+            project.Details.Profile.RoomFinishes is { Count: > 0 });
         void UpdateActions()
         {
             open.IsEnabled = price.IsEnabled = list.SelectedItem is EstimateChoice;
@@ -84,17 +85,20 @@ public sealed partial class ProjectWindow
         {
             if (!CheckRequiredName(name, "Enter an estimate name.")) return Task.CompletedTask;
             var details = Read();
+            if (fromElements)
+            {
+                ReviewElementEstimate(owner, file, details);
+                return Task.CompletedTask;
+            }
             var saved = estimate is not null ? workbook.SaveEstimate(file, estimate with { Details = details })
                 : manual ? workbook.CreateEstimate(file, owner.Id, details)
-                : fromElements ? workbook.CreateEstimateFromElements(file, owner, details)
                 : workbook.CreateEstimateFromSpecifications(file, owner, details);
             if (estimate is null) ShowDraft(saved);
             else ShowEstimates(saved.Id);
-            ReportStatus(fromElements ? "Estimate created from saved measured elements." :
-                estimate is null && !manual ? "Estimate created from the frozen specifications." : "Estimate saved.");
+            ReportStatus(estimate is null && !manual ? "Estimate created from the frozen specifications." : "Estimate saved.");
             return Task.CompletedTask;
         };
-        page.Children.Add(Actions(Action(estimate is null ? "Create estimate" : "Save estimate", SaveEditor, true),
+        page.Children.Add(Actions(Action(fromElements ? "Review measured scope" : estimate is null ? "Create estimate" : "Save estimate", SaveEditor, true),
             Action("Cancel", () => { ShowEstimates(estimate?.Id); return Task.CompletedTask; })));
     }
 

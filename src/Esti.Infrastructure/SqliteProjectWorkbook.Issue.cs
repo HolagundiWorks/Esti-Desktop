@@ -147,8 +147,11 @@ public sealed partial class SqliteProjectWorkbook
     private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
 
     private static void ValidateEvidence(SqliteConnection db, SqliteTransaction tx, DraftEstimate draft, bool requireCurrent = false)
+        => ValidateEvidence(db, tx, draft.Items.SelectMany(item => item.Rows).Select(row => row.Evidence)
+            .Concat(draft.Items.Select(item => item.SourceDrawing)).OfType<DrawingEvidence>(), requireCurrent);
+
+    private static void ValidateEvidence(SqliteConnection db, SqliteTransaction tx, IEnumerable<DrawingEvidence> evidence, bool requireCurrent = false)
     {
-        var evidence = draft.Items.SelectMany(item => item.Rows).Select(row => row.Evidence).OfType<DrawingEvidence>();
         foreach (var group in evidence.GroupBy(entry => entry.DrawingId))
         {
             var entry = db.QuerySingleOrDefault<DrawingEntry>("""

@@ -19,6 +19,16 @@ public sealed partial class ProjectWindow
         var page = Show("elements", $"{element.Name} · Reinforcement schedule", ProjectBreadcrumbs());
         var quantities = ReinforcementTakeoff.Calculate(element);
         page.Children.Add(Label($"Member count: {element.Count}"));
+        if (element.SteelAllowance is { } allowance)
+        {
+            try
+            {
+                var concrete = MeasuredElementQuantities.Calculate(element, owner.Details.Profile.BuildingSetup, owner.Details.Profile.ElementSetup);
+                page.Children.Add(Label($"Preliminary steel allowance: {concrete.Net * allowance.KilogramsPerCubicMetre} kg · " +
+                    $"{allowance.KilogramsPerCubicMetre} kg/m³ · {allowance.Source}"));
+            }
+            catch (Exception error) when (error is ArgumentException or ArithmeticException) { page.Children.Add(Label(error.Message)); }
+        }
         if (element.Reinforcement is { } set)
         {
             page.Children.Add(Label($"Approved source: {set.ApprovedReference}"));
@@ -61,9 +71,14 @@ public sealed partial class ProjectWindow
             });
             edit.IsEnabled = remove.IsEnabled = false;
             list.SelectionChanged += (_, _) => edit.IsEnabled = remove.IsEnabled = list.SelectedItem is BarQuantityRow;
-            page.Children.Add(Actions(Action("Add bar mark", () => { EditReinforcementBar(element, null); return Task.CompletedTask; }),
-                edit, remove));
-            page.Children.Add(Action("Import approved BBS CSV", () => ImportReinforcement(element)));
+            if (element.SteelAllowance is null)
+            {
+                page.Children.Add(Actions(Action("Add bar mark", () => { EditReinforcementBar(element, null); return Task.CompletedTask; }),
+                    edit, remove));
+                page.Children.Add(Action("Import approved BBS CSV", () => ImportReinforcement(element)));
+            }
+            if (element.Reinforcement is null)
+                page.Children.Add(Action("Preliminary steel allowance", () => { EditSteelAllowance(element); return Task.CompletedTask; }));
         }
         page.Children.Add(Action("Back to measured elements", () => { ShowMeasuredElements(); return Task.CompletedTask; }));
     }
@@ -130,18 +145,29 @@ public sealed partial class ProjectWindow
         var shape = AddText(page, "Shape reference", existing?.ShapeReference ?? "");
         var diameter = AddText(page, "Diameter (mm)", Format(existing?.DiameterMillimetres));
         var length = AddText(page, "Approved cutting length (m)", Format(existing?.CuttingLengthMetres));
+        var segments = AddText(page, "Approved segments in metres (optional, separated by semicolons)",
+            existing?.ApprovedSegmentsMetres is { } saved ? string.Join("; ", saved.Select(value => Format(value))) : "");
+        var adjustment = AddText(page, "Approved signed length adjustment (m)", Format(existing?.ApprovedLengthAdjustmentMetres));
         var count = AddText(page, "Bars per member", existing?.CountPerMember.ToString(CultureInfo.CurrentCulture) ?? "");
         var mass = AddText(page, "Approved unit mass (kg/m)", Format(existing?.UnitMassKgPerMetre));
         var dirty = false;
-        foreach (var field in new[] { reference, mark, grade, shape, diameter, length, count, mass })
+        foreach (var field in new[] { reference, mark, grade, shape, diameter, length, segments, adjustment, count, mass })
             field.TextChanged += (_, _) => dirty = true;
         hasPendingEdit = () => dirty;
         SaveEditor = () =>
         {
             if (!int.TryParse(count.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var barsPerMember))
                 throw new ArgumentException("Enter a whole number of bars per member.");
+            var approvedSegments = string.IsNullOrWhiteSpace(segments.Text) ? null : segments.Text.Split(';')
+                .Select(value => ReadDecimalValue(value, "approved segments")).ToArray();
+            decimal? approvedAdjustment = string.IsNullOrWhiteSpace(adjustment.Text) ? null : ReadDecimal(adjustment);
+            var cuttingLength = approvedSegments is not null && string.IsNullOrWhiteSpace(length.Text)
+                ? ReinforcementBar.SegmentCuttingLength(approvedSegments, approvedAdjustment
+                    ?? throw new ArgumentException("Enter the approved signed adjustment. Use zero when no adjustment applies."))
+                : ReadDecimal(length);
             var bar = new ReinforcementBar(existing?.Id ?? Guid.NewGuid().ToString("N"), mark.Text.Trim(), grade.Text.Trim(),
-                ReadDecimal(diameter), shape.Text.Trim(), ReadDecimal(length), barsPerMember, ReadDecimal(mass));
+                ReadDecimal(diameter), shape.Text.Trim(), cuttingLength, barsPerMember, ReadDecimal(mass))
+                { ApprovedSegmentsMetres = approvedSegments, ApprovedLengthAdjustmentMetres = approvedAdjustment };
             var previous = current?.Bars ?? [];
             var bars = existing is null ? previous.Append(bar).ToArray()
                 : previous.Select(item => item.Id == bar.Id ? bar : item).ToArray();
@@ -157,10 +183,46 @@ public sealed partial class ProjectWindow
         })));
 
         static string Format(decimal? value) => value?.ToString(CultureInfo.CurrentCulture) ?? "";
-        static decimal ReadDecimal(TextBox field) =>
-            decimal.TryParse(field.Text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite |
+        static decimal ReadDecimal(TextBox field) => ReadDecimalValue(field.Text, field.Header?.ToString() ?? "the value");
+        static decimal ReadDecimalValue(string text, string label) =>
+            decimal.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite |
                 NumberStyles.AllowTrailingWhite, CultureInfo.CurrentCulture, out var value)
-                ? value : throw new ArgumentException($"Enter a decimal value for {field.Header}.");
+                ? value : throw new ArgumentException($"Enter a decimal value for {label}.");
+    }
+
+    private void EditSteelAllowance(MeasuredElement element)
+    {
+        if (readOnly || project is not { } owner || projectPath is not { } path || element.Reinforcement is not null) return;
+        var page = Show("elements", "Preliminary steel allowance", ProjectBreadcrumbs());
+        page.Children.Add(Label("Use a documented project allowance for early planning. The result stays in the measured element review."));
+        var rate = AddText(page, "Allowance (kg/m³)", element.SteelAllowance?.KilogramsPerCubicMetre.ToString(CultureInfo.CurrentCulture) ?? "");
+        var source = AddText(page, "Allowance source", element.SteelAllowance?.Source ?? "");
+        hasPendingEdit = () => rate.Text != (element.SteelAllowance?.KilogramsPerCubicMetre.ToString(CultureInfo.CurrentCulture) ?? "")
+            || source.Text != (element.SteelAllowance?.Source ?? "");
+        SaveEditor = () =>
+        {
+            if (!decimal.TryParse(rate.Text.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out var value))
+                throw new ArgumentException("Enter a positive allowance in kg/m³.");
+            var updated = element with { SteelAllowance = new PreliminarySteelAllowance(value, source.Text.Trim()) };
+            SaveReinforcement(owner, path, updated);
+            ShowReinforcement(updated);
+            ReportStatus("Preliminary allowance saved.");
+            return Task.CompletedTask;
+        };
+        page.Children.Add(Actions(Action("Save allowance", SaveEditor, true), Action("Back to reinforcement schedule", async () =>
+        {
+            if (await CanLeave()) ShowReinforcement(element);
+        })));
+        if (element.SteelAllowance is not null)
+            page.Children.Add(Action("Clear preliminary allowance", async () =>
+            {
+                var dialog = new ContentDialog { Title = "Clear the preliminary allowance?", XamlRoot = ShellRoot.XamlRoot,
+                    PrimaryButtonText = "Clear allowance", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+                var updated = element with { SteelAllowance = null };
+                SaveReinforcement(owner, path, updated);
+                ShowReinforcement(updated);
+            }));
     }
 
     private void SaveReinforcement(Project owner, string path, MeasuredElement updated)

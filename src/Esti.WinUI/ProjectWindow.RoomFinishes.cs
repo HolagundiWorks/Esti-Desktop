@@ -1,0 +1,80 @@
+using System.Globalization;
+using Esti.Domain;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Esti.WinUI;
+
+public sealed partial class ProjectWindow
+{
+    private sealed record RoomLocation(string Building, string Level, string Label);
+    private sealed record RoomFinishRow(RoomFinish Item, string Label);
+
+    private void ShowRoomFinishes()
+    {
+        if (project is not { } owner) return;
+        var profile = owner.Details.Profile;
+        var page = Show("elements", "Room finish schedule", ProjectBreadcrumbs());
+        var list = new ListView { Header = "Floor and ceiling finishes", DisplayMemberPath = nameof(RoomFinishRow.Label), MaxHeight = 330,
+            ItemsSource = (profile.RoomFinishes ?? []).Select(item => new RoomFinishRow(item,
+                $"{item.Room} · {item.Surface} · Gross {item.GrossArea} · Excluded {item.ExcludedArea} · Net {item.NetArea} m²")).ToArray() };
+        page.Children.Add(list);
+        if (!readOnly)
+        {
+            page.Children.Add(Actions(Action("Add room finish", () => { EditRoomFinish(null); return Task.CompletedTask; }),
+                Action("Edit selected room finish", () =>
+                {
+                    if (list.SelectedItem is RoomFinishRow row) EditRoomFinish(row.Item);
+                    return Task.CompletedTask;
+                })));
+        }
+        page.Children.Add(Action("Back to element families", () => { ShowElements(); return Task.CompletedTask; }));
+    }
+
+    private void EditRoomFinish(RoomFinish? current)
+    {
+        if (readOnly || project is not { } owner || projectPath is not { } path) return;
+        var profile = owner.Details.Profile;
+        var page = Show("elements", current is null ? "Add room finish" : "Edit room finish", ProjectBreadcrumbs());
+        var locations = (profile.BuildingSetup?.Buildings ?? []).SelectMany(building =>
+            building.Levels.Select(level => new RoomLocation(building.Id, level.Id, $"{building.Name} · {level.Name}"))).ToArray();
+        var specifications = (profile.Specifications ?? []).Where(item =>
+            MeasurementCalculator.Compatible(item.Unit, MeasurementTemplate.Find("area"))).Select(item =>
+            new FinishSource(item.SourceId, $"{item.Code} · {item.Specification}")).ToArray();
+        var location = new ComboBox { Header = "Room location", ItemsSource = locations, DisplayMemberPath = nameof(RoomLocation.Label),
+            SelectedItem = locations.FirstOrDefault(item => item.Building == current?.BuildingId && item.Level == current.LevelId) };
+        var surface = new ComboBox { Header = "Room surface", ItemsSource = Enum.GetValues<RoomFinishSurface>(), SelectedItem = current?.Surface };
+        var specification = new ComboBox { Header = "Area-based specification", ItemsSource = specifications,
+            DisplayMemberPath = nameof(FinishSource.Label), SelectedItem = specifications.FirstOrDefault(item => item.Id == current?.SpecificationSourceId) };
+        page.Children.Add(location);
+        page.Children.Add(surface);
+        page.Children.Add(specification);
+        var room = AddText(page, "Room name", current?.Room ?? "");
+        var gross = AddText(page, "Gross measured area (m²)", current?.GrossArea.ToString(CultureInfo.CurrentCulture) ?? "");
+        var excluded = AddText(page, "Measured exclusions (m²)", current?.ExcludedArea.ToString(CultureInfo.CurrentCulture) ?? "0");
+        var source = AddText(page, "Room measurement source", current?.Source ?? "");
+        var dirty = false;
+        foreach (var field in new[] { room, gross, excluded, source }) field.TextChanged += (_, _) => dirty = true;
+        foreach (var picker in new[] { location, surface, specification }) picker.SelectionChanged += (_, _) => dirty = true;
+        hasPendingEdit = () => dirty;
+        SaveEditor = () =>
+        {
+            if (location.SelectedItem is not RoomLocation place || surface.SelectedItem is not RoomFinishSurface kind ||
+                specification.SelectedItem is not FinishSource spec)
+                throw new ArgumentException("Select a location, surface and area-based specification.");
+            var finish = new RoomFinish(current?.Id ?? Guid.NewGuid().ToString("N"), room.Text.Trim(), place.Building,
+                place.Level, kind, Number(gross), Number(excluded), spec.Id, source.Text.Trim());
+            var updated = (profile.RoomFinishes ?? []).Where(item => item.Id != finish.Id).Append(finish).ToArray();
+            project = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile with { RoomFinishes = updated } } });
+            ShowRoomFinishes();
+            ReportStatus("Room finish saved.");
+            return Task.CompletedTask;
+        };
+        page.Children.Add(Actions(Action("Save room finish", SaveEditor, true), Action("Back to room finishes", async () =>
+        {
+            if (await CanLeave()) ShowRoomFinishes();
+        })));
+
+        static decimal Number(TextBox field) => decimal.TryParse(field.Text.Trim(), NumberStyles.AllowDecimalPoint,
+            CultureInfo.CurrentCulture, out var value) ? value : throw new ArgumentException($"Enter an area for {field.Header}.");
+    }
+}

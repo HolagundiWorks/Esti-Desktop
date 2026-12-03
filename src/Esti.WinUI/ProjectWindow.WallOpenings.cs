@@ -11,6 +11,7 @@ public sealed partial class ProjectWindow
         public string Label => $"{Opening.Mark} · {Opening.RoughWidthMetres} × {Opening.RoughHeightMetres} m · " +
             $"Offset {Opening.OffsetMetres} m · Sill {Opening.SillMetres} m · {Opening.MeasurementSource}";
     }
+    private sealed record OpeningTypeChoice(WallOpeningType? Type, string Label);
 
     private void ShowWallOpenings(MeasuredElement wall)
     {
@@ -72,19 +73,50 @@ public sealed partial class ProjectWindow
         var page = Show("elements", existing is null ? "Add wall opening" : "Edit wall opening", ProjectBreadcrumbs());
         page.Children.Add(Label("Enter the rough opening dimensions in metres. Use the same wall start reference for each opening."));
         var mark = AddText(page, "Opening mark", existing?.Mark ?? "");
+        var savedTypes = owner.Details.Profile.WallOpeningTypes ?? [];
+        var choices = savedTypes.Select(item => new OpeningTypeChoice(item, item.Name))
+            .Prepend(new OpeningTypeChoice(null, "Manual rough dimensions")).ToArray();
+        var typePicker = new ComboBox { Header = "Opening type", ItemsSource = choices,
+            DisplayMemberPath = nameof(OpeningTypeChoice.Label),
+            SelectedItem = choices.FirstOrDefault(item => item.Type?.Id == existing?.TypeId) ?? choices[0] };
+        page.Children.Add(typePicker);
         var offset = AddText(page, "Offset from wall start (m)", Format(existing?.OffsetMetres));
         var sill = AddText(page, "Sill above wall base (m)", Format(existing?.SillMetres));
         var width = AddText(page, "Rough width (m)", Format(existing?.RoughWidthMetres));
         var height = AddText(page, "Rough height (m)", Format(existing?.RoughHeightMetres));
         var source = AddText(page, "Opening measurement source", existing?.MeasurementSource ?? "");
+        var newType = AddText(page, "Save dimensions as opening type (optional name)", "");
         var dirty = false;
-        foreach (var field in new[] { mark, offset, sill, width, height, source })
+        void ApplyType()
+        {
+            var choice = (typePicker.SelectedItem as OpeningTypeChoice)?.Type;
+            width.IsReadOnly = height.IsReadOnly = choice is not null;
+            newType.IsEnabled = choice is null;
+            if (choice is null) return;
+            width.Text = Format(choice.RoughWidthMetres);
+            height.Text = Format(choice.RoughHeightMetres);
+        }
+        ApplyType();
+        typePicker.SelectionChanged += (_, _) => { dirty = true; ApplyType(); };
+        foreach (var field in new[] { mark, offset, sill, width, height, source, newType })
             field.TextChanged += (_, _) => dirty = true;
         hasPendingEdit = () => dirty;
         SaveEditor = async () =>
         {
+            var type = (typePicker.SelectedItem as OpeningTypeChoice)?.Type;
+            var roughWidth = Number(width);
+            var roughHeight = Number(height);
+            IReadOnlyList<WallOpeningType>? updatedTypes = null;
+            if (type is null && !string.IsNullOrWhiteSpace(newType.Text))
+            {
+                var name = newType.Text.Trim();
+                if (savedTypes.Any(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                    throw new ArgumentException("Choose a unique opening type name.");
+                type = new WallOpeningType(Guid.NewGuid().ToString("N"), name, roughWidth, roughHeight).Validated();
+                updatedTypes = savedTypes.Append(type).ToArray();
+            }
             var opening = new WallOpening(existing?.Id ?? Guid.NewGuid().ToString("N"), mark.Text.Trim(), Number(offset),
-                Number(sill), Number(width), Number(height), source.Text.Trim());
+                Number(sill), roughWidth, roughHeight, source.Text.Trim()) { TypeId = type?.Id };
             var previous = wall.WallOpenings ?? [];
             var items = existing is null ? previous.Append(opening).ToArray()
                 : previous.Select(item => item.Id == opening.Id ? opening : item).ToArray();
@@ -97,7 +129,7 @@ public sealed partial class ProjectWindow
                     PrimaryButtonText = "Replace area", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
                 if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
             }
-            SaveWallOpenings(owner, path, updated);
+            SaveWallOpenings(owner, path, updated, updatedTypes);
             ShowWallOpenings(updated);
             ReportStatus("Wall opening saved.");
         };
@@ -112,11 +144,11 @@ public sealed partial class ProjectWindow
             ? value : throw new ArgumentException($"Enter a decimal value for {field.Header}.");
     }
 
-    private void SaveWallOpenings(Project owner, string path, MeasuredElement updated)
+    private void SaveWallOpenings(Project owner, string path, MeasuredElement updated, IReadOnlyList<WallOpeningType>? types = null)
     {
         var profile = owner.Details.Profile;
         project = workbook.Save(path, owner with { Details = owner.Details with
-            { Profile = profile with { MeasuredElements = profile.MeasuredElements!.Select(item =>
+            { Profile = profile with { WallOpeningTypes = types ?? profile.WallOpeningTypes, MeasuredElements = profile.MeasuredElements!.Select(item =>
                 item.Id == updated.Id ? updated : item).ToArray() } } });
     }
 }

@@ -15,7 +15,12 @@ public sealed record DraftItem(string Id, string Package, string Chapter, string
     public int TemplateVersion { get; init; } = MeasurementTemplate.Version;
     public ItemPricing? Pricing { get; init; }
     public AssemblyGraph? Assembly { get; init; }
+    public string? ElementActivityId { get; init; }
+    public CompositeRateCoverage? CoveredBy { get; init; }
+    public DrawingEvidence? SourceDrawing { get; init; }
 }
+
+public sealed record CompositeRateCoverage(string CoveringItemId, string Reference);
 
 public sealed record MeasurementRow(string Id, string Description, bool Deduct, string Count,
     string A, string B, string C, string Formula, string Notes)

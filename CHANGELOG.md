@@ -1,5 +1,11 @@
 # ESTI changelog
 
+## 0.1.0-beta.8
+
+- Added contract quantity and composite coverage review, element type and instance specification overrides, and saved calibrated drawing length links.
+- Added room surface measurements, reusable opening types, and measured stair landings, treads and risers.
+- Added separate preliminary reinforcement allowances and approved segment-based cutting lengths.
+
 ## 0.1.0-beta.7
 
 - Added wall-face finishes, stair waist volumes, fabricated member mass and rectangular glazing and ACP takeoff.

@@ -1,7 +1,30 @@
 namespace Esti.Domain;
 
 public sealed record ReinforcementBar(string Id, string Mark, string Grade, decimal DiameterMillimetres,
-    string ShapeReference, decimal CuttingLengthMetres, int CountPerMember, decimal UnitMassKgPerMetre);
+    string ShapeReference, decimal CuttingLengthMetres, int CountPerMember, decimal UnitMassKgPerMetre)
+{
+    public IReadOnlyList<decimal>? ApprovedSegmentsMetres { get; init; }
+    public decimal? ApprovedLengthAdjustmentMetres { get; init; }
+
+    public static decimal SegmentCuttingLength(IReadOnlyList<decimal> segments, decimal adjustment)
+    {
+        if (segments.Count is < 1 or > 64 || segments.Any(segment => segment <= 0))
+            throw new ArgumentException("Enter between 1 and 64 positive approved segments.");
+        var length = segments.Sum() + adjustment;
+        if (length <= 0) throw new ArgumentException("The adjusted cutting length must be positive.");
+        return length;
+    }
+}
+
+public sealed record PreliminarySteelAllowance(decimal KilogramsPerCubicMetre, string Source)
+{
+    public void Validate(MeasuredElement element)
+    {
+        if (!ReinforcementTakeoff.Supports(element.Kind) || KilogramsPerCubicMetre <= 0 ||
+            string.IsNullOrWhiteSpace(Source) || element.Reinforcement is not null)
+            throw new ArgumentException("Enter a sourced positive allowance for a structural member without an approved bar schedule.");
+    }
+}
 
 public sealed record ReinforcementSet(string ApprovedReference, IReadOnlyList<ReinforcementBar> Bars)
 {
@@ -19,6 +42,14 @@ public sealed record ReinforcementSet(string ApprovedReference, IReadOnlyList<Re
             if (string.IsNullOrWhiteSpace(bar.Grade) || string.IsNullOrWhiteSpace(bar.ShapeReference) ||
                 bar.DiameterMillimetres <= 0 || bar.CuttingLengthMetres <= 0 || bar.CountPerMember <= 0 || bar.UnitMassKgPerMetre <= 0)
                 throw new ArgumentException($"Enter the approved grade, shape, diameter, cutting length, count and unit mass for {bar.Mark}.");
+            if (bar.ApprovedSegmentsMetres is { } segments)
+            {
+                if (bar.ApprovedLengthAdjustmentMetres is not { } adjustment ||
+                    ReinforcementBar.SegmentCuttingLength(segments, adjustment) != bar.CuttingLengthMetres)
+                    throw new ArgumentException($"The approved segments and adjustment must reconcile to the cutting length for {bar.Mark}.");
+            }
+            else if (bar.ApprovedLengthAdjustmentMetres is not null)
+                throw new ArgumentException($"Enter approved segments before applying an adjustment to {bar.Mark}.");
         }
         return this;
     }
@@ -31,7 +62,7 @@ public static class ReinforcementTakeoff
 {
     public static bool Supports(MeasuredElementKind kind) =>
         kind is MeasuredElementKind.RectangularFooting or MeasuredElementKind.RectangularColumn or MeasuredElementKind.RectangularBeam
-            or MeasuredElementKind.StairWaist;
+            or MeasuredElementKind.StairWaist or MeasuredElementKind.StairLanding;
 
     public static IReadOnlyList<ReinforcementQuantity> Calculate(MeasuredElement element)
     {

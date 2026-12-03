@@ -12,6 +12,20 @@ public sealed class ReinforcementTakeoffTests
         "building", "base", null, 3, .23m, .45m, 1, 0, "Synthetic drawing") { Reinforcement = Schedule };
 
     [Fact]
+    public void ApprovedSegmentsReconcileAndCannotMixWithPreliminaryAllowance()
+    {
+        var detailed = Bar with { ApprovedSegmentsMetres = [1m, 1.1m], ApprovedLengthAdjustmentMetres = -.1m };
+        Assert.Equal(2m, ReinforcementBar.SegmentCuttingLength(detailed.ApprovedSegmentsMetres, -.1m));
+        Assert.Equal(17.76m, Assert.Single(ReinforcementTakeoff.Calculate(Beam with
+            { Reinforcement = Schedule with { Bars = [detailed] } })).TotalMassKg);
+        Assert.Throws<ArgumentException>(() => (Schedule with
+            { Bars = [detailed with { ApprovedLengthAdjustmentMetres = 0 }] }).Validated());
+        var allowance = new PreliminarySteelAllowance(80m, "Synthetic feasibility memo");
+        allowance.Validate(Beam with { Reinforcement = null });
+        Assert.Throws<ArgumentException>(() => allowance.Validate(Beam));
+    }
+
+    [Fact]
     public void QuantifiesApprovedBarsAndKeepsActivityKeyWhenMemberCountChanges()
     {
         var result = Assert.Single(ReinforcementTakeoff.Calculate(Beam));

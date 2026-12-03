@@ -15,7 +15,8 @@ public interface IProjectWorkbook
     IReadOnlyList<Estimate> ListEstimates(string path, string projectId);
     Estimate CreateEstimate(string path, string projectId, EstimateDetails details);
     Estimate CreateEstimateFromSpecifications(string path, Project project, EstimateDetails details);
-    Estimate CreateEstimateFromElements(string path, Project project, EstimateDetails details);
+    Estimate CreateEstimateFromElements(string path, Project project, EstimateDetails details,
+        IReadOnlyList<ElementDraftDecision>? decisions = null);
     Estimate CreateEstimateFromCadTakeoff(string path, Project project, EstimateDetails details, CadTakeoffBatch batch);
     Estimate SaveEstimate(string path, Estimate estimate);
     DraftEstimate ReadDraft(string path, string projectId, string estimateId);

@@ -24,7 +24,9 @@ public sealed record FamilySelection(string FamilyId, bool Enabled, string? Spec
 
 public sealed record FamilySpecificationOverride(string FamilyId, string BuildingId, string? LevelId, string? SourceId);
 
-public enum SpecificationScope { Project, Building, Level }
+public enum SpecificationScope { Project, Building, Level, ElementType, ElementInstance }
+
+public sealed record ElementSpecificationSelection(string? SourceId);
 
 public sealed record EffectiveFamilySpecification(string? SourceId, SpecificationScope Scope);
 

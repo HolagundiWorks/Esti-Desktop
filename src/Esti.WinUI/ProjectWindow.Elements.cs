@@ -23,6 +23,12 @@ public sealed partial class ProjectWindow
         }
         page.Children.Add(Label($"Catalogue · {catalogue.Id} v{catalogue.Version}"));
         page.Children.Add(Label("Choose applicable families and assign project specifications. Enabled families still need measurements."));
+        if (existing?.Families.Any(family => family.FamilyId == "finishes" && family.Enabled) == true ||
+            profile.RoomFinishes is { Count: > 0 })
+            page.Children.Add(Action("Room finish schedule", async () =>
+            {
+                if (await CanLeave()) ShowRoomFinishes();
+            }));
         if (existing is not null && profile.BuildingSetup?.Buildings.Count > 0)
             page.Children.Add(Action("Measured elements", async () =>
             {
