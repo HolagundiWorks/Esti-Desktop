@@ -31,6 +31,16 @@ public sealed partial class ProjectWindow
         page.Children.Add(reinforcement);
         list.SelectionChanged += (_, _) => reinforcement.IsEnabled = list.SelectedItem is QuantityRow selected
             && ReinforcementTakeoff.Supports(selected.Element.Kind);
+        var openings = Action("Wall opening schedule", () =>
+        {
+            if (list.SelectedItem is QuantityRow row && row.Element.Kind == MeasuredElementKind.MasonryWall)
+                ShowWallOpenings(row.Element);
+            return Task.CompletedTask;
+        });
+        openings.IsEnabled = false;
+        page.Children.Add(openings);
+        list.SelectionChanged += (_, _) => openings.IsEnabled = list.SelectedItem is QuantityRow selected
+            && selected.Element.Kind == MeasuredElementKind.MasonryWall;
         list.SelectionChanged += (_, _) => details.Text = list.SelectedItem is QuantityRow row ? Describe(row.Element, true) : "";
         if (!readOnly)
         {
@@ -136,10 +146,12 @@ public sealed partial class ProjectWindow
         var thickness = wall ? null : AddText(page, footing ? "Footing thickness (m)" : "Section depth (m)", Text(existing?.FootingThickness));
         var count = wall ? null : AddText(page, footing ? "Identical footings" : "Identical members",
             existing?.Count.ToString(CultureInfo.CurrentCulture) ?? "1");
-        var openings = wall ? AddText(page, "Verified total opening area (m²)", Text(existing?.OpeningArea)) : null;
+        var openings = wall && existing?.WallOpenings is null
+            ? AddText(page, "Verified total opening area (m²)", Text(existing?.OpeningArea)) : null;
         var source = AddText(page, "Measurement source or drawing reference", existing?.MeasurementSource ?? "");
         var newType = AddText(page, "Save dimensions as new type (optional name)", "");
-        if (wall) page.Children.Add(Label("Enter zero for a solid wall or the total non-overlapping opening area for this wall."));
+        if (openings is not null) page.Children.Add(Label("Enter zero for a solid wall or the total non-overlapping opening area for this wall."));
+        else if (wall) page.Children.Add(Label("Opening deductions use the saved wall opening schedule."));
         else if (!footing) page.Children.Add(Label("Use the approved clear member length so shared concrete is counted once."));
         var dirty = false;
         void ApplyType()
@@ -173,7 +185,7 @@ public sealed partial class ProjectWindow
                 ((BuildingLevels)building.SelectedItem).Id, baseLevel.Id, (top?.SelectedItem as BuildingLevel)?.Id,
                 Number(length), Number(breadth), thickness is null ? null : Number(thickness), number,
                 openings is null ? 0 : Number(openings), source.Text.Trim())
-                { TypeId = type?.Id, Reinforcement = existing?.Reinforcement };
+                { TypeId = type?.Id, Reinforcement = existing?.Reinforcement, WallOpenings = existing?.WallOpenings };
             _ = MeasuredElementQuantities.Calculate(item, profile.BuildingSetup, profile.ElementSetup);
             var savedTypes = types;
             if (type is null && !string.IsNullOrWhiteSpace(newType.Text))

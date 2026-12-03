@@ -97,6 +97,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
                 || (type.FootingLength is { } length && length != element.Length)))
                 throw new ArgumentException("The measured element must match its selected type.");
             _ = ReinforcementTakeoff.Calculate(element).Sum(row => row.TotalMassKg);
+            element.ValidateOpeningSchedule();
         }
         return MeasuredElements;
     }

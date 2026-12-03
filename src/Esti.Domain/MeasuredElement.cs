@@ -21,6 +21,15 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
 {
     public string? TypeId { get; init; }
     public ReinforcementSet? Reinforcement { get; init; }
+    public IReadOnlyList<WallOpening>? WallOpenings { get; init; }
+
+    public void ValidateOpeningSchedule()
+    {
+        if (WallOpenings is null) return;
+        if (Kind != MeasuredElementKind.MasonryWall || OpeningArea != 0)
+            throw new ArgumentException("A positioned opening schedule requires a masonry wall with no separate opening area.");
+        WallOpening.ValidateSchedule(WallOpenings);
+    }
     public string FamilyId => Kind switch
     {
         MeasuredElementKind.RectangularFooting => "foundations",
@@ -46,6 +55,8 @@ public static class MeasuredElementQuantities
             throw new ArgumentException("Enter an element name and measurement source.");
         if (element.Length <= 0 || element.BreadthOrThickness <= 0 || element.Count <= 0)
             throw new ArgumentException("Dimensions and count must be positive.");
+        if (element.WallOpenings is not null && (element.Kind != MeasuredElementKind.MasonryWall || element.OpeningArea != 0))
+            throw new ArgumentException("Use the positioned opening schedule or one aggregate opening area.");
 
         var building = setup?.Buildings.FirstOrDefault(candidate => candidate.Id == element.BuildingId)
             ?? throw new ArgumentException("Choose a building for the element.");
@@ -79,12 +90,15 @@ public static class MeasuredElementQuantities
                 if (element.Count != 1 || element.FootingThickness is not null || element.OpeningArea < 0
                     || element.OpeningArea > element.Length * (top - bottom))
                     throw new ArgumentException("Opening area must fit within one measured wall face.");
+                var openingArea = element.WallOpenings is { } schedule
+                    ? WallOpening.DeductionArea(schedule, element.Length, top - bottom)
+                    : element.OpeningArea;
                 nodes.AddRange([
                     Input("bottom", "Base elevation", "m", bottom),
                     Input("top", "Top elevation", "m", top),
                     new("height", "Wall height", "Subtract", "m", 0, "top", "bottom"),
                     Input("thickness", "Wall thickness", "m", element.BreadthOrThickness),
-                    Input("openings", "Measured opening area", "m²", element.OpeningArea),
+                    Input("openings", element.WallOpenings is not null ? "Scheduled rough opening area" : "Measured opening area", "m²", openingArea),
                     Multiply("face", "Wall face area", "m²", "length", "height"),
                     Multiply("gross", "Gross masonry", "m³", "face", "thickness"),
                     Multiply("deductions", "Opening deductions", "m³", "openings", "thickness")

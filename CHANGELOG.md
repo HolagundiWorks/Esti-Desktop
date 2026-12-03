@@ -1,5 +1,9 @@
 # ESTI changelog
 
+## 0.1.0-beta.6
+
+- Added positioned wall openings with host containment and overlap validation, measurement provenance, and recalculated geometric masonry deductions.
+
 ## 0.1.0-beta.5
 
 - Added approved-input reinforcement schedules for measured footings, beams and columns. Each bar mark retains its approved source, cutting length, count and unit mass.

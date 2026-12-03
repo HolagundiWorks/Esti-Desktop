@@ -31,6 +31,51 @@ public sealed class MeasuredElementTests
     }
 
     [Fact]
+    public void PositionedOpeningsReplaceAggregateAndRecalculateOneWallActivity()
+    {
+        var door = new WallOpening("D1", "Door", 1m, 0m, .9m, 2.1m, "Fixture opening");
+        var wall = Wall with { OpeningArea = 0, WallOpenings = [door] };
+        var result = MeasuredElementQuantities.Calculate(wall, Buildings(), null);
+        Assert.Equal(3.0153m, result.Net);
+        Assert.Equal(.4347m, result.Deductions);
+        var touching = door with { Id = "D2", Mark = "Door two", OffsetMetres = 1.9m };
+        Assert.Equal(.8694m, MeasuredElementQuantities.Calculate(wall with { WallOpenings = [door, touching] }, Buildings(), null).Deductions);
+        var overlapping = touching with { OffsetMetres = 1.89m };
+        Assert.Throws<ArgumentException>(() => MeasuredElementQuantities.Calculate(wall with
+            { WallOpenings = [door, overlapping] }, Buildings(), null));
+        Assert.Throws<ArgumentException>(() => MeasuredElementQuantities.Calculate(wall, Buildings(2m), null));
+        Assert.Throws<ArgumentException>(() => MeasuredElementQuantities.Calculate(wall with { OpeningArea = 1m }, Buildings(), null));
+        var removed = MeasuredElementQuantities.Calculate(wall with { WallOpenings = [] }, Buildings(), null);
+        Assert.Equal(result.ActivityId, removed.ActivityId);
+        Assert.Equal(3.45m, removed.Net);
+    }
+
+    [Fact]
+    public void WorkbookReopensWallOpeningScheduleAndRejectsDuplicateMarks()
+    {
+        var root = Directory.CreateTempSubdirectory("esti-wall-opening-");
+        try
+        {
+            var path = Path.Combine(root.FullName, "opening.esti");
+            var workbook = new SqliteProjectWorkbook();
+            var owner = workbook.Create(path, new ProjectDetails("P", "Synthetic project", "", ""));
+            var door = new WallOpening("D1", "Door", 1m, 0m, .9m, 2.1m, "Fixture opening");
+            var wall = Wall with { OpeningArea = 0, WallOpenings = [door] };
+            var profile = owner.Details.Profile with { BuildingSetup = Buildings(), MeasuredElements = [wall] };
+            var saved = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile } });
+            var stored = workbook.Open(path).Details.Profile;
+            var reopened = Assert.Single(stored.MeasuredElements!);
+            Assert.Equal(door, Assert.Single(reopened.WallOpenings!));
+            Assert.Equal(3.0153m, MeasuredElementQuantities.Calculate(reopened, stored.BuildingSetup, null).Net);
+            var duplicate = wall with { WallOpenings = [door, door with { Id = "D2" }] };
+            Assert.Throws<ArgumentException>(() => workbook.Save(path, saved with { Details = saved.Details with
+                { Profile = profile with { MeasuredElements = [duplicate] } } }));
+            Assert.Equal(saved.Version, workbook.Open(path).Version);
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Fact]
     public void SavedStructuralTypeAppliesToMatchingMembersWithIndependentLengths()
     {
         var root = Directory.CreateTempSubdirectory("esti-structural-type-");

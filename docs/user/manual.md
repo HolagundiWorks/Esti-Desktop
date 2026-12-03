@@ -73,6 +73,8 @@ After saving the building and family settings, choose **Building and level speci
 
 In **Element families**, enable **Foundations** or **Masonry**, save, and open **Measured elements**. For a rectangular footing, enter the approved or measured length, breadth, thickness and count of identical footings. For a wall, select its base and top levels, then enter length, thickness and the verified total opening area. Enter zero opening area for a solid wall. Select a saved element to review its gross volume, deductions, net geometric volume, source and formula.
 
+Select a masonry wall and open **Wall opening schedule** to record a positioned opening. Enter its mark, offset from the chosen wall start, sill above the wall base, rough width, rough height and source. Openings may touch edges and must fit without overlapping. Confirm before replacing a previously saved aggregate opening area. Remove or edit a scheduled opening to recalculate the same wall activity.
+
 To reuse standard dimensions, enter an optional type name before saving a manual measurement. Choose that type when adding another element of the same kind. Enable **Vertical RCC** for rectangular columns or **Horizontal RCC** for rectangular beams. Use the approved clear length, section and count from the detail and record its reference.
 
 Select a footing, beam or column in **Measured elements**, then open **Reinforcement schedule → Add bar mark**. Enter the approved drawing or BBS revision, mark, grade, diameter, shape reference, cutting length, bars per member and approved unit mass. The schedule multiplies bars per member by the saved count of identical members. Select a mark to inspect its total cutting length, mass and calculation. Each schedule uses a single approved source revision.
