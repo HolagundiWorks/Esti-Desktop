@@ -39,6 +39,8 @@ The 1,000-item benchmark used eight rows per item and 25 final bills. Draft save
 
 The local Windows installer passed silent install, installed startup, beta.8 to beta.9 upgrade, repair, silent uninstall and rollback to beta.8. The synthetic workbook hash was preserved. Installed payload verification covered five catalogue CSVs, the bundled AutoCAD ZIP and a 34-component SBOM. An installed WinUI session opened all 13 offline help topics and UI Automation matched them to the packaged files. Authenticode reported `NotSigned`. NSIS emitted a version-resource warning for the missing `LegalCopyright` field.
 
+The installed WinUI smoke also passed Company settings, both branded-catalogue pickers, RateCard and Notes, and System, Dark and Light appearance. A separate UI Automation trial opened a synthetic approved workbook read-only, reached its pricing and issue workspace, and confirmed that the file's SHA-256 stayed the same. Repeat the installed smoke with `packaging/Test-WinUIPreview.ps1 -Setup $setup`.
+
 | Areas | Evidence and limitations |
 | --- | --- |
 | Project model, RCC, BBS, masonry and openings | Repository regression suite covers project metadata, measured geometry, opening deductions and approved reinforcement lengths and provenance. Independent full-building quantity reconciliation is pending. |

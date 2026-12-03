@@ -1,19 +1,32 @@
 #Requires -Version 7.2
 # Release tooling needs PowerShell 7 (pwsh): it uses .NET APIs and ConvertFrom-Json -AsHashtable that Windows PowerShell 5.1 lacks.
-param([Parameter(Mandatory = $true)][string]$Archive)
+param(
+    [Parameter(Mandatory, ParameterSetName = "Archive")][string]$Archive,
+    [Parameter(Mandatory, ParameterSetName = "Installer")][string]$Setup
+)
 
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-$zip = (Resolve-Path -LiteralPath $Archive).Path
+$artifactPath = if ($Setup) { $Setup } else { $Archive }
+$artifact = (Resolve-Path -LiteralPath $artifactPath).Path
 $root = [IO.Directory]::CreateTempSubdirectory("esti-winui-smoke-").FullName
 $folder = Join-Path $root "ESTI WinUI"
-[IO.Compression.ZipFile]::ExtractToDirectory($zip, $folder)
-foreach ($file in "Esti.WinUI.pri", "App.xbf", "ProjectWindow.xbf", "ESTI.portable", "coreclr.dll", "sbom.cdx.json") {
-    if (!(Test-Path -LiteralPath (Join-Path $folder $file))) { throw "Missing WinUI payload file $file." }
-}
-
-$app = Start-Process -FilePath (Join-Path $folder "Esti.WinUI.exe") -WorkingDirectory $folder -WindowStyle Hidden -PassThru
+$app = $null
+$uninstaller = Join-Path $folder "Uninstall.exe"
 try {
+    if ($Setup) {
+        $installer = Start-Process -FilePath $artifact -ArgumentList @("/S", "/Smoke", "/D=$folder") -WindowStyle Hidden -PassThru -Wait
+        if ($installer.ExitCode -ne 0 -or !(Test-Path -LiteralPath $uninstaller)) {
+            throw "WinUI smoke installation failed with code $($installer.ExitCode)."
+        }
+        New-Item -ItemType File -Path (Join-Path $folder "ESTI.portable") | Out-Null
+    } else {
+        [IO.Compression.ZipFile]::ExtractToDirectory($artifact, $folder)
+    }
+    foreach ($file in "Esti.WinUI.pri", "App.xbf", "ProjectWindow.xbf", "ESTI.portable", "coreclr.dll", "sbom.cdx.json") {
+        if (!(Test-Path -LiteralPath (Join-Path $folder $file))) { throw "Missing WinUI payload file $file." }
+    }
+    $app = Start-Process -FilePath (Join-Path $folder "Esti.WinUI.exe") -WorkingDirectory $folder -WindowStyle Hidden -PassThru
     for ($attempt = 0; $attempt -lt 120; $attempt++) {
         if ($app.WaitForExit(250)) { throw "WinUI exited with code $($app.ExitCode)." }
         $app.Refresh()
@@ -96,8 +109,11 @@ try {
     }
     "WinUI startup, offline Quick start, About, local preferences, Company settings, branded catalogue pickers, RateCard, Notes and all three appearance choices passed."
 } finally {
-    if (!$app.HasExited -and (!$app.CloseMainWindow() -or !$app.WaitForExit(2000))) {
+    if ($app -and !$app.HasExited -and (!$app.CloseMainWindow() -or !$app.WaitForExit(2000))) {
         Stop-Process -Id $app.Id
         $app.WaitForExit(5000) | Out-Null
+    }
+    if ($Setup -and (Test-Path -LiteralPath $uninstaller)) {
+        Start-Process -FilePath $uninstaller -ArgumentList "/S" -WindowStyle Hidden -Wait
     }
 }
