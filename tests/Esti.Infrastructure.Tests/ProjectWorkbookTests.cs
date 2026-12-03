@@ -63,6 +63,29 @@ public sealed class ProjectWorkbookTests : IDisposable
     }
 
     [Fact]
+    public void BuildingSetupRoundTripsAndDatumEditsResolveDependentLevels()
+    {
+        var legacy = workbook.Create(WorkbookPath, Details);
+        Assert.Null(workbook.Open(WorkbookPath).Details.Profile.BuildingSetup);
+        var building = new BuildingLevels("building", "Main", [
+            new("basement", "Basement", -3m, null), new("ground", "Ground", 3m, "basement"),
+            new("upper", "Upper", 3.25m, "ground")
+        ]);
+        var setup = new BuildingSetup(100m, [building]);
+        var saved = workbook.Save(WorkbookPath, legacy with { Details = Details with
+            { Profile = Details.Profile with { BuildingSetup = setup } } });
+        var reopened = workbook.Open(WorkbookPath);
+        Assert.Equal(saved.Version, reopened.Version);
+        var stored = Assert.IsType<BuildingSetup>(reopened.Details.Profile.BuildingSetup);
+        Assert.Equal(103.25m, Assert.Single(stored.Buildings).Resolve(stored.Datum)["upper"]);
+        Assert.Equal(104.25m, Assert.Single(stored.Buildings).Resolve(stored.Datum + 1)["upper"]);
+        var invalid = building with { Levels = [new("loop", "Loop", 0m, "loop")] };
+        Assert.Throws<ArgumentException>(() => workbook.Save(WorkbookPath, reopened with { Details = Details with
+            { Profile = Details.Profile with { BuildingSetup = setup with { Buildings = [invalid] } } } }));
+        Assert.Equal(saved.Version, workbook.Open(WorkbookPath).Version);
+    }
+
+    [Fact]
     public void RejectsSavingAStaleCopy()
     {
         var created = workbook.Create(WorkbookPath, Details);

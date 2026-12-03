@@ -116,6 +116,10 @@ Project profiles and estimate reporting retain saved client and preparer details
 
 ## WinUI 3 migration
 
+### Element-first workflow
+
+The [architecture brief](../ESTI_Developer_Architecture.md#19-implementation-phases-and-exit-gates) defines the phased rollout. The first slice stores building IDs, a project datum and referenced levels in the existing project profile. The next slices are versioned element catalogues and specification inheritance, then traceable footing and wall assembly evaluation. Structural and BBS inputs, openings and finishes, rate mapping, drawing imports and final migration gates follow the brief. Manual workflows continue during rollout.
+
 | Slice | Release gate |
 | --- | --- |
 | Native shell and projects | Launch a single WinUI 3 window. Open, edit, create and save existing workbook formats using shared services. |
@@ -132,6 +136,7 @@ See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration cons
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-03 | Element-first building and level slice | 123 tests passed. Packaged WinUI automation saved a synthetic basement level and an SOR selection to the specification draft. The x64 installer passed checksum, startup, repair and removal checks with the AutoCAD companion. |
 | 2026-12-03 | Specification-first estimation and tool widgets | Release build passed with zero warnings and all 122 tests passed. Packaged WinUI automation completed selection, review, freeze and estimate creation, then verified the seeded work and pinned rate source in the workbook. It also verified both native always-on-top toggles and the calculator help flyout. |
 | 2026-12-03 | CAD takeoff companion pilot | 674 CAD kit logic tests and 120 ESTI tests passed. The CAD-free compile check, AutoCAD 2022 API build and ESTI Release build passed. ESTI portable startup, installer startup/reinstall/uninstall, artifact checksums and the bundled CAD ZIP/SBOM hash checks passed. Live CAD workflow and authority-specific quantity checks remain open. |
 | 2026-12-03 | Branded material and work selection | All 120 integration tests passed, including pricing an estimate from a pinned branded work. The portable WinUI smoke test opened both existing-item dropdowns. The supplied catalogue contains matches for uPVC windows, fire doors, doors and fabrication. |

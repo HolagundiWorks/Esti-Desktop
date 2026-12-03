@@ -39,6 +39,8 @@ public sealed partial class ProjectWindow
         });
         var add = Action("New estimate", () => { EditEstimate(null); return Task.CompletedTask; }, true);
         add.IsEnabled = !readOnly;
+        var manual = Action("New manual estimate", () => { EditEstimate(null, manual: true); return Task.CompletedTask; });
+        manual.IsEnabled = !readOnly;
         void UpdateActions()
         {
             open.IsEnabled = price.IsEnabled = list.SelectedItem is EstimateChoice;
@@ -46,15 +48,15 @@ public sealed partial class ProjectWindow
         }
         list.SelectionChanged += (_, _) => UpdateActions();
         UpdateActions();
-        page.Children.Add(Actions(add, edit, open, price));
+        page.Children.Add(Actions(add, manual, edit, open, price));
         page.Children.Add(entries.Length == 0 ? Label("No estimates in this workbook.") : list);
     }
 
-    private void EditEstimate(Estimate? estimate)
+    private void EditEstimate(Estimate? estimate, bool manual = false)
     {
         var file = projectPath!;
         var owner = project!;
-        if (estimate is null && owner.Details.Profile.SpecificationsFrozenAt is null)
+        if (estimate is null && !manual && owner.Details.Profile.SpecificationsFrozenAt is null)
         {
             ShowSpecifications(startEstimate: true);
             return;
@@ -73,11 +75,12 @@ public sealed partial class ProjectWindow
         {
             if (!CheckRequiredName(name, "Enter an estimate name.")) return Task.CompletedTask;
             var details = Read();
-            var saved = estimate is null ? workbook.CreateEstimateFromSpecifications(file, owner, details)
-                : workbook.SaveEstimate(file, estimate with { Details = details });
+            var saved = estimate is not null ? workbook.SaveEstimate(file, estimate with { Details = details })
+                : manual ? workbook.CreateEstimate(file, owner.Id, details)
+                : workbook.CreateEstimateFromSpecifications(file, owner, details);
             if (estimate is null) ShowDraft(saved);
             else ShowEstimates(saved.Id);
-            ReportStatus(estimate is null ? "Estimate created from the frozen specifications." : "Estimate saved.");
+            ReportStatus(estimate is null && !manual ? "Estimate created from the frozen specifications." : "Estimate saved.");
             return Task.CompletedTask;
         };
         page.Children.Add(Actions(Action(estimate is null ? "Create estimate" : "Save estimate", SaveEditor, true),
@@ -132,106 +135,35 @@ public sealed partial class ProjectWindow
         page.Children.Add(versionPicker);
         var mixed = used.Where(edition => edition != rateVersion).ToArray();
         page.Children.Add(Label(mixed.Length == 0
-            ? $"New work items are priced from the {rateVersion} SOR. Billing uses the contractor's agreement version."
-            : $"New work items are priced from the {rateVersion} SOR. Some items still use {string.Join(", ", mixed)} rates."));
+            ? $"Estimate SOR version is {rateVersion}. Billing uses the contractor's agreement version."
+            : $"Estimate SOR version is {rateVersion}. Some items still use {string.Join(", ", mixed)} rates."));
         if (!editable) page.Children.Add(Label(draft.Approved
             ? "This revision is approved. Start the next revision from Pricing and issue to change measurements."
             : "This workbook is open read-only."));
-        if (editable)
+        versionPicker.SelectionChanged += (_, _) =>
         {
-            // Double-clicking an item in the SOR reference window adds it here, keeping unsaved measurements.
-            sorTargetVersion = rateVersion;
-            sorReference?.UseVersion(rateVersion);
-            sorTarget = (row, version) =>
-            {
-                var unit = row.Get("unit");
-                if (MeasurementTemplate.ForRateUnit(unit).Count == 0)
-                    return Task.FromResult($"{row.Code} has the unit \"{unit}\", which cannot be measured. Choose another item.");
-                var work = RateCard.EstimateWork(row, version);
-                if (!resources.Any(entry => entry.Id == work.Id && entry.Version == work.Version))
-                    workbook.PinResource(path, owner.Id, work);
-                var template = MeasurementTemplate.Suggest(unit, string.Join(" ", row.Parents.Append(row.Description)));
-                var chapterName = rates.Chapters.TryGetValue(row.Chapter, out var name) ? MeasurementBook.Reflow(name) : "";
-                var item = new DraftItem(Guid.NewGuid().ToString("N"), "", chapterName, MeasurementBook.Reflow(row.Description),
-                    template.Key, work.Id, work.Version, []);
-                var current = Current();
-                workbook.SaveDraft(path, owner.Id, estimate.Id, current with { Items = current.Items.Append(item).ToArray() });
-                ShowDraft(estimate, item.Id, focusWorkItem: true);
-                var note = version == rateVersion ? "" : $" It is priced at {version}, not the estimate's {rateVersion}.";
-                var added = $"Added {row.Code} to {estimate.Details.Name} as {template.Label.ToLowerInvariant()} ({string.Join(" × ", template.Fields.Select(field => field.Label))}).{note}";
-                ReportStatus(added);
-                return Task.FromResult(added);
-            };
-            var reference = Action("Open SOR reference", () => { OpenSorReference(this, new RoutedEventArgs()); return Task.CompletedTask; }, draft.Items.Count == 0);
-            page.Children.Add(new StackPanel { Spacing = 6, Children =
-            {
-                Label("Add SOR items from the SOR reference window: double-click an item to add it here. Its unit sets the measurement columns."),
-                Actions(reference)
-            } });
-        }
+            if (versionPicker.SelectedItem is string choice) rateVersion = choice;
+        };
         if (draft.Items.Count > 0) page.Children.Add(book.View);
-        if (draft.Items.Count == 0) page.Children.Add(Label("No work items yet. Add them from the SOR reference, or add a custom item below."));
+        if (draft.Items.Count == 0) page.Children.Add(Label("No work items yet. Add a custom item below."));
         if (focusWorkItem && book.FirstInput(selected) is { } first) FocusWhenLoaded(first);
         if (editable)
         {
-            var add = new Expander { Header = "Add custom or searched work item", IsExpanded = false };
+            var add = new Expander { Header = "Add custom work item", IsExpanded = false };
             var form = new StackPanel { Spacing = 8 };
             add.Content = form;
             page.Children.Add(add);
             var package = AddText(form, "Package", "");
             var chapter = AddText(form, "Chapter", "");
-            var specification = AddText(form, "Short description (optional for SOR work)", "");
-            // SOR works of the estimate's rate version. Choosing one pins it to the project at that version.
-            var catalogue = rates.HasVersion(rateVersion) ? LoadWork(rateVersion) : [];
-            var search = AddText(form, $"Find SOR work in {rateVersion} by code or text", "");
-            var sor = new ComboBox { Header = "SOR work", DisplayMemberPath = "Label", MaxWidth = 700, HorizontalAlignment = HorizontalAlignment.Stretch };
-            form.Children.Add(FormColumn(sor));
-            void FindWork()
-            {
-                var query = search.Text.Trim();
-                sor.ItemsSource = catalogue.Where(choice => query.Length == 0 || choice.Row.Code.StartsWith(query, StringComparison.OrdinalIgnoreCase)
-                    || choice.Row.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || choice.Row.Parents.Any(text => text.Contains(query, StringComparison.OrdinalIgnoreCase))).Take(75).ToArray();
-                sor.SelectedIndex = -1;
-            }
-            search.TextChanged += (_, _) => FindWork();
-            FindWork();
+            var specification = AddText(form, "Short description", "");
             var template = new ComboBox { Header = "Quantity template", ItemsSource = MeasurementTemplate.All, DisplayMemberPath = "Label", SelectedIndex = 0 };
             form.Children.Add(template);
-            versionPicker.SelectionChanged += (_, _) =>
-            {
-                if (versionPicker.SelectedItem is not string choice || choice == rateVersion) return;
-                rateVersion = choice;
-                catalogue = rates.HasVersion(rateVersion) ? LoadWork(rateVersion) : [];
-                search.Header = $"Find SOR work in {rateVersion} by code or text";
-                FindWork();
-            };
-            // The unit of the SOR work decides the dimensions: m³ → L × B × H, floors → L × B, wall finishes → L × H.
-            sor.SelectionChanged += (_, _) =>
-            {
-                var unit = sor.SelectedItem is WorkChoice choice ? choice.Row.Get("unit") : null;
-                var choices = unit is null ? MeasurementTemplate.All : MeasurementTemplate.ForRateUnit(unit);
-                template.ItemsSource = choices.Count > 0 ? choices : MeasurementTemplate.All;
-                template.SelectedItem = sor.SelectedItem is WorkChoice work
-                    ? MeasurementTemplate.Suggest(unit!, string.Join(" ", work.Row.Parents.Append(work.Row.Description)))
-                    : MeasurementTemplate.All[0];
-            };
             form.Children.Add(Action("Add work item", () =>
             {
                 if (template.SelectedItem is not MeasurementTemplate kind) throw new ArgumentException("Select a quantity template.");
-                var choice = sor.SelectedItem as WorkChoice;
-                if (choice is null && !CheckRequiredName(specification, "Enter a description or choose an SOR work."))
-                    return Task.CompletedTask;
-                WorkDefinition? work = null;
-                if (choice is not null)
-                {
-                    work = RateCard.EstimateWork(choice.Row, rateVersion);
-                    if (!resources.Any(entry => entry.Id == work.Id && entry.Version == work.Version))
-                        workbook.PinResource(path, owner.Id, work);
-                }
-                var description = specification.Text.Trim().Length > 0 ? specification.Text.Trim() : choice!.Row.Description.Trim();
+                if (!CheckRequiredName(specification, "Enter a description.")) return Task.CompletedTask;
                 var item = new DraftItem(Guid.NewGuid().ToString("N"), package.Text.Trim(), chapter.Text.Trim(),
-                    description, kind.Key, work?.Id, work?.Version, []);
+                    specification.Text.Trim(), kind.Key, null, null, []);
                 // Keep unsaved measurement edits when adding an item.
                 var current = Current();
                 workbook.SaveDraft(path, owner.Id, estimate.Id, current with { Items = current.Items.Append(item).ToArray() });

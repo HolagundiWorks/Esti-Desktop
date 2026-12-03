@@ -48,6 +48,7 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem x:Name="SpecificationsLink" Content="Specifications" Tag="specifications" Visibility="Collapsed" Icon="Document" />
+                <NavigationViewItem x:Name="LevelsLink" Content="Building and levels" Tag="levels" Visibility="Collapsed" Icon="Map" />
                 <NavigationViewItem x:Name="AgreementLink" Content="Agreement" Tag="agreement" Visibility="Collapsed">
                     <NavigationViewItem.Icon>
                         <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8A6;" />
@@ -147,7 +148,7 @@
                                    Style="{StaticResource CaptionTextBlockStyle}"
                                    AutomationProperties.LiveSetting="Polite" />
                         <Button x:Name="ReferenceTool" Grid.Column="1" Click="OpenSorReference" Padding="8,4"
-                                ToolTipService.ToolTip="SOR item reference (double-click an item to add it to the open estimate)"
+                                ToolTipService.ToolTip="SOR item reference (double-click an item to add it to project specifications)"
                                 AutomationProperties.Name="SOR item reference">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE82D;" FontSize="14" />

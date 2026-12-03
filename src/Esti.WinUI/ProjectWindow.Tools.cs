@@ -1,3 +1,4 @@
+using Esti.Domain;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 
@@ -8,12 +9,7 @@ public sealed partial class ProjectWindow
     private SorReferenceWindow? sorReference;
     private CalculatorWindow? calculator;
 
-    /// <summary>
-    /// Set while an editable estimate's Measurements page is shown: adds an SOR work at a rate version
-    /// and returns a message for the reference window. Cleared whenever another page is shown.
-    /// </summary>
-    private Func<RateCardRow, string, Task<string>>? sorTarget;
-    private string? sorTargetVersion;
+    private Func<ProjectSpecification, bool>? addReferenceSpecification;
 
     private void OpenSorReference(object sender, RoutedEventArgs args)
     {
@@ -21,7 +17,7 @@ public sealed partial class ProjectWindow
         {
             var versions = rates.Versions().Where(RateCard.IsMainVersion).ToArray();
             if (versions.Length == 0) { ReportStatus("No SOR rate versions are available."); return; }
-            sorReference = new SorReferenceWindow(rates, versions, sorTargetVersion ?? versions[^1], ShellRoot.ActualTheme, AddFromReference);
+            sorReference = new SorReferenceWindow(rates, versions, versions[^1], ShellRoot.ActualTheme, AddFromReference);
             sorReference.Closed += (_, _) => sorReference = null;
         }
         sorReference.Activate();
@@ -39,12 +35,25 @@ public sealed partial class ProjectWindow
 
     private async Task<string> AddFromReference(RateCardRow row, string version)
     {
-        if (sorTarget is not { } target)
-            return project is null
-                ? "Open a project and an estimate's Measurements page in ESTI, then double-click the item again."
-                : "Open an estimate's Measurements page in ESTI (Estimates → Open estimate), then double-click the item again.";
+        if (project is null || projectPath is null) return "Open a project to add a specification.";
+        if (readOnly) return "The project is open read-only.";
+        if (project.Details.Profile.SpecificationsFrozenAt is not null) return "The project specifications are frozen.";
+        if (MeasurementTemplate.ForRateUnit(row.Get("unit")).Count == 0)
+            return $"The unit for {row.Code} is unsupported for measurement.";
+        if (addReferenceSpecification is null && hasPendingEdit?.Invoke() == true)
+            return "Finish editing or return to specification selection, then add the SOR item again.";
+
         var message = "";
-        await Run(async () => message = await target(row, version));
+        await Run(() =>
+        {
+            var specification = ToSpecification(row, version);
+            if (addReferenceSpecification is null) ShowSpecifications();
+            message = addReferenceSpecification?.Invoke(specification) == true
+                ? $"Added {row.Code} to project specifications. Save the specification draft to retain it."
+                : $"{row.Code} is already in project specifications.";
+            ReportStatus(message);
+            return Task.CompletedTask;
+        });
         Activate();
         return message.Length > 0 ? message : Status.Text;
     }

@@ -181,7 +181,7 @@ public sealed partial class ProjectWindow : Window
     private StackPanel Show(string section, string heading, BreadcrumbStep[]? parents = null, string? breadcrumbLabel = null)
     {
         activeSection = section;
-        sorTarget = null;
+        addReferenceSpecification = null;
         TimeFirstFrame(section);
         // A new page starts with a clear status, so messages from the previous page do not linger.
         // Callers report their outcome after showing the page, so this only clears leftovers.
@@ -202,6 +202,7 @@ public sealed partial class ProjectWindow : Window
         ProjectNumber.Visibility = ProjectNumber.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         ProjectHeader.Visibility = DetailsLink.Visibility = EstimatesLink.Visibility = AgreementLink.Visibility = BillingLink.Visibility =
             SpecificationsLink.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
+            LevelsLink.Visibility = SpecificationsLink.Visibility;
         Sidebar.SelectedItem = SidebarItem(section);
         return page;
     }
@@ -209,7 +210,7 @@ public sealed partial class ProjectWindow : Window
     private object? SidebarItem(string? section) => section switch
     {
         "projects" => ProjectsLink, "details" => DetailsLink, "estimates" => EstimatesLink, "agreement" => AgreementLink,
-        "billing" or "bill" => BillingLink, "specifications" => SpecificationsLink, "materials" => BrandedMaterialsLink,
+        "billing" or "bill" => BillingLink, "specifications" => SpecificationsLink, "levels" => LevelsLink, "materials" => BrandedMaterialsLink,
         "branded-works" => BrandedWorksLink,
         "Company settings" => CompanyLink, "Clients" => ClientsLink, "Contractors" => ContractorsLink,
         "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem,
@@ -265,6 +266,7 @@ public sealed partial class ProjectWindow : Window
             if (section == "details" && project is not null) ShowDetails(project.Details, false);
             else if (section == "estimates" && project is not null) ShowEstimates();
             else if (section == "specifications" && project is not null) ShowSpecifications();
+            else if (section == "levels" && project is not null) ShowBuildingSetup();
             else if (section == "materials") ShowBrandedCatalogue(work: false);
             else if (section == "branded-works") ShowBrandedCatalogue(work: true);
             else if (section == "agreement" && project is not null) ShowAgreement();

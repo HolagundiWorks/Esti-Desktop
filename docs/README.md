@@ -15,6 +15,7 @@
 | [Drawing takeoff and relationships](takeoff-relationships.md) | Drawing versions, calibration, geometry evidence, generated quantities and graph behavior |
 | [CAD takeoff companion](cad-kit-takeoff-plan.md) | CAD grids, member and opening marks, room finishes, RCC quantities and ESTI packaging |
 | [Architecture](architecture.md) | Module boundaries, persistence ownership, commands, dependency choices and diagnostics |
+| [Element-first architecture brief](../ESTI_Developer_Architecture.md) | Proposed workflow and phase exit gates |
 | [Repository structure](REPOSITORY_STRUCTURE.md) | Layout, source ownership, relocations and cleanup evidence |
 | [Component catalogue](architecture/component-catalogue.md) | Internal engines, adapters, contracts and test coverage |
 | [Technology stack](architecture/technology-stack.md) | Frameworks, tooling and dependency sources |

@@ -9,7 +9,7 @@ namespace Esti.WinUI;
 
 /// <summary>
 /// A separate window listing SOR works as chapter → specification → item, with code, unit and rate.
-/// Double-clicking an item (or Add to estimate) sends it to the estimate open in the main window.
+/// Double-clicking an item adds it to the open project specification draft.
 /// </summary>
 internal sealed class SorReferenceWindow : Window
 {
@@ -20,7 +20,7 @@ internal sealed class SorReferenceWindow : Window
     private readonly TreeView tree = new() { SelectionMode = TreeViewSelectionMode.Single };
     private readonly StackPanel detail = new() { Spacing = ToolWindows.Spacing, Padding = new Thickness(24, 0, 24, 16) };
     private readonly TextBlock status = ToolWindows.Caption("");
-    private readonly Button addButton = new() { Content = "Add to estimate", IsEnabled = false };
+    private readonly Button addButton = new() { Content = "Add to specifications", IsEnabled = false };
     private Node? root;
     private Dictionary<string, string> chapters = [];
 
@@ -39,13 +39,13 @@ internal sealed class SorReferenceWindow : Window
         this.rates = rates;
         this.add = add;
         AutomationProperties.SetName(tree, "SOR items by chapter");
-        AutomationProperties.SetName(addButton, "Add selected SOR item to the open estimate");
+        AutomationProperties.SetName(addButton, "Add selected SOR item to project specifications");
 
         var pin = ToolWindows.KeepOnTop(this);
         pin.VerticalAlignment = VerticalAlignment.Bottom;
         var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = ToolWindows.Spacing, Padding = new Thickness(24, 16, 24, 8),
             Children = { version, search, pin } };
-        var hint = ToolWindows.Body("Double-click an item to add it to the estimate open in ESTI. Its unit sets the measurement dimensions.");
+        var hint = ToolWindows.Body("Double-click an item to add it to the project specification draft.");
         hint.Margin = new Thickness(24, 0, 24, 8);
         var body = new Grid { ColumnSpacing = 0 };
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
@@ -90,13 +90,6 @@ internal sealed class SorReferenceWindow : Window
         };
         addButton.Click += async (_, _) => await AddSelected();
         Load();
-    }
-
-    /// <summary>Points the reference at another version, for example when a different estimate is opened.</summary>
-    public void UseVersion(string value)
-    {
-        if (version.ItemsSource is IEnumerable<string> list && list.Contains(value) && (string?)version.SelectedItem != value)
-            version.SelectedItem = value;
     }
 
     private string? Version => version.SelectedItem as string;

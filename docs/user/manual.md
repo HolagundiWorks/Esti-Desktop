@@ -58,8 +58,14 @@ Save the project first. In **Estimates**, choose **New estimate** and enter the 
 
 The bottom bar has two tools that open in their own windows:
 
-- **SOR reference:** lists the SOR by chapter, then specification, then item, with code, short text, unit and rate. Choose the rate version, or search by code or text. Select an item to see its full specification. Double-click it, press Enter, or choose **Add to estimate** to add it to the estimate whose **Measurements** page is open. ESTI pins the item at that version, picks the measurement columns from its unit, and keeps any unsaved measurements. Items whose unit cannot be measured are refused with a message.
+- **SOR reference:** lists the SOR by chapter, specification and item. Select a rate version and find the work by code or text. Double-click the work, press Enter, or choose **Add to specifications** to add it to the open project's specification draft. Save the draft to keep the selection. Review and freeze the list before creating a new estimate from it.
 - **Calculator:** a compact keyboard-operated window. Select the **ⓘ** button for instructions.
+
+### Building and levels
+
+Open a project and choose **Building and levels**. Enter the project datum in metres. Add a building, name its levels and enter each level's signed offset from the datum or an earlier level in that building. Save to see the resolved elevations. The setup is optional for existing estimating workflows.
+
+For a blank BOQ, choose **Estimates → New manual estimate** and add your own work descriptions and measurement templates.
   - **Dimensions:** type them separated by `x` or `*`, using `'` for feet and `"` for inches, for example `10'6" x 20'`. One factor is a running length, two an area, and three or more a volume.
   - **Results:** the badge shows which kind it is. The display shows the result in feet units when you typed feet or inches, and metric otherwise. The cells show metres, feet, square metres, square feet, cubic metres and cubic feet.
   - **Arithmetic:** + − / ^ and brackets work, so `(2 + 3) x 4` is an area of 20 m². Results are exact decimals.
@@ -109,7 +115,7 @@ The agreement sets both the specifications and the rates the contractor is paid 
 
 ### Estimate rate version
 
-Each estimate's **Measurements** page shows its **SOR rate version**. New work items are found in that version's SOR and pinned at it. Changing the version affects only items added afterwards, and the page names any older editions still in use. Estimate reports state the editions actually used. Contractor billing uses the agreement version, not the estimate's.
+The WinUI **Measurements** page shows the estimate's **SOR rate version** and the editions of the work already pinned. SOR choices enter through project specifications. Changing the estimate's version leaves saved pins on their selected editions. Contractor billing follows the agreement version.
 
 ### Running account bills
 

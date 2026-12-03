@@ -33,6 +33,10 @@ public sealed partial class ProjectWindow
             Windows.UI.Color.FromArgb(255, 22, 22, 22)), Padding = new Thickness(12), HorizontalAlignment = HorizontalAlignment.Left };
         page.Children.Add(brand);
         page.Children.Add(SectionHeading("About ESTI"));
+        page.Children.Add(Label("Developed by Vishwabhiram D Holagundi"));
+        page.Children.Add(Label("vishwabhiram@gmail.com"));
+        page.Children.Add(Actions(Action("Developer GitHub", () => Launch("https://github.com/HolagundiWorks")),
+            Action("Email developer", () => Launch("mailto:vishwabhiram@gmail.com"))));
         page.Children.Add(Label($"Version {ProductVersion}"));
         page.Children.Add(Label($"{RuntimeInformation.OSDescription} · {RuntimeInformation.ProcessArchitecture} · {RuntimeInformation.FrameworkDescription}"));
         page.Children.Add(Actions(Action("Export diagnostics…", ExportDiagnostics),

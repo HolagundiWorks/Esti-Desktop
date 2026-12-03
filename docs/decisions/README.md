@@ -17,6 +17,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0010 Running account bills and estimate rate versions](0010-running-account-bills.md) records schema 9 bill storage and how agreements and estimates state their pricing version.
 - [ADR 0011 Project specifications and branded materials](0011-project-specifications-and-branded-materials.md) records project scope, contractor quotes and local catalogue extensions.
 - [ADR 0012 CAD takeoff companion](0012-cad-kit-companion.md) records the data boundary and draft quantity basis.
+- [ADR 0013 Building and level setup](0013-building-level-profile.md) records the compatible first element-first persistence change.
 
 ## Open decisions
 

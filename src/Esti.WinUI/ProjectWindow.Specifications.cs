@@ -46,9 +46,7 @@ public sealed partial class ProjectWindow
         {
             standard = version.SelectedItem is string edition && edition.Length > 0 && rates.HasVersion(edition)
                 ? LoadWork(edition).Where(item => MeasurementTemplate.ForRateUnit(item.Row.Get("unit")).Count > 0)
-                    .Select(item => new ProjectSpecification(item.Row.Id, item.Row.Code, item.Row.Description,
-                        item.Row.Get("unit"), item.Row.SourceReference, rates.Chapters.GetValueOrDefault(item.Row.Chapter, "SOR"),
-                        item.Row.Parents) { CatalogueWork = RateCard.EstimateWork(item.Row, edition) }).ToArray() : [];
+                    .Select(item => ToSpecification(item.Row, edition)).ToArray() : [];
         }
         void Filter()
         {
@@ -66,11 +64,18 @@ public sealed partial class ProjectWindow
         Filter();
         version.SelectionChanged += async (_, _) => await Run(() => { LoadStandard(); Filter(); return Task.CompletedTask; });
         filter.TextChanged += (_, _) => Filter();
+        bool Add(ProjectSpecification item)
+        {
+            if (selected.Any(entry => entry.SourceId == item.SourceId)) return false;
+            selected.Add(item);
+            Refresh();
+            Filter();
+            return true;
+        }
+        addReferenceSpecification = Add;
         page.Children.Add(Actions(Action("Add selected specification", () =>
         {
-            if (picker.SelectedItem is SpecificationChoice item && selected.All(entry => entry.SourceId != item.Item.SourceId))
-                selected.Add(item.Item);
-            Refresh(); Filter();
+            if (picker.SelectedItem is SpecificationChoice item) Add(item.Item);
             return Task.CompletedTask;
         }), Action("Remove selected specification", () =>
         {
@@ -170,6 +175,11 @@ public sealed partial class ProjectWindow
     private static ProjectSpecification ToSpecification(WorkDefinition work) =>
         new($"custom:{work.Id}:{work.Version}", work.Code, work.Name, work.Unit, work.Source, work.Edition, [])
             { CatalogueWork = work };
+
+    private ProjectSpecification ToSpecification(RateCardRow row, string edition) =>
+        new(row.Id, row.Code, row.Description, row.Get("unit"), row.SourceReference,
+            rates.Chapters.GetValueOrDefault(row.Chapter, "SOR"), row.Parents)
+        { CatalogueWork = RateCard.EstimateWork(row, edition) };
 
     private sealed record BrandSource(string Code, string Description, string Unit, string Reference, string? ItemName = null)
     {
