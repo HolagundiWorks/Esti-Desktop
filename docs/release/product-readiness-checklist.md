@@ -10,6 +10,7 @@ Use this checklist with the [audit](product-readiness-audit.md) and [release eng
 - [x] Verified F1 help, opened all 13 installed WinUI help topics through UI Automation, and matched their displayed content to the bundled files. Verified System, Light and Dark appearance.
 - [x] Verified the Windows x64 installer checksum, optional CAD bundle hash, and SBOM licence fields. The configured NuGet sources reported no known vulnerable packages.
 - [x] Measured the synthetic workload on Windows x64 build 26300. Pricing 500 items with 3,000 rows took 17.3 ms and the draft read took 22.7 ms, both medians of three runs. These timings cover the console workload. UI latency and larger workloads remain in the platform acceptance matrix.
+- [x] Hosted Windows packaging passed for the WPF and WinUI installers and WinUI portable archive. Both installers used the approved synthetic workbook preservation fixture. The hosted review artifacts exclude the local catalogue and CAD bundle. [GitHub Actions run](https://github.com/HolagundiWorks/Esti-Desktop/actions/runs/47062295030)
 
 ## Stable promotion
 
