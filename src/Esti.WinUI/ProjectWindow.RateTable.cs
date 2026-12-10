@@ -3,6 +3,7 @@ using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using XamlApplication = Microsoft.UI.Xaml.Application;
 
 namespace Esti.WinUI;
@@ -48,11 +49,12 @@ public sealed partial class ProjectWindow
         {
             var button = new Button
             {
-                Content = column.Title, MinHeight = 34, Padding = new Thickness(6, 4, 6, 4),
+                Content = column.Title,
                 Style = (Style)XamlApplication.Current.Resources["SubtleButtonStyle"],
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = column.Numeric ? HorizontalAlignment.Right : HorizontalAlignment.Left
             };
+            carbonDesktop.StyleButton(button);
             button.Click += (_, _) =>
             {
                 rateSortDescending = sortedRateColumn == column && !rateSortDescending;
@@ -108,7 +110,8 @@ public sealed partial class ProjectWindow
                 label.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
                     { Text = row.Description, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
             }
-            label.Margin = new Thickness(8, 6, 8, 6);
+            label.Margin = CarbonDesktop.CellPadding;
+            if (column.Numeric) label.FontFamily = (FontFamily)CarbonDesktop.Resources["EstiNumericFont"];
             label.TextAlignment = column.Numeric ? TextAlignment.Right : TextAlignment.Left;
             if (value.Length > 0) details.Add($"{column.Title}: {value}");
             AddRateCell(grid, column, label);

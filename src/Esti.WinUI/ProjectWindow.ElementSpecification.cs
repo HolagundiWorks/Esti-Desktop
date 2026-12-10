@@ -14,13 +14,7 @@ public sealed partial class ProjectWindow
         var types = profile.MeasuredElementTypes ?? [];
         var type = types.FirstOrDefault(item => item.Id == element.TypeId);
         var page = Show("measured-elements", $"{element.Name} · Element specification", MeasuredElementBreadcrumbs());
-        var template = MeasurementTemplate.Find(element.Kind switch
-        {
-            MeasuredElementKind.FabricatedMember => "weight",
-            MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel or MeasuredElementKind.StairTreads
-                or MeasuredElementKind.StairRisers => "area",
-            _ => "volume"
-        });
+        var template = MeasurementTemplate.Find(MeasurementSpecificationTemplate(element.Kind));
         var family = profile.ElementSetup?.Families.FirstOrDefault(item => item.FamilyId == element.FamilyId);
         var available = (profile.Specifications ?? []).Where(item => MeasurementCalculator.Compatible(item.Unit, template) &&
                 (family?.AllowsSpecification(item.SourceId) ?? true))
@@ -45,10 +39,10 @@ public sealed partial class ProjectWindow
             ReportStatus("Element specifications saved.");
             return Task.CompletedTask;
         };
-        page.Children.Add(Actions(Action("Save element specifications", SaveEditor, true), Action("Back to measured elements", async () =>
+        SetFormActions(Action("Back to measured elements", async () =>
         {
             if (await CanLeave()) ShowMeasuredElements();
-        })));
+        }), Action("Save element specifications", SaveEditor, true));
 
         ComboBox Picker(string header, ElementSpecificationSelection? selection)
         {

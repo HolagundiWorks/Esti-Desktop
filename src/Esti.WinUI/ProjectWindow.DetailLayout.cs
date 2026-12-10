@@ -18,10 +18,12 @@ public sealed partial class ProjectWindow
 
     private StackPanel DetailCard(string heading, out Border card)
     {
-        var body = new StackPanel { Spacing = 10, Children = { SectionHeading(heading) } };
+        var body = new StackPanel { Spacing = 8, Children = { SectionHeading(heading), WorkspaceDivider() } };
         card = new Border { Child = body, Style = (Style)ShellRoot.Resources["DetailCardStyle"] };
         return body;
     }
+
+    private static Border WorkspaceDivider() => new() { Style = (Style)CarbonDesktop.Resources["WorkspaceDivider"] };
 
     private static Grid CardLayout(params FrameworkElement[] cards)
     {

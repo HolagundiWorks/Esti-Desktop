@@ -37,4 +37,8 @@ Reviewed on 2026-12-02 against `main` at `fedc968`. It covered the shell, menus,
 
 **Verification** Not yet run. On Windows, run the locked Release build, the catalogue-free tests and `packaging/Test-WinUIPreview.ps1`. The smoke test now expects the RateCard status `154 records · page 1 of 4`. Then use UI Automation or Narrator to check each shortcut, including the disabled-command case, the RateCard item status, the agreement override names, and caption-button contrast in Light and Dark against the opposite Windows mode.
 
-**Still open** The RateCard result list has a fixed 400-DIP height. Measurement rows and priced lines are text blocks, not a navigable list or table. Full keyboard and Narrator walkthroughs, contrast measurements, and 200% text and display scaling remain outstanding. WCAG 2.2 AA conformance remains unverified.
+**Still open** The RateCard result list has a fixed 400-DIP height. The measurement book exposes named native inputs and row buttons, with Enter moving down the current column. Priced lines still need structured navigation and screen-reader testing. Full keyboard and Narrator walkthroughs, contrast measurements, and 200% text and display scaling remain outstanding. WCAG 2.2 AA conformance remains unverified.
+
+## Measurement navigation and save re-audit
+
+On Windows 11 build 26300, the published app opened an editable synthetic estimate. UI Automation verified Enter moving down the same column and appending a blank measurement row. The save command remained visible, F6 focused it, and activating it displayed “Measurements saved.” The workbook SHA-256 changed after the save. Selecting the already-active workspace tab no longer dispatches navigation that can trigger the discard prompt. The audit did not exercise screen readers or alternate DPI settings.

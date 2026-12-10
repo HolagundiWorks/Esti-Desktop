@@ -176,13 +176,13 @@ public sealed partial class ProjectWindow
             DrawLines();
             ReportStatus($"Applied {quoted.Count} quoted rates to the draft. Review and save.");
         })));
-        page.Children.Add(Actions(Action("Save draft", SaveEditor),
+        SetFormActions(Action("Save draft", SaveEditor),
             Action("Freeze agreement", async () =>
             {
                 var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Freeze these agreement rates?",
                     PrimaryButtonText = "Freeze", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                if (await confirm.ShowAsync() == ContentDialogResult.Primary) await Save(true);
-            }, true)));
+                if (await ShowDialogAsync(confirm) == ContentDialogResult.Primary) await Save(true);
+            }, true));
         page.Children.Insert(page.Children.IndexOf(schedule), Label("Draft agreement. A blank override uses the base rate."));
         Status.Text = "Draft agreement.";
 

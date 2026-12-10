@@ -4,6 +4,8 @@ A decision record should name the owner, date, status, problem, options, decisio
 
 ## Baseline in use
 
+- [ADR 0020 Local entity numbering](0020-local-entity-numbering.md) records formats, allocation and offline limits.
+
 - [ADR 0001 Native offline baseline and standalone workbooks](0001-native-offline-and-workbooks.md)
 - [ADR 0002 Local preferences and project history](0002-local-project-history.md)
 - [ADR 0003 Workbook access and recovery](0003-workbook-access.md) resolves D-02.

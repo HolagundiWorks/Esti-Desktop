@@ -2,6 +2,8 @@
 
 The IBM Plex Sans and IBM Plex Mono font files in `src/Esti.UI.Carbon/Fonts` are from [IBM Plex](https://github.com/IBM/plex/tree/ba3013d72a8419a22c758cc51c44e04ac7ea565b). Copyright © 2017 IBM Corp. with Reserved Font Name “Plex”. The SIL Open Font License 1.1 is included in [OFL.txt](src/Esti.UI.Carbon/Fonts/OFL.txt).
 
+The WinUI action icons are adapted from the IBM [Carbon Design System icon source](https://github.com/carbon-design-system/carbon/tree/f95011da047c37d2a2ca8ab31bda62ab58c78e7b/packages/icons/src/svg), licensed under Apache-2.0. Their SVG paths and shapes were transcribed into native WinUI geometries. The [Apache licence](LICENSE) is included with ESTI.
+
 Direct NuGet dependencies are declared in `Directory.Packages.props`. Resolved direct and transitive dependencies are recorded in each project's `packages.lock.json`.
 
 | Direct dependencies | Declared licence |

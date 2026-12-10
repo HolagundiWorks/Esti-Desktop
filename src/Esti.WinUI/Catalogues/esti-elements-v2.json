@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "esti-elements",
+  "version": 2,
+  "source": "ESTI BIM building element classification and Works1/Works2 item crosswalk",
+  "licence": "Apache-2.0",
+  "families": [
+    { "id": "earthworks", "name": "Site preparation and earthwork", "group": "01 Earthwork" },
+    { "id": "foundations", "name": "Footings and foundations", "group": "02 Substructure and foundation" },
+    { "id": "substructure", "name": "Pedestals, plinths and foundation masonry", "group": "02 Substructure and foundation" },
+    { "id": "rcc-vertical", "name": "Columns and structural walls", "group": "03 Structural system" },
+    { "id": "rcc-horizontal", "name": "Beams and lintels", "group": "03 Structural system" },
+    { "id": "slabs", "name": "Slabs", "group": "03 Structural system" },
+    { "id": "stairs", "name": "Stairs and ramps", "group": "03 Structural system" },
+    { "id": "fabrication", "name": "Structural steel and fabrication", "group": "03 Structural system" },
+    { "id": "masonry", "name": "Masonry walls", "group": "04 Building envelope" },
+    { "id": "commercial-envelope", "name": "Glazing and external cladding", "group": "04 Building envelope" },
+    { "id": "roofing", "name": "Roofs and coverings", "group": "04 Building envelope" },
+    { "id": "external-openings", "name": "External doors and windows", "group": "04 Building envelope" },
+    { "id": "partitions", "name": "Internal partitions", "group": "05 Internal construction" },
+    { "id": "openings", "name": "Internal doors and joinery", "group": "05 Internal construction" },
+    { "id": "finishes", "name": "Wall, floor and ceiling finishes", "group": "06 Finishes" },
+    { "id": "protection", "name": "Waterproofing and protective treatment", "group": "07 Building protection" },
+    { "id": "services", "name": "Water, drainage and sanitary services", "group": "08 Building services" },
+    { "id": "external-development", "name": "Paving, boundaries and external works", "group": "09 External development" },
+    { "id": "special-works", "name": "Building performance and specialist work", "group": "10 Special works" },
+    { "id": "existing-works", "name": "Repairs, dismantling and demolition", "group": "11 Existing building works" }
+  ]
+}

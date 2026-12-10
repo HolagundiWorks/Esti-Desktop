@@ -76,10 +76,10 @@ public sealed partial class ProjectWindow
             ReportStatus("Room finish saved.");
             return Task.CompletedTask;
         };
-        page.Children.Add(Actions(Action("Save room finish", SaveEditor, true), Action("Back to room finishes", async () =>
+        SetFormActions(Action("Back to room finishes", async () =>
         {
             if (await CanLeave()) ShowRoomFinishes();
-        })));
+        }), Action("Save room finish", SaveEditor, true));
 
         static decimal Number(TextBox field) => decimal.TryParse(field.Text.Trim(), NumberStyles.AllowDecimalPoint,
             CultureInfo.CurrentCulture, out var value) ? value : throw new ArgumentException($"Enter an area for {field.Header}.");

@@ -21,6 +21,14 @@
 - Follow [Development practices](docs/development-practices.md) and the applicable acceptance checks in [Verification and release](docs/quality-release.md). Report actual results and any checks still outstanding.
 - Update maintained documentation when a change makes it inaccurate or a roadmap acceptance criterion requires it. Preserve source documents as historical references. Keep roadmap status tied to verified behavior.
 
+## UI and UX
+
+- Use the installed **UI/UX Pro Max** skill for all UI/UX design, implementation, audits and refinements. Apply it within the existing architecture. Follow approved ESTI specifications and the [desktop design system](docs/desktop-ux.md#compact-carbon-foundation) before generic skill recommendations.
+- For native Windows work, prioritize IBM Carbon, AutoCAD-style compact density, native controls and Excel-style data entry. Reuse centralized tokens for consistent typography, text and control heights, icons, spacing and padding.
+- Preserve keyboard-first interaction, accessibility, high-DPI behavior and responsiveness. Keep essential commands discoverable and verify changes by launching the actual app and exercising the affected workflow.
+- Avoid web-style dashboards, oversized controls, unnecessary cards, excessive whitespace, and incompatible UI frameworks.
+- Keep global commands in the shell, creation commands at the page top, and record commands with the affected record. Reuse the persistent bottom-right form action bar with the primary action trailing. Keep destructive confirmations explicit and keyboard accessible.
+
 ## Token efficiency rules
 
 - Inspect only files relevant to the current task and use targeted searches.

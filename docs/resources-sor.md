@@ -4,6 +4,12 @@ The WinUI workflow for project-selected specifications, contractor quotes and ma
 
 The current application supports custom work definitions, publication history and project pins. See [Using the current app](user/manual.md) and [ADR 0004](decisions/0004-resource-library.md). The [custom SOR CSV workflow](#custom-sor-csv-import) stages, validates and imports priced items.
 
+## BIM element discovery
+
+The v2 **Elements and specifications** catalogue groups work by building element. The SOR remains the source for work codes, units, rates, editions and source pages. Initial explicit links use the original source document and work code for 27 individual rows in the bundled Works CSVs. Some rows in `Works2.csv` identify `WORKS3.pdf` as their original document. ESTI displays that attribution as recorded.
+
+Explicitly linked items appear first in the family picker. Text and unit matches remain suggestions, and **Include other compatible work** exposes additional rows for review. A catalogue link does not generate a charge. Review flags distinguish alternative excavation methods, the original area unit on 6.4, RCC bands included in 6.31, and reinforcement versus formwork.
+
 ## Definition and snapshot contract
 
 ### Bundled source catalogue

@@ -49,7 +49,7 @@ public sealed partial class ProjectWindow
             {
                 var confirm = new ContentDialog { Title = "Clear drawing link and retain the measured length?", XamlRoot = ShellRoot.XamlRoot,
                     PrimaryButtonText = "Clear link", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
+                if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
                 Save(element with { LengthEvidence = null });
                 ReportStatus("Drawing link cleared. The saved length is retained.");
             }));

@@ -25,6 +25,7 @@ public sealed partial class ProjectWindow : Window
     private readonly IProjectWorkbook workbook = new SqliteProjectWorkbook();
     private readonly SqliteProjectHistory history;
     private readonly OfficeDirectory office;
+    private readonly EntityNumbering numbering;
     private readonly RateCard rates;
     private readonly ProjectRecovery recovery;
     private readonly HashSet<string> recoveryCaptured = new(StringComparer.OrdinalIgnoreCase);
@@ -59,6 +60,7 @@ public sealed partial class ProjectWindow : Window
         var data = DataFolder();
         history = new SqliteProjectHistory(Path.Combine(data, "preferences.sqlite"));
         office = new OfficeDirectory(Path.Combine(data, "office.json"));
+        numbering = new EntityNumbering(Path.Combine(data, "numbering.sqlite"));
         rates = new RateCard(Path.Combine(folder, "Esti_SOR_CSV"), Path.Combine(data, "RateCards"));
         localCatalogue = new SqliteResourceLibrary(Path.Combine(data, "local-catalogue.sqlite"));
         recovery = new ProjectRecovery(workbook, Path.Combine(data, "Recovery"));
@@ -115,7 +117,7 @@ public sealed partial class ProjectWindow : Window
             XamlRoot = ShellRoot.XamlRoot, Title = "Discard unsaved changes?",
             PrimaryButtonText = "Discard", CloseButtonText = "Keep editing", DefaultButton = ContentDialogButton.Close
         };
-        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        return await ShowDialogAsync(dialog) == ContentDialogResult.Primary;
     }
 
     private async Task Run(Func<Task> action)
@@ -153,8 +155,8 @@ public sealed partial class ProjectWindow : Window
         }
     }
 
-    private static TextBlock Label(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap,
-        FontFamily = (FontFamily)Microsoft.UI.Xaml.Application.Current.Resources["EstiFont"] };
+    private static TextBlock Label(string text) => new() { Text = text,
+        Style = (Style)CarbonDesktop.Resources["WorkspaceBody"] };
 
     private static TextBlock SectionHeading(string text)
     {
@@ -165,15 +167,17 @@ public sealed partial class ProjectWindow : Window
 
     private Button Action(string text, Func<Task> action, bool primary = false)
     {
-        var button = new Button { Content = text, MinHeight = 32 };
+        var button = new Button();
+        CarbonActionIcons.SetLabel(button, text);
+        carbonDesktop.StyleButton(button);
         if (primary) button.Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["AccentButtonStyle"];
         button.Click += async (_, _) => await Run(action);
         return button;
     }
 
-    private static StackPanel Actions(params Button[] buttons)
+    private static Panel Actions(params Button[] buttons)
     {
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Left };
+        var bar = new ActionRow();
         foreach (var button in buttons) bar.Children.Add(button);
         return bar;
     }
@@ -193,7 +197,10 @@ public sealed partial class ProjectWindow : Window
         WorkspaceBreadcrumbs.Visibility = breadcrumbParents.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         hasPendingEdit = null;
         SaveEditor = null;
-        var page = new StackPanel { Spacing = 16, Padding = new Thickness(24) };
+        FormCommands.Content = null;
+        FormCommandBand.Visibility = Visibility.Collapsed;
+        var page = new StackPanel { Spacing = CarbonDesktop.SectionGap,
+            Padding = (Thickness)CarbonDesktop.Resources["EstiWorkspacePadding"] };
         var title = new TextBlock { Text = heading, Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["WorkspaceHeading"] };
         AutomationProperties.SetHeadingLevel(title, AutomationHeadingLevel.Level1);
         page.Children.Add(title);
@@ -270,7 +277,8 @@ public sealed partial class ProjectWindow : Window
             else if (section == "specifications" && project is not null) ShowSpecifications();
             else if (section == "levels" && project is not null) ShowBuildingSetup();
             else if (section == "elements" && project is not null) ShowElements();
-            else if (section == "level-specifications" && project is not null) ShowSpecificationOverrides(ReadElementCatalogue());
+            else if (section == "level-specifications" && project is not null)
+                ShowSpecificationOverrides(ReadElementCatalogue(project.Details.Profile.ElementSetup));
             else if (section == "measured-elements" && project is not null) ShowMeasuredElements();
             else if (section == "room-finishes" && project is not null) ShowRoomFinishes();
             else if (section == "materials") ShowBrandedCatalogue(work: false);
@@ -291,7 +299,8 @@ public sealed partial class ProjectWindow : Window
     {
         if (Sidebar.DisplayMode != NavigationViewDisplayMode.Expanded)
             Sidebar.IsPaneOpen = false;
-        if (FocusManager.FindFirstFocusableElement(Workspace) is Control first)
+        var focusScope = FormCommandBand.Visibility == Visibility.Visible ? FormCommands : Workspace;
+        if (FocusManager.FindFirstFocusableElement(focusScope) is Control first)
             args.Handled = first.Focus(FocusState.Keyboard);
     }
 
@@ -313,12 +322,12 @@ public sealed partial class ProjectWindow : Window
     {
         var page = Show("projects", "Projects");
         page.Children.Add(Actions(Action("New project", CreateProject, true), Action("Open project…", () => ChooseProject(false)),
-            Command("Open as read-only…", OpenReadOnly),
-            Action("Quick start", () =>
-            {
-                ShowSupport("Quick start");
-                return Task.CompletedTask;
-            })));
+            Command("Open as read-only…", OpenReadOnly)));
+        page.Children.Add(Action("Quick start", () =>
+        {
+            ShowSupport("Quick start");
+            return Task.CompletedTask;
+        }));
         if (HasWorkbook)
         {
             var current = Action($"Go to {project!.Details.Name}", () =>
@@ -421,6 +430,8 @@ public sealed partial class ProjectWindow : Window
         ShowDetails(project.Details, false);
         Status.Text = $"Opened{(readOnly ? " read-only" : "")} · {file}";
         if (checkpointFailed) Status.Text += " · Recovery copy failed. Use Create backup.";
+        if (project.Details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase))
+            RecordCommittedNumber(NumberedEntity.Project, project.Details.Number, project.Id);
         history.Record(new RecentProject(file, project.Id, project.Details.Name), recent?.Path);
     }
 
@@ -437,20 +448,19 @@ public sealed partial class ProjectWindow : Window
             !creating && !editing ? details.Name : null, showProjectTabs: !creating);
         if (!editing)
         {
-            var main = new List<Button>();
-            if (!readOnly) main.Add(Action("Edit project details", () =>
+            if (!readOnly) page.Children.Add(Action("Edit project details", () =>
             {
                 ShowDetails(details, true);
                 return Task.CompletedTask;
             }, true));
-            if (!readOnly) main.Add(Command("Save project as…", DuplicateProject));
-            main.Add(Command("Close project", CloseProject));
-            page.Children.Add(Actions([.. main]));
-            var exchange = new List<Button> { Command("Create backup…", BackupProject), Command("Export project package…", ExportProjectPackage),
-                Command("Export pinned resources…", ExportResourcePackage) };
-            if (!readOnly) exchange.Add(Command("Import pinned resources…", ImportResourcePackage));
-            var files = DetailCard("Backup and exchange", out var filesCard);
-            foreach (var command in exchange) files.Children.Add(command);
+            var files = DetailCard("Workbook", out var filesCard);
+            files.Children.Add(Command("Create backup…", BackupProject));
+            if (!readOnly) files.Children.Add(Command("Save project as…", DuplicateProject));
+            files.Children.Add(Command("Close project", CloseProject));
+            var exchange = DetailCard("Import and export", out var exchangeCard);
+            exchange.Children.Add(Command("Export project package…", ExportProjectPackage));
+            exchange.Children.Add(Command("Export pinned resources…", ExportResourcePackage));
+            if (!readOnly) exchange.Children.Add(Command("Import pinned resources…", ImportResourcePackage));
             var p = details.Profile;
             Border Section(string heading, IEnumerable<(string Key, string Value)> rows, ProjectPartyDetails? party = null)
             {
@@ -466,15 +476,11 @@ public sealed partial class ProjectWindow : Window
                 ("Requisition reference", p.ClientReference), .. PartyRows(p.ClientDirectoryDetails, withAddressAndContact: false)],
                 p.ClientDirectoryDetails);
             var contractorCard = Section("Contractor", [("Contractor", p.Contractor), .. PartyRows(p.ContractorDirectoryDetails)], p.ContractorDirectoryDetails);
-            var companyCard = Section("Preparing office", [("Company", p.Company),
-                .. p.CompanyDirectoryDetails is null ? [("Address", p.CompanyAddress)] : PartyRows(p.CompanyDirectoryDetails)],
-                p.CompanyDirectoryDetails);
-            var engineerCard = Section("Prepared by", [("Name", p.Engineer), .. p.PreparedByDetails is { } prepared ? EngineerRows(prepared)
-                : [("Designation and discipline", p.Designation), ("Registration or credentials", p.Registration)]]);
-            var checkerCard = Section("Checked by", [("Name", p.CheckedBy), .. p.CheckedByDetails is { } checkedBy ? EngineerRows(checkedBy) : []]);
+            var engineerCard = Section("Prepared by", [("Assigned engineer", p.Engineer)]);
+            var checkerCard = Section("Checked by", [("Assigned engineer", p.CheckedBy)]);
             page.Children.Add(WorkspaceTabs("Project detail sections",
                 ("Overview", CardLayout(projectCard, scopeCard)), ("Client and contractor", CardLayout(clientCard, contractorCard)),
-                ("Office and engineers", CardLayout(companyCard, engineerCard, checkerCard)), ("Files and backups", CardLayout(filesCard))));
+                ("Office and engineers", CardLayout(engineerCard, checkerCard)), ("Files and backups", CardLayout(filesCard, exchangeCard))));
             return;
         }
 
@@ -488,10 +494,11 @@ public sealed partial class ProjectWindow : Window
         var sections = WorkspaceTabs("Project detail sections",
             ("Overview", CardLayout(identityCard, descriptionCard)), ("Client and contractor", CardLayout(clientForm, contractorForm)),
             ("Office and engineers", CardLayout(preparerForm, checkerForm)));
-        page.Children.Add(sections);
         var name = AddText(identity, "Project name (required)", details.Name);
         AutomationProperties.SetIsRequiredForForm(name, true);
         var number = AddText(identity, "Project number", details.Number);
+        number.IsReadOnly = creating || details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase);
+        if (creating) number.PlaceholderText = "Assigned when saved";
         var location = AddText(identity, "Location", details.Location);
         var site = AddText(identity, "Site address", details.Profile.SiteAddress);
         var scope = AddText(description, "Scope and exclusions", details.Profile.Scope);
@@ -523,11 +530,7 @@ public sealed partial class ProjectWindow : Window
         };
         // Engineers come from Company settings. Their designation, discipline, registration and credentials are copied in.
         var engineer = AddChoice(preparerFields, "Prepared by", details.Profile.Engineer, profile.Engineers);
-        var engineerSummary = Label("");
-        preparerFields.Children.Add(engineerSummary);
         var checker = AddChoice(checkerFields, "Checked by", details.Profile.CheckedBy, profile.Engineers);
-        var checkerSummary = Label("");
-        checkerFields.Children.Add(checkerSummary);
         if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers in Company settings to choose them here."));
         ProjectPerson? Person(ComboBox box, string previousName, ProjectPerson? previous)
         {
@@ -536,15 +539,6 @@ public sealed partial class ProjectWindow : Window
         }
         ProjectPerson? PreparedBy() => Person(engineer, details.Profile.Engineer, details.Profile.PreparedByDetails);
         ProjectPerson? CheckedBy() => Person(checker, details.Profile.CheckedBy, details.Profile.CheckedByDetails);
-        void RefreshPeople()
-        {
-            engineerSummary.Text = FormatPerson(PreparedBy(), engineer.SelectedItem as string == details.Profile.Engineer
-                ? details.Profile.Designation : "");
-            checkerSummary.Text = FormatPerson(CheckedBy());
-        }
-        engineer.SelectionChanged += (_, _) => RefreshPeople();
-        checker.SelectionChanged += (_, _) => RefreshPeople();
-        RefreshPeople();
         ProjectDetails Read()
         {
             var preparer = (string?)engineer.SelectedItem ?? "";
@@ -587,9 +581,11 @@ public sealed partial class ProjectWindow : Window
             {
                 var file = await PickSave(ProjectExtension, "ESTI workbook", input.Name);
                 if (file is null) return;
-                project = workbook.Create(file, input);
+                var allocated = numbering.Reserve(NumberedEntity.Project, DateOnly.FromDateTime(DateTime.Now));
+                project = workbook.Create(file, input with { Number = allocated });
                 projectPath = file;
                 readOnly = false;
+                RecordCommittedNumber(NumberedEntity.Project, allocated, project.Id);
             }
             else if (project is not null && projectPath is not null)
                 project = workbook.Save(projectPath, project with { Details = input });
@@ -598,13 +594,31 @@ public sealed partial class ProjectWindow : Window
             Status.Text = $"Saved · {projectPath}";
             history.Record(new RecentProject(projectPath, project.Id, project.Details.Name));
         };
-        page.Children.Add(Actions(Action("Save project", SaveEditor, true), Action("Cancel", () =>
+        SetFormActions(Action("Cancel", () =>
         {
             if (project is null) ShowProjects();
             else ShowDetails(project.Details, false);
             return Task.CompletedTask;
-        })));
+        }), Action("Save project", SaveEditor, true));
+        page.Children.Add(sections);
         FocusWhenLoaded(name);
+    }
+
+    private void RecordCommittedNumber(NumberedEntity entity, string number, string entityId)
+    {
+        try { numbering.RecordCommitted(entity, number, entityId); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or DbException)
+        {
+            App.Log.Info("numbering", $"The allocated number was saved with the record, but its audit link could not be written: {error.GetType().Name}.");
+        }
+    }
+
+    private void SetFormActions(params Button[] buttons)
+    {
+        var row = Actions(buttons);
+        row.HorizontalAlignment = HorizontalAlignment.Right;
+        FormCommands.Content = row;
+        FormCommandBand.Visibility = Visibility.Visible;
     }
 
     private ProjectPartyDetails? FindPartyDetails(IEnumerable<OfficeContact> entries, string? name)
@@ -634,13 +648,6 @@ public sealed partial class ProjectWindow : Window
         if (details is null) return "No directory details selected.";
         var populated = PartyRows(details, includeAddressAndContact).Select(row => $"{row.Key}  {row.Value}").ToArray();
         return populated.Length == 0 ? "No further details in the directory." : string.Join(Environment.NewLine, populated);
-    }
-
-    private static string FormatPerson(ProjectPerson? person, string legacy = "")
-    {
-        if (person is null) return legacy.Length > 0 ? legacy : "No engineer details in Company settings.";
-        var rows = EngineerRows(person).Where(row => !string.IsNullOrWhiteSpace(row.Value)).Select(row => $"{row.Key}  {row.Value}").ToArray();
-        return rows.Length == 0 ? "No further details in Company settings." : string.Join(Environment.NewLine, rows);
     }
 
     private static Image? PartyLogo(ProjectPartyDetails? details)
@@ -676,7 +683,8 @@ public sealed partial class ProjectWindow : Window
 
     private static TextBox AddText(StackPanel page, string title, string value)
     {
-        var box = new TextBox { Header = title, Text = value ?? "" };
+        var box = new TextBox { Header = title, Text = value ?? "", FontFamily = CarbonDesktop.Font,
+            FontSize = CarbonDesktop.BodySize };
         page.Children.Add(FormColumn(box));
         return box;
     }
@@ -718,7 +726,9 @@ public sealed partial class ProjectWindow : Window
 
     private Button Command(string text, RoutedEventHandler handler)
     {
-        var button = new Button { Content = text, MinHeight = 32 };
+        var button = new Button();
+        CarbonActionIcons.SetLabel(button, text);
+        carbonDesktop.StyleButton(button);
         button.Click += handler;
         return button;
     }

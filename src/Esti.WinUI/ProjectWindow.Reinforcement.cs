@@ -62,7 +62,7 @@ public sealed partial class ProjectWindow
                 if (list.SelectedItem is not BarQuantityRow row || element.Reinforcement is not { } saved) return;
                 var confirmation = new ContentDialog { Title = "Remove bar mark?", XamlRoot = ShellRoot.XamlRoot,
                     PrimaryButtonText = "Remove", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
+                if (await ShowDialogAsync(confirmation) != ContentDialogResult.Primary) return;
                 var remaining = saved.Bars.Where(bar => bar.Id != row.Quantity.Bar.Id).ToArray();
                 var updated = element with { Reinforcement = remaining.Length == 0 ? null : saved with { Bars = remaining } };
                 SaveReinforcement(owner, path, updated);
@@ -177,10 +177,10 @@ public sealed partial class ProjectWindow
             ReportStatus("Reinforcement schedule saved.");
             return Task.CompletedTask;
         };
-        page.Children.Add(Actions(Action("Save bar mark", SaveEditor, true), Action("Back to reinforcement schedule", async () =>
+        SetFormActions(Action("Back to reinforcement schedule", async () =>
         {
             if (await CanLeave()) ShowReinforcement(element);
-        })));
+        }), Action("Save bar mark", SaveEditor, true));
 
         static string Format(decimal? value) => value?.ToString(CultureInfo.CurrentCulture) ?? "";
         static decimal ReadDecimal(TextBox field) => ReadDecimalValue(field.Text, field.Header?.ToString() ?? "the value");
@@ -209,16 +209,16 @@ public sealed partial class ProjectWindow
             ReportStatus("Preliminary allowance saved.");
             return Task.CompletedTask;
         };
-        page.Children.Add(Actions(Action("Save allowance", SaveEditor, true), Action("Back to reinforcement schedule", async () =>
+        SetFormActions(Action("Back to reinforcement schedule", async () =>
         {
             if (await CanLeave()) ShowReinforcement(element);
-        })));
+        }), Action("Save allowance", SaveEditor, true));
         if (element.SteelAllowance is not null)
             page.Children.Add(Action("Clear preliminary allowance", async () =>
             {
                 var dialog = new ContentDialog { Title = "Clear the preliminary allowance?", XamlRoot = ShellRoot.XamlRoot,
                     PrimaryButtonText = "Clear allowance", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+                if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
                 var updated = element with { SteelAllowance = null };
                 SaveReinforcement(owner, path, updated);
                 ShowReinforcement(updated);

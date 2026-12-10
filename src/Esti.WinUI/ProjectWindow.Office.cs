@@ -67,18 +67,18 @@ public sealed partial class ProjectWindow
         var singular = kind == OfficeKind.Client ? "client" : "contractor";
         var entries = kind == OfficeKind.Client ? profile.Clients : profile.Contractors;
         var list = new ListView { ItemsSource = entries,
-            DisplayMemberPath = nameof(OfficeContact.Name), MaxHeight = 230, SelectedItem = selected };
+            DisplayMemberPath = nameof(OfficeContact.DisplayLabel), MaxHeight = 230, SelectedItem = selected };
         AutomationProperties.SetName(list, section);
         var edit = Action($"Edit {singular}", () =>
         {
             if (list.SelectedItem is OfficeContact contact) EditOffice(section, profile, contact);
             return Task.CompletedTask;
         });
-        page.Children.Add(Actions(Action($"New {singular}", () =>
+        page.Children.Add(new ActionRow { HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Right, Children = { Action($"New {singular}", () =>
         {
             EditOffice(section, profile, null);
             return Task.CompletedTask;
-        }, true), edit));
+        }, true) } });
         page.Children.Add(entries.Length == 0 ? Label($"No {section.ToLowerInvariant()} yet. Select New {singular} to add one.") : list);
         var summary = new StackPanel { Spacing = 8 };
         page.Children.Add(summary);
@@ -86,7 +86,12 @@ public sealed partial class ProjectWindow
         {
             summary.Children.Clear();
             edit.IsEnabled = list.SelectedItem is OfficeContact;
-            if (list.SelectedItem is OfficeContact contact) ShowContactSummary(summary, contact, kind);
+            if (list.SelectedItem is OfficeContact contact)
+            {
+                summary.Children.Add(edit);
+                if (!string.IsNullOrWhiteSpace(contact.Number)) summary.Children.Add(SummaryRow("Record number", contact.Number));
+                ShowContactSummary(summary, contact, kind);
+            }
         }
         list.SelectionChanged += (_, _) => Refresh();
         Refresh();
@@ -162,38 +167,48 @@ public sealed partial class ProjectWindow
         FocusWhenLoaded(nameBox!);
         OfficeContact Read() => readers.Aggregate(existing with { Logo = logo }, (item, read) => read(item));
         hasPendingEdit = () => Read() != existing;
-        page.Children.Add(Actions(Action(company ? "Save settings" : $"Save {singular}", () =>
+        SaveEditor = () =>
         {
             if (!CheckRequiredName(nameBox!, "Enter a name.")) return Task.CompletedTask;
             var updated = Read().Validated();
-            var current = office.Read();
-            if (company)
+            var entity = kind == OfficeKind.Client ? NumberedEntity.Client : NumberedEntity.Contractor;
+            office.Update(current =>
             {
-                if (current.Company != snapshot.Company)
-                    throw new InvalidOperationException("Company settings changed. Reopen the editor.");
-                current = current with { Company = updated };
-            }
-            else
-            {
+                if (company)
+                {
+                    if (current.Company != snapshot.Company)
+                        throw new InvalidOperationException("Company settings changed. Reopen the editor.");
+                    return current with { Company = updated };
+                }
                 var clients = kind == OfficeKind.Client;
                 var entries = (clients ? current.Clients : current.Contractors).ToList();
                 var index = record is null ? -1 : entries.IndexOf(record);
                 if ((record is not null && index < 0) || entries.Where((_, position) => position != index)
                     .Any(item => item.Name.Equals(updated.Name, StringComparison.OrdinalIgnoreCase)))
                     throw new InvalidOperationException("This record changed or the name already exists.");
-                if (index < 0) entries.Add(updated);
-                else entries[index] = updated;
-                current = clients ? current with { Clients = [.. entries] } : current with { Contractors = [.. entries] };
-            }
-            office.Save(current);
+                if (index < 0)
+                {
+                    updated = updated with { Id = Guid.NewGuid().ToString("D"),
+                        Number = numbering.Reserve(entity, DateOnly.FromDateTime(DateTime.Now)) };
+                    entries.Add(updated);
+                }
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(updated.Id)) updated = updated with { Id = Guid.NewGuid().ToString("D") };
+                    entries[index] = updated;
+                }
+                return clients ? current with { Clients = [.. entries] } : current with { Contractors = [.. entries] };
+            });
+            if (!company && record is null) RecordCommittedNumber(entity, updated.Number, updated.Id);
             ShowOffice(section, updated);
             Status.Text = "Saved.";
             return Task.CompletedTask;
-        }, true), Action("Cancel", () =>
+        };
+        SetFormActions(Action("Cancel", () =>
         {
             ShowOffice(section);
             return Task.CompletedTask;
-        })));
+        }), Action(company ? "Save settings" : $"Save {singular}", SaveEditor, true));
     }
 
     private const string CompanySection = "Company settings";
@@ -218,7 +233,7 @@ public sealed partial class ProjectWindow
             var dialog = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Remove {engineer.Name} from the company profile?",
                 Content = "Projects keep the details they already saved.", PrimaryButtonText = "Remove", CloseButtonText = "Cancel",
                 DefaultButton = ContentDialogButton.Close };
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+            if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
             var current = office.Read();
             if (!current.EngineerDetails().SequenceEqual(engineers))
                 throw new InvalidOperationException("The engineer list changed. Reopen Company settings.");
@@ -230,8 +245,9 @@ public sealed partial class ProjectWindow
         {
             EditEngineer(profile, null);
             return Task.CompletedTask;
-        }), edit, remove));
+        })));
         page.Children.Add(engineers.Count == 0 ? Label("No engineers yet. Select New engineer to add one.") : list);
+        if (engineers.Count > 0) page.Children.Add(Actions(edit, remove));
         page.Children.Add(summary);
         void Refresh()
         {
@@ -263,7 +279,7 @@ public sealed partial class ProjectWindow
         OfficeEngineer Read() => new(name.Text.Trim(), designation.Text.Trim(), discipline.Text.Trim(),
             registration.Text.Trim(), credentials.Text.Trim());
         hasPendingEdit = () => Read() != existing;
-        page.Children.Add(Actions(Action("Save engineer", () =>
+        SaveEditor = () =>
         {
             if (!CheckRequiredName(name, "Enter the engineer's name.")) return Task.CompletedTask;
             var updated = Read().Validated();
@@ -278,11 +294,11 @@ public sealed partial class ProjectWindow
             ShowOffice(CompanySection);
             Status.Text = $"Saved {updated.Name}.";
             return Task.CompletedTask;
-        }, true), Action("Cancel", () =>
+        };
+        SetFormActions(Action("Cancel", async () =>
         {
-            ShowOffice(CompanySection);
-            return Task.CompletedTask;
-        })));
+            if (await CanLeave()) ShowOffice(CompanySection);
+        }), Action("Save engineer", SaveEditor, true));
     }
 
     private void AddLogoPicker(StackPanel page, Func<string> current, Action<string> update)

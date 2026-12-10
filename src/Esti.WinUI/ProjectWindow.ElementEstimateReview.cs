@@ -11,28 +11,48 @@ public sealed partial class ProjectWindow
     private void ReviewElementEstimate(Project owner, string path, EstimateDetails details)
     {
         var preview = ElementEstimateDraft.Build(owner);
-        var page = Show("estimate-edit", "Review measured scope", EstimateBreadcrumbs());
+        var page = Show("estimate-edit", "Review building quantities and rates", EstimateBreadcrumbs());
         page.Children.Add(Label("Enter a documented contractual quantity or identify a covering activity when the contract includes this work in another rate."));
         var choices = preview.Items.Select(item => new ActivityChoice(item.ElementActivityId,
-            $"{item.Description} · {item.Rows.Single().A} {MeasurementTemplate.Find(item.Template).Unit}")).ToArray();
+            $"{item.Package} · {item.Chapter} · {item.Description} · {item.Rows.Single().A} {MeasurementTemplate.Find(item.Template).Unit}")).ToArray();
         var byId = choices.ToDictionary(choice => choice.Id!, StringComparer.Ordinal);
+        var itemsById = preview.Items.ToDictionary(item => item.ElementActivityId!, StringComparer.Ordinal);
+        var ratesById = preview.Resources.ToDictionary(work => (work.Id, (long?)work.Version));
         var itemPicker = new ComboBox { Header = "Activity", ItemsSource = choices,
             DisplayMemberPath = nameof(ActivityChoice.Label), SelectedIndex = 0 };
         var separate = new ActivityChoice(null, "Bill separately");
         var coveringPicker = new ComboBox { Header = "Composite rate coverage", DisplayMemberPath = nameof(ActivityChoice.Label) };
+        var specificationPicker = new ComboBox { Header = "Activity specification", DisplayMemberPath = nameof(ActivityChoice.Label) };
+        var inherited = new ActivityChoice(null, "Keep the generated specification");
+        var trace = Label("");
         var approved = AddText(page, "Contract quantity override (optional)", "");
         var source = AddText(page, "Contract reference", "");
         var applied = new ListView { Header = "Documented decisions", MaxHeight = 240 };
         var decisions = new Dictionary<string, ElementDraftDecision>(StringComparer.Ordinal);
         page.Children.Insert(2, itemPicker);
-        page.Children.Insert(3, coveringPicker);
+        page.Children.Insert(3, trace);
+        page.Children.Insert(4, coveringPicker);
+        page.Children.Insert(5, specificationPicker);
         page.Children.Add(applied);
         var refreshing = false;
         void ReadSelection()
         {
             if (itemPicker.SelectedItem is not ActivityChoice { Id: { } id }) return;
             refreshing = true;
+            var item = itemsById[id];
+            var work = item.ResourceId is { } resourceId ? ratesById.GetValueOrDefault((resourceId, item.ResourceVersion)) : null;
+            var rateStatus = work is null || string.IsNullOrWhiteSpace(work.Rate)
+                ? "Rate requires review before issue."
+                : $"Selected rate · {work.Code} · {work.Edition} · {work.Currency} {work.Rate}/{work.Unit}";
+            trace.Text = $"{item.Rows.Single().Notes}\n{rateStatus}";
             var current = decisions.GetValueOrDefault(id);
+            var template = MeasurementTemplate.Find(item.Template);
+            var specifications = (owner.Details.Profile.Specifications ?? [])
+                .Where(spec => MeasurementCalculator.Compatible(spec.Unit, template))
+                .Select(spec => new ActivityChoice(spec.SourceId, $"{spec.Code} · {spec.Specification} · {spec.Unit}"))
+                .Prepend(inherited).ToArray();
+            specificationPicker.ItemsSource = specifications;
+            specificationPicker.SelectedItem = specifications.FirstOrDefault(choice => choice.Id == current?.SpecificationSourceId) ?? inherited;
             coveringPicker.ItemsSource = choices.Where(choice => choice.Id != id).Prepend(separate).ToArray();
             coveringPicker.SelectedItem = current?.CoveringActivityId is { } covering ? byId[covering] : separate;
             approved.Text = current?.ContractQuantity?.ToString(CultureInfo.CurrentCulture) ?? "";
@@ -41,7 +61,8 @@ public sealed partial class ProjectWindow
             itemPicker.IsEnabled = true;
             applied.ItemsSource = decisions.Values.Select(decision =>
                 $"{byId[decision.ActivityId].Label} · {(decision.ContractQuantity is { } quantity ? $"Contract {quantity} · " : "")}" +
-                $"{(decision.CoveringActivityId is { } key ? $"Included in {byId[key].Label} · " : "")}{decision.Reference}").ToArray();
+                $"{(decision.CoveringActivityId is { } key ? $"Included in {byId[key].Label} · " : "")}" +
+                $"{(decision.SpecificationSourceId is { } sourceId ? $"Specification {(owner.Details.Profile.Specifications ?? []).First(spec => spec.SourceId == sourceId).Code} · " : "")}{decision.Reference}").ToArray();
         }
         itemPicker.SelectionChanged += (_, _) => ReadSelection();
         void MarkChanged()
@@ -55,9 +76,11 @@ public sealed partial class ProjectWindow
             var expected = decisions.GetValueOrDefault(id);
             return approved.Text != (expected?.ContractQuantity?.ToString(CultureInfo.CurrentCulture) ?? "") ||
                 source.Text != (expected?.Reference ?? "") ||
-                (coveringPicker.SelectedItem as ActivityChoice)?.Id != expected?.CoveringActivityId;
+                (coveringPicker.SelectedItem as ActivityChoice)?.Id != expected?.CoveringActivityId ||
+                (specificationPicker.SelectedItem as ActivityChoice)?.Id != expected?.SpecificationSourceId;
         }
         coveringPicker.SelectionChanged += (_, _) => MarkChanged();
+        specificationPicker.SelectionChanged += (_, _) => MarkChanged();
         approved.TextChanged += (_, _) => MarkChanged();
         source.TextChanged += (_, _) => MarkChanged();
         ReadSelection();
@@ -66,6 +89,7 @@ public sealed partial class ProjectWindow
         {
             var selected = (ActivityChoice)itemPicker.SelectedItem;
             var covering = (coveringPicker.SelectedItem as ActivityChoice)?.Id;
+            var specification = (specificationPicker.SelectedItem as ActivityChoice)?.Id;
             decimal? quantity = null;
             if (!string.IsNullOrWhiteSpace(approved.Text))
             {
@@ -73,11 +97,11 @@ public sealed partial class ProjectWindow
                     throw new ArgumentException("Enter a positive contractual quantity in the displayed unit.");
                 quantity = amount;
             }
-            if (quantity is null && covering is null) decisions.Remove(selected.Id!);
+            if (quantity is null && covering is null && specification is null) decisions.Remove(selected.Id!);
             else
             {
                 if (string.IsNullOrWhiteSpace(source.Text)) throw new ArgumentException("Enter the contract reference for this decision.");
-                decisions[selected.Id!] = new(selected.Id!, quantity, covering, source.Text.Trim());
+                decisions[selected.Id!] = new(selected.Id!, quantity, covering, source.Text.Trim()) { SpecificationSourceId = specification };
             }
             ReadSelection();
             return Task.CompletedTask;

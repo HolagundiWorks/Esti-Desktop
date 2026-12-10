@@ -29,6 +29,37 @@ public sealed class ProjectWorkbookTests : IDisposable
         Assert.Equal(SqliteProjectHistory.Appearance.Light, preferences.ReadAppearance());
         reopened.SetAppearance(SqliteProjectHistory.Appearance.System);
         Assert.Equal(SqliteProjectHistory.Appearance.System, preferences.ReadAppearance());
+        Assert.Equal(SqliteProjectHistory.Density.Standard, preferences.ReadDensity());
+        foreach (var theme in new[] { SqliteProjectHistory.Appearance.White, SqliteProjectHistory.Appearance.Gray90 })
+        {
+            reopened.SetAppearance(theme);
+            Assert.Equal(theme, preferences.ReadAppearance());
+        }
+        reopened.SetDensity(SqliteProjectHistory.Density.Comfortable);
+        Assert.Equal(SqliteProjectHistory.Density.Comfortable, preferences.ReadDensity());
+        Assert.Equal(SqliteProjectHistory.Appearance.Gray90, preferences.ReadAppearance());
+    }
+
+    [Fact]
+    public void EntityNumberingIsScopedConcurrentAndUsesAnnualProjectSeries()
+    {
+        var path = Path.Combine(directory, "numbering.sqlite");
+        var registry = new EntityNumbering(path);
+        var year = new DateOnly(2026, 12, 4);
+        var projectNumber = registry.Reserve(NumberedEntity.Project, year);
+        Assert.Equal("PRJ-2026-0001", projectNumber);
+        var project = workbook.Create(WorkbookPath, Details with { Number = projectNumber });
+        registry.RecordCommitted(NumberedEntity.Project, projectNumber, project.Id);
+        Assert.Equal(projectNumber, workbook.Open(WorkbookPath).Details.Number);
+        Assert.Equal("PRJ-2026-0002", registry.Reserve(NumberedEntity.Project, year));
+        Assert.Equal("PRJ-2027-0001", registry.Reserve(NumberedEntity.Project, year.AddYears(1)));
+        var allocations = Enumerable.Range(0, 12).AsParallel()
+            .Select(_ => new EntityNumbering(path).Reserve(NumberedEntity.Client, year)).ToArray();
+        Assert.Equal(12, allocations.Distinct().Count());
+        Assert.Contains("CLT-00001", allocations);
+        Assert.Equal("CLT-00013", registry.Reserve(NumberedEntity.Client, year.AddYears(1)));
+        Assert.Equal("CTR-00001", registry.Reserve(NumberedEntity.Contractor, year));
+        Assert.Equal("CTR-00001", registry.Reserve(NumberedEntity.Contractor, year, "synthetic-project"));
     }
 
     [Fact]
@@ -60,6 +91,35 @@ public sealed class ProjectWorkbookTests : IDisposable
         Assert.Throws<SqliteException>(() => recovery.Capture(Path.Combine(directory, "missing.esti"), created.Id));
         Assert.Equal(updated, workbook.Open(snapshot));
         Assert.Single(Directory.GetFiles(recoveryDirectory));
+    }
+
+    [Fact]
+    public void NamedDatumAndNumberedLevelsRoundTripWithLintelHeights()
+    {
+        var references = new ProjectDatumLevels(ProjectDatumReference.Road, 99.4m, 100m, 100.6m);
+        var levels = new BuildingLevels("main", "Main", [
+            new("lower", "LVL -1", -3m, null) { LevelNumber = -1 },
+            new("ground", "LVL 0", 0m, null) { LevelNumber = 0 },
+            new("first", "LVL 1", 3.3m, null) { LevelNumber = 1, LintelHeight = 2.2m }
+        ]);
+        var setup = new BuildingSetup(references.Datum, [levels]) { DatumLevels = references, DefaultLintelHeight = 2.1m };
+        workbook.Create(WorkbookPath, Details with { Profile = Details.Profile with { BuildingSetup = setup } });
+        var stored = Assert.IsType<BuildingSetup>(workbook.Open(WorkbookPath).Details.Profile.BuildingSetup);
+        Assert.Equal(references, stored.DatumLevels);
+        Assert.Equal(2.1m, stored.DefaultLintelHeight);
+        var storedLevels = Assert.Single(stored.Buildings);
+        Assert.Equal(2.2m, storedLevels.Levels[2].LintelHeight);
+        var elevations = storedLevels.Resolve(stored.Datum);
+        Assert.Equal(97m, elevations["lower"]);
+        Assert.Equal(100m, elevations["ground"]);
+        Assert.Equal(103.3m, elevations["first"]);
+        var relocated = references with { Reference = ProjectDatumReference.Plinth };
+        Assert.Equal(100.6m, storedLevels.Resolve(relocated.Datum)["ground"]);
+        Assert.Throws<ArgumentException>(() => (stored with { Datum = 99m }).Validated());
+        var wrongSide = storedLevels with { Levels = [storedLevels.Levels[0] with { ElevationOrOffset = 3m }, .. storedLevels.Levels.Skip(1)] };
+        Assert.Throws<ArgumentException>(() => wrongSide.Resolve(stored.Datum));
+        var skipped = storedLevels with { Levels = [.. storedLevels.Levels.Take(2), storedLevels.Levels[2] with { LevelNumber = 2 }] };
+        Assert.Throws<ArgumentException>(() => skipped.Resolve(stored.Datum));
     }
 
     [Fact]

@@ -48,9 +48,12 @@ public sealed partial class ProjectWindow
         {
             var specification = ToSpecification(row, version);
             if (addReferenceSpecification is null) ShowSpecifications();
-            message = addReferenceSpecification?.Invoke(specification) == true
-                ? $"Added {row.Code} to project specifications. Save the specification draft to retain it."
-                : $"{row.Code} is already in project specifications.";
+            var added = addReferenceSpecification?.Invoke(specification) == true;
+            message = activeSection == "elements"
+                ? added ? $"Selected {row.Code}. Save family specifications to retain it."
+                    : $"{row.Code} is already selected or its unit is incompatible with this family."
+                : added ? $"Added {row.Code} to project specifications. Save the list to retain it."
+                    : $"{row.Code} is already in project specifications.";
             ReportStatus(message);
             return Task.CompletedTask;
         });

@@ -116,6 +116,6 @@ public sealed partial class ProjectWindow
             ReportStatus("Specification overrides saved.");
             return Task.CompletedTask;
         };
-        page.Children.Add(Action("Save specification overrides", SaveEditor, true));
+        SetFormActions(Action("Save specification overrides", SaveEditor, true));
     }
 }

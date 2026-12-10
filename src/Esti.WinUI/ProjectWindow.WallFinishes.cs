@@ -61,19 +61,23 @@ public sealed partial class ProjectWindow
                 {
                     var confirm = new ContentDialog { Title = "Replace finish for this face and layer?", XamlRoot = ShellRoot.XamlRoot,
                         PrimaryButtonText = "Replace finish", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                    if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
+                    if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
                 }
                 Save(current.Where(item => item != previous).Append(
                     new WallFinish(side, finishLayer, rule.Value, specification.Id, reference.Text.Trim())).ToArray());
             };
-            page.Children.Add(Actions(Action("Save finish", SaveEditor, true), Action("Remove selected finish", async () =>
+            var remove = Action("Remove selected finish", async () =>
             {
                 if (list.SelectedItem is not FinishRow row || !await CanLeave()) return;
                 var confirm = new ContentDialog { Title = "Remove selected finish?", XamlRoot = ShellRoot.XamlRoot,
                     PrimaryButtonText = "Remove finish", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                if (await confirm.ShowAsync() == ContentDialogResult.Primary)
+                if (await ShowDialogAsync(confirm) == ContentDialogResult.Primary)
                     Save(current.Where(item => item != row.Finish).ToArray());
-            })));
+            });
+            remove.IsEnabled = list.SelectedItem is FinishRow;
+            list.SelectionChanged += (_, _) => remove.IsEnabled = list.SelectedItem is FinishRow;
+            page.Children.Insert(page.Children.IndexOf(list) + 1, Actions(remove));
+            SetFormActions(Action("Save finish", SaveEditor, true));
         }
         page.Children.Add(Action("Back to measured elements", async () =>
         {

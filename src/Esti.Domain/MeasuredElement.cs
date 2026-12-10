@@ -3,7 +3,7 @@ namespace Esti.Domain;
 public enum MeasuredElementKind
 {
     RectangularFooting, MasonryWall, RectangularColumn, RectangularBeam, StairWaist, FabricatedMember, GlazingPanel, AcpPanel,
-    StairLanding, StairTreads, StairRisers, RectangularSlab
+    StairLanding, StairTreads, StairRisers, RectangularSlab, FoundationExcavation, FoundationBlinding
 }
 
 public sealed record MeasuredElementType(string Id, string Name, MeasuredElementKind Kind, decimal Breadth,
@@ -28,6 +28,7 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
     decimal? FootingThickness, int Count, decimal OpeningArea, string MeasurementSource)
 {
     public string? TypeId { get; init; }
+    public string? CustomScopeItemId { get; init; }
     public ReinforcementSet? Reinforcement { get; init; }
     public PreliminarySteelAllowance? SteelAllowance { get; init; }
     public IReadOnlyList<WallOpening>? WallOpenings { get; init; }
@@ -43,9 +44,12 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
             throw new ArgumentException("A positioned opening schedule requires a masonry wall with no separate opening area.");
         WallOpening.ValidateSchedule(WallOpenings);
     }
-    public string FamilyId => Kind switch
+    public string FamilyId => CustomScopeItemId ?? StandardFamily(Kind);
+
+    public static string StandardFamily(MeasuredElementKind kind) => kind switch
     {
-        MeasuredElementKind.RectangularFooting => "foundations",
+        MeasuredElementKind.RectangularFooting or MeasuredElementKind.FoundationExcavation
+            or MeasuredElementKind.FoundationBlinding => "foundations",
         MeasuredElementKind.RectangularColumn => "rcc-vertical",
         MeasuredElementKind.RectangularBeam => "rcc-horizontal",
         MeasuredElementKind.RectangularSlab => "slabs",
@@ -89,7 +93,9 @@ public static class MeasuredElementQuantities
             ? new EffectiveFamilySpecification(instance.SourceId, SpecificationScope.ElementInstance)
             : (types ?? []).FirstOrDefault(type => type.Id == element.TypeId)?.SpecificationOverride is { } typeOverride
                 ? new EffectiveFamilySpecification(typeOverride.SourceId, SpecificationScope.ElementType)
-                : configuration?.ResolveSpecification(element.FamilyId, element.BuildingId, element.BaseLevelId);
+                : element.Kind is MeasuredElementKind.FoundationExcavation or MeasuredElementKind.FoundationBlinding
+                    ? null
+                    : configuration?.ResolveSpecification(element.FamilyId, element.BuildingId, element.BaseLevelId);
         if (element.Kind is MeasuredElementKind.FabricatedMember or MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel
             or MeasuredElementKind.StairTreads or MeasuredElementKind.StairRisers)
             return CalculateLinearOrPanel(element, specification);
@@ -100,18 +106,25 @@ public static class MeasuredElementQuantities
         switch (element.Kind)
         {
             case MeasuredElementKind.RectangularFooting:
+            case MeasuredElementKind.FoundationExcavation:
+            case MeasuredElementKind.FoundationBlinding:
                 if (element.FootingThickness is not > 0 || element.TopLevelId is not null || element.OpeningArea != 0)
-                    throw new ArgumentException("A footing requires positive thickness and a base level.");
+                    throw new ArgumentException("A foundation measurement requires a positive depth and a base level.");
                 nodes.AddRange([
                     Input("breadth", "Breadth", "m", element.BreadthOrThickness),
-                    Input("thickness", "Footing thickness", "m", element.FootingThickness.Value),
+                    Input("thickness", "Measured depth", "m", element.FootingThickness.Value),
                     Input("count", "Count", "scalar", element.Count),
                     Multiply("plan", "Plan area", "m²", "length", "breadth"),
-                    Multiply("unit", "Volume per footing", "m³", "plan", "thickness"),
-                    Multiply("gross", "Gross concrete", "m³", "unit", "count"),
+                    Multiply("unit", "Volume per occurrence", "m³", "plan", "thickness"),
+                    Multiply("gross", "Gross volume", "m³", "unit", "count"),
                     Input("deductions", "Deductions", "m³", 0)
                 ]);
-                activity = "footing-concrete";
+                activity = element.Kind switch
+                {
+                    MeasuredElementKind.FoundationExcavation => "foundation-excavation",
+                    MeasuredElementKind.FoundationBlinding => "foundation-blinding",
+                    _ => "footing-concrete"
+                };
                 formula = "Length × breadth × thickness × count";
                 break;
             case MeasuredElementKind.MasonryWall:
@@ -171,7 +184,7 @@ public static class MeasuredElementQuantities
         nodes.Add(new("net", "Net geometric volume", "Subtract", "m³", 0, "gross", "deductions"));
         var steps = AssemblyCalculator.Evaluate(new AssemblyGraph(ElementQuantity.CurrentFormulaVersion, nodes, "net"));
         var quantities = steps.ToDictionary(value => value.Id, value => value.Value, StringComparer.Ordinal);
-        return new($"{element.Id}:{activity}", element.Id, ElementQuantity.CurrentFormulaVersion,
+        return new($"{element.Id}:{(element.CustomScopeItemId is null ? activity : "custom-volume")}", element.Id, ElementQuantity.CurrentFormulaVersion,
             quantities["gross"], quantities["deductions"], quantities["net"], "m³", formula, element.MeasurementSource,
             specification, steps);
     }
@@ -194,7 +207,7 @@ public static class MeasuredElementQuantities
             MeasuredElementKind.StairRisers => "stair-riser-area",
             _ => "acp-panel-area"
         };
-        return new ElementQuantity($"{element.Id}:{activity}", element.Id, ElementQuantity.CurrentFormulaVersion, total, 0,
+        return new ElementQuantity($"{element.Id}:{(element.CustomScopeItemId is null ? activity : "custom-area")}", element.Id, ElementQuantity.CurrentFormulaVersion, total, 0,
             total, unit, fabricated ? "Clear length × approved unit mass × count" : "Measured face length × breadth × count",
             element.MeasurementSource, specification,
             [new("length", "Length", "m", element.Length), new("factor", fabricated ? "Approved unit mass" : "Breadth",

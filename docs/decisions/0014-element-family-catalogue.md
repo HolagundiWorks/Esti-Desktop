@@ -9,3 +9,7 @@ Specification selection resolves from project to building, level, measured type 
 ## Family specification choices
 
 Save applicability before editing a family's specification list. Persist the optional list of allowed project specification IDs alongside the existing project default in the project profile. An absent list retains legacy selection behaviour. An empty list offers no new specification assignments. Existing level, building, type and instance assignments continue to resolve until edited, preserving saved quantity and pricing provenance.
+
+The family editor can save a catalogue definition and its family selection together. Suggestions use related work text, parent descriptions and compatible units. An explicit search option allows other compatible work. Previously selected definitions remain visible, and existing frozen specification lists retain their immutability.
+
+The v2 BIM catalogue has 11 ordered building groups. Reinforced concrete and structural steel sit under the structural system, while footings sit under substructure and foundations. The v1 catalogue is still bundled. Existing workbooks can upgrade explicitly when all prior family IDs are present in the target. Applicability, assignments and measured elements carry forward.

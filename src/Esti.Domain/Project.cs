@@ -6,6 +6,8 @@ public sealed record ProjectPartyDetails(string Address, string Contact, string 
     string Reference, string Registration)
 {
     // Optional snapshot fields added after the original six. Older profiles open with empty values.
+    public string DirectoryId { get; init; } = "";
+    public string DirectoryNumber { get; init; } = "";
     public string LegalName { get; init; } = "";
     public string Branch { get; init; } = "";
     public string Designation { get; init; } = "";
@@ -103,6 +105,9 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
         {
             if (element is null || string.IsNullOrWhiteSpace(element.Id) || !ids.Add(element.Id))
                 throw new ArgumentException("Each measured element must have a unique ID.");
+            if (element.CustomScopeItemId is { } customId &&
+                ElementSetup?.CustomItems?.Any(item => item.Id == customId && item.Geometry == element.Kind) != true)
+                throw new ArgumentException("The measurement must match its custom scope item.");
             if (element.TypeId is { } id && (!types.TryGetValue(id, out var type) || type.Kind != element.Kind
                 || type.Breadth != element.BreadthOrThickness || type.Depth != element.FootingThickness
                 || (type.FootingLength is { } length && length != element.Length)))

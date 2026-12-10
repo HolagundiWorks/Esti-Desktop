@@ -155,7 +155,7 @@ public sealed partial class ProjectWindow
                 .ToDictionary(line => line.SourceId, line => new BookPrice(line.Unit, line.Rate, line.ThisAmount, line.Status)),
             openDetails: null, quantityHeader: "This bill quantity", emptyIsZero: true);
 
-        var commands = new List<Button> { Action("Back to RA bills", () => { ShowBilling(bill.Contractor); return Task.CompletedTask; }) };
+        var commands = new List<Button>();
         // Exports what is on screen: a draft's unsaved measurements are included and marked DRAFT.
         var exports = ReportButtons(() =>
         {
@@ -173,14 +173,13 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             };
             hasPendingEdit = () => book.Changed() || DateText() != bill.BillDate;
-            commands.Insert(0, Action("Save bill", SaveEditor, true));
             var certifier = new TextBox { Header = "Certified by", Text = owner.Details.Profile.CheckedBy, MinWidth = 240 };
             commands.Add(Action("Finalise bill", async () =>
             {
                 var dialog = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Finalise RA bill {bill.Number}?",
                     Content = new StackPanel { Spacing = 8, Children = { Label("A final bill cannot be changed. Later bills take its quantities and amounts as previous."), certifier } },
                     PrimaryButtonText = "Finalise", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+                if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
                 var saved = book.Changed() || DateText() != bill.BillDate ? workbook.SaveBill(path, owner.Id, Compose(book.Read())) : bill;
                 var final = workbook.FinaliseBill(path, owner.Id, saved, certifier.Text);
                 ShowBill(final);
@@ -191,15 +190,20 @@ public sealed partial class ProjectWindow
                 var dialog = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Discard draft RA bill {bill.Number}?",
                     Content = Label("Its measurements are deleted. This cannot be undone."),
                     PrimaryButtonText = "Discard", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+                if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
                 workbook.DiscardBill(path, owner.Id, bill);
                 hasPendingEdit = null;
                 ShowBilling(bill.Contractor);
                 ReportStatus($"Draft RA bill {bill.Number} discarded.");
             }));
         }
-        page.Children.Add(Actions([.. commands]));
-        page.Children.Add(Actions(exports));
+        if (commands.Count > 0)
+        {
+            commands.Add(Action("Save bill", SaveEditor!, true));
+            SetFormActions([.. commands]);
+        }
+        var reports = DetailCard("Reports", out var reportsCard);
+        reports.Children.Add(Actions(exports));
         var details = DetailCard("Bill parameters", out var parametersCard);
         details.Children.Add(date);
         if (editable || bill.Items.Count > 0)
@@ -208,6 +212,7 @@ public sealed partial class ProjectWindow
         else
             page.Children.Add(WorkspaceTabs("RA bill sections", ("Bill details", CardLayout(parametersCard)),
                 ("Abstract", abstractPanel)));
+        page.Children.Add(reportsCard);
         void DrawAbstract()
         {
             abstractPanel.Children.Clear();

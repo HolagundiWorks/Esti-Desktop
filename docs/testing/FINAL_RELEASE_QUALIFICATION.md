@@ -2,7 +2,15 @@
 
 2026-12-03 · `codex/system-qualification` · Windows x64
 
-**Disposition:** 1.0.0 local production-version candidate. The numerical and full-system baseline below comes from beta.9. Stable release remains open under the [release gates](../quality-release.md).
+**Disposition:** 1.0.1 Windows x64 acceptance-test candidate. The numerical and full-system baseline below comes from beta.9. Stable release remains open under the [release gates](../quality-release.md).
+
+## 1.0.1 building-item acceptance scenario
+
+Open a workbook with lower-level M20 and upper-level M30 slab specifications saved in the project library. Start a building-item estimate, review both activities and confirm that each uses the matching level and pinned rate. Create the draft without freezing the project specification list. The automated workbook fixture verifies that two 6 m³ lines at INR 100/m³ and INR 150/m³ price to INR 1,500. Manual and frozen-specification routes remain available under **Other estimate routes**. See the [quick start](../user/quick-start.md) for setup.
+
+On Windows 11 x64, UI Automation verified both specification traces and created the draft in the published 1.0.1 application. All 160 regression tests passed. The 1.0.1 installer passed checksum, install, startup, repair, uninstall, upgrade from 1.0.0 and rollback. The synthetic approved workbook retained its SHA-256. Installed resources included five rate catalogue CSVs, the AutoCAD companion archive, offline help and a 34-component SBOM. The WinUI smoke checked help, Office, RateCard, five appearance choices and three command densities. Authenticode signing remains outstanding.
+
+The refreshed 1.0.1 build includes the combined **Elements and specifications** tab and the assignment-only **Office and engineers** view. All 161 regression tests passed. The installer lifecycle and WinUI smoke passed again, and the installed AutoCAD Kit ZIP matched both the source archive and its SBOM hash.
 
 ## 1.0.0 package verification
 

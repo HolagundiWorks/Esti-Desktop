@@ -10,6 +10,10 @@ public sealed partial record OfficeContact(string Name, string Contact = "", str
     string Address = "", string Reference = "", string Registration = "")
 {
     // Added after the original seven fields. Older office files omit them and load with empty values.
+    public string Id { get; init; } = "";
+    public string Number { get; init; } = "";
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string DisplayLabel => string.IsNullOrWhiteSpace(Number) ? Name : $"{Number} · {Name}";
     public string LegalName { get; init; } = "";
     public string Branch { get; init; } = "";
     public string Designation { get; init; } = "";
@@ -126,6 +130,27 @@ public sealed class OfficeDirectory(string? path = null)
         contacts is not null && contacts.All(contact => !string.IsNullOrWhiteSpace(contact?.Name));
 
     public void Save(OfficeProfile value)
+        => WithWriteLock(() => Write(value));
+
+    public void Update(Func<OfficeProfile, OfficeProfile> change)
+        => WithWriteLock(() => Write(change(Read())));
+
+    private void WithWriteLock(Action action)
+    {
+        if (path is null) throw new InvalidOperationException("Office storage is unavailable.");
+        var key = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(path).ToUpperInvariant())));
+        using var mutex = new Mutex(false, $"EstiOffice-{key}");
+        try
+        {
+            if (!mutex.WaitOne(TimeSpan.FromSeconds(5))) throw new IOException("The office directory is busy. Try saving again.");
+        }
+        catch (AbandonedMutexException) { }
+        try { action(); }
+        finally { mutex.ReleaseMutex(); }
+    }
+
+    private void Write(OfficeProfile value)
     {
         if (path is null) throw new InvalidOperationException("Office storage is unavailable.");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -166,6 +191,7 @@ public sealed class OfficeDirectory(string? path = null)
         return new ProjectPartyDetails(contact.Address ?? "", contact.Contact ?? "", contact.Email ?? "", contact.Phone ?? "",
             contact.Reference ?? "", contact.Registration ?? "")
         {
+            DirectoryId = contact.Id, DirectoryNumber = contact.Number,
             LegalName = contact.LegalName, Branch = contact.Branch, Designation = contact.Designation, Website = contact.Website,
             Gstin = contact.Gstin, Pan = contact.Pan, RegistrationClass = contact.RegistrationClass,
             RegisteredWith = contact.RegisteredWith, RegistrationValidUntil = contact.RegistrationValidUntil,

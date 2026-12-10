@@ -1,5 +1,13 @@
 # ESTI changelog
 
+## 1.0.1
+
+- Adds the 11-group BIM catalogue, project-local custom items, and an explicit upgrade for projects using the original catalogue.
+- Guides building-item estimates through scope checkboxes, per-item specification dropdowns, and spreadsheet-style measurement entry.
+- Starts new estimates from saved building items and reviews quantities, effective specifications and rates by building and level.
+- Keeps manual, CAD CSV and frozen-specification estimate routes available.
+- Adds compact Carbon themes, nested project tabs, labelled action icons and fixed save commands for measurements and RA bills.
+
 ## 1.0.0
 
 - Prepared the first production-version Windows x64 WinUI package for local acceptance with offline help, the rate catalogue and the AutoCAD companion.

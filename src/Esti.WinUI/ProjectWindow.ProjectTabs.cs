@@ -22,6 +22,9 @@ public sealed partial class ProjectWindow
         _ => null
     };
 
+    private string? EstimateTab => tabEstimate is null ? null :
+        activeSection is "price" or "rate-analysis" ? "price" : "draft";
+
     private void SetSidebarSelection(string section)
     {
         syncingSidebar = true;
@@ -37,17 +40,16 @@ public sealed partial class ProjectWindow
         try
         {
             Select(ProjectTabs, parent);
-            Select(DesignTabs, parent == "levels" ? activeSection : null);
+            Select(DesignTabs, parent == "levels" ? activeSection == "specifications" ? "elements" : activeSection : null);
             Select(ContractTabs, parent == "agreement" ? activeSection == "bill" ? "billing" : activeSection : null);
-            Select(EstimateTabs, parent == "estimates" && tabEstimate is not null
-                ? activeSection is "price" or "rate-analysis" ? "price" : "draft" : null);
+            Select(EstimateTabs, parent == "estimates" ? EstimateTab : null);
         }
         finally { syncingProjectTabs = false; }
 
         static void Select(TabView tabs, string? section)
         {
             tabs.Visibility = section is null ? Visibility.Collapsed : Visibility.Visible;
-            if (section is not null)
+            if (section is not null && (tabs.SelectedItem as TabViewItem)?.Tag as string != section)
                 tabs.SelectedItem = tabs.TabItems.OfType<TabViewItem>().First(item => (string)item.Tag == section);
         }
     }
@@ -55,7 +57,7 @@ public sealed partial class ProjectWindow
     private async void SelectEstimateTab(object sender, SelectionChangedEventArgs args)
     {
         if (syncingProjectTabs || tabEstimate is not { } estimate ||
-            EstimateTabs.SelectedItem is not TabViewItem { Tag: string section }) return;
+            EstimateTabs.SelectedItem is not TabViewItem { Tag: string section } || section == EstimateTab) return;
         if (busy) { SyncProjectTabs(); return; }
         await Run(async () =>
         {
@@ -70,6 +72,9 @@ public sealed partial class ProjectWindow
     {
         if (syncingProjectTabs || !HasWorkbook || sender is not TabView tabs ||
             tabs.SelectedItem is not TabViewItem { Tag: string section }) return;
+        if (tabs == ProjectTabs && section == ProjectTab(activeSection)) return;
+        if (tabs == DesignTabs && activeSection == "specifications" && section == "elements") return;
+        if (tabs == ContractTabs && activeSection == "bill" && section == "billing") return;
         if (busy) { SyncProjectTabs(); return; }
         await NavigateToSection(section);
     }

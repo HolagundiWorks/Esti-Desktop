@@ -9,23 +9,21 @@ using Microsoft.UI.Xaml.Media;
 namespace Esti.WinUI;
 
 /// <summary>
-/// Shared setup for ESTI's tool windows so they match the shell: IBM Plex Sans inherited by every element,
-/// the shell's type ramp, its 24 px page padding and the workspace colours.
+/// Shared typography and native window setup for ESTI tools.
 /// </summary>
 internal static class ToolWindows
 {
     /// <summary>Page padding and spacing used by shell workspaces.</summary>
-    public static readonly Thickness PagePadding = new(24, 16, 24, 16);
+    public static readonly Thickness PagePadding = new(12);
     public const double Spacing = 12;
 
     private static ResourceDictionary Resources => Microsoft.UI.Xaml.Application.Current.Resources;
     public static FontFamily Font => (FontFamily)Resources["EstiFont"];
 
-    // The shell's type ramp: page title 32, section heading 20, body 14, caption 12.
     public static TextBlock Title(string text) => Styled(text, "WorkspaceHeading");
     public static TextBlock Heading(string text) => Styled(text, "WorkspaceSectionHeading");
-    public static TextBlock Body(string text) => Styled(text, "BodyTextBlockStyle");
-    public static TextBlock Caption(string text) => Styled(text, "CaptionTextBlockStyle");
+    public static TextBlock Body(string text) => Styled(text, "WorkspaceBody");
+    public static TextBlock Caption(string text) => Styled(text, "WorkspaceCaption");
 
     private static TextBlock Styled(string text, string style)
     {
@@ -59,23 +57,27 @@ internal static class ToolWindows
     {
         window.Title = title;
         window.AppWindow.Resize(new Windows.Graphics.SizeInt32(width, height));
-        var dark = theme == ElementTheme.Dark
-            || (theme == ElementTheme.Default && Microsoft.UI.Xaml.Application.Current.RequestedTheme == ApplicationTheme.Dark);
-        // Workspace layer colours from App.xaml (EstiLayer): #262626 dark, #FFFFFF light.
-        var layer = dark ? ColorHelper.FromArgb(255, 0x26, 0x26, 0x26) : Colors.White;
-        if (root is Panel panel && panel.Background is null) panel.Background = new SolidColorBrush(layer);
-        // A ContentControl lets FontFamily and FontSize inherit into every TextBlock, TextBox and list item.
         window.Content = new ContentControl
         {
-            Content = root, FontFamily = Font, FontSize = 14, RequestedTheme = theme,
+            Content = root, FontFamily = Font, FontSize = CarbonDesktop.BodySize,
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
             IsTabStop = false
         };
+        ApplyAppearance(window, theme);
+    }
+
+    public static void ApplyAppearance(Window window, ElementTheme theme)
+    {
+        if (window.Content is not ContentControl root) return;
+        root.RequestedTheme = theme;
+        var dark = theme == ElementTheme.Dark;
+        var highContrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
         if (window.AppWindow.TitleBar is { } bar && AppWindowTitleBar.IsCustomizationSupported())
         {
-            var background = root is Panel { Background: SolidColorBrush brush } ? brush.Color : layer;
-            bar.BackgroundColor = bar.ButtonBackgroundColor = bar.InactiveBackgroundColor = bar.ButtonInactiveBackgroundColor = background;
-            bar.ForegroundColor = bar.ButtonForegroundColor = dark ? Colors.White : Colors.Black;
+            bar.ResetToDefault();
+            bar.PreferredTheme = highContrast ? TitleBarTheme.UseDefaultAppMode : dark ? TitleBarTheme.Dark : TitleBarTheme.Light;
         }
+        root.Background = highContrast ? null : (SolidColorBrush)((ResourceDictionary)
+            Resources.ThemeDictionaries[dark ? "Default" : "Light"])["EstiLayer"];
     }
 }

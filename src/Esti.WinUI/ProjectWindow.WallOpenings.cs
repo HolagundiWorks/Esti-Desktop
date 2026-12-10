@@ -45,7 +45,7 @@ public sealed partial class ProjectWindow
                 if (list.SelectedItem is not OpeningRow row) return;
                 var confirmation = new ContentDialog { Title = "Remove opening?", XamlRoot = ShellRoot.XamlRoot,
                     PrimaryButtonText = "Remove", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
+                if (await ShowDialogAsync(confirmation) != ContentDialogResult.Primary) return;
                 var updated = wall with { WallOpenings = items.Where(item => item.Id != row.Opening.Id).ToArray() };
                 SaveWallOpenings(owner, path, updated);
                 ShowWallOpenings(updated);
@@ -127,16 +127,16 @@ public sealed partial class ProjectWindow
                 var confirm = new ContentDialog { Title = "Replace the aggregate opening area?", XamlRoot = ShellRoot.XamlRoot,
                     Content = $"The schedule will replace the saved aggregate deduction of {wall.OpeningArea} m².",
                     PrimaryButtonText = "Replace area", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
+                if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
             }
             SaveWallOpenings(owner, path, updated, updatedTypes);
             ShowWallOpenings(updated);
             ReportStatus("Wall opening saved.");
         };
-        page.Children.Add(Actions(Action("Save wall opening", SaveEditor, true), Action("Back to wall opening schedule", async () =>
+        SetFormActions(Action("Back to wall opening schedule", async () =>
         {
             if (await CanLeave()) ShowWallOpenings(wall);
-        })));
+        }), Action("Save wall opening", SaveEditor, true));
 
         static string Format(decimal? value) => value?.ToString(CultureInfo.CurrentCulture) ?? "";
         static decimal Number(TextBox field) => decimal.TryParse(field.Text.Trim(),

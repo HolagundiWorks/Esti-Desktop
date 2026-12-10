@@ -9,3 +9,5 @@ The activity identity uses the element ID and activity kind. The trace contains 
 Project-local types give standard dimensions a stable ID. Linked instances save matching dimensions and their type ID in the same transaction. A footing type provides length, breadth and thickness. Wall types provide thickness and structural member types provide breadth and depth. Length, count, level and source remain instance inputs except for the footing type's fixed length. New dimensions can be recorded as a new named type. This keeps earlier instances reproducible.
 
 The rectangular column and beam activities use an entered approved clear length, measured section dimensions and count. The trace records the concrete volume basis. The approved detail must account for ownership at junctions before dimensions are entered.
+
+Rectangular foundation excavation and PCC blinding are separate measured activities using independently entered dimensions, count and source. They remain unassigned unless explicitly mapped. The RCC family default does not price them. Overlap and contractual adjustments require reviewed inputs.

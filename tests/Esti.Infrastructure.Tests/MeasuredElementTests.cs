@@ -13,6 +13,46 @@ public sealed class MeasuredElementTests
         new("wall", "Wall 1", MeasuredElementKind.MasonryWall, "house", "base", "upper", 5m, .23m, null, 1, 1.89m, "Fixture A");
 
     [Fact]
+    public void FamilySuggestionsUseParentWorkDescriptionsAndCompatibleUnits()
+    {
+        var slab = new ProjectSpecification("m30", "M30", "M30 grade", "m³", "Fixture", "Concrete", ["RCC for slabs"]);
+        Assert.True(FamilySpecificationCatalogue.IsRelated("slabs", slab));
+        Assert.False(FamilySpecificationCatalogue.IsRelated("masonry", slab));
+        Assert.False(FamilySpecificationCatalogue.IsRelated("slabs", slab with { Unit = "litre" }));
+        Assert.True(FamilySpecificationCatalogue.IsCompatible("slabs", "m³"));
+    }
+
+    [Fact]
+    public void BimCrosswalkUsesSourceItemAndKeepsSteelRolesDistinct()
+    {
+        var rebar = new ProjectSpecification("bar", "11.32", "Reinforcement", "kg", "WORKS3.pdf · p. 60", "Steel", []);
+        var formwork = new ProjectSpecification("form", "11.54", "Aluminium formwork", "m2", "WORKS3.pdf · p. 70", "Steel", []);
+        Assert.Equal("Reinforcement", BimSorCrosswalk.Find(rebar)?.Activity);
+        Assert.Equal("Aluminium formwork", BimSorCrosswalk.Find(formwork)?.Activity);
+        Assert.Null(BimSorCrosswalk.Find(formwork with { Source = "Custom office catalogue" }));
+        Assert.True(FamilySpecificationCatalogue.IsRelated("foundations", formwork));
+        Assert.False(FamilySpecificationCatalogue.IsRelated("fabrication", formwork));
+        var anomaly = new ProjectSpecification("brick", "6.4", "Foundation masonry", "m2", "WORKS3.pdf · p. 3", "Masonry", []);
+        Assert.Contains("area unit", BimSorCrosswalk.Find(anomaly)?.Review);
+        Assert.Equal("m2", anomaly.Unit);
+    }
+
+    [Fact]
+    public void BimCatalogueUpgradePreservesExistingAssignments()
+    {
+        var families = new[] { new ElementFamily("slabs", "Slabs", "Structure") };
+        var current = new ElementCatalogue(1, "esti-elements", 1, "Fixture", "Apache-2.0", families);
+        var target = current with { Version = 2, Families = [.. families, new("roofing", "Roofs", "Envelope")] };
+        var setup = new ElementSetup(current.Id, 1, [new("slabs", true, "m20")])
+            { SpecificationOverrides = [new("slabs", "house", "upper", "m30")] };
+        var upgraded = setup.Upgrade(current, target);
+        Assert.Equal(2, upgraded.CatalogueVersion);
+        Assert.Equal(setup.Families, upgraded.Families);
+        Assert.Equal(setup.SpecificationOverrides, upgraded.SpecificationOverrides);
+        Assert.Throws<InvalidOperationException>(() => setup.Upgrade(current, target with { Families = [target.Families[1]] }));
+    }
+
+    [Fact]
     public void SlabShortlistPersistsAndLevelsCanUseDifferentGrades()
     {
         var family = new FamilySelection("slabs", true, "m20")
@@ -21,18 +61,27 @@ public sealed class MeasuredElementTests
             { SpecificationOverrides = [new("slabs", "house", "upper", "m30")] };
         var slab = new MeasuredElement("slab", "RCC slab", MeasuredElementKind.RectangularSlab,
             "house", "base", null, 5m, 4m, .15m, 2, 0, "Synthetic slab plan");
+        ProjectSpecification Concrete(string id, string code, string rate) =>
+            new(id, code, $"RCC {code}", "m³", "Fixture", "Concrete", [])
+            {
+                CatalogueWork = new(id, 1, $"RCC {code}", "m³", "Fixture", "1", "Test", "Test", "")
+                    { Code = code, Currency = "INR", Rate = rate }
+            };
         var temp = Directory.CreateTempSubdirectory("esti-slab-spec-");
         try
         {
             var path = Path.Combine(temp.FullName, "slab.esti");
             var store = new SqliteProjectWorkbook();
             store.Create(path, new("SLAB", "Synthetic slab", "", "")
-                { Profile = new() { BuildingSetup = Buildings(), ElementSetup = setup, MeasuredElements = [slab] } });
-            var profile = store.Open(path).Details.Profile;
+                { Profile = new() { BuildingSetup = Buildings(), ElementSetup = setup,
+                    MeasuredElements = [slab, slab with { Id = "upper-slab", BaseLevelId = "upper" }],
+                    Specifications = [Concrete("m20", "M20", "100"), Concrete("m30", "M30", "150")] } });
+            var owner = store.Open(path);
+            var profile = owner.Details.Profile;
             var saved = Assert.Single(profile.ElementSetup!.Families);
             Assert.Equal(new[] { "m20", "m30" }, saved.AllowedSpecificationSourceIds);
             Assert.False(saved.AllowsSpecification("unrelated"));
-            var storedSlab = Assert.Single(profile.MeasuredElements!);
+            var storedSlab = profile.MeasuredElements![0];
             var lower = MeasuredElementQuantities.Calculate(storedSlab, profile.BuildingSetup, profile.ElementSetup);
             var upper = MeasuredElementQuantities.Calculate(storedSlab with { BaseLevelId = "upper" },
                 profile.BuildingSetup, profile.ElementSetup);
@@ -40,6 +89,28 @@ public sealed class MeasuredElementTests
             Assert.Equal(6m, lower.Net);
             Assert.Equal(new EffectiveFamilySpecification("m20", SpecificationScope.Project), lower.Specification);
             Assert.Equal(new EffectiveFamilySpecification("m30", SpecificationScope.Level), upper.Specification);
+            Assert.Null(profile.SpecificationsFrozenAt);
+            Assert.True(ElementEstimateDraft.HasMeasuredScope(profile));
+            Assert.False(ElementEstimateDraft.HasMeasuredScope(profile with { ElementSetup = setup with { Families = [] } }));
+            var estimate = store.CreateEstimateFromElements(path, owner, new("Building estimate", EstimateType.Detailed, ""));
+            var draft = store.ReadDraft(path, owner.Id, estimate.Id);
+            Assert.Collection(draft.Items,
+                item =>
+                {
+                    Assert.Equal(("House", "Base", "m20"), (item.Package, item.Chapter, item.ResourceId));
+                    Assert.Contains("Specification scope Project", item.Rows[0].Notes);
+                },
+                item =>
+                {
+                    Assert.Equal(("House", "Upper", "m30"), (item.Package, item.Chapter, item.ResourceId));
+                    Assert.Contains("Specification scope Level", item.Rows[0].Notes);
+                });
+            Assert.Equal(1500m, EstimatePricing.Calculate(draft, store.OpenReadOnly(path).Resources).Total);
+            var changed = ElementEstimateDraft.Build(owner, [new("slab:slab-concrete", null, null, "Approved specification")
+                { SpecificationSourceId = "m30" }]);
+            Assert.Equal("m30", Assert.Single(changed.Resources).Id);
+            Assert.Contains("Activity specification override M30", changed.Items[0].Rows[0].Notes);
+            Assert.Equal(1800m, EstimatePricing.Calculate(new(0, changed.Items), changed.Resources).Total);
         }
         finally
         {
@@ -309,5 +380,50 @@ public sealed class MeasuredElementTests
             Assert.Empty(workbook.OpenReadOnly(path).Estimates);
         }
         finally { root.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void CustomScopeMeasurementRoundTripsWithItsOwnFamilyAndSpecification()
+    {
+        var root = Directory.CreateTempSubdirectory("esti-custom-scope-");
+        try
+        {
+            var path = Path.Combine(root.FullName, "scope.esti");
+            var workbook = new SqliteProjectWorkbook();
+            var project = workbook.Create(path, new ProjectDetails("P", "Synthetic project", "", ""));
+            var custom = new CustomScopeItem("custom-item-screen", "Screen", MeasuredElementKind.AcpPanel);
+            var setup = new ElementSetup("fixture", 1, [new(custom.Id, true, "screen-spec")]) { CustomItems = [custom] };
+            var element = new MeasuredElement("panel", "Panel 1", custom.Geometry, "house", "base", null,
+                3m, 2m, null, 2, 0, "Synthetic dimensions") { CustomScopeItemId = custom.Id };
+            var profile = project.Details.Profile with { BuildingSetup = Buildings(), ElementSetup = setup, MeasuredElements = [element] };
+            workbook.Save(path, project with { Details = project.Details with { Profile = profile } });
+            var stored = workbook.Open(path).Details.Profile;
+            Assert.Equal(custom, Assert.Single(stored.ElementSetup!.CustomItems!));
+            var saved = Assert.Single(stored.MeasuredElements!);
+            Assert.Equal(custom.Id, saved.FamilyId);
+            var quantity = MeasuredElementQuantities.Calculate(saved, stored.BuildingSetup, stored.ElementSetup);
+            Assert.Equal("panel:custom-area", quantity.ActivityId);
+            Assert.Equal(12m, quantity.Net);
+            Assert.Equal("screen-spec", quantity.Specification?.SourceId);
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Theory]
+    [InlineData(MeasuredElementKind.FoundationExcavation, "pit:foundation-excavation")]
+    [InlineData(MeasuredElementKind.FoundationBlinding, "pit:foundation-blinding")]
+    public void FoundationDependenciesUseIndependentDimensionsAndDoNotInheritConcrete(
+        MeasuredElementKind kind, string activityId)
+    {
+        var element = new MeasuredElement("pit", "Foundation activity", kind,
+            "house", "base", null, 3m, 2m, .25m, 2, 0, "Independent measured detail");
+        var configuration = new ElementSetup("fixture", 1, [new("foundations", true, "rcc")]);
+        var result = MeasuredElementQuantities.Calculate(element, Buildings(), configuration);
+        Assert.Equal(activityId, result.ActivityId);
+        Assert.Equal(3m, result.Net);
+        Assert.Null(result.Specification);
+        Assert.NotNull(configuration.ResolveSpecification("foundations", "house", "base"));
+        Assert.Throws<ArgumentException>(() =>
+            MeasuredElementQuantities.Calculate(element with { FootingThickness = 0 }, Buildings(), configuration));
     }
 }

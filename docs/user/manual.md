@@ -9,7 +9,10 @@ The [WinUI 3 preview](#winui-3-preview) and [WPF release baseline](#wpf-release-
 - Create directory records under **Office → Clients** and **Office → Contractors**. In **New project**, select both parties from their dropdowns to fill the saved contact details. The workbook retains a copy. Enter the project-specific client requisition reference separately. **Office → Company settings** maintains company details and the engineer profiles.
 - Open **Resources → RateCard** to browse the bundled `2026-Q1` catalogue, pin eligible work items, or export and create a quarterly version. In the table, select a heading to sort and select it again to reverse the order. Numeric rates sort by value and unpriced entries follow priced entries. Column headings stay visible during vertical scrolling. Scroll sideways to see additional columns.
 - Open **Contracts and billing → Agreement schedule**, select the contractor and base quarter, add work and enter any rate overrides. Freeze to publish an ID such as `2026-Q1-C01-A`. **Start contractor rate revision** opens an editable copy. The next freeze yields `2026-Q1-C01-B` and both versions remain available in RateCard.
-- Open **Project → Estimates** to create or open an estimate. Add a work item with a compatible quantity template, then use **Add measurement row** to enter the count, dimensions and optional formula. Open **Pricing and issue** for rate analysis, approval, revisions, and priced or unpriced reports.
+- Open **Estimates → New building-item estimate** after saving the building scope. Use **New manual estimate** for direct work-item and measurement entry. Open **Pricing and issue** for rate analysis, approval, revisions, and priced or unpriced reports.
+- In an editable measurement grid, **Tab** follows the native field order. **Enter** in a text or number cell moves to the same column in the next editable row. At the end of a populated item, Enter opens a blank row for continued entry. **Save measurements** stays visible at the bottom right while you scroll. Use **F6** to focus the command or **Ctrl+S** to save from the grid.
+
+WinUI assigns new master records a number on save. Projects use `PRJ-YYYY-NNNN` (for example, `PRJ-2026-0001`), clients use `CLT-NNNNN`, and contractors use `CTR-NNNNN`. Project sequences restart each calendar year. Client and contractor sequences continue across years. Existing references remain as recorded.
 
 ## WPF release baseline
 
@@ -64,15 +67,15 @@ The bottom bar has two tools that open in their own windows:
 
 ### Building and levels
 
-Open a project and choose **Building and levels**. Enter the project datum in metres. Add a building, name its levels and enter each level's signed offset from the datum or an earlier level in that building. Save to see the resolved elevations. The setup is optional for existing estimating workflows.
+Open **Building and levels → Project datum**. Enter the surveyed elevations of **Natural Ground Level**, **Road Level** and **Plinth Level** in metres using one benchmark. Choose which is **LVL 0 (±0.00)**. ESTI shows the other two as offsets from that datum. Enter the default lintel height above the finished floor if known.
+
+In each building tab, enter how many levels are above and below LVL 0, then choose **Generate numbered levels**. Enter positive offsets for LVL 1 and above, and negative offsets for LVL -1 and below. Set a lintel height override on a level if it differs from the project default. Save to use the levels in element and specification assignments. Changing the datum keeps numbered offsets and moves their surveyed elevations accordingly. Existing numeric datums and custom levels remain available. Levels referenced by existing project records are protected when reducing counts.
 
 For a blank BOQ, choose **Estimates → New manual estimate** and add your own work descriptions and measurement templates.
 
-In **Building and levels**, choose **Open element families** to select the trades that apply to this project. Assign work from the saved project specification list and save the configuration. An enabled family with a specification is **Not started** until it has measurements. Disabling a family retains its assignment for later use.
-
-After saving the building and family settings, choose **Building and level specifications**. Select the location and family, then inherit the parent selection, clear it at this scope, or choose a saved work specification. The inspector shows the effective specification and its source. Save to apply the changes.
-
-In **Element families**, enable the families in scope and save them before opening a family's **Specifications**. Select the applicable project specification items and optionally set one default. For example, select M20 and M30 for **Slabs**, then use **Building and level specifications** to assign M30 to an upper level. A saved assignment remains in effect if it is later removed from the available choices, until you change or clear that assignment.
+1. In **Design and specifications → Scope of work**, tick the items to include and choose **Save and select specifications**. Use **Add custom BIM item** for a missing item. Custom items support rectangular area or volume and are saved in the project.
+2. Choose a default from each checked item's specification dropdown. Use **Browse specifications** to add compatible catalogue work or publish a custom specification. Save the mapping, then return to the specification table. Use **Level specifications** when assignments vary by location. Choose **Save and enter measurements** to proceed.
+3. Choose the building and enter each row's description, level, dimensions, count and source. Use **Add measurement row** for additional occurrences or a different measurement type. Tab moves between cells and Enter moves down to the next editable cell in that column. Blank rows are skipped. Resolve any missing prerequisites shown above the table, then choose **Save measurement rows**. Use **Review saved measurements** for quantity traces and detailed editors.
 
 In **Measured elements**, select a family to see its measurements and add actions. Each measurement editor offers only dimension types for that element kind. For rectangular RCC slabs, enter the clear plan length, breadth, thickness and count. For a rectangular footing, enter the approved or measured length, breadth, thickness and count of identical footings. For a wall, select its base and top levels, then enter length, thickness and the verified total opening area. Enter zero opening area for a solid wall. Select a saved element to review its gross volume, deductions, net geometric volume, source and formula.
 
@@ -82,7 +85,9 @@ Choose **Wall finish surfaces** to assign plaster, paint or cladding separately 
 
 Enable **Stairs and ramps**, **Fabrication**, or **Glazing and cladding** to add a stair waist, fabricated member or rectangular panel. Enter the measured inclined length for a stair waist or the approved unit mass for a fabricated member. Glazing and ACP quantities use rectangular panel dimensions.
 
-Choose **Estimates → New estimate from measured elements** to create a separate snapshot of the saved quantities. Review geometric quantities against contract measurement rules, resolve unmapped rates and check composite coverage before issue. For CAD quantities, choose **Import CAD takeoff CSV**, review the rows and create an unpriced draft. A revised export creates a separate draft for comparison.
+For foundations, **Add foundation excavation** and **Add foundation blinding** record independent rectangular volumes. Enter the measured length, breadth and depth, the number of identical occurrences and the source reference. Measure overlapping pits as non-overlapping portions. Select the appropriate mapped volume specification when entering each activity. Excavation and blinding do not inherit the RCC footing specification.
+
+Choose **New building-item estimate** from **Estimates** or **Measured elements**. Review quantities by building and level, the effective specification and rate for each activity, and any contract quantity or composite coverage before creating the draft. The estimate snapshots the saved scope. Unmapped rates remain available for pricing review before issue. For CAD quantities, choose **Import CAD takeoff CSV**, review the rows and create an unpriced draft. A revised export creates a separate draft for comparison.
 
 During **Review measured scope**, apply a documented quantity override or choose the covering activity for work included in a composite rate. Covered work keeps its measurement and contributes zero separately billed amount once the covering line is priced. The contract reference is retained with the generated item.
 
@@ -123,12 +128,14 @@ When you pin an SOR work, ESTI suggests the matching template from its unit and 
 
 Backups contain committed data. Restoring creates a separate workbook and preserves the original backup. See [workbook compatibility](../workbook-format.md) for schema details.
 
-## Freeze project specifications and start an estimate
+## Save project specifications and assign them to building items
 
-1. In the WinUI preview, open **Estimates → New estimate** to start the specification wizard, or open **Specifications** directly.
-2. Choose a catalogue version, filter by category, code or description, and add the work items you want. For extra work, expand **Publish additional work**, enter the specification and unit, then publish and add it. Choose **Save specification draft** if you want to resume later.
-3. Select **Review specifications**, check the selected work and units, then confirm **Freeze specifications**. The frozen project list is locked. You can still open estimates that existed before the freeze.
-4. Enter the name and type of the new estimate. **Create estimate** opens Measurements with the frozen work items already listed. Catalogue work keeps the selected rate and source. Older saved specifications without a catalogue snapshot start unpriced.
+Existing projects can choose **Upgrade to BIM element catalogue** to adopt the 11-group hierarchy while keeping assignments and measurements. During estimate review, **Activity specification** assigns compatible saved work to an individual measured activity. Enter a contract reference for the override.
+
+1. Save **Building and levels**, then choose the applicable BIM items under **Scope of work**.
+2. Choose a saved specification or add one using **Browse specifications** for the selected item. Saving the scope keeps the definition in the project specification library.
+3. Assign the saved specifications to families. Set a default where appropriate and override it under **Level specifications** when a building or level uses different work. Save the measurements.
+4. Start a **New building-item estimate** and review the generated quantities. The building-item route accepts saved project specifications before freezing. **New estimate from frozen specifications** remains available under **Other estimate routes** for traditional work schedules.
 
 To request contractor rates, open **Agreement** and choose a contractor. New schedules use the saved project specifications. Use **Add missing project specifications** to bring additions into an existing draft. Export a blank quote request, ask the contractor to fill **RateINR** while retaining the headers and identifiers, then import and review the rates before freezing the agreement.
 

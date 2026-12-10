@@ -2,7 +2,7 @@
 
 Use this checklist with the [audit](product-readiness-audit.md) and [release engineering guide](build-and-release.md). Update evidence for each build.
 
-## 1.0.0 local acceptance
+## 1.0.1 acceptance testing
 
 See the [system qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md) for the current package and test results.
 

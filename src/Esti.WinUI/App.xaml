@@ -10,16 +10,37 @@
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="EstiBackground" Color="#F4F4F4" />
                     <SolidColorBrush x:Key="EstiLayer" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="EstiBorder" Color="#E0E0E0" />
+                    <SolidColorBrush x:Key="EstiDangerBackground" Color="#DA1E28" />
+                    <SolidColorBrush x:Key="EstiDangerText" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="EstiText" Color="#161616" />
+                    <SolidColorBrush x:Key="EstiTextSecondary" Color="#525252" />
+                    <SolidColorBrush x:Key="AccentButtonBackground" Color="#0F62FE" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#0050E6" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#002D9C" />
                     <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-light.png" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="EstiBackground" Color="#161616" />
                     <SolidColorBrush x:Key="EstiLayer" Color="#262626" />
+                    <SolidColorBrush x:Key="EstiBorder" Color="#393939" />
+                    <SolidColorBrush x:Key="EstiDangerBackground" Color="#DA1E28" />
+                    <SolidColorBrush x:Key="EstiDangerText" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="EstiText" Color="#F4F4F4" />
+                    <SolidColorBrush x:Key="EstiTextSecondary" Color="#C6C6C6" />
+                    <SolidColorBrush x:Key="AccentButtonBackground" Color="#0F62FE" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#0050E6" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#002D9C" />
                     <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-dark.png" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource SystemColorWindowColor}" />
                     <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                    <SolidColorBrush x:Key="EstiText" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="EstiTextSecondary" Color="{ThemeResource SystemColorWindowTextColor}" />
                     <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-dark.png" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
@@ -37,6 +58,29 @@
             <CornerRadius x:Key="ScrollBarCornerRadius">0</CornerRadius>
             <x:Double x:Key="NavigationViewSelectionIndicatorRadius">0</x:Double>
             <FontFamily x:Key="EstiFont">ms-appx:///Assets/IBMPlexSans-Regular.ttf#IBM Plex Sans</FontFamily>
+            <FontFamily x:Key="EstiNumericFont">ms-appx:///Assets/IBMPlexMono-SemiBold.ttf#IBM Plex Mono</FontFamily>
+            <x:Double x:Key="EstiBodySize">12</x:Double>
+            <x:Double x:Key="EstiLabelSize">11</x:Double>
+            <Thickness x:Key="EstiWorkspacePadding">12</Thickness>
+            <Thickness x:Key="EstiPanelPadding">8</Thickness>
+            <Style x:Key="DangerConfirmationButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+                <Setter Property="Background" Value="{ThemeResource EstiDangerBackground}" />
+                <Setter Property="Foreground" Value="{ThemeResource EstiDangerText}" />
+            </Style>
+            <Style x:Key="WorkspaceDivider" TargetType="Border">
+                <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />
+                <Setter Property="BorderThickness" Value="0,0,0,1" />
+            </Style>
+            <Style x:Key="WorkspaceBody" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
+                <Setter Property="FontSize" Value="{StaticResource EstiBodySize}" />
+                <Setter Property="Foreground" Value="{ThemeResource EstiText}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="WorkspaceCaption" TargetType="TextBlock" BasedOn="{StaticResource WorkspaceBody}">
+                <Setter Property="FontSize" Value="{StaticResource EstiLabelSize}" />
+                <Setter Property="Foreground" Value="{ThemeResource EstiTextSecondary}" />
+            </Style>
             <Style x:Key="ShellIcon" TargetType="FontIcon">
                 <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
                 <Setter Property="FontSize" Value="16" />
@@ -44,20 +88,27 @@
             </Style>
             <Style x:Key="WorkspaceHeading" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
                 <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
-                <Setter Property="FontSize" Value="32" />
-                <Setter Property="Margin" Value="0,0,0,4" />
+                <Setter Property="FontSize" Value="18" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource EstiText}" />
                 <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
             <Style x:Key="WorkspaceSectionHeading" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
                 <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource EstiText}" />
                 <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
             <Style x:Key="RateTableHeader" TargetType="Grid">
                 <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
             </Style>
             <Style x:Key="RateTableCell" TargetType="Border">
-                <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />
                 <Setter Property="BorderThickness" Value="0,0,1,1" />
+            </Style>
+            <Style x:Key="TableHeaderCell" TargetType="Border" BasedOn="{StaticResource RateTableCell}">
+                <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

@@ -9,6 +9,7 @@ namespace Esti.WinUI;
 
 public sealed partial class ProjectWindow
 {
+    private enum EstimateStart { BuildingItems, Manual, FrozenSpecifications }
     private sealed record EstimateChoice(Estimate Estimate)
     {
         public string Label => $"{Estimate.Details.Name} · {Estimate.Details.Type} · {Estimate.Details.Purpose}";
@@ -37,17 +38,8 @@ public sealed partial class ProjectWindow
             if (list.SelectedItem is EstimateChoice item) ShowPrice(item.Estimate);
             return Task.CompletedTask;
         });
-        var add = Action("New estimate", () => { EditEstimate(null); return Task.CompletedTask; }, true);
-        add.IsEnabled = !readOnly;
-        var manual = Action("New manual estimate", () => { EditEstimate(null, manual: true); return Task.CompletedTask; });
-        manual.IsEnabled = !readOnly;
-        var generated = Action("New estimate from measured elements", () =>
-        {
-            EditEstimate(null, fromElements: true);
-            return Task.CompletedTask;
-        });
-        generated.IsEnabled = !readOnly && (project.Details.Profile.MeasuredElements is { Count: > 0 } ||
-            project.Details.Profile.RoomFinishes is { Count: > 0 });
+        var add = Action("New building-item estimate", () => { EditEstimate(null); return Task.CompletedTask; }, true);
+        var manual = Action("New manual estimate", () => { EditEstimate(null, EstimateStart.Manual); return Task.CompletedTask; });
         void UpdateActions()
         {
             open.IsEnabled = price.IsEnabled = list.SelectedItem is EstimateChoice;
@@ -55,23 +47,47 @@ public sealed partial class ProjectWindow
         }
         list.SelectionChanged += (_, _) => UpdateActions();
         UpdateActions();
-        page.Children.Add(Actions(add, manual, edit, open, price));
-        page.Children.Add(generated);
-        if (!readOnly) page.Children.Add(Action("Import CAD takeoff CSV", ImportCadTakeoff));
-        page.Children.Add(entries.Length == 0 ? Label("No estimates in this workbook.") : list);
+        if (!readOnly)
+        {
+            page.Children.Add(add);
+            var alternate = DetailCard("Other estimate routes", out var alternateCard);
+            alternate.Children.Add(Actions(manual,
+                Action("New estimate from frozen specifications", () =>
+                {
+                    EditEstimate(null, EstimateStart.FrozenSpecifications);
+                    return Task.CompletedTask;
+                }), Action("Import CAD takeoff CSV", ImportCadTakeoff)));
+            page.Children.Add(alternateCard);
+        }
+        var register = DetailCard("Estimate register", out var registerCard);
+        register.Children.Add(entries.Length == 0 ? Label("No estimates in this workbook.") : list);
+        if (entries.Length > 0) register.Children.Add(Actions(open, price, edit));
+        page.Children.Add(registerCard);
     }
 
-    private void EditEstimate(Estimate? estimate, bool manual = false, bool fromElements = false)
+    private void EditEstimate(Estimate? estimate, EstimateStart start = EstimateStart.BuildingItems)
     {
         var file = projectPath!;
         var owner = project!;
-        if (estimate is null && !manual && !fromElements && owner.Details.Profile.SpecificationsFrozenAt is null)
+        if (estimate is null && start == EstimateStart.FrozenSpecifications && owner.Details.Profile.SpecificationsFrozenAt is null)
         {
             ShowSpecifications(startEstimate: true);
             return;
         }
+        var fromElements = estimate is null && start == EstimateStart.BuildingItems;
+        if (fromElements && !ElementEstimateDraft.HasMeasuredScope(owner.Details.Profile))
+        {
+            var setup = Show("estimate-edit", "Prepare the building-item estimate", EstimateBreadcrumbs());
+            setup.Children.Add(Label("Set up the building and levels, enable its element families, save and assign project specifications, then record measurements."));
+            setup.Children.Add(Actions(
+                Action("Building and levels", () => { ShowBuildingSetup(); return Task.CompletedTask; }),
+                Action("Elements and specifications", () => { ShowElements(); return Task.CompletedTask; }),
+                Action("Measured elements", () => { ShowMeasuredElements(); return Task.CompletedTask; })));
+            return;
+        }
+        var manual = start == EstimateStart.Manual;
         var initial = estimate?.Details ?? new EstimateDetails("", EstimateType.Detailed, "");
-        var page = Show("estimate-edit", estimate is null ? "New estimate" : "Edit estimate", EstimateBreadcrumbs());
+        var page = Show("estimate-edit", fromElements ? "New building-item estimate" : estimate is null ? "New estimate" : "Edit estimate", EstimateBreadcrumbs());
         if (fromElements) page.Children.Add(Label("This creates a separate draft from saved geometric quantities. Review contractual quantities and unresolved rates before issue."));
         var name = AddText(page, "Estimate name (required)", initial.Name);
         AutomationProperties.SetIsRequiredForForm(name, true);
@@ -98,8 +114,8 @@ public sealed partial class ProjectWindow
             ReportStatus(estimate is null && !manual ? "Estimate created from the frozen specifications." : "Estimate saved.");
             return Task.CompletedTask;
         };
-        page.Children.Add(Actions(Action(fromElements ? "Review measured scope" : estimate is null ? "Create estimate" : "Save estimate", SaveEditor, true),
-            Action("Cancel", () => { ShowEstimates(estimate?.Id); return Task.CompletedTask; })));
+        SetFormActions(Action("Cancel", () => { ShowEstimates(estimate?.Id); return Task.CompletedTask; }),
+            Action(fromElements ? "Review measured scope" : estimate is null ? "Create estimate" : "Save estimate", SaveEditor, true));
     }
 
     private void ShowDraft(Estimate estimate, string? selected = null, bool focusWorkItem = false)
@@ -127,11 +143,6 @@ public sealed partial class ProjectWindow
             EditMeasurement(estimate, saved, item, item.Rows.FirstOrDefault(row => row.Id == rowId));
             return Task.CompletedTask;
         }));
-        var commands = new List<Button>
-        {
-            Action("Back to estimates", () => { ShowEstimates(estimate.Id); return Task.CompletedTask; }),
-            Action("Pricing and issue", () => { ShowPrice(estimate); return Task.CompletedTask; })
-        };
         if (editable)
         {
             SaveEditor = () =>
@@ -143,9 +154,8 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             };
             hasPendingEdit = () => book.Changed() || rateVersion != draft.PricingPolicy.RateVersion;
-            commands.Insert(0, Action("Save measurements", SaveEditor, true));
+            SetFormActions(Action("Save measurements", SaveEditor, true));
         }
-        page.Children.Add(Actions([.. commands]));
         var versionPicker = new ComboBox { Header = "SOR rate version", ItemsSource = versions, SelectedItem = rateVersion,
             IsEnabled = editable, MinWidth = 200 };
         page.Children.Add(versionPicker);
@@ -225,8 +235,8 @@ public sealed partial class ProjectWindow
                 : "Measurement saved.");
             return Task.CompletedTask;
         };
-        page.Children.Add(Actions(Action("Save measurement", SaveEditor, true),
-            Action("Cancel", () => { ShowDraft(estimate, item.Id); return Task.CompletedTask; })));
+        SetFormActions(Action("Cancel", () => { ShowDraft(estimate, item.Id); return Task.CompletedTask; }),
+            Action("Save measurement", SaveEditor, true));
     }
 
     private sealed record IssueChoice(string Label, ApprovedEstimate? Issue);
@@ -253,7 +263,6 @@ public sealed partial class ProjectWindow
             if (picker.SelectedItem is IssueChoice selected) ShowPrice(estimate, selected.Issue?.Revision, focusRevision: true);
             return Task.CompletedTask;
         });
-        page.Children.Add(Actions(Action("Back to measurements", () => { ShowDraft(estimate); return Task.CompletedTask; })));
         page.Children.Add(picker);
         if (focusRevision) FocusWhenLoaded(picker);
         page.Children.Add(Label(priced.Total is {} total ? $"{priced.Policy.Currency} {total:N2}"
@@ -278,7 +287,7 @@ public sealed partial class ProjectWindow
             {
                 var dialog = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Freeze the saved estimate revision?",
                     PrimaryButtonText = "Approve", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+                if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
                 workbook.Approve(path, owner.Id, estimate.Id, draft.Version, approver.Text);
                 ShowPrice(estimate);
                 ReportStatus($"Revision {draft.RevisionNumber} approved.");
@@ -427,8 +436,8 @@ public sealed partial class ProjectWindow
             ReportStatus("Rate analysis saved.");
             return Task.CompletedTask;
         };
-        page.Children.Add(Actions(Action("Save rate analysis", SaveEditor, true),
-            Action("Cancel", () => { ShowPrice(estimate); return Task.CompletedTask; })));
+        SetFormActions(Action("Cancel", () => { ShowPrice(estimate); return Task.CompletedTask; }),
+            Action("Save rate analysis", SaveEditor, true));
     }
 
     private static decimal ParseNumber(string text, string label) => decimal.TryParse(text.Trim(),

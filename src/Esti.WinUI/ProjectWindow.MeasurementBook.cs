@@ -185,11 +185,10 @@ public sealed partial class ProjectWindow
         {
             var border = new Border
             {
-                Child = content, Padding = new Thickness(8, 6, 8, 6),
-                BorderBrush = (Brush)Microsoft.UI.Xaml.Application.Current.Resources["CardStrokeColorDefaultBrush"],
+                Child = content, Padding = CarbonDesktop.CellPadding,
+                Style = (Style)CarbonDesktop.Resources[header ? "TableHeaderCell" : "RateTableCell"],
                 BorderThickness = new Thickness(column == 0 ? 1 : 0, 0, 1, 1)
             };
-            if (header) border.Background = (Brush)Microsoft.UI.Xaml.Application.Current.Resources["CardBackgroundFillColorSecondaryBrush"];
             if (content is FrameworkElement element && right) element.HorizontalAlignment = HorizontalAlignment.Right;
             Grid.SetColumn(border, column);
             Grid.SetColumnSpan(border, span);
@@ -198,7 +197,7 @@ public sealed partial class ProjectWindow
 
         public static TextBlock Text(string value, bool strong = false) => new()
         {
-            Text = value, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center,
+            Text = value, Style = (Style)CarbonDesktop.Resources["WorkspaceBody"], VerticalAlignment = VerticalAlignment.Center,
             FontWeight = strong ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal
         };
 
@@ -225,7 +224,8 @@ public sealed partial class ProjectWindow
             private readonly TextBlock unit = Text("");
             private readonly TextBlock diagnostic = Text("");
             private readonly StackPanel details = new() { Visibility = Visibility.Collapsed };
-            private readonly Button toggle = new() { MinHeight = 32, Padding = new Thickness(8, 2, 8, 2) };
+            private readonly Button toggle = new() { MinHeight = CarbonDesktop.CompactControlHeight,
+                Padding = CarbonDesktop.ControlPadding, FontFamily = CarbonDesktop.Font, FontSize = CarbonDesktop.BodySize };
             private readonly int number;
             private bool built;
 
@@ -328,7 +328,9 @@ public sealed partial class ProjectWindow
                     if (book.editable)
                     {
                         AddRow(null);
-                        var add = new Button { Content = "Add row", MinHeight = 32, Margin = new Thickness(0, 8, 0, 0) };
+                        var add = new Button { MinHeight = CarbonDesktop.CompactControlHeight, Padding = CarbonDesktop.ControlPadding,
+                            Margin = new Thickness(0, 8, 0, 0) };
+                        CarbonActionIcons.SetLabel(add, "Add row");
                         add.Click += (_, _) => AddRow(null).Focus();
                         AutomationProperties.SetName(add, $"Add measurement row to item {number}");
                         details.Children.Add(add);
@@ -345,6 +347,14 @@ public sealed partial class ProjectWindow
                 rows.Add(editor);
                 rowPanel.Children.Add(editor.Root);
                 return editor;
+            }
+
+            private bool MoveDown(RowEditor current, int column)
+            {
+                var index = rows.IndexOf(current);
+                var next = rows.Skip(index + 1).FirstOrDefault(row => !row.Removed && row.Editable);
+                if (next is null && current.Read() is not null) next = AddRow(null);
+                return next?.Focus(column) == true;
             }
 
             /// <summary>The item as edited; an item that was never expanded is unchanged.</summary>
@@ -398,14 +408,14 @@ public sealed partial class ProjectWindow
                     seed = row ?? new MeasurementRow(Guid.NewGuid().ToString("N"), "", false, "1", "", "", "", "", "");
                     Editable = owner.book.editable && row?.Evidence is null && row?.AssemblyOutput != true;
                     var values = new[] { seed.A, seed.B, seed.C };
-                    description = Input(seed.Description, "Location or description", left: true);
+                    description = Input(seed.Description, "Location or description", column: 0, left: true);
                     deduct = new CheckBox { IsChecked = seed.Deduct, MinWidth = 0, IsEnabled = Editable, HorizontalAlignment = HorizontalAlignment.Center };
                     AutomationProperties.SetName(deduct, "Deduct");
-                    count = Input(original is null ? "" : seed.Count, "Nos");
+                    count = Input(original is null ? "" : seed.Count, "Nos", column: 1);
                     for (var slot = 0; slot < 3; slot++)
                     {
                         var field = Array.IndexOf(owner.slots, slot);
-                        dimensions[slot] = Input(field >= 0 ? values[field] : "", owner.headers[slot]);
+                        dimensions[slot] = Input(field >= 0 ? values[field] : "", owner.headers[slot], column: slot + 2);
                         if (field < 0) { dimensions[slot].IsEnabled = false; dimensions[slot].PlaceholderText = "—"; }
                     }
                     if (seed.Formula.Length > 0)
@@ -420,21 +430,21 @@ public sealed partial class ProjectWindow
                     Root.Children.Add(Cell(quantity, 7, right: true));
                     if (Editable)
                     {
-                        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-                        Button Icon(string glyph, string name, RoutedEventHandler click)
+                        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = CarbonDesktop.CommandGap };
+                        Button Icon(string name, RoutedEventHandler click, bool remove = false)
                         {
-                            var button = new Button { Content = new FontIcon { Glyph = glyph, FontSize = 14 }, Padding = new Thickness(6), MinWidth = 0 };
-                            AutomationProperties.SetName(button, name);
-                            ToolTipService.SetToolTip(button, name);
+                            var button = new Button { Padding = new Thickness(CarbonDesktop.CommandGap),
+                                MinWidth = CarbonDesktop.CompactControlHeight, MinHeight = CarbonDesktop.CompactControlHeight };
+                            CarbonActionIcons.SetMeasurementIcon(button, remove, name);
                             button.Click += click;
                             return button;
                         }
                         if (owner.book.openDetails is { } open)
-                            actions.Children.Add(Icon("", "Formula and notes", (_, _) =>
+                            actions.Children.Add(Icon("Formula and notes", (_, _) =>
                             {
                                 if (Read() is { } current) open(owner.Item.Id, current.Id);
                             }));
-                        actions.Children.Add(Icon("", "Remove row", (_, _) => owner.Remove(this)));
+                        actions.Children.Add(Icon("Remove row", (_, _) => owner.Remove(this), remove: true));
                         Root.Children.Add(Cell(actions, 8));
                     }
                     deduct.Click += (_, _) => owner.Changed();
@@ -447,16 +457,27 @@ public sealed partial class ProjectWindow
                 public Control First => description;
                 public string? Id => Read()?.Id;
 
-                public void Focus() => description.Focus(FocusState.Programmatic);
+                public bool Focus(int column = 0) => (column switch
+                {
+                    0 => description, 1 => count, _ => dimensions[column - 2]
+                }).Focus(FocusState.Programmatic);
                 public void Number(int number) => serial.Text = number.ToString(CultureInfo.InvariantCulture);
 
-                private TextBox Input(string value, string name, bool left = false)
+                private TextBox Input(string value, string name, int column, bool left = false)
                 {
                     var box = new TextBox { Text = value, IsReadOnly = !Editable, MinWidth = 0, BorderThickness = new Thickness(0),
                         Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                        FontFamily = left ? CarbonDesktop.Font : (FontFamily)CarbonDesktop.Resources["EstiNumericFont"],
+                        FontSize = CarbonDesktop.BodySize, MinHeight = CarbonDesktop.CompactControlHeight,
+                        Padding = CarbonDesktop.ControlPadding,
                         TextAlignment = left ? TextAlignment.Left : TextAlignment.Right, TextWrapping = left ? TextWrapping.Wrap : TextWrapping.NoWrap };
                     AutomationProperties.SetName(box, name);
                     box.TextChanged += (_, _) => owner.Changed();
+                    box.KeyDown += (_, args) =>
+                    {
+                        if (Editable && args.Key == Windows.System.VirtualKey.Enter)
+                            args.Handled = owner.MoveDown(this, column);
+                    };
                     return box;
                 }
 
@@ -488,7 +509,12 @@ public sealed partial class ProjectWindow
                         ToolTipService.SetToolTip(quantity, message);
                         AutomationProperties.SetHelpText(quantity, message);
                     }
-                    else if (seed.Formula.Length == 0) ToolTipService.SetToolTip(quantity, null);
+                    else
+                    {
+                        var help = seed.Formula.Length == 0 ? "" : $"Formula: {seed.Formula}";
+                        ToolTipService.SetToolTip(quantity, help.Length == 0 ? null : help);
+                        AutomationProperties.SetHelpText(quantity, help);
+                    }
                 }
             }
         }

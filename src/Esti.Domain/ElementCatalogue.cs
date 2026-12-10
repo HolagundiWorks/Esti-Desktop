@@ -1,6 +1,11 @@
 namespace Esti.Domain;
 
 public sealed record ElementFamily(string Id, string Name, string Group);
+public sealed record CustomScopeItem(string Id, string Name, MeasuredElementKind Geometry)
+{
+    public const string Group = "Custom project items";
+    public string Template => Geometry == MeasuredElementKind.RectangularSlab ? "volume" : "area";
+}
 
 public sealed record ElementCatalogue(int SchemaVersion, string Id, int Version, string Source,
     string Licence, IReadOnlyList<ElementFamily> Families)
@@ -39,6 +44,18 @@ public sealed record EffectiveFamilySpecification(string? SourceId, Specificatio
 public sealed record ElementSetup(string CatalogueId, int CatalogueVersion, IReadOnlyList<FamilySelection> Families)
 {
     public IReadOnlyList<FamilySpecificationOverride>? SpecificationOverrides { get; init; }
+    public IReadOnlyList<CustomScopeItem>? CustomItems { get; init; }
+
+    public ElementSetup Upgrade(ElementCatalogue current, ElementCatalogue target)
+    {
+        if (CatalogueId != current.Id || CatalogueVersion != current.Version || target.Id != CatalogueId ||
+            target.Version != CatalogueVersion + 1 ||
+            current.Families.Any(family => target.Families.All(item => item.Id != family.Id)) ||
+            Families.Any(family => current.Families.All(item => item.Id != family.FamilyId) &&
+                (CustomItems ?? []).All(item => item.Id != family.FamilyId)))
+            throw new InvalidOperationException("The selected catalogue cannot preserve the project's existing element families.");
+        return this with { CatalogueVersion = target.Version };
+    }
 
     public ElementSetup Validated(BuildingSetup? buildingSetup)
     {
@@ -52,6 +69,14 @@ public sealed record ElementSetup(string CatalogueId, int CatalogueVersion, IRea
                 family.AllowedSpecificationSourceIds is { } allowed &&
                     (allowed.Any(string.IsNullOrWhiteSpace) || allowed.Distinct(StringComparer.Ordinal).Count() != allowed.Count))
                 throw new ArgumentException("Each family needs a unique ID and a valid specification reference.");
+        var customIds = new HashSet<string>(StringComparer.Ordinal);
+        var customNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in CustomItems ?? [])
+            if (item is null || string.IsNullOrWhiteSpace(item.Id) || !item.Id.StartsWith("custom-item-", StringComparison.Ordinal) ||
+                !ids.Contains(item.Id) || !customIds.Add(item.Id) || string.IsNullOrWhiteSpace(item.Name) ||
+                !customNames.Add(item.Name) ||
+                item.Geometry is not (MeasuredElementKind.RectangularSlab or MeasuredElementKind.AcpPanel))
+                throw new ArgumentException("Custom items require unique names, linked scope records and a supported measurement basis.");
         if (SpecificationOverrides is { Count: > 10_000 })
             throw new ArgumentException("A project may have up to 10,000 specification overrides.");
         var scopes = new HashSet<(string Family, string Building, string? Level)>();
