@@ -14,7 +14,7 @@ public sealed partial class ProjectWindow
         var page = Show("estimate-edit", "Review building quantities and rates", EstimateBreadcrumbs());
         page.Children.Add(Label("Enter a documented contractual quantity or identify a covering activity when the contract includes this work in another rate."));
         var choices = preview.Items.Select(item => new ActivityChoice(item.ElementActivityId,
-            $"{item.Package} · {item.Chapter} · {item.Description} · {item.Rows.Single().A} {MeasurementTemplate.Find(item.Template).Unit}")).ToArray();
+            $"{item.Package} · {item.Chapter} · {item.Description} · {MeasurementCalculator.Calculate(item).Net:0.00} {MeasurementTemplate.Find(item.Template).Unit}")).ToArray();
         var byId = choices.ToDictionary(choice => choice.Id!, StringComparer.Ordinal);
         var itemsById = preview.Items.ToDictionary(item => item.ElementActivityId!, StringComparer.Ordinal);
         var ratesById = preview.Resources.ToDictionary(work => (work.Id, (long?)work.Version));
@@ -48,7 +48,7 @@ public sealed partial class ProjectWindow
             var rateStatus = work is null || string.IsNullOrWhiteSpace(work.Rate)
                 ? "Rate requires review before issue."
                 : $"Selected rate · {work.Code} · {work.Edition} · {work.Currency} {work.Rate}/{work.Unit}";
-            trace.Text = $"{item.Rows.Single().Notes}\n{rateStatus}";
+            trace.Text = $"{item.Rows[0].Notes}\n{rateStatus}";
             var current = decisions.GetValueOrDefault(id);
             var template = MeasurementTemplate.Find(item.Template);
             var specifications = (owner.Details.Profile.Specifications ?? [])
@@ -109,14 +109,15 @@ public sealed partial class ProjectWindow
             }
             ReadSelection();
             return Task.CompletedTask;
-        }), Action("Reset decision fields", () => { ReadSelection(); return Task.CompletedTask; }),
-        Action("Create reviewed estimate", () =>
+        }), Action("Reset decision fields", () => { ReadSelection(); return Task.CompletedTask; })));
+        SaveEditor = () =>
         {
             if (HasUnappliedDecision()) throw new ArgumentException("Apply the current decision before creating the estimate.");
             var estimate = workbook.CreateEstimateFromElements(path, owner, details, decisions.Values.ToArray());
             ShowDraft(estimate);
             ReportStatus("Estimate created from reviewed measured elements.");
             return Task.CompletedTask;
-        }, true)));
+        };
+        SetFormActions(Action("Create reviewed estimate", SaveEditor, true));
     }
 }

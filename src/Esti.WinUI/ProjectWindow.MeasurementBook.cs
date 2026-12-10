@@ -41,7 +41,7 @@ public sealed partial class ProjectWindow
         /// <param name="openDetails">Opens the formula and notes editor for an item id and row id; null hides it.</param>
         public MeasurementBook(DraftEstimate draft, bool editable, Func<DraftItem, (string Code, string Specification)> describe,
             Func<DraftEstimate, IReadOnlyDictionary<string, BookPrice>> price, Action<string, string>? openDetails,
-            string quantityHeader = "Total quantity", bool emptyIsZero = false)
+            string quantityHeader = "Measured quantity", bool emptyIsZero = false)
         {
             this.openDetails = openDetails;
             this.draft = draft;
@@ -107,6 +107,13 @@ public sealed partial class ProjectWindow
             {
                 if (view is not null) return view;
                 var panel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left };
+                var header = Row(top: true);
+                header.Children.Add(Cell(Text("Item", true), 0, header: true, span: 4));
+                header.Children.Add(Cell(Text("Billing UOM", true), 4, header: true));
+                header.Children.Add(Cell(Text("Rate", true), 5, header: true, right: true));
+                header.Children.Add(Cell(Text(quantityHeader, true), 6, header: true, right: true));
+                header.Children.Add(Cell(Text("Amount", true), 7, header: true, span: 2, right: true));
+                panel.Children.Add(header);
                 foreach (var block in items) panel.Children.Add(block.Root);
                 var scroller = new ScrollViewer
                 {
@@ -119,7 +126,30 @@ public sealed partial class ProjectWindow
                     var width = Math.Max(820, args.NewSize.Width);
                     if (Math.Abs(panel.Width - width) > 0.5 || double.IsNaN(panel.Width)) panel.Width = width;
                 };
-                return view = scroller;
+                var section = new StackPanel { Spacing = WorkspaceSpacing.Related };
+                if (items.Count > 1)
+                {
+                    var filter = new TextBox { Header = "Find work item", PlaceholderText = "Code or description" };
+                    var empty = Text("No matching work items.");
+                    empty.Visibility = Visibility.Collapsed;
+                    filter.TextChanged += (_, _) =>
+                    {
+                        var query = filter.Text.Trim();
+                        var matches = false;
+                        foreach (var block in items)
+                        {
+                            var visible = block.Title.Contains(query, StringComparison.OrdinalIgnoreCase);
+                            block.Root.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+                            matches |= visible;
+                        }
+                        scroller.Visibility = matches ? Visibility.Visible : Visibility.Collapsed;
+                        empty.Visibility = matches ? Visibility.Collapsed : Visibility.Visible;
+                    };
+                    section.Children.Add(FormColumn(filter));
+                    section.Children.Add(empty);
+                }
+                section.Children.Add(scroller);
+                return view = section;
             }
         }
 
@@ -148,7 +178,7 @@ public sealed partial class ProjectWindow
             System.Text.RegularExpressions.Regex.Replace(
                 System.Text.RegularExpressions.Regex.Replace(text.Replace("\r", ""), @"(?<=[a-z])-\n(?=[a-z])", ""), @"\s*\n\s*", " ").Trim();
 
-        public static string Quantity(decimal? value) => value?.ToString("0.000", CultureInfo.InvariantCulture) ?? "—";
+        public static string Quantity(decimal? value) => value?.ToString("0.00", CultureInfo.InvariantCulture) ?? "—";
         public static string Money(decimal? value) => value?.ToString("N2", Indian) ?? "—";
 
         /// <summary>Which of the Length / Breadth / Height columns each template field fills, and the headers to show.</summary>
@@ -237,17 +267,9 @@ public sealed partial class ProjectWindow
                 template = MeasurementTemplate.Find(item.Template);
                 (slots, headers) = Layout(template);
                 var (code, _) = book.describe(item);
-                var title = $"{number}. {(code.Length > 0 ? $"{code} · " : "")}{item.Description}";
-
-                // Item | UOM | Rate | Total quantity | Amount
-                var head = Row(top: true);
-                head.Children.Add(Cell(Text("Item", true), 0, header: true, span: 4));
-                head.Children.Add(Cell(Text("UOM", true), 4, header: true));
-                head.Children.Add(Cell(Text("Rate", true), 5, header: true, right: true));
-                head.Children.Add(Cell(Text(book.quantityHeader, true), 6, header: true, right: true));
-                head.Children.Add(Cell(Text("Amount", true), 7, header: true, span: 2, right: true));
+                Title = $"{number}. {(code.Length > 0 ? $"{code} · " : "")}{item.Description}";
                 var body = Row();
-                var describe = new StackPanel { Spacing = 4, Children = { Text(title, true) } };
+                var describe = new StackPanel { Spacing = WorkspaceSpacing.Micro, Children = { Text(Title, true) } };
                 describe.Children.Add(Text($"{template.Label} · {string.Join(" × ", template.Fields.Select(field => field.Label))}"
                     + (item.Package.Length + item.Chapter.Length > 0 ? $" · {string.Join(" / ", new[] { item.Package, item.Chapter }.Where(part => part.Length > 0))}" : "")));
                 describe.Children.Add(diagnostic);
@@ -260,15 +282,15 @@ public sealed partial class ProjectWindow
                 body.Children.Add(Cell(total, 6, right: true));
                 body.Children.Add(Cell(amount, 7, span: 2, right: true));
 
-                var stack = new StackPanel { Children = { head, body, details } };
+                var stack = new StackPanel { Children = { body, details } };
                 AutomationProperties.SetName(stack, $"Work item {number}: {item.Description}");
-                stack.Margin = new Thickness(0, 8, 0, 8);
                 Root = stack;
                 if (expand) Expand();
                 else UpdateToggle();
             }
 
             public DraftItem Item { get; }
+            public string Title { get; }
             public FrameworkElement Root { get; }
 
             public Control? FirstInput
@@ -304,7 +326,9 @@ public sealed partial class ProjectWindow
                     if (text.Length > 0)
                     {
                         var specification = Row();
-                        specification.Children.Add(Cell(Text(Reflow(text)), 0, span: 9));
+                        var source = new Expander { Header = "Work specification", Content = Text(Reflow(text)),
+                            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+                        specification.Children.Add(Cell(source, 0, span: 9));
                         details.Children.Add(specification);
                     }
                     // Sl | Item | Deduct | Nos | Length | Breadth | Height | Quantity

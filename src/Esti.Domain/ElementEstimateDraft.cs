@@ -9,6 +9,8 @@ public sealed record ElementDraftDecision(string ActivityId, decimal? ContractQu
 
 public static class ElementEstimateDraft
 {
+    private sealed record Dimensions(string Description, long Count, decimal A, decimal? B = null, decimal? C = null, bool Deduct = false);
+
     public static bool HasMeasuredScope(ProjectProfile profile)
     {
         var enabled = EnabledFamilies(profile);
@@ -36,14 +38,15 @@ public static class ElementEstimateDraft
             Add(element.BuildingId, element.BaseLevelId, geometry.ActivityId, element.Name, geometry.Net, geometry.Unit, geometry.Specification?.SourceId,
                 $"{geometry.MeasurementSource} · {geometry.Formula} (v{geometry.FormulaVersion}) · " +
                 $"Gross {Metric(geometry.Gross)}; deductions {Metric(geometry.Deductions)} {geometry.Unit}", element.LengthEvidence,
-                geometry.Specification?.Scope);
+                geometry.Specification?.Scope, Inputs(element, geometry));
             foreach (var finish in WallFinishQuantities.Calculate(element, geometry))
                 Add(element.BuildingId, element.BaseLevelId, finish.ActivityId, $"{element.Name} · Face {finish.Finish.Face} · {finish.Finish.Layer}", finish.Net, "m²",
                     finish.Finish.SpecificationSourceId, $"{finish.Finish.MeasurementSource} · {finish.Finish.Basis} · " +
                     $"Gross {Metric(finish.Gross)}; deductions {Metric(finish.Deductions)} m²", element.LengthEvidence);
             foreach (var bar in ReinforcementTakeoff.Calculate(element))
                 Add(element.BuildingId, element.BaseLevelId, bar.ActivityId, $"{element.Name} · Bar {bar.Bar.Mark}", bar.TotalMassKg, "kg", null,
-                    $"{bar.ApprovedReference} · {bar.TotalCount} × {Metric(bar.Bar.CuttingLengthMetres)} m × {Metric(bar.Bar.UnitMassKgPerMetre)} kg/m");
+                    $"{bar.ApprovedReference} · {bar.TotalCount} × {Metric(bar.Bar.CuttingLengthMetres)} m × {Metric(bar.Bar.UnitMassKgPerMetre)} kg/m",
+                    inputs: ("steel", [new($"Bar {bar.Bar.Mark}", bar.TotalCount, bar.Bar.CuttingLengthMetres, bar.Bar.UnitMassKgPerMetre)]));
         }
         if (enabled.Contains("finishes"))
             foreach (var finish in profile.RoomFinishes ?? [])
@@ -74,8 +77,9 @@ public static class ElementEstimateDraft
                         throw new ArgumentException("Composite coverage must identify a different activity that is billed directly.");
                     coverage = new(covering.Id, decision.Reference.Trim());
                 }
-                var row = item.Rows.Single();
-                var notes = $"{row.Notes} · Geometric quantity {row.A} · Contract reference {decision.Reference.Trim()}";
+                var row = item.Rows[0];
+                var geometric = MeasurementCalculator.Calculate(item).Net!.Value;
+                var notes = $"Geometric quantity {Metric(geometric)} · Contract reference {decision.Reference.Trim()}";
                 if (coverage is not null) notes += $" · Covered by activity {decision.CoveringActivityId}";
                 if (decision.SpecificationSourceId is { } source)
                 {
@@ -88,8 +92,13 @@ public static class ElementEstimateDraft
                     if (BimSorCrosswalk.Find(replacement)?.Review is { } review) notes += $" · Review: {review}";
                     if (work is null) notes += " · Override rate requires review";
                 }
-                items[index] = item with { CoveredBy = coverage, Rows = [row with
-                    { A = decision.ContractQuantity is { } value ? Metric(value) : row.A, Notes = notes }] };
+                var rows = item.Rows.Select(entry => entry with { Notes = $"{entry.Notes} · {notes}" }).ToArray();
+                if (decision.ContractQuantity is { } value)
+                {
+                    item = item with { Template = DirectTemplate(MeasurementTemplate.Find(item.Template).Unit) };
+                    rows = [row with { Count = "1", A = Metric(value), B = "", C = "", Notes = $"{row.Notes} · {notes}" }];
+                }
+                items[index] = item with { CoveredBy = coverage, Rows = rows };
             }
         }
         var used = items.Where(item => item.ResourceId is not null && item.ResourceVersion is not null)
@@ -108,10 +117,11 @@ public static class ElementEstimateDraft
         }
 
         void Add(string buildingId, string levelId, string activityId, string description, decimal quantity, string unit, string? source,
-            string trace, DrawingEvidence? drawing = null, SpecificationScope? scope = null)
+            string trace, DrawingEvidence? drawing = null, SpecificationScope? scope = null,
+            (string Template, Dimensions[] Rows)? inputs = null)
         {
             if (quantity == 0) return;
-            var template = unit switch { "m²" => "area", "kg" => "weight", _ => "volume" };
+            var template = inputs?.Template ?? DirectTemplate(unit);
             var spec = source is null ? null : specs.GetValueOrDefault(source);
             var work = Pin(spec, template);
             var quantitySource = $"Activity {activityId} · {trace}";
@@ -121,13 +131,43 @@ public static class ElementEstimateDraft
             if (drawing is not null)
                 quantitySource += $" · Drawing {drawing.DrawingId} · SHA-256 {drawing.Hash} · Page {drawing.Page} · Entity {drawing.Entity}";
             if (work is null) quantitySource += " · Rate requires review";
-            var row = new MeasurementRow(Guid.NewGuid().ToString("N"), description, false, "1", Metric(quantity), "", "", "", quantitySource);
+            var rows = (inputs?.Rows ?? [new(description, 1, quantity)]).Select(input =>
+                new MeasurementRow(Guid.NewGuid().ToString("N"), input.Description, input.Deduct,
+                    input.Count.ToString(CultureInfo.InvariantCulture), Metric(input.A),
+                    input.B is { } b ? Metric(b) : "", input.C is { } c ? Metric(c) : "", "", quantitySource)).ToArray();
             var building = buildings.GetValueOrDefault(buildingId);
             var level = building?.Levels.FirstOrDefault(item => item.Id == levelId);
             items.Add(new DraftItem(Guid.NewGuid().ToString("N"), building?.Name ?? "Measured elements", level?.Name ?? "", description, template,
-                work?.Id, work?.Version, [row]) { ElementActivityId = activityId, SourceDrawing = drawing });
+                work?.Id, work?.Version, rows) { ElementActivityId = activityId, SourceDrawing = drawing });
         }
 
         static string Metric(decimal value) => value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static string DirectTemplate(string unit) => unit switch { "m²" => "area", "kg" => "weight", _ => "volume" };
+
+    private static (string Template, Dimensions[] Rows)? Inputs(MeasuredElement element, ElementQuantity geometry)
+    {
+        var row = new Dimensions(element.Name, element.Count, element.Length, element.BreadthOrThickness, element.FootingThickness);
+        if (MeasuredElement.SupportsAreaPlane(element.Kind))
+            return (element.AreaPlane switch { AreaPlane.BreadthHeight => "breadth-height", AreaPlane.LengthHeight => "wall", _ => "floor" }, [row]);
+        if (element.Kind == MeasuredElementKind.FabricatedMember)
+            return ("steel", [row with { B = element.ApprovedUnitMass }]);
+        if (element.Kind == MeasuredElementKind.MasonryWall)
+        {
+            if (element.OpeningArea > 0) return null;
+            var gross = row with { C = geometry.Steps.Single(step => step.Id == "height").Value };
+            var openings = (element.WallOpenings ?? []).Select(opening =>
+                new Dimensions($"Opening {opening.Mark}", 1, opening.RoughWidthMetres,
+                    element.BreadthOrThickness, opening.RoughHeightMetres, Deduct: true));
+            return ("masonry", [gross, .. openings]);
+        }
+        return (element.Kind switch
+        {
+            MeasuredElementKind.RectangularSlab or MeasuredElementKind.StairLanding or MeasuredElementKind.StairWaist => "slab",
+            MeasuredElementKind.RectangularColumn => "column",
+            MeasuredElementKind.RectangularBeam => "beam",
+            _ => "excavation"
+        }, [row]);
     }
 }

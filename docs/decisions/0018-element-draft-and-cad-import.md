@@ -1,5 +1,7 @@
 # ADR 0018 · Element quantities and CAD takeoff drafts
 
+New building-item drafts copy geometric inputs into their unit-compatible measurement templates when the inputs are available. A positioned opening remains a separate deduction row. Documented net quantities and contract quantity overrides keep a direct quantity template. The draft owns its copied measurements and previous revisions remain reproducible.
+
 Wall finish assignments identify a face, layer, saved area-based specification, measurement reference and explicit geometric deduction basis. A layer can use its gross face or deduct all measured openings. The assignment does not encode a departmental deduction rule. Stairs use measured inclined waist dimensions. Fabricated members use approved mass per length. Rectangular glazing and ACP use measured panel dimensions.
 
 Creating an estimate from measured elements snapshots quantities and source evidence in new measurement rows. The workbook transaction checks the project edit version and pins only the explicitly selected, dimensionally compatible catalogue work. Other rates require review. The estimator reviews contract quantities and composite rate coverage through the existing draft and pricing workflow. Later geometry edits leave previously created estimates and approved revisions reproducible.

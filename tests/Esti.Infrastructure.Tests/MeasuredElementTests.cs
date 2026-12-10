@@ -98,6 +98,9 @@ public sealed class MeasuredElementTests
                 item =>
                 {
                     Assert.Equal(("House", "Base", "m20"), (item.Package, item.Chapter, item.ResourceId));
+                    Assert.Equal("slab", item.Template);
+                    var row = Assert.Single(item.Rows);
+                    Assert.Equal(("2", "5", "4", "0.15"), (row.Count, row.A, row.B, row.C));
                     Assert.Contains("Specification scope Project", item.Rows[0].Notes);
                 },
                 item =>
@@ -422,6 +425,15 @@ public sealed class MeasuredElementTests
         Assert.Equal(first, quantity.Steps[0].Name);
         Assert.Equal(second, quantity.Steps[1].Name);
         Assert.Equal(6m / .09290304m, MeasurementCalculator.ConvertQuantity(quantity.Net, quantity.Unit, "sqft"));
+        var setup = new ElementSetup("fixture", 1, [new("masonry", true, null)]);
+        var profile = new ProjectProfile { BuildingSetup = Buildings(), ElementSetup = setup, MeasuredElements = [element] };
+        var project = new Project("fixture", new("P", "Demo", "", "") { Profile = profile }, 1);
+        var draftItem = Assert.Single(ElementEstimateDraft.Build(project).Items);
+        var draftRow = Assert.Single(draftItem.Rows);
+        Assert.Equal(("1", "2", "3", ""), (draftRow.Count, draftRow.A, draftRow.B, draftRow.C));
+        Assert.Equal(first, MeasurementTemplate.Find(draftItem.Template).Fields[0].Label.Replace("Width", "Breadth"));
+        Assert.Equal(second, MeasurementTemplate.Find(draftItem.Template).Fields[1].Label.Replace("Width", "Breadth"));
+        Assert.Equal(6m, MeasurementCalculator.Calculate(draftItem).Net);
         Assert.True(MeasurementCalculator.Compatible("cum", MeasurementTemplate.Find("volume")));
         Assert.False(MeasurementCalculator.Compatible("sqft", MeasurementTemplate.Find("volume")));
     }

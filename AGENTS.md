@@ -28,6 +28,10 @@
 - Preserve keyboard-first interaction, accessibility, high-DPI behavior and responsiveness. Keep essential commands discoverable and verify changes by launching the actual app and exercising the affected workflow.
 - Avoid web-style dashboards, oversized controls, unnecessary cards, excessive whitespace, and incompatible UI frameworks.
 - Keep global commands in the shell, creation commands at the page top, and record commands with the affected record. Reuse the persistent bottom-right form action bar with the primary action trailing. Keep destructive confirmations explicit and keyboard accessible.
+- Audit each affected screen in the running app. Use tables with shared headers for repeated records, and use dividers, spacing and typography to make sections clear. Check empty and read-only states. Remove redundant controls and preserve a discoverable path to each supported action.
+- Keep measurement entry in the workflow from item selection to specification mapping to measurements. Use a keyboard-friendly table with a description, Nos, applicable dimensions, deductions and calculated quantity. Keep item specifications expandable and show the billing unit, rate and amount in aligned columns.
+- Enable measurement inputs by unit and orientation. Volume uses length × breadth × depth or height. Area uses the selected pair of length × breadth, length × height or breadth × height. Apply Nos to the calculation and retain a direct quantity field for records that support it.
+- Format displayed estimate quantities, rates and amounts to two decimal places. Keep raw values and conversion precision for calculations, apply existing rounding policy, and verify quantities and amounts after saving and reopening a test draft.
 
 ## Token efficiency rules
 

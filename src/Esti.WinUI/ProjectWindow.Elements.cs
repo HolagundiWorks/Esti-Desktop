@@ -187,7 +187,6 @@ public sealed partial class ProjectWindow
             return new MappingItem(family, selection, count, count < choices.Length,
                 kinds.Length > 0 && !kinds.Any(kind => MappedMeasurementSpecifications(profile, family.Id, kind).Length > 0));
         }).ToArray();
-        page.Children.Add(Action("Back to BIM item selection", async () => { if (await CanLeave()) ShowElements(); }));
         page.Children.Add(Action("Back to specification table", async () => { if (await CanLeave()) ShowSpecificationTable(); }));
         if (items.Length == 0)
         {

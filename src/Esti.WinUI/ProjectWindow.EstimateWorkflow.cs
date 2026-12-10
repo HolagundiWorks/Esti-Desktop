@@ -186,7 +186,9 @@ public sealed partial class ProjectWindow
         var dirty = false;
         hasPendingEdit = () => dirty;
         var header = NewRow();
-        for (var i = 0; i < columns.Length; i++) Put(header, Label(columns[i].Item1), i);
+        for (var i = 0; i < columns.Length; i++)
+            header.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(columns[i].Item1, true), i,
+                header: true, right: i is >= 6 and <= 11));
         table.Children.Add(header);
         page.Children.Add(Action("Add measurement row", () =>
         {

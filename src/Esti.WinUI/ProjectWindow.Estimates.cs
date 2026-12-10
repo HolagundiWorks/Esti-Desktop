@@ -50,19 +50,20 @@ public sealed partial class ProjectWindow
         if (!readOnly)
         {
             page.Children.Add(add);
-            var alternate = DetailCard("Other estimate routes", out var alternateCard);
-            alternate.Children.Add(Actions(manual,
+            var alternate = new Expander { Header = "Other estimate routes",
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            alternate.Content = Actions(manual,
                 Action("New estimate from frozen specifications", () =>
                 {
                     EditEstimate(null, EstimateStart.FrozenSpecifications);
                     return Task.CompletedTask;
-                }), Action("Import CAD takeoff CSV", ImportCadTakeoff)));
-            page.Children.Add(alternateCard);
+                }), Action("Import CAD takeoff CSV", ImportCadTakeoff));
+            page.Children.Add(alternate);
         }
-        var register = DetailCard("Estimate register", out var registerCard);
+        var register = WorkspaceSection("Estimate register");
         register.Children.Add(entries.Length == 0 ? Label("No estimates in this workbook.") : list);
-        if (entries.Length > 0) register.Children.Add(Actions(open, price, edit));
-        page.Children.Add(registerCard);
+        if (entries.Length > 0) register.Children.Add(readOnly ? Actions(open, price) : Actions(open, price, edit));
+        page.Children.Add(register);
     }
 
     private void EditEstimate(Estimate? estimate, EstimateStart start = EstimateStart.BuildingItems)
@@ -159,11 +160,10 @@ public sealed partial class ProjectWindow
         }
         var versionPicker = new ComboBox { Header = "SOR rate version", ItemsSource = versions, SelectedItem = rateVersion,
             IsEnabled = editable, MinWidth = 200 };
-        page.Children.Add(versionPicker);
-        var mixed = used.Where(edition => edition != rateVersion).ToArray();
-        page.Children.Add(Label(mixed.Length == 0
-            ? $"Estimate SOR version is {rateVersion}. Billing uses the contractor's agreement version."
-            : $"Estimate SOR version is {rateVersion}. Some items still use {string.Join(", ", mixed)} rates."));
+        if (editable) page.Children.Add(versionPicker);
+        else if (rateVersion.Length > 0) page.Children.Add(Label($"SOR rate version · {rateVersion}"));
+        var mixed = used.Where(edition => RateCard.IsMainVersion(edition) && edition != rateVersion).ToArray();
+        if (mixed.Length > 0) page.Children.Add(Label($"Some items use SOR rates from {string.Join(", ", mixed)}."));
         if (!editable) page.Children.Add(Label(draft.Approved
             ? "This revision is approved. Start the next revision from Pricing and issue to change measurements."
             : "This workbook is open read-only."));
@@ -270,10 +270,8 @@ public sealed partial class ProjectWindow
         });
         page.Children.Add(picker);
         if (focusRevision) FocusWhenLoaded(picker);
-        page.Children.Add(Label(priced.Total is {} total ? $"{priced.Policy.Currency} {total:N2}"
-            : "Resolve pricing and measurement diagnostics before approval."));
-        foreach (var line in priced.Lines)
-            page.Children.Add(Label($"{line.Code} {line.Description}\nQuantity {line.Quantity:0.00} {line.QuantityUnit} · Billing quantity {line.PricingQuantity:0.00} {line.PricingUnit} · Rate {line.Rate:0.00} · Amount {line.Amount:0.00} · {line.Status}"));
+        if (priced.Total is null) page.Children.Add(Label("Resolve pricing and measurement diagnostics before approval."));
+        if (priced.Lines.Count > 0) page.Children.Add(PricingTable(priced));
         if (!readOnly && !draft.Approved && issue is null && draft.Items.Count > 0)
         {
             var rateItem = new ComboBox { Header = "Rate analysis work item", ItemsSource = draft.Items,
@@ -327,6 +325,47 @@ public sealed partial class ProjectWindow
                 priced, includeRates, context));
             Exported(output);
         }
+    }
+
+    private static ScrollViewer PricingTable(PricedEstimate priced)
+    {
+        GridLength[] widths = [new(96), new(1, GridUnitType.Star), new(108), new(126), new(100), new(110), new(148)];
+        var table = new StackPanel();
+        AddRow(["Code", "Description", "Measured quantity", "Billing quantity",
+            $"Rate ({priced.Policy.Currency})", $"Amount ({priced.Policy.Currency})", "Status"], header: true);
+        foreach (var line in priced.Lines)
+            AddRow([line.Code, line.Description, Quantity(line.Quantity, line.QuantityUnit),
+                Quantity(line.PricingQuantity, line.PricingUnit), Number(line.Rate), Number(line.Amount), line.Status]);
+        if (priced.Total is { } total)
+        {
+            var footer = Row();
+            footer.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Total", true), 0, header: true, span: 5));
+            footer.Children.Add(MeasurementBook.Cell(MeasurementBook.Text($"{priced.Policy.Currency} {total:N2}", true), 5,
+                header: true, span: 2, right: true));
+            table.Children.Add(footer);
+        }
+        var scroller = Wide(table, 900);
+        AutomationProperties.SetName(scroller, "Estimate pricing table");
+        return scroller;
+
+        Grid Row()
+        {
+            var row = new Grid();
+            foreach (var width in widths) row.ColumnDefinitions.Add(new() { Width = width });
+            return row;
+        }
+
+        void AddRow(string[] cells, bool header = false)
+        {
+            var row = Row();
+            for (var column = 0; column < cells.Length; column++)
+                row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(cells[column], header), column,
+                    header: header, right: column is >= 2 and <= 5));
+            table.Children.Add(row);
+        }
+
+        static string Number(decimal? value) => value is { } number ? $"{number:N2}" : "—";
+        static string Quantity(decimal? value, string unit) => value is { } number ? $"{number:N2} {unit}" : "—";
     }
 
     private void EditRate(Estimate estimate, DraftEstimate draft, DraftItem item, IReadOnlyList<WorkDefinition> resources)

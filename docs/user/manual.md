@@ -79,7 +79,9 @@ For a blank BOQ, choose **Estimates → New manual estimate** and add your own w
 
 Rectangular volume work uses length × breadth × height or depth. For rectangular area work, choose **Length × breadth**, **Length × height** or **Breadth × height**. The table enables the two dimensions used by that orientation. Enter dimensions in metres. ESTI converts the resulting square metres to square feet when the selected specification bills in `sqft` or `ft²`. Wall volumes can derive height from the saved base and top levels.
 
-To check the conversion, map a `cum` specification to a volume activity such as excavation and a `sqft` specification to a rectangular area activity such as a screen. In **Enter measurements**, choose the specification for each row. Save the rows, create a building-item estimate, and open **Pricing and issue**. Read **Quantity** for the measured metric quantity and **Billing quantity** for the converted quantity used at the specification rate.
+To check the conversion, map a `cum` specification to a volume activity such as excavation and a `sqft` specification to a rectangular area activity such as a screen. In **Enter measurements**, choose the specification for each row. Save the rows, create a building-item estimate, and open **Pricing and issue**. The pricing table shows the work code, description, **Measured quantity**, **Billing quantity**, rate, amount and status, with the total below.
+
+In a new building-item draft, open **Estimates → Measurements** and expand a work item. Edit **Nos** and the dimensions enabled for that item. Volume rows use three dimensions, and area rows retain their selected orientation. Positioned wall openings appear as separate deduction rows. Activities with only a documented net quantity and approved contract quantity overrides use a direct quantity field. Existing estimate revisions retain their saved rows.
 
 When the units differ, a priced Excel or PDF estimate includes both measurement and billing quantities. Pricing and issue and the formatted reports display quantities to two decimal places. Amounts use the full converted quantity before rounding. After export, the status bar shows the file location and offers **Open export**.
 
@@ -126,7 +128,7 @@ Use **Import approved BBS CSV** to preview a replacement schedule. Supply the ap
 
 Both windows have a **Keep on top** toggle and close with ESTI. The calculator starts pinned, and SOR starts unpinned.
 
-In the WinUI preview, **Measurements** is laid out like a measurement book. Each work item has a header showing the item and its SOR text, the UOM, the rate, the total quantity and the amount. Below it is a table with columns Sl, Item, Deduct, Nos, Length, Breadth, Height and Quantity. The work's unit sets which dimension columns can be filled:
+In the WinUI preview, **Measurements** is laid out like a measurement book. A shared header labels the work item, billing UOM, rate, measured quantity and amount. Use **Find work item** to filter by code or description. Expand a work item to enter measurements or open its **Work specification**. Below it is a table with columns Sl, Item, Deduct, Nos, Length, Breadth, Height and Quantity. The work's unit sets which dimension columns can be filled:
 
 - **Volume (m³):** length × breadth × height. Excavation uses depth, a slab or levelling course uses thickness, and masonry uses thickness as its breadth.
 - **Floors and flooring (m²):** length × breadth.
