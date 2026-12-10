@@ -2,7 +2,13 @@
 
 2026-12-10 · `main` · Windows x64
 
-**Disposition:** 1.0.2-beta.1 Windows x64 acceptance-test candidate. The numerical and full-system baseline below comes from beta.9. Stable release remains open under the [release gates](../quality-release.md).
+**Disposition:** 1.0.2-beta.2 Windows x64 acceptance-test candidate. The numerical and full-system baseline below comes from beta.9. Stable release remains open under the [release gates](../quality-release.md).
+
+## 1.0.2-beta.2 measurement and certification package
+
+Built from `4151e9e` with the hcwCAD-KIT AutoCAD 1.0.0 bundle and five catalogue CSVs. The installer checksum, silent installation, startup, repair, uninstall, upgrade from beta.1 and rollback passed. The Maple Court demo workbook was preserved by hash. Installed CAD payload checks matched the input ZIP and the 34-component SBOM. Installed WinUI smoke checks passed, and all 177 automated tests passed.
+
+The Maple Court UOM draft priced three area orientations in `sqft` and one excavation in `cum` for INR 21,051.43. The separate live workflow test approved an estimate, certified RA 2 and opened RA 3 at a newer agreement revision. The installer is unsigned. NSIS emitted a missing copyright metadata warning.
 
 ## 1.0.2-beta.1 adaptive WinUI package
 
