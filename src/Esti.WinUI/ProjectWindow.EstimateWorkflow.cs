@@ -1,5 +1,6 @@
 using System.Globalization;
 using Esti.Domain;
+using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -14,63 +15,111 @@ public sealed partial class ProjectWindow
         var profile = owner.Details.Profile;
         var catalogue = ReadElementCatalogue(setup);
         var page = Show("elements", "Select specifications", ProjectBreadcrumbs());
-        page.Children.Add(Label("Step 2 of 3 · Select a default specification for each checked item."));
-        var rows = new Dictionary<string, (FamilySelection Selection, ComboBox Picker)>();
+        page.Children.Add(Label("Step 2 of 3 · Open an item’s specification list. Ctrl+click to select individual entries or Shift+click to select a range."));
+        var saved = (profile.Specifications ?? []).ToDictionary(item => item.SourceId, StringComparer.Ordinal);
+        var edition = RateCard.BundledVersion;
+        ProjectSpecification[] suggested = [];
+        if (!readOnly && profile.SpecificationsFrozenAt is null && rates.HasVersion(edition))
+        {
+            try { suggested = LoadWork(edition).Select(work => ToSpecification(work.Row, edition)).ToArray(); }
+            catch (IOException) { page.Children.Add(Label("The bundled SOR could not be opened.")); }
+        }
+        var definitions = saved.Values.Concat(suggested).DistinctBy(spec => spec.SourceId)
+            .ToDictionary(spec => spec.SourceId, StringComparer.Ordinal);
+        var rows = new Dictionary<string, Func<FamilySelection>>();
+        var sections = new List<FrameworkElement>();
         foreach (var family in catalogue.Families.Where(item =>
                      setup.Families.Any(selection => selection.FamilyId == item.Id && selection.Enabled)))
         {
             var selection = setup.Families.Single(item => item.FamilyId == family.Id);
             var kinds = MeasurementKinds(setup, family.Id);
-            var options = (profile.Specifications ?? []).Where(spec =>
-                    (selection.AllowedSpecificationSourceIds?.Contains(spec.SourceId) == true ||
-                     selection.SpecificationSourceId == spec.SourceId || FamilySpecificationCatalogue.IsRelated(family.Id, spec)) &&
+            var prior = selection.AllowedSpecificationSourceIds ??
+                (selection.SpecificationSourceId is { } defaultSource ? [defaultSource] : Array.Empty<string>());
+            var selectedIds = prior.ToHashSet(StringComparer.Ordinal);
+            var options = definitions.Values.Where(spec => prior.Contains(spec.SourceId) ||
+                    FamilySpecificationCatalogue.IsRelated(family.Id, spec) &&
                     (kinds.Length == 0 || kinds.Any(kind => MeasurementCalculator.Compatible(spec.Unit,
                         MeasurementTemplate.Find(MeasurementSpecificationTemplate(kind))))))
                 .Select(spec => new FamilySpecification(spec.SourceId, $"{spec.Code} · {spec.Specification} · {spec.Unit}"))
-                .Prepend(new FamilySpecification(null, "Select specification")).ToList();
-            if (selection.SpecificationSourceId is { } existing && options.All(item => item.SourceId != existing))
-                options.Add(new(existing, "Saved specification needs review"));
-            var picker = new ComboBox { Header = family.Name, ItemsSource = options, DisplayMemberPath = nameof(FamilySpecification.Label),
-                SelectedItem = options.FirstOrDefault(item => item.SourceId == selection.SpecificationSourceId) ?? options[0],
+                .ToList();
+            foreach (var missing in prior.Where(id => !definitions.ContainsKey(id)))
+                options.Add(new(missing, $"Saved specification unavailable · {missing}"));
+            var panel = new StackPanel { Spacing = WorkspaceSpacing.Related };
+            var expander = new Expander { Content = panel, HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            var filter = AddText(panel, $"Search {family.Name} SOR specifications", "");
+            var list = new ListView { Header = $"{family.Name} specifications", DisplayMemberPath = nameof(FamilySpecification.Label),
+                SelectionMode = ListViewSelectionMode.Extended, MaxHeight = 220, IsEnabled = !readOnly };
+            panel.Children.Add(list);
+            var picker = new ComboBox { Header = $"Default specification for {family.Name}", DisplayMemberPath = nameof(FamilySpecification.Label),
                 HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = !readOnly };
-            var row = new Grid { ColumnSpacing = 8 };
-            row.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+            panel.Children.Add(picker);
+            var updating = false;
+            var none = new FamilySpecification(null, "No default");
+            void RefreshDefault(string? source)
+            {
+                var defaults = options.Where(item => selectedIds.Contains(item.SourceId!)).Prepend(none).ToArray();
+                picker.ItemsSource = defaults;
+                picker.SelectedItem = defaults.FirstOrDefault(item => item.SourceId == source) ?? none;
+                expander.Header = $"{family.Name} · {selectedIds.Count} selected";
+            }
+            void Filter()
+            {
+                updating = true;
+                var query = filter.Text.Trim();
+                var visible = options.Where(item => item.Label.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+                list.ItemsSource = visible;
+                foreach (var item in visible.Where(item => selectedIds.Contains(item.SourceId!))) list.SelectedItems.Add(item);
+                updating = false;
+            }
+            list.SelectionChanged += (_, args) =>
+            {
+                if (updating) return;
+                foreach (var item in args.RemovedItems.OfType<FamilySpecification>()) selectedIds.Remove(item.SourceId!);
+                foreach (var item in args.AddedItems.OfType<FamilySpecification>()) selectedIds.Add(item.SourceId!);
+                RefreshDefault(Source(picker));
+            };
+            filter.TextChanged += (_, _) => Filter();
+            Filter();
+            RefreshDefault(selection.SpecificationSourceId);
+            if (options.Count == 0) panel.Children.Add(Label("No related SOR specifications found. Browse compatible work or add a custom specification."));
             var browse = Action("Browse specifications", async () =>
             {
                 if (await CanLeave()) ShowSpecificationMapping(catalogue, family.Id);
             });
-            browse.VerticalAlignment = VerticalAlignment.Bottom;
             AutomationProperties.SetName(browse, $"Browse specifications for {family.Name}");
-            Grid.SetColumn(browse, 1);
-            row.Children.Add(picker);
-            row.Children.Add(browse);
-            page.Children.Add(row);
-            rows.Add(family.Id, (selection, picker));
+            panel.Children.Add(browse);
+            sections.Add(expander);
+            rows.Add(family.Id, () => selectedIds.SetEquals(prior) && Source(picker) == selection.SpecificationSourceId ? selection :
+                selection with { SpecificationSourceId = Source(picker),
+                    AllowedSpecificationSourceIds = options.Where(item => selectedIds.Contains(item.SourceId!))
+                        .Select(item => item.SourceId!).ToArray() });
         }
         if (rows.Count == 0) page.Children.Add(Label("Tick at least one item in Scope of work."));
+        else page.Children.Add(Compose(WorkspaceComposition.Paired, [.. sections]));
         string? Source(ComboBox picker) => (picker.SelectedItem as FamilySpecification)?.SourceId;
-        hasPendingEdit = () => rows.Values.Any(row => Source(row.Picker) != row.Selection.SpecificationSourceId);
+        hasPendingEdit = () => setup.Families.Any(item => rows.TryGetValue(item.FamilyId, out var read) && read() != item);
         void SaveSelections()
         {
             if (!readOnly && hasPendingEdit?.Invoke() == true)
             {
                 var updated = setup with { Families = setup.Families.Select(item =>
+                    rows.TryGetValue(item.FamilyId, out var read) ? read() : item).ToArray() };
+                var added = updated.Families.SelectMany(item => item.AllowedSpecificationSourceIds ?? [])
+                    .Distinct(StringComparer.Ordinal).Where(id => !saved.ContainsKey(id) && definitions.ContainsKey(id))
+                    .Select(id => definitions[id]).ToArray();
+                project = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile with
                 {
-                    if (!rows.TryGetValue(item.FamilyId, out var row) || Source(row.Picker) == item.SpecificationSourceId) return item;
-                    var source = Source(row.Picker);
-                    return item with { SpecificationSourceId = source, AllowedSpecificationSourceIds =
-                        source is null ? item.AllowedSpecificationSourceIds :
-                        (item.AllowedSpecificationSourceIds ?? (item.SpecificationSourceId is { } prior ? [prior] : []))
-                            .Append(source).Distinct(StringComparer.Ordinal).ToArray() };
-                }).ToArray() };
-                project = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile with { ElementSetup = updated } } });
+                    ElementSetup = updated,
+                    Specifications = added.Length == 0 ? profile.Specifications : [.. profile.Specifications ?? [], .. added]
+                } } });
             }
         }
         SaveEditor = () =>
         {
             SaveSelections();
             ShowSpecificationTable();
+            ReportStatus("Specification selections saved.");
             return Task.CompletedTask;
         };
         var back = Action("Back to item selection", async () => { if (await CanLeave()) ShowElements(); });
@@ -172,7 +221,7 @@ public sealed partial class ProjectWindow
             var wall = kind == MeasuredElementKind.MasonryWall;
             var mass = kind == MeasuredElementKind.FabricatedMember;
             var depth = MeasurementSpecificationTemplate(kind) == "volume" && !wall;
-            var explicitSpec = kind is MeasuredElementKind.FoundationExcavation or MeasuredElementKind.FoundationBlinding;
+            var explicitSpec = MeasuredElement.RequiresActivitySpecification(kind);
             var specs = MappedMeasurementSpecifications(profile, item.Family.Id, kind);
             var custom = setup.CustomItems?.FirstOrDefault(entry => entry.Id == item.Family.Id);
             Put(grid, Label(custom is null ? item.Label : item.Family.Name), 0);

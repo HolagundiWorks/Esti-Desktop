@@ -45,8 +45,15 @@ public sealed partial class ProjectWindow
                 ItemsSource = new[] { new FinishBasisChoice(FinishAreaBasis.GrossFace, "Measure the whole face"),
                     new FinishBasisChoice(FinishAreaBasis.DeductAllMeasuredOpenings, "Deduct all measured openings") } };
             var spec = new ComboBox { Header = "Area-based project specification", ItemsSource = sources, DisplayMemberPath = nameof(FinishSource.Label) };
-            foreach (var field in new[] { face, layer, basis, spec }) page.Children.Add(field);
-            var reference = AddText(page, "Finish measurement source", "");
+            var finish = WorkspaceSection("Face and finish");
+            var measurement = WorkspaceSection("Measurement basis and source");
+            page.Children.Add(SectionLayout(finish, measurement));
+            var faceFields = FormFields(finish);
+            faceFields.Children.Add(face);
+            faceFields.Children.Add(layer);
+            finish.Children.Add(spec);
+            measurement.Children.Add(basis);
+            var reference = AddText(measurement, "Finish measurement source", "");
             var dirty = false;
             foreach (var field in new[] { face, layer, basis, spec }) field.SelectionChanged += (_, _) => dirty = true;
             reference.TextChanged += (_, _) => dirty = true;

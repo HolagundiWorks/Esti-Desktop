@@ -19,10 +19,36 @@ public sealed record BuildingLevel(string Id, string Name, decimal ElevationOrOf
 {
     public int? LevelNumber { get; init; }
     public decimal? LintelHeight { get; init; }
+    public bool IsDatumMarker { get; init; }
 }
 
 public sealed record BuildingLevels(string Id, string Name, IReadOnlyList<BuildingLevel> Levels)
 {
+    public static IReadOnlyList<(int Number, decimal Offset, decimal? LintelHeight, bool IsDatumMarker)> GenerateFromPlinth(
+        decimal plinthOffset, decimal? plinthLintel, IReadOnlyList<(decimal Height, decimal? Lintel)> above,
+        IReadOnlyList<(decimal Height, decimal? Lintel)> below)
+    {
+        if (plinthLintel is <= 0) throw new ArgumentException("Enter a positive plinth lintel height.");
+        var floors = new SortedDictionary<decimal, decimal?> { [plinthOffset] = plinthLintel };
+        Add(above, 1);
+        Add(below, -1);
+        var separateDatum = floors.TryAdd(0, null);
+        var zero = floors.Keys.Count(offset => offset < 0);
+        return floors.Select((floor, index) => (index - zero, floor.Key, floor.Value, separateDatum && floor.Key == 0)).ToArray();
+
+        void Add(IReadOnlyList<(decimal Height, decimal? Lintel)> steps, int direction)
+        {
+            var offset = plinthOffset;
+            foreach (var (height, lintel) in steps)
+            {
+                if (height <= 0 || lintel is <= 0)
+                    throw new ArgumentException("Enter positive floor-to-floor and lintel heights.");
+                offset += direction * height;
+                floors.Add(offset, lintel);
+            }
+        }
+    }
+
     public IReadOnlyDictionary<string, decimal> Resolve(decimal datum)
     {
         var resolved = new Dictionary<string, decimal>(StringComparer.Ordinal);

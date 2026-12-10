@@ -199,9 +199,9 @@ public sealed partial class ProjectWindow : Window
         SaveEditor = null;
         FormCommands.Content = null;
         FormCommandBand.Visibility = Visibility.Collapsed;
-        var page = new StackPanel { Spacing = CarbonDesktop.SectionGap,
-            Padding = (Thickness)CarbonDesktop.Resources["EstiWorkspacePadding"] };
-        var title = new TextBlock { Text = heading, Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["WorkspaceHeading"] };
+        var page = new StackPanel { Spacing = WorkspaceSpacing.Related, Padding = new Thickness(WorkspaceSpacing.Padding) };
+        var title = new TextBlock { Text = heading, Margin = new Thickness(0, 0, 0, WorkspaceSpacing.Major - WorkspaceSpacing.Related),
+            Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["WorkspaceHeading"] };
         AutomationProperties.SetHeadingLevel(title, AutomationHeadingLevel.Level1);
         page.Children.Add(title);
         Workspace.Content = new ScrollViewer { Content = page };
@@ -462,12 +462,12 @@ public sealed partial class ProjectWindow : Window
             exchange.Children.Add(Command("Export pinned resources…", ExportResourcePackage));
             if (!readOnly) exchange.Children.Add(Command("Import pinned resources…", ImportResourcePackage));
             var p = details.Profile;
-            Border Section(string heading, IEnumerable<(string Key, string Value)> rows, ProjectPartyDetails? party = null)
+            StackPanel Section(string heading, IEnumerable<(string Key, string Value)> rows, ProjectPartyDetails? party = null)
             {
-                var body = DetailCard(heading, out var card);
+                var body = WorkspaceSection(heading);
                 if (PartyLogo(party) is { } logo) body.Children.Add(logo);
                 foreach (var (key, value) in rows) body.Children.Add(SummaryRow(key, value));
-                return card;
+                return body;
             }
             var projectCard = Section("Identity and site", [("Project name", details.Name), ("Project number", details.Number),
                 ("Location", details.Location), ("Site address", p.SiteAddress)]);
@@ -479,21 +479,21 @@ public sealed partial class ProjectWindow : Window
             var engineerCard = Section("Prepared by", [("Assigned engineer", p.Engineer)]);
             var checkerCard = Section("Checked by", [("Assigned engineer", p.CheckedBy)]);
             page.Children.Add(WorkspaceTabs("Project detail sections",
-                ("Overview", CardLayout(projectCard, scopeCard)), ("Client and contractor", CardLayout(clientCard, contractorCard)),
-                ("Office and engineers", CardLayout(engineerCard, checkerCard)), ("Files and backups", CardLayout(filesCard, exchangeCard))));
+                ("Overview", Compose(WorkspaceComposition.MainAndAside, projectCard, scopeCard)), ("Client and contractor", SectionLayout(clientCard, contractorCard)),
+                ("Office and engineers", SectionLayout(engineerCard, checkerCard)), ("Files and backups", SectionLayout(filesCard, exchangeCard))));
             return;
         }
 
         var profile = office.Read();
-        var identity = DetailCard("Identity and site", out var identityCard);
-        var description = DetailCard("Description", out var descriptionCard);
-        var clientFields = DetailCard("Client", out var clientForm);
-        var contractorFields = DetailCard("Contractor", out var contractorForm);
-        var preparerFields = DetailCard("Preparation", out var preparerForm);
-        var checkerFields = DetailCard("Review", out var checkerForm);
+        var identity = WorkspaceSection("Identity and site");
+        var description = WorkspaceSection("Description");
+        var clientFields = WorkspaceSection("Client");
+        var contractorFields = WorkspaceSection("Contractor");
+        var preparerFields = WorkspaceSection("Preparation");
+        var checkerFields = WorkspaceSection("Review");
         var sections = WorkspaceTabs("Project detail sections",
-            ("Overview", CardLayout(identityCard, descriptionCard)), ("Client and contractor", CardLayout(clientForm, contractorForm)),
-            ("Office and engineers", CardLayout(preparerForm, checkerForm)));
+            ("Overview", Compose(WorkspaceComposition.MainAndAside, identity, description)), ("Client and contractor", SectionLayout(clientFields, contractorFields)),
+            ("Office and engineers", SectionLayout(preparerFields, checkerFields)));
         var name = AddText(identity, "Project name (required)", details.Name);
         AutomationProperties.SetIsRequiredForForm(name, true);
         var number = AddText(identity, "Project number", details.Number);
@@ -681,11 +681,11 @@ public sealed partial class ProjectWindow : Window
         return column;
     }
 
-    private static TextBox AddText(StackPanel page, string title, string value)
+    private static TextBox AddText(Panel page, string title, string value)
     {
         var box = new TextBox { Header = title, Text = value ?? "", FontFamily = CarbonDesktop.Font,
             FontSize = CarbonDesktop.BodySize };
-        page.Children.Add(FormColumn(box));
+        page.Children.Add(page is WorkspaceGrid ? box : FormColumn(box));
         return box;
     }
 
@@ -711,12 +711,12 @@ public sealed partial class ProjectWindow : Window
         }
     }
 
-    private static ComboBox AddChoice(StackPanel page, string title, string value, IEnumerable<string> options)
+    private static ComboBox AddChoice(Panel page, string title, string value, IEnumerable<string> options)
     {
         var box = new ComboBox { Header = title, ItemsSource = options.Append(value).Prepend("").Distinct().ToArray(),
             HorizontalAlignment = HorizontalAlignment.Stretch };
         box.SelectedItem = value;
-        page.Children.Add(FormColumn(box));
+        page.Children.Add(page is WorkspaceGrid ? box : FormColumn(box));
         return box;
     }
 

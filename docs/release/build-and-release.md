@@ -4,7 +4,7 @@ Use the pinned SDK and PowerShell 7.2 or later. Build the existing WPF installer
 
 CI performs locked restore, build, tests and dependency vulnerability checks. The packaging workflow produces review artifacts with the catalogue excluded. It does not publish releases. Source catalogue redistribution requires a separate decision. Review the [readiness checklist](product-readiness-checklist.md) before promotion.
 
-The 1.0.1 Windows x64 WinUI installer is the building-item workflow package for acceptance testing. WinUI remains on the prerelease channel under the [desktop migration gates](../roadmap.md#winui-3-migration). The local package includes the existing catalogue and AutoCAD companion. The [qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md) covers package verification and open public distribution gates.
+The 1.0.2-beta.1 Windows x64 WinUI installer is the Material 3 Expressive and adaptive forms package for acceptance testing. WinUI remains on the prerelease channel under the [desktop migration gates](../roadmap.md#winui-3-migration). Package the local acceptance build with the catalogue and the reviewed hcwCAD-KIT AutoCAD 1.0.0 archive. The [qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md) covers package verification and open public distribution gates.
 
 From the repository root, use the SDK declared in [global.json](../../global.json) and supply the path to the NSIS compiler. Omit `-WinUIPreview` for the WPF installer. Use `-Portable` in place of `-MakeNsis` for a ZIP. Supply `-CadKitBundle` only for a reviewed companion archive.
 

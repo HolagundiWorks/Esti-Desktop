@@ -206,16 +206,20 @@ public sealed partial class ProjectWindow
         var initial = existing ?? new MeasurementRow(Guid.NewGuid().ToString("N"), "", false, "1", "", "", "", "", "");
         var page = Show("measurement-edit", "Measurement row",
             [.. EstimateBreadcrumbs(), new("Measurements", () => ShowDraft(estimate, item.Id))], estimateTabContext: estimate);
-        var description = AddText(page, "Location or description", initial.Description);
+        var details = WorkspaceSection("Description and calculation");
+        var quantity = WorkspaceSection("Measurement inputs");
+        page.Children.Add(SectionLayout(details, quantity));
+        var description = AddText(details, "Location or description", initial.Description);
         FocusWhenLoaded(description);
         var deduct = new CheckBox { Content = "Deduct", IsChecked = initial.Deduct };
-        page.Children.Add(deduct);
-        var count = AddText(page, "Count", initial.Count);
+        quantity.Children.Add(deduct);
+        var inputs = FormFields(quantity);
+        var count = AddText(inputs, "Count", initial.Count);
         var dimensions = new[] { initial.A, initial.B, initial.C };
         var fields = MeasurementTemplate.Find(item.Template).Fields.Select((field, index) =>
-            AddText(page, $"{field.Label} ({field.Unit})", dimensions[index])).ToArray();
-        var formula = AddText(page, "Formula", initial.Formula);
-        var notes = AddText(page, "Notes", initial.Notes);
+            AddText(inputs, $"{field.Label} ({field.Unit})", dimensions[index])).ToArray();
+        var formula = AddText(details, "Formula", initial.Formula);
+        var notes = AddText(details, "Notes", initial.Notes);
         MeasurementRow Read() => initial with {
             Description = description.Text, Deduct = deduct.IsChecked == true, Count = count.Text,
             A = fields.ElementAtOrDefault(0)?.Text ?? initial.A, B = fields.ElementAtOrDefault(1)?.Text ?? initial.B,
@@ -333,14 +337,22 @@ public sealed partial class ProjectWindow
                 new("Pricing and issue", () => ShowPrice(estimate))], estimateTabContext: estimate);
         page.Children.Add(Label(item.Description));
         var current = item.Pricing ?? new ItemPricing(null, "", 1, [], []);
-        var currency = AddText(page, "Currency", draft.PricingPolicy.Currency);
-        var decimals = AddText(page, "Decimal places", draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture));
+        var rounding = WorkspaceSection("Currency and rounding");
+        var manualRate = WorkspaceSection("Manual rate and output basis");
+        var componentSection = WorkspaceSection("Components");
+        var markupSection = WorkspaceSection("Markups");
+        page.Children.Add(SectionLayout(rounding, manualRate));
+        page.Children.Add(Compose(WorkspaceComposition.MainAndAside, componentSection, markupSection));
+        var roundingFields = FormFields(rounding);
+        var rateFields = FormFields(manualRate);
+        var currency = AddText(roundingFields, "Currency", draft.PricingPolicy.Currency);
+        var decimals = AddText(roundingFields, "Decimal places", draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture));
         var round = new CheckBox { Content = "Round midpoint away from zero", IsChecked = draft.PricingPolicy.RoundAwayFromZero };
-        page.Children.Add(round);
-        var manual = AddText(page, "Manual rate (optional)", FormatRate(current.ManualRate));
-        var unit = AddText(page, "Manual rate unit", current.ManualUnit ?? "");
-        var reason = AddText(page, "Rate or zero reason", current.Reason);
-        var basis = AddText(page, "Analysis output basis", FormatRate(current.Basis));
+        rounding.Children.Add(round);
+        var manual = AddText(rateFields, "Manual rate (optional)", FormatRate(current.ManualRate));
+        var unit = AddText(rateFields, "Manual rate unit", current.ManualUnit ?? "");
+        var reason = AddText(rateFields, "Rate or zero reason", current.Reason);
+        var basis = AddText(rateFields, "Analysis output basis", FormatRate(current.Basis));
         var components = current.Components.ToList();
         var markups = current.Markups.ToList();
         var componentList = new ListView { MaxHeight = 170 };
@@ -349,10 +361,11 @@ public sealed partial class ProjectWindow
             && resource.Catalogue is "Materials" or "Labour" or "Machinery").ToArray(), DisplayMemberPath = "Label", MaxWidth = 640 };
         var nested = new ComboBox { Header = "Nested work item", ItemsSource = draft.Items.Where(other => other.Id != item.Id).ToArray(),
             DisplayMemberPath = "Description", MaxWidth = 640 };
-        page.Children.Add(choices);
-        page.Children.Add(nested);
-        var componentUnit = AddText(page, "Component billing unit", "");
-        var consumption = AddText(page, "Component consumption", "");
+        var componentFields = FormFields(componentSection);
+        componentFields.Children.Add(choices);
+        componentFields.Children.Add(nested);
+        var componentUnit = AddText(componentFields, "Component billing unit", "");
+        var consumption = AddText(componentFields, "Component consumption", "");
         Button removeComponent = null!, removeMarkup = null!;
         removeComponent = Action("Remove selected component", () =>
         {
@@ -368,7 +381,7 @@ public sealed partial class ProjectWindow
         });
         componentList.SelectionChanged += (_, _) => removeComponent.IsEnabled = componentList.SelectedIndex >= 0;
         markupList.SelectionChanged += (_, _) => removeMarkup.IsEnabled = markupList.SelectedIndex >= 0;
-        page.Children.Add(Actions(Action("Add component", () =>
+        componentSection.Children.Add(Actions(Action("Add component", () =>
         {
             if (choices.SelectedItem is not WorkDefinition resource) throw new ArgumentException("Select a pinned component.");
             var selectedUnit = componentUnit.Text.Trim().Length > 0 ? componentUnit.Text.Trim() : resource.Unit;
@@ -386,11 +399,12 @@ public sealed partial class ProjectWindow
         }), removeComponent));
         var componentLabel = Label("Rate components");
         AutomationProperties.SetLabeledBy(componentList, componentLabel);
-        page.Children.Add(componentLabel);
-        page.Children.Add(componentList);
-        var markupName = AddText(page, "Markup name", "");
-        var markupPercent = AddText(page, "Markup percent", "");
-        page.Children.Add(Actions(Action("Add markup", () =>
+        componentSection.Children.Add(componentLabel);
+        componentSection.Children.Add(componentList);
+        var markupFields = FormFields(markupSection);
+        var markupName = AddText(markupFields, "Markup name", "");
+        var markupPercent = AddText(markupFields, "Markup percent", "");
+        markupSection.Children.Add(Actions(Action("Add markup", () =>
         {
             if (!CheckRequiredName(markupName, "Enter a markup name.")) return Task.CompletedTask;
             markups.Add(new(markupName.Text.Trim(), ParseNumber(markupPercent.Text, "markup percent")));
@@ -399,8 +413,8 @@ public sealed partial class ProjectWindow
         }), removeMarkup));
         var markupLabel = Label("Rate markups");
         AutomationProperties.SetLabeledBy(markupList, markupLabel);
-        page.Children.Add(markupLabel);
-        page.Children.Add(markupList);
+        markupSection.Children.Add(markupLabel);
+        markupSection.Children.Add(markupList);
         void UpdateLists()
         {
             componentList.ItemsSource = components.Select(component => component.NestedItemId is { } id

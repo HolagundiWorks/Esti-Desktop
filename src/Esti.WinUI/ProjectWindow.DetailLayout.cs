@@ -18,44 +18,32 @@ public sealed partial class ProjectWindow
 
     private StackPanel DetailCard(string heading, out Border card)
     {
-        var body = new StackPanel { Spacing = 8, Children = { SectionHeading(heading), WorkspaceDivider() } };
-        card = new Border { Child = body, Style = (Style)ShellRoot.Resources["DetailCardStyle"] };
+        var body = WorkspaceSection(heading);
+        card = new Border { Child = body, Padding = new Thickness(WorkspaceSpacing.Padding),
+            Style = (Style)ShellRoot.Resources["DetailCardStyle"] };
         return body;
     }
 
+    private static StackPanel WorkspaceSection(string heading) =>
+        new() { Spacing = WorkspaceSpacing.Related, Children = { SectionHeading(heading), WorkspaceDivider() } };
+
     private static Border WorkspaceDivider() => new() { Style = (Style)CarbonDesktop.Resources["WorkspaceDivider"] };
 
-    private static Grid CardLayout(params FrameworkElement[] cards)
+    private static WorkspaceGrid FormFields(Panel section, WorkspaceComposition composition = WorkspaceComposition.Paired)
     {
-        var grid = new Grid { ColumnSpacing = 12, RowSpacing = 12, Margin = new Thickness(0, 12, 0, 4) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition());
-        grid.ColumnDefinitions.Add(new ColumnDefinition());
-        foreach (var card in cards)
-        {
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.Children.Add(card);
-        }
+        var grid = new WorkspaceGrid(composition, WorkspaceSpacing.Gutter);
+        section.Children.Add(grid);
+        return grid;
+    }
 
-        void Arrange(int columns)
-        {
-            grid.ColumnDefinitions[1].Width = columns == 1 ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-            grid.ColumnSpacing = columns == 1 ? 0 : 12;
-            for (var i = 0; i < cards.Length; i++)
-            {
-                Grid.SetRow(cards[i], i / columns);
-                Grid.SetColumn(cards[i], i % columns);
-            }
-        }
+    private static WorkspaceGrid SectionLayout(params FrameworkElement[] sections) =>
+        Compose(sections.Length == 1 ? WorkspaceComposition.FullWidth : WorkspaceComposition.Paired, sections);
 
-        Arrange(1);
-        var wide = false;
-        grid.SizeChanged += (_, args) =>
-        {
-            var next = cards.Length > 1 && args.NewSize.Width >= 720;
-            if (next == wide) return;
-            wide = next;
-            Arrange(wide ? 2 : 1);
-        };
+    private static WorkspaceGrid Compose(WorkspaceComposition composition, params FrameworkElement[] content)
+    {
+        var grid = new WorkspaceGrid(composition)
+            { Margin = new Thickness(0, WorkspaceSpacing.Section, 0, WorkspaceSpacing.Micro) };
+        foreach (var item in content) grid.Children.Add(item);
         return grid;
     }
 }

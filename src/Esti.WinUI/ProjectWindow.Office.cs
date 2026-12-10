@@ -46,6 +46,13 @@ public sealed partial class ProjectWindow
 
     private static IEnumerable<ContactField> FieldsFor(OfficeKind kind) => ContactFields.Where(field => field.Kinds.HasFlag(kind));
 
+    private static string ContactSection(ContactField field) => field.Label switch
+    {
+        "Name" or "Legal name" or "Branch or office" or "Reference" => "Identity",
+        "Contact person" or "Designation" or "Email" or "Phone" or "Address" or "Website" => "Contact details",
+        _ => "Tax and registration"
+    };
+
     private static bool HasLogo(OfficeKind kind) => kind is OfficeKind.Company or OfficeKind.Contractor;
 
     private void ShowOffice(string section, OfficeContact? selected = null)
@@ -104,8 +111,15 @@ public sealed partial class ProjectWindow
             var logo = LogoImage(contact.Logo);
             target.Children.Add(logo is null ? SummaryRow("Logo", "—") : new StackPanel { Spacing = 4, Children = { SummaryLabel("Logo"), logo } });
         }
-        foreach (var field in FieldsFor(kind))
-            target.Children.Add(SummaryRow(field.Label, field.Input == FieldInput.Date ? FormatDate(field.Get(contact)) : field.Get(contact)));
+        var sections = FieldsFor(kind).GroupBy(ContactSection).Select(group =>
+        {
+            var section = WorkspaceSection(group.Key);
+            var fields = FormFields(section);
+            foreach (var field in group)
+                fields.Children.Add(SummaryRow(field.Label, field.Input == FieldInput.Date ? FormatDate(field.Get(contact)) : field.Get(contact)));
+            return section;
+        }).ToArray();
+        target.Children.Add(Compose(WorkspaceComposition.FullWidth, sections));
     }
 
     private StackPanel SummaryRow(string label, string value) =>
@@ -141,27 +155,40 @@ public sealed partial class ProjectWindow
             [new(section, () => ShowOffice(section, record))]);
         var existing = record ?? new OfficeContact("");
         var logo = existing.Logo;
-        if (HasLogo(kind)) AddLogoPicker(page, () => logo, value => logo = value);
+        var sections = FieldsFor(kind).GroupBy(ContactSection).ToArray();
+        var panels = sections.ToDictionary(group => group.Key, group => WorkspaceSection(group.Key));
+        if (HasLogo(kind))
+        {
+            var branding = WorkspaceSection("Logo");
+            AddLogoPicker(branding, () => logo, value => logo = value);
+            page.Children.Add(Compose(WorkspaceComposition.MainAndAside, panels[sections[0].Key], branding));
+        }
+        page.Children.Add(Compose(WorkspaceComposition.FullWidth, sections.Skip(HasLogo(kind) ? 1 : 0)
+            .Select(group => panels[group.Key]).ToArray()));
         var readers = new List<Func<OfficeContact, OfficeContact>>();
         TextBox? nameBox = null;
-        foreach (var field in FieldsFor(kind))
+        foreach (var group in sections)
         {
-            var label = field.Label == "Name" ? (company ? "Display name (required)" : "Name (required)") : field.Label;
-            if (field.Input == FieldInput.Date)
+            var fields = FormFields(panels[group.Key], WorkspaceComposition.Collection);
+            foreach (var field in group)
             {
-                var picker = new CalendarDatePicker { Header = label, PlaceholderText = "No date", MinWidth = 240 };
-                if (DateOnly.TryParseExact(field.Get(existing), OfficeContact.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-                    picker.Date = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue));
-                page.Children.Add(FormColumn(picker));
-                readers.Add(item => field.Set(item, picker.Date is { } chosen
-                    ? DateOnly.FromDateTime(chosen.Date).ToString(OfficeContact.DateFormat, CultureInfo.InvariantCulture) : ""));
-                continue;
+                var label = field.Label == "Name" ? (company ? "Display name (required)" : "Name (required)") : field.Label;
+                if (field.Input == FieldInput.Date)
+                {
+                    var picker = new CalendarDatePicker { Header = label, PlaceholderText = "No date", HorizontalAlignment = HorizontalAlignment.Stretch };
+                    if (DateOnly.TryParseExact(field.Get(existing), OfficeContact.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+                        picker.Date = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue));
+                    fields.Children.Add(picker);
+                    readers.Add(item => field.Set(item, picker.Date is { } chosen
+                        ? DateOnly.FromDateTime(chosen.Date).ToString(OfficeContact.DateFormat, CultureInfo.InvariantCulture) : ""));
+                    continue;
+                }
+                var box = AddText(fields, label, field.Get(existing));
+                if (field.Input == FieldInput.Upper) box.CharacterCasing = CharacterCasing.Upper;
+                if (field.Input == FieldInput.Multiline) { box.AcceptsReturn = true; box.TextWrapping = TextWrapping.Wrap; box.MinHeight = 64; }
+                nameBox ??= box;
+                readers.Add(item => field.Set(item, box.Text.Trim()));
             }
-            var box = AddText(page, label, field.Get(existing));
-            if (field.Input == FieldInput.Upper) box.CharacterCasing = CharacterCasing.Upper;
-            if (field.Input == FieldInput.Multiline) { box.AcceptsReturn = true; box.TextWrapping = TextWrapping.Wrap; box.MinHeight = 64; }
-            nameBox ??= box;
-            readers.Add(item => field.Set(item, box.Text.Trim()));
         }
         AutomationProperties.SetIsRequiredForForm(nameBox!, true);
         FocusWhenLoaded(nameBox!);
@@ -269,12 +296,15 @@ public sealed partial class ProjectWindow
         var page = Show(CompanySection, record is null ? "New engineer" : "Edit engineer",
             [new(CompanySection, () => ShowOffice(CompanySection))]);
         var existing = record ?? new OfficeEngineer("");
-        var name = AddText(page, "Name (required)", existing.Name);
+        var identity = WorkspaceSection("Engineer details");
+        var qualifications = WorkspaceSection("Registration and credentials");
+        page.Children.Add(SectionLayout(identity, qualifications));
+        var name = AddText(identity, "Name (required)", existing.Name);
         AutomationProperties.SetIsRequiredForForm(name, true);
-        var designation = AddText(page, "Designation", existing.Designation);
-        var discipline = AddText(page, "Discipline", existing.Discipline);
-        var registration = AddText(page, "Registration number", existing.Registration);
-        var credentials = AddText(page, "Credentials", existing.Credentials);
+        var designation = AddText(identity, "Designation", existing.Designation);
+        var discipline = AddText(identity, "Discipline", existing.Discipline);
+        var registration = AddText(qualifications, "Registration number", existing.Registration);
+        var credentials = AddText(qualifications, "Credentials", existing.Credentials);
         FocusWhenLoaded(name);
         OfficeEngineer Read() => new(name.Text.Trim(), designation.Text.Trim(), discipline.Text.Trim(),
             registration.Text.Trim(), credentials.Text.Trim());

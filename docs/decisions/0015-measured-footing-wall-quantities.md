@@ -11,3 +11,7 @@ Project-local types give standard dimensions a stable ID. Linked instances save 
 The rectangular column and beam activities use an entered approved clear length, measured section dimensions and count. The trace records the concrete volume basis. The approved detail must account for ownership at junctions before dimensions are entered.
 
 Rectangular foundation excavation and PCC blinding are separate measured activities using independently entered dimensions, count and source. They remain unassigned unless explicitly mapped. The RCC family default does not price them. Overlap and contractual adjustments require reviewed inputs.
+
+Foundation formwork uses rectangular contact face area. Backfill and disposal use separately entered rectangular volume measurements. Each has its own activity identity and uses an explicit specification. The estimator supplies the separate measurement evidence and reviews contractual coverage.
+
+Area-based wall work has a separate activity using measured rectangular face lengths and breadths with an explicit area specification. Its inputs must already account for openings and shared portions.

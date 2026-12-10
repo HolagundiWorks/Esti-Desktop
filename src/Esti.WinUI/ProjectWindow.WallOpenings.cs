@@ -72,20 +72,24 @@ public sealed partial class ProjectWindow
         if (readOnly || project is not { } owner || projectPath is not { } path) return;
         var page = Show("measured-elements", existing is null ? "Add wall opening" : "Edit wall opening", MeasuredElementBreadcrumbs());
         page.Children.Add(Label("Enter the rough opening dimensions in metres. Use the same wall start reference for each opening."));
-        var mark = AddText(page, "Opening mark", existing?.Mark ?? "");
+        var identity = WorkspaceSection("Opening details");
+        var geometry = WorkspaceSection("Position and dimensions");
+        page.Children.Add(SectionLayout(identity, geometry));
+        var dimensions = FormFields(geometry);
+        var mark = AddText(identity, "Opening mark", existing?.Mark ?? "");
         var savedTypes = owner.Details.Profile.WallOpeningTypes ?? [];
         var choices = savedTypes.Select(item => new OpeningTypeChoice(item, item.Name))
             .Prepend(new OpeningTypeChoice(null, "Manual rough dimensions")).ToArray();
         var typePicker = new ComboBox { Header = "Opening type", ItemsSource = choices,
             DisplayMemberPath = nameof(OpeningTypeChoice.Label),
             SelectedItem = choices.FirstOrDefault(item => item.Type?.Id == existing?.TypeId) ?? choices[0] };
-        page.Children.Add(typePicker);
-        var offset = AddText(page, "Offset from wall start (m)", Format(existing?.OffsetMetres));
-        var sill = AddText(page, "Sill above wall base (m)", Format(existing?.SillMetres));
-        var width = AddText(page, "Rough width (m)", Format(existing?.RoughWidthMetres));
-        var height = AddText(page, "Rough height (m)", Format(existing?.RoughHeightMetres));
-        var source = AddText(page, "Opening measurement source", existing?.MeasurementSource ?? "");
-        var newType = AddText(page, "Save dimensions as opening type (optional name)", "");
+        identity.Children.Add(typePicker);
+        var offset = AddText(dimensions, "Offset from wall start (m)", Format(existing?.OffsetMetres));
+        var sill = AddText(dimensions, "Sill above wall base (m)", Format(existing?.SillMetres));
+        var width = AddText(dimensions, "Rough width (m)", Format(existing?.RoughWidthMetres));
+        var height = AddText(dimensions, "Rough height (m)", Format(existing?.RoughHeightMetres));
+        var source = AddText(identity, "Opening measurement source", existing?.MeasurementSource ?? "");
+        var newType = AddText(geometry, "Save dimensions as opening type (optional name)", "");
         var dirty = false;
         void ApplyType()
         {

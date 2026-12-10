@@ -138,18 +138,23 @@ public sealed partial class ProjectWindow
         var current = element.Reinforcement;
         var page = Show("measured-elements", existing is null ? "Add bar mark" : "Edit bar mark", MeasuredElementBreadcrumbs());
         page.Children.Add(Label($"Enter values from the approved detailing for one member. ESTI multiplies the count across {element.Count} identical members."));
-        var reference = AddText(page, "Approved drawing or BBS revision", current?.ApprovedReference ?? "");
+        var identity = WorkspaceSection("Bar identification");
+        var detail = WorkspaceSection("Cutting length and mass");
+        page.Children.Add(SectionLayout(identity, detail));
+        var dimensions = FormFields(detail);
+        var reference = AddText(identity, "Approved drawing or BBS revision", current?.ApprovedReference ?? "");
         reference.IsReadOnly = current is not null;
-        var mark = AddText(page, "Bar mark", existing?.Mark ?? "");
-        var grade = AddText(page, "Steel grade", existing?.Grade ?? "");
-        var shape = AddText(page, "Shape reference", existing?.ShapeReference ?? "");
-        var diameter = AddText(page, "Diameter (mm)", Format(existing?.DiameterMillimetres));
-        var length = AddText(page, "Approved cutting length (m)", Format(existing?.CuttingLengthMetres));
-        var segments = AddText(page, "Approved segments in metres (optional, separated by semicolons)",
+        var barFields = FormFields(identity);
+        var mark = AddText(barFields, "Bar mark", existing?.Mark ?? "");
+        var grade = AddText(barFields, "Steel grade", existing?.Grade ?? "");
+        var shape = AddText(barFields, "Shape reference", existing?.ShapeReference ?? "");
+        var diameter = AddText(barFields, "Diameter (mm)", Format(existing?.DiameterMillimetres));
+        var length = AddText(dimensions, "Approved cutting length (m)", Format(existing?.CuttingLengthMetres));
+        var adjustment = AddText(dimensions, "Approved signed length adjustment (m)", Format(existing?.ApprovedLengthAdjustmentMetres));
+        var count = AddText(dimensions, "Bars per member", existing?.CountPerMember.ToString(CultureInfo.CurrentCulture) ?? "");
+        var mass = AddText(dimensions, "Approved unit mass (kg/m)", Format(existing?.UnitMassKgPerMetre));
+        var segments = AddText(detail, "Approved segments in metres (optional, separated by semicolons)",
             existing?.ApprovedSegmentsMetres is { } saved ? string.Join("; ", saved.Select(value => Format(value))) : "");
-        var adjustment = AddText(page, "Approved signed length adjustment (m)", Format(existing?.ApprovedLengthAdjustmentMetres));
-        var count = AddText(page, "Bars per member", existing?.CountPerMember.ToString(CultureInfo.CurrentCulture) ?? "");
-        var mass = AddText(page, "Approved unit mass (kg/m)", Format(existing?.UnitMassKgPerMetre));
         var dirty = false;
         foreach (var field in new[] { reference, mark, grade, shape, diameter, length, segments, adjustment, count, mass })
             field.TextChanged += (_, _) => dirty = true;

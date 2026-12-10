@@ -410,19 +410,28 @@ public sealed class MeasuredElementTests
     }
 
     [Theory]
-    [InlineData(MeasuredElementKind.FoundationExcavation, "pit:foundation-excavation")]
-    [InlineData(MeasuredElementKind.FoundationBlinding, "pit:foundation-blinding")]
-    public void FoundationDependenciesUseIndependentDimensionsAndDoNotInheritConcrete(
-        MeasuredElementKind kind, string activityId)
+    [InlineData(MeasuredElementKind.FoundationExcavation, "pit:foundation-excavation", "m³", 3)]
+    [InlineData(MeasuredElementKind.FoundationBlinding, "pit:foundation-blinding", "m³", 3)]
+    [InlineData(MeasuredElementKind.EarthworkExcavation, "pit:earthwork-excavation", "m³", 3)]
+    [InlineData(MeasuredElementKind.FoundationFormwork, "pit:foundation-formwork", "m²", 12)]
+    [InlineData(MeasuredElementKind.FoundationBackfill, "pit:foundation-backfill", "m³", 3)]
+    [InlineData(MeasuredElementKind.FoundationDisposal, "pit:foundation-disposal", "m³", 3)]
+    [InlineData(MeasuredElementKind.AreaWall, "pit:wall-area", "m²", 12)]
+    public void SeparatelyMeasuredActivitiesUseIndependentDimensionsAndExplicitSpecifications(
+        MeasuredElementKind kind, string activityId, string unit, int quantity)
     {
         var element = new MeasuredElement("pit", "Foundation activity", kind,
-            "house", "base", null, 3m, 2m, .25m, 2, 0, "Independent measured detail");
-        var configuration = new ElementSetup("fixture", 1, [new("foundations", true, "rcc")]);
+            "house", "base", null, 3m, 2m, unit == "m²" ? null : .25m, 2, 0, "Independent measured detail");
+        var configuration = new ElementSetup("fixture", 1, [new(element.FamilyId, true, "rcc")]);
         var result = MeasuredElementQuantities.Calculate(element, Buildings(), configuration);
         Assert.Equal(activityId, result.ActivityId);
-        Assert.Equal(3m, result.Net);
+        Assert.Equal(unit, result.Unit);
+        Assert.Equal((decimal)quantity, result.Net);
         Assert.Null(result.Specification);
-        Assert.NotNull(configuration.ResolveSpecification("foundations", "house", "base"));
+        Assert.Equal("rcc", configuration.ResolveSpecification(element.FamilyId, "house", "base").SourceId);
+        var explicitResult = MeasuredElementQuantities.Calculate(element with { SpecificationOverride = new("chosen") },
+            Buildings(), configuration);
+        Assert.Equal(new EffectiveFamilySpecification("chosen", SpecificationScope.ElementInstance), explicitResult.Specification);
         Assert.Throws<ArgumentException>(() =>
             MeasuredElementQuantities.Calculate(element with { FootingThickness = 0 }, Buildings(), configuration));
     }

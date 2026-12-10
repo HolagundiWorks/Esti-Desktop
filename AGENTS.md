@@ -23,8 +23,8 @@
 
 ## UI and UX
 
-- Use the installed **UI/UX Pro Max** skill for all UI/UX design, implementation, audits and refinements. Apply it within the existing architecture. Follow approved ESTI specifications and the [desktop design system](docs/desktop-ux.md#compact-carbon-foundation) before generic skill recommendations.
-- For native Windows work, prioritize IBM Carbon, AutoCAD-style compact density, native controls and Excel-style data entry. Reuse centralized tokens for consistent typography, text and control heights, icons, spacing and padding.
+- Use the installed **UI/UX Pro Max** skill for all UI/UX design, implementation, audits and refinements. Apply it within the existing architecture. Follow approved ESTI specifications and the [desktop design system](docs/desktop-ux.md#material-3-expressive-foundation) before generic skill recommendations.
+- For WinUI work, use Material 3 Expressive, adaptive 4/8/12-column composition, native controls, medium density and Excel-style data entry. Group forms into related sections and use cards for cohesive content. Reuse centralized typography, spacing, shape and surface tokens.
 - Preserve keyboard-first interaction, accessibility, high-DPI behavior and responsiveness. Keep essential commands discoverable and verify changes by launching the actual app and exercising the affected workflow.
 - Avoid web-style dashboards, oversized controls, unnecessary cards, excessive whitespace, and incompatible UI frameworks.
 - Keep global commands in the shell, creation commands at the page top, and record commands with the affected record. Reuse the persistent bottom-right form action bar with the primary action trailing. Keep destructive confirmations explicit and keyboard accessible.

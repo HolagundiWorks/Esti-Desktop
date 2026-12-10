@@ -11,8 +11,7 @@ namespace Esti.WinUI;
 
 internal sealed class CarbonDesktop : INotifyPropertyChanged
 {
-    public const double SectionGap = 12;
-    public const double CommandGap = 4;
+    public const double CommandGap = WorkspaceSpacing.Micro;
     public const double CompactControlHeight = 24;
     public static readonly Thickness CellPadding = new(8, 4, 8, 4);
     public static readonly Thickness ControlPadding = new(8, 2, 8, 2);
@@ -42,17 +41,20 @@ internal sealed class CarbonDesktop : INotifyPropertyChanged
         var themes = Resources.ThemeDictionaries;
         var white = appearance == Appearance.White;
         var gray90 = appearance == Appearance.Gray90;
+        var system = appearance == Appearance.System;
         // Keep the existing brush instances so visible controls refresh even when the native light/dark mode is unchanged.
-        Apply((ResourceDictionary)themes["Light"], white ? 0xffffffu : 0xf4f4f4u,
-            white ? 0xf4f4f4u : 0xffffffu, white ? 0xc6c6c6u : 0xe0e0e0u);
-        Apply((ResourceDictionary)themes["Default"], gray90 ? 0x262626u : 0x161616u,
-            gray90 ? 0x393939u : 0x262626u, gray90 ? 0x525252u : 0x393939u);
+        Apply((ResourceDictionary)themes["Light"], system
+            ? (0xf7f9ffu, 0xedf2fcu, 0xcfd9eau)
+            : white ? (0xffffffu, 0xf4f4f4u, 0xc6c6c6u) : (0xf4f4f4u, 0xffffffu, 0xe0e0e0u));
+        Apply((ResourceDictionary)themes["Default"], system
+            ? (0x141923u, 0x1d2533u, 0x3d4a5eu)
+            : gray90 ? (0x262626u, 0x393939u, 0x525252u) : (0x161616u, 0x262626u, 0x393939u));
 
-        static void Apply(ResourceDictionary theme, uint background, uint layer, uint border)
+        static void Apply(ResourceDictionary theme, (uint Background, uint Layer, uint Border) colors)
         {
-            ((SolidColorBrush)theme["EstiBackground"]).Color = ColorOf(background);
-            ((SolidColorBrush)theme["EstiLayer"]).Color = ColorOf(layer);
-            ((SolidColorBrush)theme["EstiBorder"]).Color = ColorOf(border);
+            ((SolidColorBrush)theme["EstiBackground"]).Color = ColorOf(colors.Background);
+            ((SolidColorBrush)theme["EstiLayer"]).Color = ColorOf(colors.Layer);
+            ((SolidColorBrush)theme["EstiBorder"]).Color = ColorOf(colors.Border);
         }
     }
 

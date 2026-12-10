@@ -92,9 +92,14 @@ public sealed partial class ProjectWindow
         if (!readOnly)
         {
             var create = Actions(Add("Add rectangular footing", MeasuredElementKind.RectangularFooting, "foundations"),
+                Add("Add earthwork excavation", MeasuredElementKind.EarthworkExcavation, "earthworks"),
                 Add("Add foundation excavation", MeasuredElementKind.FoundationExcavation, "foundations"),
                 Add("Add foundation blinding", MeasuredElementKind.FoundationBlinding, "foundations"),
+                Add("Add foundation formwork", MeasuredElementKind.FoundationFormwork, "foundations"),
+                Add("Add foundation backfill", MeasuredElementKind.FoundationBackfill, "foundations"),
+                Add("Add foundation disposal", MeasuredElementKind.FoundationDisposal, "foundations"),
                 Add("Add masonry wall", MeasuredElementKind.MasonryWall, "masonry"),
+                Add("Add area-based wall", MeasuredElementKind.AreaWall, "masonry"),
                 Add("Add rectangular column", MeasuredElementKind.RectangularColumn, "rcc-vertical"),
                 Add("Add rectangular beam", MeasuredElementKind.RectangularBeam, "rcc-horizontal"),
                 Add("Add RCC slab", MeasuredElementKind.RectangularSlab, "slabs"),
@@ -190,7 +195,7 @@ public sealed partial class ProjectWindow
     {
         MeasuredElementKind.FabricatedMember => "weight",
         MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel or MeasuredElementKind.StairTreads
-            or MeasuredElementKind.StairRisers => "area",
+            or MeasuredElementKind.StairRisers or MeasuredElementKind.FoundationFormwork or MeasuredElementKind.AreaWall => "area",
         _ => "volume"
     };
 
@@ -234,16 +239,23 @@ public sealed partial class ProjectWindow
         if (choices.Length == 0) { ReportStatus("Save a building with levels before editing measurements."); return; }
         var wall = kind == MeasuredElementKind.MasonryWall;
         var footing = kind == MeasuredElementKind.RectangularFooting;
-        var foundationVolume = kind is MeasuredElementKind.FoundationExcavation or MeasuredElementKind.FoundationBlinding;
+        var needsActivitySpecification = MeasuredElement.RequiresActivitySpecification(kind);
+        var foundationVolume = needsActivitySpecification && MeasurementSpecificationTemplate(kind) == "volume";
         var slab = kind == MeasuredElementKind.RectangularSlab;
         var fabricated = kind == MeasuredElementKind.FabricatedMember;
         var panel = kind is MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel
-            or MeasuredElementKind.StairTreads or MeasuredElementKind.StairRisers;
+            or MeasuredElementKind.StairTreads or MeasuredElementKind.StairRisers or MeasuredElementKind.FoundationFormwork
+            or MeasuredElementKind.AreaWall;
         var title = kind switch
         {
             MeasuredElementKind.FoundationExcavation => "Foundation excavation",
             MeasuredElementKind.FoundationBlinding => "Foundation blinding (PCC)",
+            MeasuredElementKind.EarthworkExcavation => "Earthwork excavation",
+            MeasuredElementKind.FoundationFormwork => "Foundation formwork",
+            MeasuredElementKind.FoundationBackfill => "Foundation backfill",
+            MeasuredElementKind.FoundationDisposal => "Foundation disposal",
             MeasuredElementKind.MasonryWall => "Masonry wall",
+            MeasuredElementKind.AreaWall => "Area-based wall",
             MeasuredElementKind.RectangularColumn => "Rectangular column",
             MeasuredElementKind.RectangularBeam => "Rectangular beam",
             MeasuredElementKind.RectangularSlab => "Rectangular RCC slab",
@@ -259,31 +271,34 @@ public sealed partial class ProjectWindow
         var page = Show("measured-elements", custom?.Name ?? title, MeasuredElementBreadcrumbs());
         var familyId = custom?.Id ?? MeasuredElement.StandardFamily(kind);
         var specifications = MappedMeasurementSpecifications(profile, familyId, kind);
+        var identity = WorkspaceSection("Item and specification");
+        var location = WorkspaceSection("Building and level");
+        page.Children.Add(SectionLayout(identity, location));
+        var name = AddText(identity, "Element name", existing?.Name ?? "");
         ComboBox? specificationPicker = null;
         if (existing is null)
         {
             if (specifications.Length == 0) throw new ArgumentException("Save a compatible specification mapping before entering measurements.");
             var options = specifications.Select(item => new ElementSpecChoice(new(item.SourceId), $"{item.Code} · {item.Specification} · {item.Unit} · {item.Source}"))
-                .Prepend(new ElementSpecChoice(null, foundationVolume ? "Choose an activity specification" : "Use the mapped level, building or project specification")).ToArray();
+                .Prepend(new ElementSpecChoice(null, needsActivitySpecification ? "Choose an activity specification" : "Use the mapped level, building or project specification")).ToArray();
             specificationPicker = new ComboBox { Header = "Measurement specification", ItemsSource = options,
                 DisplayMemberPath = nameof(ElementSpecChoice.Label), SelectedIndex = 0 };
-            page.Children.Add(specificationPicker);
+            identity.Children.Add(specificationPicker);
         }
-        var name = AddText(page, "Element name", existing?.Name ?? "");
         var types = profile.MeasuredElementTypes ?? [];
         var available = types.Where(type => type.Kind == kind).OrderBy(type => type.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(type => new TypeChoice(type, type.Name))
             .Prepend(new TypeChoice(null, "Manual dimensions")).ToArray();
         var typePicker = new ComboBox { Header = $"{title} type", ItemsSource = available, DisplayMemberPath = nameof(TypeChoice.Label),
             SelectedItem = available.FirstOrDefault(choice => choice.Type?.Id == existing?.TypeId) ?? available[0] };
-        if (!fabricated) page.Children.Add(typePicker);
+        if (!fabricated) identity.Children.Add(typePicker);
         var building = new ComboBox { Header = "Building", ItemsSource = choices, DisplayMemberPath = nameof(BuildingLevels.Name),
             SelectedItem = choices.FirstOrDefault(choice => choice.Id == existing?.BuildingId) ?? choices[0] };
         var bottom = new ComboBox { Header = footing ? "Footing base level" : "Base level", DisplayMemberPath = nameof(BuildingLevel.Name) };
         var top = wall ? new ComboBox { Header = "Top level", DisplayMemberPath = nameof(BuildingLevel.Name) } : null;
-        page.Children.Add(building);
-        page.Children.Add(bottom);
-        if (top is not null) page.Children.Add(top);
+        location.Children.Add(building);
+        location.Children.Add(bottom);
+        if (top is not null) location.Children.Add(top);
         void SetLevels(string? lower, string? upper)
         {
             var levels = ((BuildingLevels)building.SelectedItem).Levels;
@@ -294,22 +309,26 @@ public sealed partial class ProjectWindow
             top.SelectedItem = levels.FirstOrDefault(level => level.Id == upper);
         }
         SetLevels(existing?.BaseLevelId, existing?.TopLevelId);
-        var length = AddText(page, kind == MeasuredElementKind.StairWaist ? "Inclined waist length (m)"
+        var dimensions = WorkspaceSection("Dimensions and quantities");
+        var evidence = WorkspaceSection("Measurement evidence");
+        page.Children.Add(Compose(WorkspaceComposition.MainAndAside, dimensions, evidence));
+        var fields = FormFields(dimensions, WorkspaceComposition.Collection);
+        var length = AddText(fields, kind == MeasuredElementKind.StairWaist ? "Inclined waist length (m)"
             : slab ? "Clear plan length (m)" : wall || footing || foundationVolume || panel ? "Length (m)" : "Approved clear length (m)", Text(existing?.Length));
-        if (existing?.LengthEvidence is not null) page.Children.Add(Label("Length follows its saved drawing link."));
-        var breadth = fabricated ? null : AddText(page, wall ? "Wall thickness (m)" : slab ? "Plan breadth (m)" : footing || foundationVolume || panel ? "Breadth (m)" : "Section breadth (m)", Text(existing?.BreadthOrThickness));
-        var thickness = wall || panel || fabricated ? null : AddText(page, footing ? "Footing thickness (m)" : slab ? "Slab thickness (m)" : foundationVolume ? "Measured depth (m)" : "Section depth (m)", Text(existing?.FootingThickness));
-        var mass = fabricated ? AddText(page, "Approved unit mass (kg/m)", Text(existing?.ApprovedUnitMass)) : null;
-        var count = wall ? null : AddText(page, footing ? "Identical footings" : foundationVolume ? "Identical occurrences" : "Identical members",
+        if (existing?.LengthEvidence is not null) evidence.Children.Add(Label("Length follows its saved drawing link."));
+        var breadth = fabricated ? null : AddText(fields, wall ? "Wall thickness (m)" : slab ? "Plan breadth (m)" : footing || foundationVolume || panel ? "Breadth (m)" : "Section breadth (m)", Text(existing?.BreadthOrThickness));
+        var thickness = wall || panel || fabricated ? null : AddText(fields, footing ? "Footing thickness (m)" : slab ? "Slab thickness (m)" : foundationVolume ? "Measured depth (m)" : "Section depth (m)", Text(existing?.FootingThickness));
+        var mass = fabricated ? AddText(fields, "Approved unit mass (kg/m)", Text(existing?.ApprovedUnitMass)) : null;
+        var count = wall ? null : AddText(fields, footing ? "Identical footings" : foundationVolume ? "Identical occurrences" : "Identical members",
             existing?.Count.ToString(CultureInfo.CurrentCulture) ?? "1");
         var openings = wall && existing?.WallOpenings is null
-            ? AddText(page, "Verified total opening area (m²)", Text(existing?.OpeningArea)) : null;
-        var source = AddText(page, "Measurement source or drawing reference", existing?.MeasurementSource ?? "");
-        var newType = fabricated ? null : AddText(page, "Save dimensions as new type (optional name)", "");
-        if (openings is not null) page.Children.Add(Label("Enter zero for a solid wall or the total non-overlapping opening area for this wall."));
-        else if (wall) page.Children.Add(Label("Opening deductions use the saved wall opening schedule."));
-        else if (foundationVolume) page.Children.Add(Label("Enter independently measured, non-overlapping dimensions. Assign the work specification in estimate review."));
-        else if (!footing && !panel && !fabricated) page.Children.Add(Label("Use the approved clear member length so shared concrete is counted once."));
+            ? AddText(fields, "Verified total opening area (m²)", Text(existing?.OpeningArea)) : null;
+        var source = AddText(evidence, "Measurement source or drawing reference", existing?.MeasurementSource ?? "");
+        var newType = fabricated ? null : AddText(evidence, "Save dimensions as new type (optional name)", "");
+        if (openings is not null) dimensions.Children.Add(Label("Enter zero for a solid wall or the total non-overlapping opening area for this wall."));
+        else if (wall) dimensions.Children.Add(Label("Opening deductions use the saved wall opening schedule."));
+        else if (needsActivitySpecification) dimensions.Children.Add(Label("Enter independently measured, non-overlapping dimensions and choose the applicable work specification."));
+        else if (!footing && !panel && !fabricated) dimensions.Children.Add(Label("Use the approved clear member length so shared concrete is counted once."));
         var dirty = false;
         void ApplyType()
         {

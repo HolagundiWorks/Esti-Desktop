@@ -3,7 +3,8 @@ namespace Esti.Domain;
 public enum MeasuredElementKind
 {
     RectangularFooting, MasonryWall, RectangularColumn, RectangularBeam, StairWaist, FabricatedMember, GlazingPanel, AcpPanel,
-    StairLanding, StairTreads, StairRisers, RectangularSlab, FoundationExcavation, FoundationBlinding
+    StairLanding, StairTreads, StairRisers, RectangularSlab, FoundationExcavation, FoundationBlinding, EarthworkExcavation,
+    FoundationFormwork, FoundationBackfill, FoundationDisposal, AreaWall
 }
 
 public sealed record MeasuredElementType(string Id, string Name, MeasuredElementKind Kind, decimal Breadth,
@@ -16,7 +17,9 @@ public sealed record MeasuredElementType(string Id, string Name, MeasuredElement
         if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(Name) || !Enum.IsDefined(Kind) || Breadth <= 0
             || (Kind is MeasuredElementKind.MasonryWall or MeasuredElementKind.FabricatedMember
                 or MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel
-                or MeasuredElementKind.StairTreads or MeasuredElementKind.StairRisers ? Depth is not null : Depth is not > 0)
+                or MeasuredElementKind.StairTreads or MeasuredElementKind.StairRisers or MeasuredElementKind.FoundationFormwork
+                or MeasuredElementKind.AreaWall
+                    ? Depth is not null : Depth is not > 0)
             || (Kind == MeasuredElementKind.RectangularFooting ? FootingLength is not > 0 : FootingLength is not null))
             throw new ArgumentException("Enter a type name and positive dimensions for its element kind.");
         return this;
@@ -48,8 +51,10 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
 
     public static string StandardFamily(MeasuredElementKind kind) => kind switch
     {
+        MeasuredElementKind.EarthworkExcavation => "earthworks",
         MeasuredElementKind.RectangularFooting or MeasuredElementKind.FoundationExcavation
-            or MeasuredElementKind.FoundationBlinding => "foundations",
+            or MeasuredElementKind.FoundationBlinding or MeasuredElementKind.FoundationFormwork
+            or MeasuredElementKind.FoundationBackfill or MeasuredElementKind.FoundationDisposal => "foundations",
         MeasuredElementKind.RectangularColumn => "rcc-vertical",
         MeasuredElementKind.RectangularBeam => "rcc-horizontal",
         MeasuredElementKind.RectangularSlab => "slabs",
@@ -59,6 +64,11 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
         MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel => "commercial-envelope",
         _ => "masonry"
     };
+
+    public static bool RequiresActivitySpecification(MeasuredElementKind kind) =>
+        kind is MeasuredElementKind.FoundationExcavation or MeasuredElementKind.FoundationBlinding
+            or MeasuredElementKind.EarthworkExcavation or MeasuredElementKind.FoundationFormwork
+            or MeasuredElementKind.FoundationBackfill or MeasuredElementKind.FoundationDisposal or MeasuredElementKind.AreaWall;
 }
 
 public sealed record ElementQuantity(string ActivityId, string ElementId, int FormulaVersion,
@@ -93,11 +103,12 @@ public static class MeasuredElementQuantities
             ? new EffectiveFamilySpecification(instance.SourceId, SpecificationScope.ElementInstance)
             : (types ?? []).FirstOrDefault(type => type.Id == element.TypeId)?.SpecificationOverride is { } typeOverride
                 ? new EffectiveFamilySpecification(typeOverride.SourceId, SpecificationScope.ElementType)
-                : element.Kind is MeasuredElementKind.FoundationExcavation or MeasuredElementKind.FoundationBlinding
+                : MeasuredElement.RequiresActivitySpecification(element.Kind)
                     ? null
                     : configuration?.ResolveSpecification(element.FamilyId, element.BuildingId, element.BaseLevelId);
         if (element.Kind is MeasuredElementKind.FabricatedMember or MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel
-            or MeasuredElementKind.StairTreads or MeasuredElementKind.StairRisers)
+            or MeasuredElementKind.StairTreads or MeasuredElementKind.StairRisers or MeasuredElementKind.FoundationFormwork
+            or MeasuredElementKind.AreaWall)
             return CalculateLinearOrPanel(element, specification);
 
         var nodes = new List<AssemblyNode> { Input("length", "Length", "m", element.Length) };
@@ -108,8 +119,11 @@ public static class MeasuredElementQuantities
             case MeasuredElementKind.RectangularFooting:
             case MeasuredElementKind.FoundationExcavation:
             case MeasuredElementKind.FoundationBlinding:
+            case MeasuredElementKind.EarthworkExcavation:
+            case MeasuredElementKind.FoundationBackfill:
+            case MeasuredElementKind.FoundationDisposal:
                 if (element.FootingThickness is not > 0 || element.TopLevelId is not null || element.OpeningArea != 0)
-                    throw new ArgumentException("A foundation measurement requires a positive depth and a base level.");
+                    throw new ArgumentException("A rectangular volume requires a positive depth and a base level.");
                 nodes.AddRange([
                     Input("breadth", "Breadth", "m", element.BreadthOrThickness),
                     Input("thickness", "Measured depth", "m", element.FootingThickness.Value),
@@ -123,6 +137,9 @@ public static class MeasuredElementQuantities
                 {
                     MeasuredElementKind.FoundationExcavation => "foundation-excavation",
                     MeasuredElementKind.FoundationBlinding => "foundation-blinding",
+                    MeasuredElementKind.EarthworkExcavation => "earthwork-excavation",
+                    MeasuredElementKind.FoundationBackfill => "foundation-backfill",
+                    MeasuredElementKind.FoundationDisposal => "foundation-disposal",
                     _ => "footing-concrete"
                 };
                 formula = "Length × breadth × thickness × count";
@@ -205,6 +222,8 @@ public static class MeasuredElementQuantities
             MeasuredElementKind.GlazingPanel => "glazing-panel-area",
             MeasuredElementKind.StairTreads => "stair-tread-area",
             MeasuredElementKind.StairRisers => "stair-riser-area",
+            MeasuredElementKind.FoundationFormwork => "foundation-formwork",
+            MeasuredElementKind.AreaWall => "wall-area",
             _ => "acp-panel-area"
         };
         return new ElementQuantity($"{element.Id}:{(element.CustomScopeItemId is null ? activity : "custom-area")}", element.Id, ElementQuantity.CurrentFormulaVersion, total, 0,

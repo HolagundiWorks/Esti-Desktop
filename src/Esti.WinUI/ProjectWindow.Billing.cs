@@ -25,25 +25,28 @@ public sealed partial class ProjectWindow
         var contractor = agreements.FirstOrDefault(item => item.Contractor.Equals(selected ?? owner.Details.Profile.Contractor,
             StringComparison.OrdinalIgnoreCase))?.Contractor ?? agreements[0].Contractor;
         var agreement = agreements.First(item => item.Contractor == contractor);
+        var selection = WorkspaceSection("Contractor and agreement");
+        var newBill = WorkspaceSection("Create a bill");
         var picker = new ComboBox { Header = "Contractor", ItemsSource = agreements.Select(item => item.Contractor).ToArray(),
-            SelectedItem = contractor, MinWidth = 280 };
+            SelectedItem = contractor, HorizontalAlignment = HorizontalAlignment.Stretch };
         picker.SelectionChanged += async (_, _) => await Run(() =>
         {
             if (picker.SelectedItem is string choice && choice != contractor) ShowBilling(choice);
             return Task.CompletedTask;
         });
-        page.Children.Add(picker);
+        selection.Children.Add(picker);
         var current = agreement.FrozenVersions().Last().FrozenVersion!;
-        page.Children.Add(Label($"New bills are priced at agreement {current} (base SOR {agreement.FrozenVersions().Last().BaseVersion})."
+        selection.Children.Add(Label($"New bills are priced at agreement {current} (base SOR {agreement.FrozenVersions().Last().BaseVersion})."
             + (agreement.IsFrozen ? "" : " A revision of this agreement is in draft; freeze it to bill at the revised rates.")));
 
         var bills = workbook.ReadBills(path, owner.Id).Where(item => item.Contractor.Equals(contractor, StringComparison.OrdinalIgnoreCase)).ToArray();
         var draft = bills.FirstOrDefault(item => !item.Final);
+        page.Children.Add(!readOnly && draft is null ? SectionLayout(selection, newBill) : SectionLayout(selection));
         if (!readOnly && draft is null)
         {
             var date = new CalendarDatePicker { Header = "Bill date", Date = DateTimeOffset.Now.Date, MinWidth = 200 };
-            page.Children.Add(date);
-            page.Children.Add(Action($"New RA bill {bills.Length + 1}", () =>
+            newBill.Children.Add(date);
+            newBill.Children.Add(Action($"New RA bill {bills.Length + 1}", () =>
             {
                 if (date.Date is not { } chosen) throw new ArgumentException("Choose the bill date.");
                 var created = workbook.CreateBill(path, owner.Id, contractor,
@@ -202,17 +205,18 @@ public sealed partial class ProjectWindow
             commands.Add(Action("Save bill", SaveEditor!, true));
             SetFormActions([.. commands]);
         }
-        var reports = DetailCard("Reports", out var reportsCard);
+        var reports = WorkspaceSection("Reports");
         reports.Children.Add(Actions(exports));
-        var details = DetailCard("Bill parameters", out var parametersCard);
+        var details = WorkspaceSection("Bill parameters");
         details.Children.Add(date);
+        var billDetails = SectionLayout(details);
         if (editable || bill.Items.Count > 0)
-            page.Children.Add(WorkspaceTabs("RA bill sections", ("Bill details", CardLayout(parametersCard)),
+            page.Children.Add(WorkspaceTabs("RA bill sections", ("Bill details", billDetails),
                 ("Measurements", book.View), ("Abstract", abstractPanel)));
         else
-            page.Children.Add(WorkspaceTabs("RA bill sections", ("Bill details", CardLayout(parametersCard)),
+            page.Children.Add(WorkspaceTabs("RA bill sections", ("Bill details", billDetails),
                 ("Abstract", abstractPanel)));
-        page.Children.Add(reportsCard);
+        page.Children.Add(reports);
         void DrawAbstract()
         {
             abstractPanel.Children.Clear();

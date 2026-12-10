@@ -52,13 +52,17 @@ public sealed partial class ProjectWindow
         var surface = new ComboBox { Header = "Room surface", ItemsSource = Enum.GetValues<RoomFinishSurface>(), SelectedItem = current?.Surface };
         var specification = new ComboBox { Header = "Area-based specification", ItemsSource = specifications,
             DisplayMemberPath = nameof(FinishSource.Label), SelectedItem = specifications.FirstOrDefault(item => item.Id == current?.SpecificationSourceId) };
-        page.Children.Add(location);
-        page.Children.Add(surface);
-        page.Children.Add(specification);
-        var room = AddText(page, "Room name", current?.Room ?? "");
-        var gross = AddText(page, "Gross measured area (m²)", current?.GrossArea.ToString(CultureInfo.CurrentCulture) ?? "");
-        var excluded = AddText(page, "Measured exclusions (m²)", current?.ExcludedArea.ToString(CultureInfo.CurrentCulture) ?? "0");
-        var source = AddText(page, "Room measurement source", current?.Source ?? "");
+        var details = WorkspaceSection("Room and specification");
+        var measures = WorkspaceSection("Measured area");
+        page.Children.Add(SectionLayout(details, measures));
+        details.Children.Add(location);
+        details.Children.Add(surface);
+        details.Children.Add(specification);
+        var room = AddText(details, "Room name", current?.Room ?? "");
+        var areas = FormFields(measures);
+        var gross = AddText(areas, "Gross measured area (m²)", current?.GrossArea.ToString(CultureInfo.CurrentCulture) ?? "");
+        var excluded = AddText(areas, "Measured exclusions (m²)", current?.ExcludedArea.ToString(CultureInfo.CurrentCulture) ?? "0");
+        var source = AddText(measures, "Room measurement source", current?.Source ?? "");
         var dirty = false;
         foreach (var field in new[] { room, gross, excluded, source }) field.TextChanged += (_, _) => dirty = true;
         foreach (var picker in new[] { location, surface, specification }) picker.SelectionChanged += (_, _) => dirty = true;

@@ -1,5 +1,12 @@
 # ESTI changelog
 
+## 1.0.2-beta.1
+
+- Adopts Material 3 Expressive in WinUI with an adaptive 4/8/12-column grid, shared spacing and grouped forms for project, office, estimating and billing workflows.
+- Simplifies datum and floor setup, including generation from plinth, editable individual heights and read-only review of saved levels.
+- Shows related SOR work automatically and supports several specifications per item. Excavation rows can use different depth bands.
+- Adds measured foundation formwork, backfill, disposal and area-based wall work.
+
 ## 1.0.1
 
 - Adds the 11-group BIM catalogue, project-local custom items, and an explicit upgrade for projects using the original catalogue.

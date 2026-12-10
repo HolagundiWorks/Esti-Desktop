@@ -25,7 +25,12 @@ public sealed partial class ProjectWindow
         var versions = rates.Versions();
         var baseVersion = record?.BaseVersion ?? versions.Last();
         var page = Show("agreement", "Agreement schedule", ProjectBreadcrumbs());
-        var partyPicker = AddChoice(page, "Contractor", contractor, parties);
+        var details = WorkspaceSection("Contractor and rate basis");
+        var reports = WorkspaceSection("Reports and quotes");
+        var agreementFields = FormFields(details);
+        var partyPicker = AddChoice(agreementFields, "Contractor", contractor, parties);
+        page.Children.Add(contractor.Length == 0 ? SectionLayout(details) :
+            Compose(WorkspaceComposition.MainAndAside, details, reports));
         if (focusContractor) FocusWhenLoaded(partyPicker);
         partyPicker.SelectionChanged += async (_, _) => await Run(async () =>
         {
@@ -49,7 +54,7 @@ public sealed partial class ProjectWindow
             editable = false;
             page.Children.Add(Label(catalogueError));
         }
-        var basis = AddChoice(page, "Base rate version", baseVersion, versions);
+        var basis = AddChoice(agreementFields, "Base rate version", baseVersion, versions);
         basis.IsEnabled = editable;
         var lines = (record?.Works ?? []).ToList();
         var inputs = new Dictionary<string, TextBox>();
@@ -58,14 +63,16 @@ public sealed partial class ProjectWindow
         ComboBox? match = null;
         ComboBox? chapter = null;
         TextBox? search = null;
-        var finder = new StackPanel { Spacing = 8 };
+        var finder = new StackPanel { Spacing = WorkspaceSpacing.Related };
         if (editable && !scoped)
         {
             AddFromEstimate();
             chapter = new ComboBox { Header = "Work category", ItemsSource = chapters,
                 DisplayMemberPath = "Value", SelectedValuePath = "Key", SelectedIndex = 0 };
-            finder.Children.Add(chapter);
-            search = AddText(finder, "Find work code or specification", "");
+            var searchFields = FormFields(finder);
+            chapter.HorizontalAlignment = HorizontalAlignment.Stretch;
+            searchFields.Children.Add(chapter);
+            search = AddText(searchFields, "Find work code or specification", "");
             match = new ComboBox { Header = "Matching work items", DisplayMemberPath = "Label", MaxWidth = 460,
                 HorizontalAlignment = HorizontalAlignment.Stretch };
             finder.Children.Add(match);
@@ -128,7 +135,7 @@ public sealed partial class ProjectWindow
             });
         }
         // Exports the schedule as shown, including unsaved agreed rates on a draft (marked DRAFT).
-        page.Children.Add(Actions(ReportButtons(() =>
+        reports.Children.Add(Actions(ReportButtons(() =>
         {
             if (editable) CaptureRates();
             var current = editable || record is null
@@ -159,7 +166,7 @@ public sealed partial class ProjectWindow
             !lines.SequenceEqual(initialLines) ||
             lines.Any(item => inputs.TryGetValue(item.SourceId, out var input) && input.Text.Trim() != FormatRate(item.OverrideRate));
         SaveEditor = () => Save(false);
-        page.Children.Add(Actions(Action("Export contractor quote request…", async () =>
+        reports.Children.Add(Actions(Action("Export contractor quote request…", async () =>
         {
             if (lines.Count == 0) throw new ArgumentException("Add work items before exporting a quote request.");
             var output = await PickSave(".csv", "Contractor quote CSV", "Contractor quote request");

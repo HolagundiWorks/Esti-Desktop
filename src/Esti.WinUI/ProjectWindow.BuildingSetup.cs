@@ -1,5 +1,6 @@
 using System.Globalization;
 using Esti.Domain;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Esti.WinUI;
@@ -8,7 +9,7 @@ public sealed partial class ProjectWindow
 {
     private sealed record LevelReference(string? Id, string Label);
     private sealed record DatumChoice(ProjectDatumReference? Reference, string Label);
-    private sealed record LevelFields(BuildingLevel Level, Border Card, TextBox? Name, TextBox Offset,
+    private sealed record LevelFields(BuildingLevel Level, FrameworkElement Content, TextBox? Name, TextBox Offset,
         ComboBox? Reference, TextBox Lintel);
 
     private static readonly DatumChoice[] NamedDatums =
@@ -18,16 +19,18 @@ public sealed partial class ProjectWindow
         new(ProjectDatumReference.Plinth, "Plinth Level")
     ];
 
-    private void ShowBuildingSetup()
+    private void ShowBuildingSetup(bool editing = false, int selectedTab = 0)
     {
         if (project is not { } owner || projectPath is not { } path) return;
-        var setup = owner.Details.Profile.BuildingSetup ?? new BuildingSetup(0, []);
+        var savedSetup = owner.Details.Profile.BuildingSetup;
+        var setup = savedSetup ?? new BuildingSetup(0, []);
         var page = Show("levels", "Building and levels", ProjectBreadcrumbs());
-        var datumPanel = DetailCard("Elevation reference", out var datumCard);
-        var buildings = WorkspaceTabs("Building and level sections", ("Project datum", CardLayout(datumCard)));
+        var datumPanel = WorkspaceSection("Elevation reference");
+        var buildings = WorkspaceTabs("Building and level sections", ("Project datum", SectionLayout(datumPanel)));
         page.Children.Add(buildings);
-        if (readOnly)
+        if (readOnly || savedSetup is not null && !editing)
         {
+            AddEditAction(datumPanel, "Edit project datum", 0);
             datumPanel.Children.Add(SummaryRow("LVL 0 · ±0.00", setup.DatumLevels is { } datumLevels
                 ? NamedDatums.Single(choice => choice.Reference == datumLevels.Reference).Label : $"{setup.Datum} m survey elevation"));
             if (setup.DatumLevels is { } savedDatum)
@@ -41,7 +44,8 @@ public sealed partial class ProjectWindow
             foreach (var building in setup.Buildings)
             {
                 var heights = building.Resolve(setup.Datum);
-                var levelPanel = DetailCard("Levels", out var levelsCard);
+                var levelPanel = WorkspaceSection("Levels");
+                AddEditAction(levelPanel, "Edit building levels", buildings.TabItems.Count);
                 foreach (var level in building.Levels)
                 {
                     var height = heights[level.Id];
@@ -49,47 +53,61 @@ public sealed partial class ProjectWindow
                         ? $" · Lintel {above} m above floor ({height + above} m surveyed)" : "";
                     levelPanel.Children.Add(SummaryRow(level.Name, ElevationText(height, setup.Datum) + lintelText));
                 }
-                buildings.TabItems.Add(new TabViewItem { Header = building.Name, Content = CardLayout(levelsCard), IsClosable = false });
+                buildings.TabItems.Add(new TabViewItem { Header = building.Name, Content = SectionLayout(levelPanel), IsClosable = false });
             }
+            buildings.SelectedIndex = Math.Min(selectedTab, buildings.TabItems.Count - 1);
             return;
         }
 
-        datumPanel.Children.Add(Label("Enter all three survey elevations in metres using the same benchmark. The selected reference is LVL 0 (±0.00)."));
+        datumPanel.Children.Add(Label("Choose the zero datum. Enter the other two levels as signed offsets from it."));
         var dirty = false;
         var datumChoices = setup.DatumLevels is null && owner.Details.Profile.BuildingSetup is not null
             ? NamedDatums.Append(new DatumChoice(null, "Existing numeric datum")).ToArray() : NamedDatums;
         var datumChoice = new ComboBox { Header = "Datum reference for LVL 0", ItemsSource = datumChoices,
             DisplayMemberPath = nameof(DatumChoice.Label),
-            SelectedItem = datumChoices.FirstOrDefault(choice => choice.Reference == setup.DatumLevels?.Reference) };
-        datumPanel.Children.Add(datumChoice);
-        var natural = Field(datumPanel, "Natural Ground Level (m surveyed)", Format(setup.DatumLevels?.NaturalGround));
-        var road = Field(datumPanel, "Road Level (m surveyed)", Format(setup.DatumLevels?.Road));
-        var plinth = Field(datumPanel, "Plinth Level (m surveyed)", Format(setup.DatumLevels?.Plinth));
+            SelectedItem = datumChoices.FirstOrDefault(choice => choice.Reference == setup.DatumLevels?.Reference) ?? NamedDatums[0] };
+        var referenceFields = FormFields(datumPanel);
+        datumChoice.HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch;
+        referenceFields.Children.Add(datumChoice);
+        var lintel = Field(referenceFields, "Default lintel height above finished floor (m)", Format(setup.DefaultLintelHeight));
+        var origin = setup.Datum;
+        var priorReference = (datumChoice.SelectedItem as DatumChoice)?.Reference;
+        var offsetFields = FormFields(datumPanel, WorkspaceComposition.Collection);
+        var offsets = NamedDatums.ToDictionary(choice => choice.Reference!.Value, choice =>
+            Field(offsetFields, $"{choice.Label} relative to datum (m)",
+                setup.DatumLevels is { } saved ? Format(saved.Elevation(choice.Reference!.Value) - origin) : ""));
         var legacy = datumChoices.Any(choice => choice.Reference is null) ? Field(datumPanel, "Existing numeric datum (m)", Format(setup.Datum)) : null;
-        var lintel = Field(datumPanel, "Default lintel height above finished floor (m)", Format(setup.DefaultLintelHeight));
-        datumPanel.Children.Add(Label("Numbered levels use signed offsets from LVL 0. Changing the datum moves their survey elevations by the same amount."));
-        var preview = Label("");
-        datumPanel.Children.Add(preview);
-        void PreviewDatum()
+        void ArrangeDatum()
         {
             var reference = (datumChoice.SelectedItem as DatumChoice)?.Reference;
             if (legacy is not null)
                 legacy.Visibility = reference is null ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
-            if (reference is not { } selected || !TryMetres(natural.Text, out var ngl) ||
-                !TryMetres(road.Text, out var roadHeight) || !TryMetres(plinth.Text, out var plinthHeight))
+            foreach (var (kind, field) in offsets)
             {
-                preview.Text = "";
-                return;
+                field.Visibility = reference is null ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
+                field.IsReadOnly = kind == reference;
+                if (field.IsReadOnly) field.Text = "0.00";
             }
-            var references = new ProjectDatumLevels(selected, ngl, roadHeight, plinthHeight);
-            preview.Text = string.Join(Environment.NewLine, NamedDatums.Select(choice =>
-                $"{choice.Label} · {ElevationText(references.Elevation(choice.Reference!.Value), references.Datum)}"));
         }
-        datumChoice.SelectionChanged += (_, _) => { dirty = true; PreviewDatum(); };
-        foreach (var box in new[] { natural, road, plinth }) box.TextChanged += (_, _) => PreviewDatum();
-        PreviewDatum();
+        datumChoice.SelectionChanged += (_, _) =>
+        {
+            var next = (datumChoice.SelectedItem as DatumChoice)?.Reference;
+            if (next is { } selected && priorReference is not null && TryMetres(offsets[selected].Text, out var shift))
+            {
+                origin += shift;
+                foreach (var field in offsets.Values)
+                    if (TryMetres(field.Text, out var offset)) field.Text = Format(offset - shift);
+            }
+            else if (next is not null && priorReference is { } previous)
+                offsets[previous].Text = "";
+            priorReference = next;
+            dirty = true;
+            ArrangeDatum();
+        };
+        ArrangeDatum();
         var readBuildings = new List<Func<BuildingLevels>>();
         foreach (var building in setup.Buildings) AddBuilding(building);
+        buildings.SelectedIndex = Math.Min(selectedTab, buildings.TabItems.Count - 1);
         dirty = false;
         page.Children.Add(Actions(Action("Add building", () =>
         {
@@ -104,19 +122,42 @@ public sealed partial class ProjectWindow
             if (datumChoice.SelectedItem is not DatumChoice choice)
                 throw new ArgumentException("Select Natural Ground, Road or Plinth as the project datum.");
             var references = choice.Reference is { } reference
-                ? new ProjectDatumLevels(reference, Metres(natural.Text), Metres(road.Text), Metres(plinth.Text)) : null;
+                ? new ProjectDatumLevels(reference, origin + Metres(offsets[ProjectDatumReference.NaturalGround].Text),
+                    origin + Metres(offsets[ProjectDatumReference.Road].Text), origin + Metres(offsets[ProjectDatumReference.Plinth].Text)) : null;
             var value = new BuildingSetup(references?.Datum ?? Metres(legacy!.Text), readBuildings.Select(read => read()).ToArray())
                 { DatumLevels = references, DefaultLintelHeight = OptionalMetres(lintel.Text) };
             value.Validated();
             project = workbook.Save(path, owner with { Details = owner.Details with
                 { Profile = owner.Details.Profile with { BuildingSetup = value } } });
-            ShowBuildingSetup();
+            ShowBuildingSetup(selectedTab: buildings.SelectedIndex);
             ReportStatus("Building and levels saved.");
             return Task.CompletedTask;
         };
-        SetFormActions(Action("Save building and levels", SaveEditor, true));
+        SetFormActions(Action("Cancel", async () =>
+        {
+            if (!await CanLeave()) return;
+            if (savedSetup is null) ShowDetails(owner.Details, editing: false);
+            else ShowBuildingSetup(selectedTab: buildings.SelectedIndex);
+        }), Action("Save building and levels", SaveEditor, true));
 
-        TextBox Field(StackPanel panel, string label, string value)
+        void AddEditAction(StackPanel panel, string label, int tabIndex)
+        {
+            if (readOnly) return;
+            panel.Children.Add(Actions(Action(label, async () =>
+            {
+                var warning = new ContentDialog
+                {
+                    XamlRoot = ShellRoot.XamlRoot,
+                    Title = "Edit saved building levels?",
+                    Content = "Changing the datum or levels can change measured quantities and estimate totals when an estimate is recalculated or rebuilt.",
+                    PrimaryButtonText = "Edit levels", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close
+                };
+                if (await ShowDialogAsync(warning) == ContentDialogResult.Primary)
+                    ShowBuildingSetup(editing: true, selectedTab: tabIndex);
+            })));
+        }
+
+        TextBox Field(Panel panel, string label, string value)
         {
             var field = AddText(panel, label, value);
             field.TextChanged += (_, _) => dirty = true;
@@ -125,50 +166,129 @@ public sealed partial class ProjectWindow
 
         void AddBuilding(BuildingLevels building)
         {
-            var panel = DetailCard("Building and levels", out var card);
+            var panel = WorkspaceSection("Floor setup");
+            var rows = WorkspaceSection("Level details");
+            var levelTabs = WorkspaceTabs("Floor setup and level details",
+                ("Floor setup", SectionLayout(panel)), ("Level details", SectionLayout(rows)));
             var fallback = $"Building {buildings.TabItems.Count}";
             var tab = new TabViewItem { Header = string.IsNullOrWhiteSpace(building.Name) ? fallback : building.Name,
-                Content = CardLayout(card), IsClosable = false };
+                Content = levelTabs, IsClosable = false };
             buildings.TabItems.Add(tab);
             var name = Field(panel, "Building name", building.Name);
             name.TextChanged += (_, _) => tab.Header = string.IsNullOrWhiteSpace(name.Text) ? fallback : name.Text.Trim();
-            var above = Field(panel, "Number of levels above LVL 0", building.Levels.Count(level => level.LevelNumber is > 0).ToString(CultureInfo.CurrentCulture));
-            var below = Field(panel, "Number of levels below LVL 0", building.Levels.Count(level => level.LevelNumber is < 0).ToString(CultureInfo.CurrentCulture));
-            var rows = new StackPanel { Spacing = 8 };
+            var savedPlinth = (setup.DatumLevels?.Plinth ?? setup.Datum) - setup.Datum;
+            var counts = FormFields(panel);
+            var above = Field(counts, "Floors above plinth", building.Levels.Count(level =>
+                level.LevelNumber is not null && !level.IsDatumMarker && level.ElevationOrOffset > savedPlinth).ToString(CultureInfo.CurrentCulture));
+            var below = Field(counts, "Floors below plinth", building.Levels.Count(level =>
+                level.LevelNumber is not null && !level.IsDatumMarker && level.ElevationOrOffset < savedPlinth).ToString(CultureInfo.CurrentCulture));
+            var appliedAbove = LevelCount(above.Text);
+            var appliedBelow = LevelCount(below.Text);
+            var levelOrigin = setup.Datum;
+            var uniform = new CheckBox { Content = "All floors have the same heights", IsChecked = true };
+            panel.Children.Add(uniform);
+            var shared = FormFields(panel);
+            var sharedHeight = Field(shared, "Finished floor to finished floor (m)", "");
+            var sharedLintel = Field(shared, "Lintel height above finished floor (m)", Format(setup.DefaultLintelHeight));
+            var individual = new StackPanel { Spacing = WorkspaceSpacing.Related, Visibility = Microsoft.UI.Xaml.Visibility.Collapsed };
+            panel.Children.Add(individual);
+            var steps = new List<(TextBox Height, TextBox Lintel)>();
+            (int Above, int Below) preparedCounts = (-1, -1);
+            var plinthLintel = Field(individual, "Plinth lintel height above finished floor (m)", Format(setup.DefaultLintelHeight));
+            var perFloor = new StackPanel { Spacing = WorkspaceSpacing.Related };
+            individual.Children.Add(Action("Set individual floor heights", () =>
+            {
+                var upper = LevelCount(above.Text);
+                var lower = LevelCount(below.Text);
+                var previous = steps.ToArray();
+                perFloor.Children.Clear();
+                steps.Clear();
+                for (var index = 0; index < upper + lower; index++)
+                {
+                    var caption = index < upper ? $"Floor {index + 1} above plinth" : $"Floor {index - upper + 1} below plinth";
+                    var priorIndex = index < upper
+                        ? (index < preparedCounts.Above ? index : -1)
+                        : preparedCounts.Above + index - upper;
+                    var prior = priorIndex >= 0 && priorIndex < previous.Length ? previous[priorIndex] : default;
+                    var pair = FormFields(perFloor);
+                    steps.Add((Field(pair, $"{caption} · FFL to FFL (m)", prior.Height?.Text ?? sharedHeight.Text),
+                        Field(pair, $"{caption} · Lintel height (m)", prior.Lintel?.Text ?? sharedLintel.Text)));
+                }
+                preparedCounts = (upper, lower);
+                return Task.CompletedTask;
+            }));
+            individual.Children.Add(perFloor);
+            uniform.Checked += (_, _) => ShowHeightMode();
+            uniform.Unchecked += (_, _) => ShowHeightMode();
+            void ShowHeightMode()
+            {
+                shared.Visibility = uniform.IsChecked == true ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
+                individual.Visibility = uniform.IsChecked == true ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
+            }
+            var levelList = new StackPanel { Spacing = WorkspaceSpacing.Section };
             var fields = new List<LevelFields>();
             var savedLevels = building.Resolve(setup.Datum);
             foreach (var level in building.Levels) AddLevel(level);
-            panel.Children.Add(Actions(Action("Generate numbered levels", () =>
+            panel.Children.Add(Actions(Action("Generate levels", () =>
             {
-                var highest = LevelCount(above.Text);
-                var lowest = -LevelCount(below.Text);
-                var removed = fields.Where(field => field.Level.LevelNumber is { } index && (index < lowest || index > highest)).ToArray();
+                var upper = LevelCount(above.Text);
+                var lower = LevelCount(below.Text);
+                var same = uniform.IsChecked == true;
+                if (!same && (upper, lower) != preparedCounts)
+                    throw new ArgumentException("Select Set individual floor heights after changing the floor counts.");
+                var offset = (datumChoice.SelectedItem as DatumChoice)?.Reference is not null
+                    ? Metres(offsets[ProjectDatumReference.Plinth].Text) : 0;
+                var commonLintel = same ? OptionalMetres(sharedLintel.Text) : OptionalMetres(plinthLintel.Text);
+                var commonHeight = same && upper + lower > 0 ? Metres(sharedHeight.Text) : 0;
+                var heights = same ? Enumerable.Repeat((commonHeight, commonLintel), upper + lower).ToArray() :
+                    steps.Select(step => (Metres(step.Height.Text), OptionalMetres(step.Lintel.Text))).ToArray();
+                var generated = BuildingLevels.GenerateFromPlinth(offset, commonLintel,
+                    heights.Take(upper).ToArray(), heights.Skip(upper).ToArray());
+                var old = fields.Where(field => field.Level.LevelNumber is not null).ToArray();
+                var used = new HashSet<string>(StringComparer.Ordinal);
+                var newOrigin = (datumChoice.SelectedItem as DatumChoice)?.Reference is not null ? origin : Metres(legacy!.Text);
+                var matches = new Dictionary<int, LevelFields>();
+                if (newOrigin != levelOrigin)
+                    foreach (var next in generated)
+                    {
+                        var match = old.FirstOrDefault(field => !field.Level.IsDatumMarker &&
+                            TryMetres(field.Offset.Text, out var prior) && levelOrigin + prior == newOrigin + next.Offset &&
+                            used.Add(field.Level.Id));
+                        if (match is not null) matches.Add(next.Number, match);
+                    }
+                var replacements = generated.Select(level =>
+                {
+                    var prior = matches.GetValueOrDefault(level.Number) ??
+                        old.FirstOrDefault(field => field.Level.LevelNumber == level.Number && used.Add(field.Level.Id));
+                    return new BuildingLevel(prior?.Level.Id ?? Guid.NewGuid().ToString("N"), $"LVL {level.Number}", level.Offset, null)
+                        { LevelNumber = level.Number, LintelHeight = level.LintelHeight, IsDatumMarker = level.IsDatumMarker };
+                }).ToArray();
                 var protectedIds = ReferencedLevels(building.Id);
                 protectedIds.UnionWith(fields.Select(field => (field.Reference?.SelectedItem as LevelReference)?.Id).OfType<string>());
-                if (removed.Any(field => protectedIds.Contains(field.Level.Id)))
+                if (old.Any(field => !used.Contains(field.Level.Id) && protectedIds.Contains(field.Level.Id)))
                     throw new ArgumentException("A level outside the requested range is still used by existing project records.");
-                foreach (var field in removed) fields.Remove(field);
-                var existing = fields.Where(field => field.Level.LevelNumber.HasValue)
-                    .Select(field => field.Level.LevelNumber!.Value).ToHashSet();
-                foreach (var number in Enumerable.Range(lowest, highest - lowest + 1).Where(number => !existing.Contains(number)))
-                    AddLevel(new BuildingLevel(Guid.NewGuid().ToString("N"), $"LVL {number}", 0, null)
-                        { LevelNumber = number }, blankOffset: number != 0);
+                fields.RemoveAll(field => field.Level.LevelNumber is not null);
+                foreach (var level in replacements) AddLevel(level);
+                appliedAbove = upper;
+                appliedBelow = lower;
+                levelOrigin = newOrigin;
                 ArrangeLevels();
+                levelTabs.SelectedIndex = 1;
                 dirty = true;
                 return Task.CompletedTask;
-            }), Action("Add custom level", () =>
+            })));
+            rows.Children.Add(Action("Add custom level", () =>
             {
                 AddLevel(new BuildingLevel(Guid.NewGuid().ToString("N"), "", 0, null));
                 ArrangeLevels();
                 dirty = true;
                 return Task.CompletedTask;
-            })));
-            panel.Children.Add(rows);
+            }));
+            rows.Children.Add(levelList);
             ArrangeLevels();
             readBuildings.Add(() =>
             {
-                if (fields.Count(field => field.Level.LevelNumber is > 0) != LevelCount(above.Text) ||
-                    fields.Count(field => field.Level.LevelNumber is < 0) != LevelCount(below.Text))
+                if (appliedAbove != LevelCount(above.Text) || appliedBelow != LevelCount(below.Text))
                     throw new ArgumentException($"Generate numbered levels for {name.Text.Trim()} before saving changed counts.");
                 return new BuildingLevels(building.Id, name.Text.Trim(), Ordered().Select(field => field.Level with
                 {
@@ -184,7 +304,7 @@ public sealed partial class ProjectWindow
 
             void ArrangeLevels()
             {
-                rows.Children.Clear();
+                levelList.Children.Clear();
                 var options = new List<LevelReference> { new(null, "Project datum") };
                 foreach (var field in Ordered())
                 {
@@ -196,17 +316,19 @@ public sealed partial class ProjectWindow
                     }
                     var label = field.Name?.Text.Trim() ?? field.Level.Name;
                     options.Add(new(field.Level.Id, string.IsNullOrEmpty(label) ? "Unnamed custom level" : label));
-                    rows.Children.Add(field.Card);
+                    levelList.Children.Add(field.Content);
                 }
             }
 
-            void AddLevel(BuildingLevel level, bool blankOffset = false)
+            void AddLevel(BuildingLevel level)
             {
-                var levelFields = DetailCard(level.LevelNumber is not null ? level.Name : "Custom level", out var levelCard);
+                var levelFields = WorkspaceSection(level.LevelNumber is not null ? level.Name : "Custom level");
                 var levelName = level.LevelNumber is null ? Field(levelFields, "Level name", level.Name) : null;
-                var elevation = Field(levelFields, level.LevelNumber is null ? "Elevation offset (m)" : $"{level.Name} offset from datum (m)",
-                    blankOffset ? "" : Format(level.ElevationOrOffset));
+                var pair = FormFields(levelFields);
+                var elevation = Field(pair, level.LevelNumber is null ? "Elevation offset (m)" : $"{level.Name} offset from datum (m)",
+                    Format(level.ElevationOrOffset));
                 elevation.IsReadOnly = level.LevelNumber == 0;
+                var lintelField = Field(pair, "Lintel height override above finished floor (m)", Format(level.LintelHeight));
                 if (savedLevels.TryGetValue(level.Id, out var saved))
                     levelFields.Children.Add(Label($"Saved elevation · {ElevationText(saved, setup.Datum)}"));
                 ComboBox? reference = null;
@@ -216,8 +338,7 @@ public sealed partial class ProjectWindow
                     reference.SelectionChanged += (_, _) => dirty = true;
                     levelFields.Children.Add(reference);
                 }
-                var lintelField = Field(levelFields, "Lintel height override above finished floor (m)", Format(level.LintelHeight));
-                fields.Add(new(level, levelCard, levelName, elevation, reference, lintelField));
+                fields.Add(new(level, levelFields, levelName, elevation, reference, lintelField));
             }
         }
 

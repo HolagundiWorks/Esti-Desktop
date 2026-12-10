@@ -25,14 +25,18 @@ public sealed partial class ProjectWindow
         var specificationPicker = new ComboBox { Header = "Activity specification", DisplayMemberPath = nameof(ActivityChoice.Label) };
         var inherited = new ActivityChoice(null, "Keep the generated specification");
         var trace = Label("");
-        var approved = AddText(page, "Contract quantity override (optional)", "");
-        var source = AddText(page, "Contract reference", "");
+        var activity = WorkspaceSection("Activity and quantity trace");
+        var contract = WorkspaceSection("Contract decision");
+        activity.Children.Add(itemPicker);
+        activity.Children.Add(trace);
+        contract.Children.Add(coveringPicker);
+        contract.Children.Add(specificationPicker);
+        var decisionFields = FormFields(contract);
+        var approved = AddText(decisionFields, "Contract quantity override (optional)", "");
+        var source = AddText(decisionFields, "Contract reference", "");
         var applied = new ListView { Header = "Documented decisions", MaxHeight = 240 };
         var decisions = new Dictionary<string, ElementDraftDecision>(StringComparer.Ordinal);
-        page.Children.Insert(2, itemPicker);
-        page.Children.Insert(3, trace);
-        page.Children.Insert(4, coveringPicker);
-        page.Children.Insert(5, specificationPicker);
+        page.Children.Add(SectionLayout(activity, contract));
         page.Children.Add(applied);
         var refreshing = false;
         void ReadSelection()

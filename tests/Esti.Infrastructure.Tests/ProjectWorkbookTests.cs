@@ -123,6 +123,18 @@ public sealed class ProjectWorkbookTests : IDisposable
     }
 
     [Fact]
+    public void FloorGenerationStartsAtPlinthAndKeepsDatumSeparateWhenNeeded()
+    {
+        var levels = BuildingLevels.GenerateFromPlinth(.6m, 2.1m, [(3m, 2.2m), (3.5m, 2.3m)], [(2.8m, 2m)]);
+        Assert.Equal(new[] { -2.2m, 0m, .6m, 3.6m, 7.1m }, levels.Select(level => level.Offset));
+        Assert.Equal(new[] { -1, 0, 1, 2, 3 }, levels.Select(level => level.Number));
+        Assert.True(levels[1].IsDatumMarker);
+        Assert.Equal(2.3m, levels[4].LintelHeight);
+        Assert.False(Assert.Single(BuildingLevels.GenerateFromPlinth(0, 2.1m, [], [])).IsDatumMarker);
+        Assert.Throws<ArgumentException>(() => BuildingLevels.GenerateFromPlinth(0, null, [(0m, null)], []));
+    }
+
+    [Fact]
     public void BuildingSetupRoundTripsAndDatumEditsResolveDependentLevels()
     {
         var legacy = workbook.Create(WorkbookPath, Details);

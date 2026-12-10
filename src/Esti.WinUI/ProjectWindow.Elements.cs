@@ -65,18 +65,18 @@ public sealed partial class ProjectWindow
         var groups = new List<(string Header, UIElement Content)>();
         foreach (var group in catalogue.Families.GroupBy(family => family.Group))
         {
-            var cards = new List<Border>();
+            var sections = new List<FrameworkElement>();
             foreach (var family in group)
             {
                 previous.TryGetValue(family.Id, out var saved);
                 var enabled = new CheckBox { Content = family.Name, IsChecked = saved?.Enabled ?? false, IsEnabled = !readOnly };
                 enabled.Checked += (_, _) => dirty = true;
                 enabled.Unchecked += (_, _) => dirty = true;
-                var body = DetailCard(family.Name, out var card);
+                var body = WorkspaceSection(family.Name);
                 enabled.Content = "Include in project";
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(enabled, $"Include {family.Name} in project");
                 body.Children.Add(enabled);
-                cards.Add(card);
+                sections.Add(body);
                 var status = Label("");
                 body.Children.Add(status);
                 void Refresh()
@@ -94,7 +94,7 @@ public sealed partial class ProjectWindow
                     Enabled = enabled.IsChecked == true
                 });
             }
-            groups.Add((group.Key, CardLayout([.. cards])));
+            groups.Add((group.Key, Compose(WorkspaceComposition.Collection, [.. sections])));
         }
         page.Children.Add(WorkspaceTabs("Element family groups", [.. groups]));
         if (readOnly)
@@ -228,9 +228,9 @@ public sealed partial class ProjectWindow
         foreach (var missing in existing.Where(id => projectSpecifications.All(item => item.SourceId != id)))
             choices.Add(new(missing, $"Saved specification unavailable · {missing}"));
 
-        page.Children.Add(Label("Select the specifications available for this family. Set the default here and assign different choices by building or level."));
+        page.Children.Add(Label("Ctrl+click to select individual specifications or Shift+click to select a range. Set a default here or assign choices by building or level."));
         var list = new ListView { Header = $"{family.Name} specification choices", ItemsSource = choices,
-            DisplayMemberPath = nameof(FamilySpecification.Label), SelectionMode = ListViewSelectionMode.Multiple, MaxHeight = 350,
+            DisplayMemberPath = nameof(FamilySpecification.Label), SelectionMode = ListViewSelectionMode.Extended, MaxHeight = 350,
             IsEnabled = !readOnly };
         foreach (var choice in choices.Where(item => existing.Contains(item.SourceId!)))
             list.SelectedItems.Add(choice);
