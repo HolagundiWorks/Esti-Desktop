@@ -152,6 +152,7 @@ See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration cons
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-10 | Maple Court end-to-end WinUI test | On a demo copy, saved level settings and a new mapped excavation, approved a 22-line estimate at INR 673,607.94, froze agreement revision B, certified RA 2 at revision A and created RA 3 at revision B with INR 45,783 carried forward. Fixed a spurious unsaved-edits prompt and replaced the crashing RA finalisation dialog with inline confirmation. All 174 automated tests passed. |
 | 2026-12-10 | Responsive composition for Office, agreements and billing | Published WinUI saved synthetic company, client and contractor records, froze a contractor agreement and created and saved an RA bill. The shared composition also covers the rate analysis, estimate review, detailed measurement, reinforcement, opening and finish forms. All 174 automated tests passed. |
 | 2026-12-10 | Material 3 Expressive and adaptive WinUI workspace | Shared spacing, typography, tones and shape resources are in use. In published WinUI, scope sections displayed one, two and three items per row at window widths of 550, 920 and 1,650 DIP. The expanded project overview displayed the 8/4 composition. All 174 tests passed. |
 | 2026-12-10 | Area-based wall measurement | Published WinUI saved a synthetic blockwork measurement with its mapped area specification. The regression suite verified the square-metre quantity and explicit specification behavior. All 174 tests passed. |

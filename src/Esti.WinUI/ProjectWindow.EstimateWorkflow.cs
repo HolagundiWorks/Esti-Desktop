@@ -138,13 +138,20 @@ public sealed partial class ProjectWindow
     }
 
     private sealed record MeasurementTableItem(ElementFamily Family, MeasuredElementKind Kind, string Label);
+    private sealed record AreaPlaneChoice(AreaPlane Plane, string Label);
+    private static readonly AreaPlaneChoice[] AreaPlanes =
+    [
+        new(AreaPlane.LengthBreadth, "Length × breadth"),
+        new(AreaPlane.LengthHeight, "Length × height"),
+        new(AreaPlane.BreadthHeight, "Breadth × height")
+    ];
 
     private void ShowMeasurementTable()
     {
         if (project is not { } owner || projectPath is not { } path || owner.Details.Profile.ElementSetup is not { } setup) return;
         var profile = owner.Details.Profile;
         var page = Show("measured-elements", "Enter measurements", ProjectBreadcrumbs());
-        page.Children.Add(Label("Step 3 of 3 · Enter a description and dimensions for each measurement row."));
+        page.Children.Add(Label("Step 3 of 3 · Enter dimensions in metres. Volume uses all three dimensions. For area, choose the two dimensions of the measured face."));
         var families = ReadElementCatalogue(setup).Families.Where(item =>
             setup.Families.Any(selection => selection.Enabled && selection.FamilyId == item.Id)).ToArray();
         foreach (var family in families)
@@ -170,7 +177,7 @@ public sealed partial class ProjectWindow
             DisplayMemberPath = nameof(MeasurementTableItem.Label), SelectedIndex = 0 };
         page.Children.Add(picker);
         var columns = new[] { ("Item", 200), ("Description", 210), ("Base level", 135), ("Top level", 135),
-            ("Specification", 180), ("Length (m)", 100), ("Breadth (m)", 105), ("Depth (m)", 95),
+            ("Specification", 190), ("Area orientation", 160), ("Length (m)", 100), ("Breadth (m)", 105), ("Height / depth (m)", 135),
             ("Count", 80), ("Openings (m²)", 115), ("Unit mass (kg/m)", 125), ("Source", 200), ("", 100) };
         var table = new StackPanel { Spacing = 4 };
         var scroll = new ScrollViewer { HorizontalScrollMode = ScrollMode.Enabled,
@@ -221,6 +228,7 @@ public sealed partial class ProjectWindow
             var wall = kind == MeasuredElementKind.MasonryWall;
             var mass = kind == MeasuredElementKind.FabricatedMember;
             var depth = MeasurementSpecificationTemplate(kind) == "volume" && !wall;
+            var area = MeasuredElement.SupportsAreaPlane(kind);
             var explicitSpec = MeasuredElement.RequiresActivitySpecification(kind);
             var specs = MappedMeasurementSpecifications(profile, item.Family.Id, kind);
             var custom = setup.CustomItems?.FirstOrDefault(entry => entry.Id == item.Family.Id);
@@ -230,7 +238,7 @@ public sealed partial class ProjectWindow
             TextBox Field(int column, bool active = true, string value = "")
             {
                 var field = new TextBox { Text = value, IsEnabled = active, MinWidth = 0,
-                    TextAlignment = column is >= 5 and <= 10 ? TextAlignment.Right : TextAlignment.Left };
+                    TextAlignment = column is >= 6 and <= 11 ? TextAlignment.Right : TextAlignment.Left };
                 AutomationProperties.SetName(field, $"{item.Family.Name} {columns[column].Item1}");
                 field.TextChanged += (_, _) => Changed();
                 field.KeyDown += (_, args) =>
@@ -269,20 +277,32 @@ public sealed partial class ProjectWindow
                 lower.SelectedIndex = upper.SelectedIndex = -1;
             }
             building.SelectionChanged += ChangeBuilding;
-            var options = specs.Select(spec => new FamilySpecification(spec.SourceId, $"{spec.Code} · {spec.Specification}"))
+            var options = specs.Select(spec => new FamilySpecification(spec.SourceId, $"{spec.Code} · {spec.Specification} · {spec.Unit}"))
                 .Prepend(new FamilySpecification(null, explicitSpec ? "Choose specification" : "Use location mapping")).ToArray();
             var spec = new ComboBox { ItemsSource = options, DisplayMemberPath = nameof(FamilySpecification.Label),
                 SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
             AutomationProperties.SetName(spec, $"{item.Family.Name} Specification");
             spec.SelectionChanged += (_, _) => Changed();
             Put(grid, spec, 4);
-            var length = Field(5);
-            var breadth = Field(6, !mass);
-            var thickness = Field(7, depth);
-            var count = Field(8, !wall, "1");
-            var openings = Field(9, wall, "0");
-            var unitMass = Field(10, mass);
-            var source = Field(11);
+            var orientation = new ComboBox { ItemsSource = AreaPlanes, DisplayMemberPath = nameof(AreaPlaneChoice.Label),
+                IsEnabled = area, SelectedIndex = area ? 0 : -1, HorizontalAlignment = HorizontalAlignment.Stretch };
+            AutomationProperties.SetName(orientation, $"{item.Family.Name} area orientation");
+            Put(grid, orientation, 5);
+            var length = Field(6);
+            var breadth = Field(7, !mass);
+            var thickness = Field(8, depth);
+            var count = Field(9, !wall, "1");
+            var openings = Field(10, wall, "0");
+            var unitMass = Field(11, mass);
+            var source = Field(12);
+            AreaPlane? Plane() => (orientation.SelectedItem as AreaPlaneChoice)?.Plane;
+            orientation.SelectionChanged += (_, _) =>
+            {
+                length.IsEnabled = Plane() != AreaPlane.BreadthHeight;
+                breadth.IsEnabled = Plane() != AreaPlane.LengthHeight;
+                thickness.IsEnabled = Plane() is AreaPlane.LengthHeight or AreaPlane.BreadthHeight;
+                Changed();
+            };
             decimal Number(TextBox field, int column) => decimal.TryParse(field.Text, NumberStyles.Number,
                 CultureInfo.CurrentCulture, out var value) ? value :
                 throw new ArgumentException($"{item.Family.Name}: enter a value for {columns[column].Item1}.");
@@ -294,12 +314,14 @@ public sealed partial class ProjectWindow
                 if (!int.TryParse(count.Text, out var number) || number < 1)
                     throw new ArgumentException($"Enter a positive whole count for {item.Family.Name}.");
                 var selectedSource = (spec.SelectedItem as FamilySpecification)?.SourceId;
+                var plane = Plane();
                 var element = new MeasuredElement(Guid.NewGuid().ToString("N"), name.Text.Trim(), kind,
                     ((BuildingLevels)building.SelectedItem).Id, level.Id, (upper.SelectedItem as BuildingLevel)?.Id,
-                    Number(length, 5), mass ? 0 : Number(breadth, 6), depth ? Number(thickness, 7) : null,
-                    number, wall ? Number(openings, 9) : 0, source.Text.Trim())
+                    plane == AreaPlane.BreadthHeight ? Number(breadth, 7) : Number(length, 6),
+                    mass ? 0 : plane is AreaPlane.LengthHeight or AreaPlane.BreadthHeight ? Number(thickness, 8) : Number(breadth, 7),
+                    depth ? Number(thickness, 8) : null, number, wall ? Number(openings, 10) : 0, source.Text.Trim())
                 {
-                    CustomScopeItemId = custom?.Id, ApprovedUnitMass = mass ? Number(unitMass, 10) : null,
+                    CustomScopeItemId = custom?.Id, AreaPlane = plane, ApprovedUnitMass = mass ? Number(unitMass, 11) : null,
                     SpecificationOverride = selectedSource is null ? null : new(selectedSource)
                 };
                 var result = MeasuredElementQuantities.Calculate(element, profile.BuildingSetup, setup);
@@ -314,7 +336,7 @@ public sealed partial class ProjectWindow
                 building.SelectionChanged -= ChangeBuilding;
                 table.Children.Remove(grid);
                 return Task.CompletedTask;
-            }), 12);
+            }), 13);
             table.Children.Add(grid);
         }
     }

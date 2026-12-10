@@ -31,10 +31,11 @@ public static class MeasurementCalculator
         ["each"] = new(1,new(0,0,0,1,0)), ["pair"] = new(2,new(0,0,0,1,0)), ["LS"] = new(1,new(0,0,0,0,1))
     };
     private static readonly Regex Input = new(@"^([0-9]+(?:\.[0-9]+)?)\s*([^\s]*)$", RegexOptions.CultureInvariant);
-    private static string Canonical(string unit) => unit.ToLowerInvariant() switch
+    private static string Canonical(string unit) => unit.Trim().ToLowerInvariant() switch
     {
-        "m2" => "m²", "m3" => "m³", "ft2" => "ft²", "ft3" => "ft³",
-        "no" or "nos" or "nos." or "unit" or "ea" => "each", _ => unit
+        "m2" or "sqm" or "sq m" => "m²", "m3" or "cum" or "cu m" => "m³",
+        "ft2" or "sqft" or "sq ft" or "sq. ft." => "ft²", "ft3" or "cuft" or "cu ft" => "ft³",
+        "no" or "nos" or "nos." or "unit" or "ea" => "each", _ => unit.Trim()
     };
     public static bool Compatible(string unit, MeasurementTemplate template) =>
         Units.TryGetValue(Canonical(unit), out var actual) && actual.Dimension == Units[template.Unit].Dimension;

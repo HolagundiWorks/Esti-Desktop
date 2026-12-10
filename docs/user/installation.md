@@ -4,7 +4,7 @@
 
 ESTI builds self-contained Windows x64 packages. The per-user installer rejects non-x64 systems and versions before Windows 10. Local verification covers Windows 11 x64. The WinUI preview requires Windows build 19041 or later. See [verification and release](../quality-release.md) for platform coverage and the distinction between the WPF installer and WinUI preview.
 
-The local 1.0.2-beta.1 Windows x64 setup uses the existing **ESTI WinUI Beta** install folder and Start menu entry. It includes offline help, the catalogue CSVs and the hcwCAD-KIT AutoCAD 1.0.0 bundle under `CAD-KIT` in the installation folder. See the [qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md) for package checks and remaining release gates.
+The local 1.0.2-beta.2 Windows x64 setup uses the existing **ESTI WinUI Beta** install folder and Start menu entry. It includes offline help, the catalogue CSVs and the hcwCAD-KIT AutoCAD 1.0.0 bundle under `CAD-KIT` in the installation folder. See the [qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md) for package checks and remaining release gates.
 
 - Run the installer to install per user. It creates a Start menu shortcut. The WPF installer also registers an **Open with** option for `.esti` files.
 - For silent installation run `ESTI-WinUI-1.0.1-Setup-x64.exe /S`. To specify a folder, place `/D=absolute-path` last, with no quotes. Wait for the process and check its exit code.

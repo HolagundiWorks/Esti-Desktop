@@ -410,6 +410,23 @@ public sealed class MeasuredElementTests
     }
 
     [Theory]
+    [InlineData(AreaPlane.LengthBreadth, "Length", "Breadth")]
+    [InlineData(AreaPlane.LengthHeight, "Length", "Height")]
+    [InlineData(AreaPlane.BreadthHeight, "Breadth", "Height")]
+    public void AreaOrientationRecordsBothAxesAndSupportsSquareFootBilling(AreaPlane orientation, string first, string second)
+    {
+        var element = new MeasuredElement("wall", "Area wall", MeasuredElementKind.AreaWall,
+            "house", "base", null, 2m, 3m, null, 1, 0, "Measured rectangular face") { AreaPlane = orientation };
+        var quantity = MeasuredElementQuantities.Calculate(element, Buildings(), null);
+        Assert.Equal(6m, quantity.Net);
+        Assert.Equal(first, quantity.Steps[0].Name);
+        Assert.Equal(second, quantity.Steps[1].Name);
+        Assert.Equal(6m / .09290304m, MeasurementCalculator.ConvertQuantity(quantity.Net, quantity.Unit, "sqft"));
+        Assert.True(MeasurementCalculator.Compatible("cum", MeasurementTemplate.Find("volume")));
+        Assert.False(MeasurementCalculator.Compatible("sqft", MeasurementTemplate.Find("volume")));
+    }
+
+    [Theory]
     [InlineData(MeasuredElementKind.FoundationExcavation, "pit:foundation-excavation", "m³", 3)]
     [InlineData(MeasuredElementKind.FoundationBlinding, "pit:foundation-blinding", "m³", 3)]
     [InlineData(MeasuredElementKind.EarthworkExcavation, "pit:earthwork-excavation", "m³", 3)]

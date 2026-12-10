@@ -67,7 +67,7 @@ The bottom bar has two tools that open in their own windows:
 
 ### Building and levels
 
-Open **Building and levels → Project datum**. Saved levels open in a read-only summary. Choose **Edit project datum** or **Edit building levels** and confirm the warning before making changes. Changing saved levels can affect quantities and totals when an estimate is recalculated or rebuilt. Choose **Natural Ground Level**, **Road Level** or **Plinth Level** as the datum. ESTI fixes the selected field at **0.00 m**. Enter the other two heights as signed offsets from it.
+Open **Building and levels → Project datum**. Each building shows a read-only section with horizontal lines and signed offsets, ordered from highest to lowest. The diagram is not to scale. Choose **Edit project datum** or **Edit building levels** and confirm the warning before making changes. Changing saved levels can affect quantities and totals when an estimate is recalculated or rebuilt. Choose **Natural Ground Level**, **Road Level** or **Plinth Level** as the datum. ESTI fixes the selected field at **0.00 m**. Enter the other two heights as signed offsets from it.
 
 In **Floor setup**, enter the number of floors above and below plinth. If the heights are uniform, enter one finished-floor-to-finished-floor height and one lintel height. For different heights, clear **All floors have the same heights** and choose **Set individual floor heights** to enter each interval and lintel. Choose **Generate levels** to populate the elevations. Numbering follows elevation relative to the datum, and a separate LVL 0 is included when no floor coincides with it. Generation opens **Level details**, where you can adjust individual level or lintel values before saving. Regenerate after changing plinth or the datum if the floor stack should follow the new reference. Existing numeric datum projects retain their manual setup.
 
@@ -76,6 +76,17 @@ For a blank BOQ, choose **Estimates → New manual estimate** and add your own w
 1. In **Design and specifications → Scope of work**, tick the items to include and choose **Save and select specifications**. Use **Add custom BIM item** for a missing item. Custom items support rectangular area or volume and are saved in the project.
 2. Expand an item to show related work from the bundled SOR. Ctrl+click to select individual entries or Shift+click to select a range. The collapsed header shows the selected count. For Earthworks, you can select both **1.4.1** for depth up to 1.5 m and **1.4.2** for depth over 1.5 m through 3 m. Set an optional default, or use **Level specifications** for location-specific mappings. Use **Browse specifications** for other compatible work or to publish custom work, then choose **Save and enter measurements**.
 3. Choose the building and enter each row's description, level, dimensions, count and source. Use **Add measurement row** for additional occurrences or a different measurement type. For Earthworks excavation, explicitly choose the applicable depth band on each row. Tab moves between cells and Enter moves down to the next editable cell in that column. Blank rows are skipped. Resolve any missing prerequisites shown above the table, then choose **Save measurement rows**. Use **Review saved measurements** for quantity traces and detailed editors.
+
+Rectangular volume work uses length × breadth × height or depth. For rectangular area work, choose **Length × breadth**, **Length × height** or **Breadth × height**. The table enables the two dimensions used by that orientation. Enter dimensions in metres. ESTI converts the resulting square metres to square feet when the selected specification bills in `sqft` or `ft²`. Wall volumes can derive height from the saved base and top levels.
+
+To check the conversion, map a `cum` specification to a volume activity such as excavation and a `sqft` specification to a rectangular area activity such as a screen. In **Enter measurements**, choose the specification for each row. Save the rows, create a building-item estimate, and open **Pricing and issue**. Read **Quantity** for the measured metric quantity and **Billing quantity** for the converted quantity used at the specification rate.
+
+| Activity | Dimensions in metres | Measured quantity | Billing quantity |
+| --- | --- | ---: | ---: |
+| Length × breadth | 3 × 2 | 6.00 m² | 64.5835 sqft |
+| Length × height | 4 × 2.5 | 10.00 m² | 107.6391 sqft |
+| Breadth × height | 2 × 1.5 | 3.00 m² | 32.2917 sqft |
+| Length × breadth × depth | 2 × 1.5 × 0.8 | 2.40 m³ | 2.4000 cum |
 
 In **Measured elements**, select a family to see its measurements and add actions. Each measurement editor offers only dimension types for that element kind. For rectangular RCC slabs, enter the clear plan length, breadth, thickness and count. For a rectangular footing, enter the approved or measured length, breadth, thickness and count of identical footings. For a wall, select its base and top levels, then enter length, thickness and the verified total opening area. Enter zero opening area for a solid wall. Select a saved element to review its gross volume, deductions, net geometric volume, source and formula.
 
@@ -166,7 +177,7 @@ Open **RA bills** in the sidebar after freezing a contractor's agreement. Choose
 1. Each agreement item appears as a measurement-book table with dimensions set by its unit. Measure only the work done since the previous bill. Unmeasured items count as zero.
 2. The **Abstract** lists each item's previous, this-bill and up-to-date quantities and amounts. Previous figures come from earlier final bills. It updates as you type.
 3. Choose **Save bill** to keep a draft, or **Discard draft** to delete it.
-4. Choose **Finalise bill** and confirm who certifies it. A final bill cannot change. If the agreement is revised later, new bills use the new version while final bills keep their rates.
+4. In **Bill details**, check **Certified by**. Choose **Finalise bill**, then **Confirm finalisation** on the page. A final bill is locked. Each bill keeps the agreement version it was created with. New bills use the latest frozen revision.
 
 Only one draft bill per contractor is allowed. Bills are stored in the project file, schema 9. ESTI backs up older projects before upgrading them. Bill reports and deductions such as security deposit and tax are not available yet.
 

@@ -159,6 +159,11 @@ public sealed partial class ProjectWindow
             openDetails: null, quantityHeader: "This bill quantity", emptyIsZero: true);
 
         var commands = new List<Button>();
+        var details = WorkspaceSection("Bill parameters");
+        var billFields = FormFields(details);
+        date.HorizontalAlignment = HorizontalAlignment.Stretch;
+        billFields.Children.Add(date);
+        TabView? billTabs = null;
         // Exports what is on screen: a draft's unsaved measurements are included and marked DRAFT.
         var exports = ReportButtons(() =>
         {
@@ -176,18 +181,39 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             };
             hasPendingEdit = () => book.Changed() || DateText() != bill.BillDate;
-            var certifier = new TextBox { Header = "Certified by", Text = owner.Details.Profile.CheckedBy, MinWidth = 240 };
-            commands.Add(Action("Finalise bill", async () =>
+            var certifier = AddText(billFields, "Certified by", owner.Details.Profile.CheckedBy);
+            AutomationProperties.SetIsRequiredForForm(certifier, true);
+            var confirmation = WorkspaceSection("Confirm finalisation");
+            confirmation.Visibility = Visibility.Collapsed;
+            confirmation.Children.Add(Label("A final bill is locked. Its measurements and amounts carry forward to subsequent bills."));
+            details.Children.Add(confirmation);
+            Button? prepare = null;
+            var cancel = Action("Cancel finalisation", () =>
             {
-                var dialog = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Finalise RA bill {bill.Number}?",
-                    Content = new StackPanel { Spacing = 8, Children = { Label("A final bill cannot be changed. Later bills take its quantities and amounts as previous."), certifier } },
-                    PrimaryButtonText = "Finalise", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
-                if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+                confirmation.Visibility = Visibility.Collapsed;
+                prepare?.Focus(FocusState.Programmatic);
+                return Task.CompletedTask;
+            });
+            var confirm = Action("Confirm finalisation", () =>
+            {
+                var certifiedBy = certifier.Text.Trim();
+                if (!CheckRequiredName(certifier, "Enter the certifier before finalising the bill.")) return Task.CompletedTask;
                 var saved = book.Changed() || DateText() != bill.BillDate ? workbook.SaveBill(path, owner.Id, Compose(book.Read())) : bill;
-                var final = workbook.FinaliseBill(path, owner.Id, saved, certifier.Text);
+                var final = workbook.FinaliseBill(path, owner.Id, saved, certifiedBy);
                 ShowBill(final);
                 ReportStatus($"RA bill {final.Number} is final.");
-            }));
+                return Task.CompletedTask;
+            }, true);
+            confirmation.Children.Add(Actions(cancel, confirm));
+            prepare = Action("Finalise bill", () =>
+            {
+                if (billTabs is not null) billTabs.SelectedIndex = 0;
+                if (!CheckRequiredName(certifier, "Enter the certifier before finalising the bill.")) return Task.CompletedTask;
+                confirmation.Visibility = Visibility.Visible;
+                DispatcherQueue.TryEnqueue(() => cancel.Focus(FocusState.Programmatic));
+                return Task.CompletedTask;
+            });
+            commands.Add(prepare);
             commands.Add(Action("Discard draft", async () =>
             {
                 var dialog = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Discard draft RA bill {bill.Number}?",
@@ -207,15 +233,11 @@ public sealed partial class ProjectWindow
         }
         var reports = WorkspaceSection("Reports");
         reports.Children.Add(Actions(exports));
-        var details = WorkspaceSection("Bill parameters");
-        details.Children.Add(date);
         var billDetails = SectionLayout(details);
-        if (editable || bill.Items.Count > 0)
-            page.Children.Add(WorkspaceTabs("RA bill sections", ("Bill details", billDetails),
-                ("Measurements", book.View), ("Abstract", abstractPanel)));
-        else
-            page.Children.Add(WorkspaceTabs("RA bill sections", ("Bill details", billDetails),
-                ("Abstract", abstractPanel)));
+        billTabs = editable || bill.Items.Count > 0
+            ? WorkspaceTabs("RA bill sections", ("Bill details", billDetails), ("Measurements", book.View), ("Abstract", abstractPanel))
+            : WorkspaceTabs("RA bill sections", ("Bill details", billDetails), ("Abstract", abstractPanel));
+        page.Children.Add(billTabs);
         page.Children.Add(reports);
         void DrawAbstract()
         {

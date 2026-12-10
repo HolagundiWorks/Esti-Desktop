@@ -133,6 +133,7 @@ public sealed partial class ProjectWindow
             && entry.Version == item.ResourceVersion)?.Edition).OfType<string>().Distinct().ToArray();
         var rateVersion = draft.PricingPolicy.RateVersion is { Length: > 0 } chosen ? chosen
             : used.FirstOrDefault(versions.Contains) ?? versions.LastOrDefault() ?? "";
+        var initialRateVersion = rateVersion;
         MeasurementBook? book = null;
         DraftEstimate Current() => book!.Read() with { PricingPolicy = draft.PricingPolicy with { RateVersion = rateVersion } };
         book = MeasurementBook.ForEstimate(draft, resources, editable, (itemId, rowId) => _ = Run(() =>
@@ -153,7 +154,7 @@ public sealed partial class ProjectWindow
                 ReportStatus(issues == 0 ? "Measurements saved." : $"Measurements saved. {issues} row(s) need attention.");
                 return Task.CompletedTask;
             };
-            hasPendingEdit = () => book.Changed() || rateVersion != draft.PricingPolicy.RateVersion;
+            hasPendingEdit = () => book.Changed() || rateVersion != initialRateVersion;
             SetFormActions(Action("Save measurements", SaveEditor, true));
         }
         var versionPicker = new ComboBox { Header = "SOR rate version", ItemsSource = versions, SelectedItem = rateVersion,

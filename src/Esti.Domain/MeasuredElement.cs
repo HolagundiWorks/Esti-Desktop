@@ -1,5 +1,7 @@
 namespace Esti.Domain;
 
+public enum AreaPlane { LengthBreadth, LengthHeight, BreadthHeight }
+
 public enum MeasuredElementKind
 {
     RectangularFooting, MasonryWall, RectangularColumn, RectangularBeam, StairWaist, FabricatedMember, GlazingPanel, AcpPanel,
@@ -32,6 +34,7 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
 {
     public string? TypeId { get; init; }
     public string? CustomScopeItemId { get; init; }
+    public AreaPlane? AreaPlane { get; init; }
     public ReinforcementSet? Reinforcement { get; init; }
     public PreliminarySteelAllowance? SteelAllowance { get; init; }
     public IReadOnlyList<WallOpening>? WallOpenings { get; init; }
@@ -69,6 +72,10 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
         kind is MeasuredElementKind.FoundationExcavation or MeasuredElementKind.FoundationBlinding
             or MeasuredElementKind.EarthworkExcavation or MeasuredElementKind.FoundationFormwork
             or MeasuredElementKind.FoundationBackfill or MeasuredElementKind.FoundationDisposal or MeasuredElementKind.AreaWall;
+
+    public static bool SupportsAreaPlane(MeasuredElementKind kind) =>
+        kind is MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel or MeasuredElementKind.StairTreads
+            or MeasuredElementKind.StairRisers or MeasuredElementKind.FoundationFormwork or MeasuredElementKind.AreaWall;
 }
 
 public sealed record ElementQuantity(string ActivityId, string ElementId, int FormulaVersion,
@@ -88,6 +95,8 @@ public static class MeasuredElementQuantities
             throw new ArgumentException("Enter an element name and measurement source.");
         if (element.Length <= 0 || (element.Kind != MeasuredElementKind.FabricatedMember && element.BreadthOrThickness <= 0) || element.Count <= 0)
             throw new ArgumentException("Dimensions and count must be positive.");
+        if (element.AreaPlane is { } plane && (!Enum.IsDefined(plane) || !MeasuredElement.SupportsAreaPlane(element.Kind)))
+            throw new ArgumentException("Choose an area plane for a rectangular area measurement.");
         if (element.LengthEvidence is { } evidence && (evidence.Mode != "Length" || evidence.Unit != "m" ||
             evidence.Quantity() != element.Length))
             throw new ArgumentException("The measured length must match its calibrated drawing evidence.");
@@ -106,9 +115,7 @@ public static class MeasuredElementQuantities
                 : MeasuredElement.RequiresActivitySpecification(element.Kind)
                     ? null
                     : configuration?.ResolveSpecification(element.FamilyId, element.BuildingId, element.BaseLevelId);
-        if (element.Kind is MeasuredElementKind.FabricatedMember or MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel
-            or MeasuredElementKind.StairTreads or MeasuredElementKind.StairRisers or MeasuredElementKind.FoundationFormwork
-            or MeasuredElementKind.AreaWall)
+        if (element.Kind == MeasuredElementKind.FabricatedMember || MeasuredElement.SupportsAreaPlane(element.Kind))
             return CalculateLinearOrPanel(element, specification);
 
         var nodes = new List<AssemblyNode> { Input("length", "Length", "m", element.Length) };
@@ -226,10 +233,13 @@ public static class MeasuredElementQuantities
             MeasuredElementKind.AreaWall => "wall-area",
             _ => "acp-panel-area"
         };
+        var first = element.AreaPlane == AreaPlane.BreadthHeight ? "Breadth" : "Length";
+        var second = element.AreaPlane is AreaPlane.LengthHeight or AreaPlane.BreadthHeight ? "Height" : "Breadth";
         return new ElementQuantity($"{element.Id}:{(element.CustomScopeItemId is null ? activity : "custom-area")}", element.Id, ElementQuantity.CurrentFormulaVersion, total, 0,
-            total, unit, fabricated ? "Clear length × approved unit mass × count" : "Measured face length × breadth × count",
+            total, unit, fabricated ? "Clear length × approved unit mass × count" :
+                element.AreaPlane is null ? "Measured face length × breadth × count" : $"{first} × {second.ToLowerInvariant()} × count",
             element.MeasurementSource, specification,
-            [new("length", "Length", "m", element.Length), new("factor", fabricated ? "Approved unit mass" : "Breadth",
+            [new("length", first, "m", element.Length), new("factor", fabricated ? "Approved unit mass" : second,
                 fabricated ? "kg/m" : "m", factor), new("count", "Count", "each", element.Count)]);
     }
 

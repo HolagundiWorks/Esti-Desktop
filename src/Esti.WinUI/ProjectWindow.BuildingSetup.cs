@@ -31,27 +31,28 @@ public sealed partial class ProjectWindow
         if (readOnly || savedSetup is not null && !editing)
         {
             AddEditAction(datumPanel, "Edit project datum", 0);
-            datumPanel.Children.Add(SummaryRow("LVL 0 · ±0.00", setup.DatumLevels is { } datumLevels
-                ? NamedDatums.Single(choice => choice.Reference == datumLevels.Reference).Label : $"{setup.Datum} m survey elevation"));
             if (setup.DatumLevels is { } savedDatum)
-                foreach (var choice in NamedDatums)
+                foreach (var choice in NamedDatums.OrderByDescending(choice => savedDatum.Elevation(choice.Reference!.Value)))
                 {
                     var absolute = savedDatum.Elevation(choice.Reference!.Value);
-                    datumPanel.Children.Add(SummaryRow(choice.Label, ElevationText(absolute, setup.Datum)));
+                    datumPanel.Children.Add(LevelLine(choice.Label, absolute - setup.Datum, choice.Reference == savedDatum.Reference));
                 }
+            else
+                datumPanel.Children.Add(LevelLine($"Project datum · {setup.Datum:0.00} m surveyed", 0, isDatum: true));
             if (setup.DefaultLintelHeight is { } defaultHeight)
-                datumPanel.Children.Add(SummaryRow("Default lintel height", $"{defaultHeight} m above finished floor"));
+                datumPanel.Children.Add(Label($"Default lintel · {defaultHeight:0.00} m above finished floor"));
             foreach (var building in setup.Buildings)
             {
                 var heights = building.Resolve(setup.Datum);
-                var levelPanel = WorkspaceSection("Levels");
+                var levelPanel = WorkspaceSection("Level section");
                 AddEditAction(levelPanel, "Edit building levels", buildings.TabItems.Count);
-                foreach (var level in building.Levels)
+                if (building.Levels.Count == 0) levelPanel.Children.Add(Label("No saved levels."));
+                else levelPanel.Children.Add(Label("Offsets from the project datum. Diagram not to scale."));
+                foreach (var level in building.Levels.OrderByDescending(level => heights[level.Id]))
                 {
-                    var height = heights[level.Id];
-                    var lintelText = (level.LintelHeight ?? setup.DefaultLintelHeight) is { } above
-                        ? $" · Lintel {above} m above floor ({height + above} m surveyed)" : "";
-                    levelPanel.Children.Add(SummaryRow(level.Name, ElevationText(height, setup.Datum) + lintelText));
+                    var offset = heights[level.Id] - setup.Datum;
+                    var lintelHeight = level.IsDatumMarker ? null : level.LintelHeight ?? setup.DefaultLintelHeight;
+                    levelPanel.Children.Add(LevelLine(level.Name, offset, level.LevelNumber == 0, lintelHeight));
                 }
                 buildings.TabItems.Add(new TabViewItem { Header = building.Name, Content = SectionLayout(levelPanel), IsClosable = false });
             }
@@ -363,5 +364,28 @@ public sealed partial class ProjectWindow
         static string Format(decimal? value) => value?.ToString(CultureInfo.CurrentCulture) ?? "";
         static string ElevationText(decimal elevation, decimal reference) =>
             $"{elevation:0.00} m surveyed · {elevation - reference:+0.00;-0.00;±0.00} m from datum";
+    }
+
+    private static Grid LevelLine(string name, decimal offset, bool isDatum, decimal? lintel = null)
+    {
+        var row = new Grid { ColumnSpacing = WorkspaceSpacing.Gutter };
+        row.ColumnDefinitions.Add(new() { Width = new GridLength(2, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        var level = Label(isDatum ? $"{name} · Datum" : name);
+        if (isDatum) level.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+        var details = new StackPanel { Spacing = WorkspaceSpacing.Micro, Children = { level } };
+        if (lintel is { } height) details.Children.Add(Label($"Lintel +{height:0.00} m above floor"));
+        var line = WorkspaceDivider();
+        line.VerticalAlignment = VerticalAlignment.Center;
+        if (isDatum) line.BorderThickness = new Thickness(0, 0, 0, 2);
+        Grid.SetColumn(line, 1);
+        var value = Label($"{offset:+0.00;-0.00;0.00} m");
+        value.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(value, 2);
+        row.Children.Add(details);
+        row.Children.Add(line);
+        row.Children.Add(value);
+        return row;
     }
 }

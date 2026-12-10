@@ -243,9 +243,7 @@ public sealed partial class ProjectWindow
         var foundationVolume = needsActivitySpecification && MeasurementSpecificationTemplate(kind) == "volume";
         var slab = kind == MeasuredElementKind.RectangularSlab;
         var fabricated = kind == MeasuredElementKind.FabricatedMember;
-        var panel = kind is MeasuredElementKind.GlazingPanel or MeasuredElementKind.AcpPanel
-            or MeasuredElementKind.StairTreads or MeasuredElementKind.StairRisers or MeasuredElementKind.FoundationFormwork
-            or MeasuredElementKind.AreaWall;
+        var panel = MeasuredElement.SupportsAreaPlane(kind);
         var title = kind switch
         {
             MeasuredElementKind.FoundationExcavation => "Foundation excavation",
@@ -312,6 +310,11 @@ public sealed partial class ProjectWindow
         var dimensions = WorkspaceSection("Dimensions and quantities");
         var evidence = WorkspaceSection("Measurement evidence");
         page.Children.Add(Compose(WorkspaceComposition.MainAndAside, dimensions, evidence));
+        var orientation = panel ? new ComboBox { Header = "Area orientation", ItemsSource = AreaPlanes,
+            DisplayMemberPath = nameof(AreaPlaneChoice.Label), SelectedItem = AreaPlanes.Single(choice =>
+                choice.Plane == (existing?.AreaPlane ?? AreaPlane.LengthBreadth)),
+            IsEnabled = existing?.LengthEvidence is null } : null;
+        if (orientation is not null) dimensions.Children.Add(orientation);
         var fields = FormFields(dimensions, WorkspaceComposition.Collection);
         var length = AddText(fields, kind == MeasuredElementKind.StairWaist ? "Inclined waist length (m)"
             : slab ? "Clear plan length (m)" : wall || footing || foundationVolume || panel ? "Length (m)" : "Approved clear length (m)", Text(existing?.Length));
@@ -330,6 +333,17 @@ public sealed partial class ProjectWindow
         else if (needsActivitySpecification) dimensions.Children.Add(Label("Enter independently measured, non-overlapping dimensions and choose the applicable work specification."));
         else if (!footing && !panel && !fabricated) dimensions.Children.Add(Label("Use the approved clear member length so shared concrete is counted once."));
         var dirty = false;
+        AreaPlane? Plane() => (orientation?.SelectedItem as AreaPlaneChoice)?.Plane;
+        void LabelAreaDimensions()
+        {
+            length.Header = Plane() == AreaPlane.BreadthHeight ? "Breadth (m)" : "Length (m)";
+            breadth!.Header = Plane() == AreaPlane.LengthBreadth ? "Breadth (m)" : "Height (m)";
+        }
+        if (orientation is not null)
+        {
+            LabelAreaDimensions();
+            orientation.SelectionChanged += (_, _) => { dirty = true; LabelAreaDimensions(); };
+        }
         void ApplyType()
         {
             var type = (typePicker.SelectedItem as TypeChoice)?.Type;
@@ -362,7 +376,7 @@ public sealed partial class ProjectWindow
                 ((BuildingLevels)building.SelectedItem).Id, baseLevel.Id, (top?.SelectedItem as BuildingLevel)?.Id,
                 Number(length), breadth is null ? 0 : Number(breadth), thickness is null ? null : Number(thickness), number,
                 openings is null ? 0 : Number(openings), source.Text.Trim())
-                { TypeId = type?.Id, CustomScopeItemId = custom?.Id, Reinforcement = existing?.Reinforcement, WallOpenings = existing?.WallOpenings,
+                { TypeId = type?.Id, CustomScopeItemId = custom?.Id, AreaPlane = Plane(), Reinforcement = existing?.Reinforcement, WallOpenings = existing?.WallOpenings,
                     Finishes = existing?.Finishes, ApprovedUnitMass = mass is null ? null : Number(mass),
                     SteelAllowance = existing?.SteelAllowance, LengthEvidence = existing?.LengthEvidence,
                     SpecificationOverride = existing?.SpecificationOverride ?? (specificationPicker?.SelectedItem as ElementSpecChoice)?.Selection };

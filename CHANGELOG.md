@@ -1,5 +1,12 @@
 # ESTI changelog
 
+## 1.0.2-beta.2
+
+- Supports `cum` and `sqft` billing units and three rectangular area orientations in WinUI measurement entry.
+- Shows saved building levels as a section with labelled elevation lines and signed offsets.
+- Removes the spurious unsaved-changes prompt when going from newly generated measurements to pricing.
+- Moves RA bill certification and confirmation into Bill details, resolving the reproduced dialog crash.
+
 ## 1.0.2-beta.1
 
 - Adopts Material 3 Expressive in WinUI with an adaptive 4/8/12-column grid, shared spacing and grouped forms for project, office, estimating and billing workflows.
