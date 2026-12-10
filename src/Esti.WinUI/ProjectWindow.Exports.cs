@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using Esti.Infrastructure.Reports;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Esti.WinUI;
 
 public sealed partial class ProjectWindow
 {
+    private string? lastExportPath;
     private static string ReportLabel(string extension) => extension switch
     {
         ".xlsx" => "Excel workbook", ".pdf" => "PDF document", ".csv" => "CSV file", ".json" => "JSON file", _ => "Report"
@@ -24,19 +26,20 @@ public sealed partial class ProjectWindow
         if (output is null) return;
         var report = build();
         await Task.Run(() => ReportWriter.Write(output, report));
-        await Exported(output);
+        Exported(output);
     }
 
     /// <summary>Reports where the file went and offers to open it in its default app.</summary>
-    private async Task Exported(string path)
+    private void Exported(string path)
     {
+        lastExportPath = path;
+        OpenExportButton.Visibility = Visibility.Visible;
         ReportStatus($"Exported · {path}");
-        var dialog = new ContentDialog
-        {
-            XamlRoot = ShellRoot.XamlRoot, Title = "Report exported", Content = Label(path),
-            PrimaryButtonText = "Open", CloseButtonText = "Close", DefaultButton = ContentDialogButton.Primary
-        };
-        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+    }
+
+    private void OpenLastExport(object sender, RoutedEventArgs args)
+    {
+        if (lastExportPath is not { } path) return;
         try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
         catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
         {

@@ -81,6 +81,8 @@ Rectangular volume work uses length × breadth × height or depth. For rectangul
 
 To check the conversion, map a `cum` specification to a volume activity such as excavation and a `sqft` specification to a rectangular area activity such as a screen. In **Enter measurements**, choose the specification for each row. Save the rows, create a building-item estimate, and open **Pricing and issue**. Read **Quantity** for the measured metric quantity and **Billing quantity** for the converted quantity used at the specification rate.
 
+When the units differ, a priced Excel or PDF estimate includes both measurement and billing quantities. Billing quantities display to four decimal places, while amounts use the full converted quantity before rounding. After export, the status bar shows the file location and offers **Open export**.
+
 | Activity | Dimensions in metres | Measured quantity | Billing quantity |
 | --- | --- | ---: | ---: |
 | Length × breadth | 3 × 2 | 6.00 m² | 64.5835 sqft |

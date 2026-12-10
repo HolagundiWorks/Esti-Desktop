@@ -325,7 +325,7 @@ public sealed partial class ProjectWindow
             await Task.Run(() => EstimateExport.Write(output, $"{context.Project.Name} · {context.Estimate.Name}",
                 issue is null ? $"DRAFT · Revision {draft.RevisionNumber}" : $"APPROVED · Revision {issue.Revision}",
                 priced, includeRates, context));
-            await Exported(output);
+            Exported(output);
         }
     }
 

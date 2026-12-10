@@ -20,6 +20,10 @@ public static class ProjectReports
 
         // Bill of quantities, grouped by package / chapter.
         var columns = new List<ReportColumn> { Sl, new("Code", 9), new("Description", 46), new("Unit", 6), new("Quantity", 11, ReportAlign.Right, Qty) };
+        var showBillingQuantity = priced && estimate.Lines.Any(line =>
+            !string.Equals(line.QuantityUnit, line.PricingUnit, StringComparison.OrdinalIgnoreCase));
+        if (showBillingQuantity)
+            columns.AddRange([new("Billing unit", 12), new("Billing quantity", 16, ReportAlign.Right, "0.0000")]);
         if (priced) columns.AddRange([new("Rate", 11, ReportAlign.Right, Money), new("Amount", 14, ReportAlign.Right, Money)]);
         var rows = new List<ReportRow>();
         var number = 0;
@@ -31,11 +35,20 @@ public static class ProjectReports
             {
                 var cells = new List<ReportCell> { (++number).ToString(CultureInfo.InvariantCulture), line.Code, line.Description,
                     line.QuantityUnit, ReportCell.Quantity(line.Quantity) };
+                if (showBillingQuantity)
+                    cells.AddRange([line.PricingUnit, ReportCell.Quantity(line.PricingQuantity is { } billing
+                        ? Math.Round(billing, 4, MidpointRounding.AwayFromZero) : null, "0.0000")]);
                 if (priced) cells.AddRange([ReportCell.Money(line.Rate), ReportCell.Money(line.Amount)]);
                 rows.Add(new ReportRow(cells));
             }
         }
-        if (priced) rows.Add(new ReportRow(["", "", $"Total ({estimate.Policy.Currency})", "", "", "", ReportCell.Money(estimate.Total)], ReportRowKind.Total));
+        if (priced)
+        {
+            var total = Enumerable.Repeat<ReportCell>("", columns.Count).ToArray();
+            total[2] = $"Total ({estimate.Policy.Currency})";
+            total[^1] = ReportCell.Money(estimate.Total);
+            rows.Add(new ReportRow(total, ReportRowKind.Total));
+        }
         tables.Add(new ReportTable("Bill of quantities", columns, rows));
 
         if (priced)

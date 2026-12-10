@@ -192,6 +192,8 @@ public sealed partial class ProjectWindow : Window
         // A new page starts with a clear status, so messages from the previous page do not linger.
         // Callers report their outcome after showing the page, so this only clears leftovers.
         Status.Text = "";
+        lastExportPath = null;
+        OpenExportButton.Visibility = Visibility.Collapsed;
         breadcrumbParents = parents ?? [];
         WorkspaceBreadcrumbs.ItemsSource = breadcrumbParents.Select(step => step.Label).Append(breadcrumbLabel ?? heading).ToArray();
         WorkspaceBreadcrumbs.Visibility = breadcrumbParents.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

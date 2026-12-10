@@ -177,11 +177,14 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="Status" Text="Ready" TextWrapping="Wrap" VerticalAlignment="Center"
                                    Style="{StaticResource WorkspaceCaption}"
                                    AutomationProperties.LiveSetting="Polite" />
-                        <Button x:Name="ReferenceTool" Grid.Column="1" Click="OpenSorReference" Padding="8,4"
+                        <Button x:Name="OpenExportButton" Grid.Column="1" Click="OpenLastExport" Content="Open export"
+                                Visibility="Collapsed" Padding="8,4" />
+                        <Button x:Name="ReferenceTool" Grid.Column="2" Click="OpenSorReference" Padding="8,4"
                                 ToolTipService.ToolTip="SOR item reference (double-click an item to add it to project specifications)"
                                 AutomationProperties.Name="SOR item reference">
                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -189,7 +192,7 @@
                                 <TextBlock Text="SOR reference" Style="{StaticResource WorkspaceCaption}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="CalculatorTool" Grid.Column="2" Click="OpenCalculator" Padding="8,4"
+                        <Button x:Name="CalculatorTool" Grid.Column="3" Click="OpenCalculator" Padding="8,4"
                                 ToolTipService.ToolTip="Calculator" AutomationProperties.Name="Calculator">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8EF;" FontSize="14" />

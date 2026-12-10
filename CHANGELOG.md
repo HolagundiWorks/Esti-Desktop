@@ -1,5 +1,10 @@
 # ESTI changelog
 
+## 1.0.2-beta.3
+
+- Keeps WinUI open after report export and offers **Open export** in the status bar.
+- Shows billing units and converted quantities alongside measured quantities in priced Excel and PDF estimates.
+
 ## 1.0.2-beta.2
 
 - Supports `cum` and `sqft` billing units and three rectangular area orientations in WinUI measurement entry.

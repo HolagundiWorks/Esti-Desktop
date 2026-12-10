@@ -168,6 +168,26 @@ public sealed class IssueAndTakeoffTests : IDisposable
     private static WorkDefinition Resource(string id,string catalogue,string unit,string rate) =>
         new(id,1,id,unit,catalogue,"Fixture","Synthetic","Synthetic","") { Currency="INR",Rate=rate };
 
+    [Fact]
+    public void ExcelEstimateShowsConvertedBillingQuantityBesideTheRate()
+    {
+        var rate = Resource("screen", "Fixture", "sqft", "100");
+        var item = Item("area") with { ResourceId = rate.Id, ResourceVersion = rate.Version,
+            Rows = [new("r", "Screen", false, "1", "6", "", "", "", "")] };
+        var price = EstimatePricing.Calculate(new(0, [item]), [rate]);
+        var path = Path.Combine(directory, "converted.xlsx");
+        EstimateExport.Write(path, "Estimate", "APPROVED", price, true);
+        using var workbook = new XLWorkbook(path);
+        var table = workbook.Worksheet("Bill of quantities");
+        Assert.Equal("Billing unit", table.Cell(4, 6).GetString());
+        Assert.Equal("Billing quantity", table.Cell(4, 7).GetString());
+        Assert.Equal("m²", table.Cell(6, 4).GetString());
+        Assert.Equal(6, table.Cell(6, 5).GetDouble());
+        Assert.Equal("sqft", table.Cell(6, 6).GetString());
+        Assert.Equal(64.5835, table.Cell(6, 7).GetDouble(), 4);
+        Assert.Equal(6458.35, table.Cell(7, 9).GetDouble());
+    }
+
     private static DraftItem Item(string template)=>
         new("item","Shell","Walls","Fixture",template,null,null,[new("row","",false,"1","2","1","1","","")]);
 
