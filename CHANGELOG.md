@@ -3,7 +3,7 @@
 ## 1.0.2-beta.3
 
 - Keeps WinUI open after report export and offers **Open export** in the status bar.
-- Shows billing units and converted quantities alongside measured quantities in priced Excel and PDF estimates.
+- Shows billing units and converted quantities alongside measured quantities in priced Excel and PDF estimates. Pricing and formatted reports display quantities to two decimal places.
 
 ## 1.0.2-beta.2
 

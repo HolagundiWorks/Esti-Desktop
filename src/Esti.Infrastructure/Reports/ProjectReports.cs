@@ -8,7 +8,7 @@ public static class ProjectReports
 {
     private static readonly ReportColumn Sl = new("Sl", 4, ReportAlign.Right);
     private static readonly string Money = "#,##0.00";
-    private static readonly string Qty = "0.000";
+    private static readonly string Qty = "0.00";
 
     // ---------------------------------------------------------------------------------------------- Estimate
 
@@ -23,7 +23,7 @@ public static class ProjectReports
         var showBillingQuantity = priced && estimate.Lines.Any(line =>
             !string.Equals(line.QuantityUnit, line.PricingUnit, StringComparison.OrdinalIgnoreCase));
         if (showBillingQuantity)
-            columns.AddRange([new("Billing unit", 12), new("Billing quantity", 16, ReportAlign.Right, "0.0000")]);
+            columns.AddRange([new("Billing unit", 12), new("Billing quantity", 16, ReportAlign.Right, Qty)]);
         if (priced) columns.AddRange([new("Rate", 11, ReportAlign.Right, Money), new("Amount", 14, ReportAlign.Right, Money)]);
         var rows = new List<ReportRow>();
         var number = 0;
@@ -37,7 +37,7 @@ public static class ProjectReports
                     line.QuantityUnit, ReportCell.Quantity(line.Quantity) };
                 if (showBillingQuantity)
                     cells.AddRange([line.PricingUnit, ReportCell.Quantity(line.PricingQuantity is { } billing
-                        ? Math.Round(billing, 4, MidpointRounding.AwayFromZero) : null, "0.0000")]);
+                        ? Math.Round(billing, 2, MidpointRounding.AwayFromZero) : null, Qty)]);
                 if (priced) cells.AddRange([ReportCell.Money(line.Rate), ReportCell.Money(line.Amount)]);
                 rows.Add(new ReportRow(cells));
             }
@@ -170,7 +170,7 @@ public static class ProjectReports
                 [
                     index.ToString(CultureInfo.InvariantCulture), (row.Deduct ? "Less: " : "") + row.Description, row.Count,
                     placed[0] ?? "", placed[1] ?? "", placed[2] ?? "",
-                    ReportCell.Quantity(sheet.Rows.GetValueOrDefault(row.Id)?.Quantity, "0.000")
+                    ReportCell.Quantity(sheet.Rows.GetValueOrDefault(row.Id)?.Quantity, Qty)
                 ]));
             }
             rows.Add(new ReportRow(["", $"Net quantity ({template.Unit})", "", "", "", "", ReportCell.Quantity(sheet.Net)], ReportRowKind.Total));

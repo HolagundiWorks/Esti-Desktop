@@ -18,7 +18,7 @@ public sealed record ReportCell(string Text, decimal? Number = null)
     public static ReportCell Money(decimal? value) => value is { } number
         ? new(number.ToString("N2", CultureInfo.GetCultureInfo("en-IN")), number) : new("");
 
-    public static ReportCell Quantity(decimal? value, string format = "0.000") => value is { } number
+    public static ReportCell Quantity(decimal? value, string format = "0.00") => value is { } number
         ? new(number.ToString(format, CultureInfo.InvariantCulture), number) : new("");
 }
 

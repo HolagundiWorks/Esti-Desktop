@@ -273,7 +273,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(Label(priced.Total is {} total ? $"{priced.Policy.Currency} {total:N2}"
             : "Resolve pricing and measurement diagnostics before approval."));
         foreach (var line in priced.Lines)
-            page.Children.Add(Label($"{line.Code} {line.Description}\nQuantity {line.Quantity} {line.QuantityUnit} · Billing quantity {line.PricingQuantity} {line.PricingUnit} · Rate {line.Rate} · Amount {line.Amount} · {line.Status}"));
+            page.Children.Add(Label($"{line.Code} {line.Description}\nQuantity {line.Quantity:0.00} {line.QuantityUnit} · Billing quantity {line.PricingQuantity:0.00} {line.PricingUnit} · Rate {line.Rate:0.00} · Amount {line.Amount:0.00} · {line.Status}"));
         if (!readOnly && !draft.Approved && issue is null && draft.Items.Count > 0)
         {
             var rateItem = new ComboBox { Header = "Rate analysis work item", ItemsSource = draft.Items,

@@ -81,14 +81,14 @@ Rectangular volume work uses length × breadth × height or depth. For rectangul
 
 To check the conversion, map a `cum` specification to a volume activity such as excavation and a `sqft` specification to a rectangular area activity such as a screen. In **Enter measurements**, choose the specification for each row. Save the rows, create a building-item estimate, and open **Pricing and issue**. Read **Quantity** for the measured metric quantity and **Billing quantity** for the converted quantity used at the specification rate.
 
-When the units differ, a priced Excel or PDF estimate includes both measurement and billing quantities. Billing quantities display to four decimal places, while amounts use the full converted quantity before rounding. After export, the status bar shows the file location and offers **Open export**.
+When the units differ, a priced Excel or PDF estimate includes both measurement and billing quantities. Pricing and issue and the formatted reports display quantities to two decimal places. Amounts use the full converted quantity before rounding. After export, the status bar shows the file location and offers **Open export**.
 
 | Activity | Dimensions in metres | Measured quantity | Billing quantity |
 | --- | --- | ---: | ---: |
-| Length × breadth | 3 × 2 | 6.00 m² | 64.5835 sqft |
-| Length × height | 4 × 2.5 | 10.00 m² | 107.6391 sqft |
-| Breadth × height | 2 × 1.5 | 3.00 m² | 32.2917 sqft |
-| Length × breadth × depth | 2 × 1.5 × 0.8 | 2.40 m³ | 2.4000 cum |
+| Length × breadth | 3 × 2 | 6.00 m² | 64.58 sqft |
+| Length × height | 4 × 2.5 | 10.00 m² | 107.64 sqft |
+| Breadth × height | 2 × 1.5 | 3.00 m² | 32.29 sqft |
+| Length × breadth × depth | 2 × 1.5 × 0.8 | 2.40 m³ | 2.40 cum |
 
 In **Measured elements**, select a family to see its measurements and add actions. Each measurement editor offers only dimension types for that element kind. For rectangular RCC slabs, enter the clear plan length, breadth, thickness and count. For a rectangular footing, enter the approved or measured length, breadth, thickness and count of identical footings. For a wall, select its base and top levels, then enter length, thickness and the verified total opening area. Enter zero opening area for a solid wall. Select a saved element to review its gross volume, deductions, net geometric volume, source and formula.
 

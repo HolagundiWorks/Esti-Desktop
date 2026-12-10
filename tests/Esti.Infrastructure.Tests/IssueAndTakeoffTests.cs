@@ -184,7 +184,8 @@ public sealed class IssueAndTakeoffTests : IDisposable
         Assert.Equal("m²", table.Cell(6, 4).GetString());
         Assert.Equal(6, table.Cell(6, 5).GetDouble());
         Assert.Equal("sqft", table.Cell(6, 6).GetString());
-        Assert.Equal(64.5835, table.Cell(6, 7).GetDouble(), 4);
+        Assert.Equal(64.58, table.Cell(6, 7).GetDouble(), 2);
+        Assert.Equal("0.00", table.Cell(6, 7).Style.NumberFormat.Format);
         Assert.Equal(6458.35, table.Cell(7, 9).GetDouble());
     }
 
