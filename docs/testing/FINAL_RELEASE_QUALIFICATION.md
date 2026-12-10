@@ -2,7 +2,11 @@
 
 2026-12-10 · `main` · Windows x64
 
-**Disposition:** 1.0.2-beta.2 Windows x64 acceptance-test candidate. The numerical and full-system baseline below comes from beta.9. Stable release remains open under the [release gates](../quality-release.md).
+**Disposition:** 1.0.2-beta.3 Windows x64 acceptance-test candidate. The numerical and full-system baseline below comes from beta.9. Stable release remains open under the [release gates](../quality-release.md).
+
+## 1.0.2-beta.3 export and display package
+
+Built from `8b56991` with the hcwCAD-KIT AutoCAD 1.0.0 bundle. Installer checksum, silent installation, startup, repair, uninstall, upgrade from beta.2 and rollback passed. The installed CAD ZIP matched the source and the SBOM hash. The installed app opened the Maple Court UOM draft and displayed 64.58, 107.64 and 32.29 sqft and 2.40 cum, with the total preserved at INR 21,051.43. All 178 tests passed. The installer remains unsigned.
 
 ## 1.0.2-beta.2 measurement and certification package
 
