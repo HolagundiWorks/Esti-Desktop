@@ -1,8 +1,14 @@
 # ESTI system qualification
 
-2026-12-03 · `codex/system-qualification` · Windows x64
+2026-12-10 · `main` · Windows x64
 
-**Disposition:** 1.0.1 Windows x64 acceptance-test candidate. The numerical and full-system baseline below comes from beta.9. Stable release remains open under the [release gates](../quality-release.md).
+**Disposition:** 1.0.2-beta.1 Windows x64 acceptance-test candidate. The numerical and full-system baseline below comes from beta.9. Stable release remains open under the [release gates](../quality-release.md).
+
+## 1.0.2-beta.1 adaptive WinUI package
+
+Built from `52c7a86` with the hcwCAD-KIT AutoCAD 1.0.0 bundle. The checksum passed. Silent install, startup, repair, uninstall, upgrade from 1.0.1 and rollback passed with the synthetic workbook preserved. Installed payload checks verified five catalogue CSVs and the AutoCAD archive against its source and SBOM hash. The SBOM contains 34 components. The installed WinUI smoke passed offline help, Office, RateCard, five appearance choices and three command densities. All 174 automated tests passed.
+
+Authenticode reported `NotSigned`. NSIS reported the existing missing `LegalCopyright` version-resource key.
 
 ## 1.0.1 building-item acceptance scenario
 
