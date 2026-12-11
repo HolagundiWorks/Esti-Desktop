@@ -93,8 +93,16 @@ public sealed partial class ProjectWindow
         if (fromElements) page.Children.Add(Label("This creates a separate draft from saved geometric quantities. Review contractual quantities and unresolved rates before issue."));
         var detailsSection = WorkspaceSection("Estimate details");
         // Keep the suite pilot's 672 DIP breakpoint without changing other ESTI pages.
-        var identity = new WorkspaceGrid(WorkspaceComposition.Paired, WorkspaceSpacing.Gutter, compactThreshold: 672);
-        var name = AddText(identity, "Estimate name (required)", initial.Name);
+        var identity = new Grid { RowSpacing = WorkspaceSpacing.Gutter };
+        identity.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var rightColumn = new ColumnDefinition { Width = new GridLength(0) };
+        identity.ColumnDefinitions.Add(rightColumn);
+        identity.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var bottomRow = new RowDefinition { Height = GridLength.Auto };
+        identity.RowDefinitions.Add(bottomRow);
+        var name = new TextBox { Header = "Estimate name (required)", Text = initial.Name,
+            FontFamily = CarbonDesktop.Font, FontSize = CarbonDesktop.BodySize };
+        identity.Children.Add(name);
         AutomationProperties.SetName(name, "Estimate name (required)");
         AutomationProperties.SetIsRequiredForForm(name, true);
         FocusWhenLoaded(name);
@@ -102,7 +110,21 @@ public sealed partial class ProjectWindow
             SelectedItem = initial.Type, HorizontalAlignment = HorizontalAlignment.Stretch,
             FontFamily = CarbonDesktop.Font, FontSize = CarbonDesktop.BodySize };
         AutomationProperties.SetName(type, "Estimate type");
+        Grid.SetRow(type, 1);
         identity.Children.Add(type);
+        var paired = false;
+        identity.SizeChanged += (_, args) =>
+        {
+            var next = args.NewSize.Width >= 672;
+            if (next == paired) return;
+            paired = next;
+            Grid.SetRow(type, next ? 0 : 1);
+            Grid.SetColumn(type, next ? 1 : 0);
+            rightColumn.Width = next ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            bottomRow.Height = next ? new GridLength(0) : GridLength.Auto;
+            identity.RowSpacing = next ? 0 : WorkspaceSpacing.Gutter;
+            identity.ColumnSpacing = next ? WorkspaceSpacing.Gutter : 0;
+        };
         detailsSection.Children.Add(identity);
         var purpose = AddText(FormFields(detailsSection, WorkspaceComposition.FullWidth), "Purpose", initial.Purpose);
         AutomationProperties.SetName(purpose, "Purpose");

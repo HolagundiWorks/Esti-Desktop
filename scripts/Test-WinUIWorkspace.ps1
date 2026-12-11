@@ -123,11 +123,16 @@ try {
             $nameBox = (Find-Control $window 'Estimate name (required)' Edit).Current.BoundingRectangle
             $typeBox = (Find-Control $window 'Estimate type' ComboBox).Current.BoundingRectangle
             if ($nameBox.IsEmpty -or $typeBox.IsEmpty) { throw "Estimate fields clipped at $width DIP." }
-            if ($width -eq 550 -and ([Math]::Abs($nameBox.X - $typeBox.X) -gt 3 -or $typeBox.Y -le $nameBox.Y)) {
-                throw 'The compact estimate form should stack name and type.'
+            Write-Output "Estimate editor at ${width}DIP: name=$nameBox; type=$typeBox"
+            # UIA bounds come from two different native templates. Compare row/column
+            # placement, not exact pixel alignment of their internal chrome.
+            if ($width -eq 550 -and ($typeBox.Top -lt $nameBox.Bottom -or
+                    $typeBox.Left -ge $nameBox.Right -or $typeBox.Right -le $nameBox.Left)) {
+                throw 'The compact estimate form should stack name and type in the same column.'
             }
-            if ($width -eq 1400 -and ($typeBox.X -le $nameBox.X -or [Math]::Abs($nameBox.Y - $typeBox.Y) -gt (14 * $dpi))) {
-                throw 'The wide estimate form should pair name and type.'
+            if ($width -eq 1400 -and ($typeBox.Left -lt $nameBox.Right -or
+                    $typeBox.Top -ge $nameBox.Bottom -or $typeBox.Bottom -le $nameBox.Top)) {
+                throw 'The wide estimate form should pair name and type in the same row.'
             }
         }
         Invoke-Command $window 'Create estimate'
