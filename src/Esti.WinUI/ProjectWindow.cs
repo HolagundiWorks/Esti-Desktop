@@ -183,7 +183,7 @@ public sealed partial class ProjectWindow : Window
     }
 
     private StackPanel Show(string section, string heading, BreadcrumbStep[]? parents = null, string? breadcrumbLabel = null,
-        bool showProjectTabs = true, Estimate? estimateTabContext = null)
+        bool showProjectTabs = true, Estimate? estimateTabContext = null, FrameworkElement? customContent = null)
     {
         activeSection = section;
         tabEstimate = estimateTabContext;
@@ -206,7 +206,13 @@ public sealed partial class ProjectWindow : Window
             Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["WorkspaceHeading"] };
         AutomationProperties.SetHeadingLevel(title, AutomationHeadingLevel.Level1);
         page.Children.Add(title);
-        Workspace.Content = new ScrollViewer { Content = page };
+        Workspace.Content = customContent is null ? new ScrollViewer { Content = page } : new ScrollViewer
+        {
+            Content = customContent,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            HorizontalScrollMode = ScrollMode.Disabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
         ProjectIdentity.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
         ProjectTitle.Text = project?.Details.Name ?? "";
         ProjectNumber.Text = project?.Details.Number ?? "";
@@ -691,12 +697,12 @@ public sealed partial class ProjectWindow : Window
         return box;
     }
 
-    private bool CheckRequiredName(TextBox field, string message)
+    private bool CheckRequiredName(TextBox field, string message, Func<string, TextBlock>? messageLabel = null)
     {
         if (!string.IsNullOrWhiteSpace(field.Text)) return true;
         if (field.Description is null)
         {
-            field.Description = Label(message);
+            field.Description = messageLabel?.Invoke(message) ?? Label(message);
             AutomationProperties.SetHelpText(field, message);
             field.TextChanged += ClearError;
         }

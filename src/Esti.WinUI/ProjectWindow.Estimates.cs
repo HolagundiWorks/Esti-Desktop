@@ -88,20 +88,16 @@ public sealed partial class ProjectWindow
         }
         var manual = start == EstimateStart.Manual;
         var initial = estimate?.Details ?? new EstimateDetails("", EstimateType.Detailed, "");
-        var page = Show("estimate-edit", fromElements ? "New building-item estimate" : estimate is null ? "New estimate" : "Edit estimate", EstimateBreadcrumbs());
-        if (fromElements) page.Children.Add(Label("This creates a separate draft from saved geometric quantities. Review contractual quantities and unresolved rates before issue."));
-        var name = AddText(page, "Estimate name (required)", initial.Name);
-        AutomationProperties.SetIsRequiredForForm(name, true);
+        var heading = fromElements ? "New building-item estimate" : estimate is null ? "New estimate" : "Edit estimate";
+        var editor = new EstimateDetailsForm(heading, initial, showScopeNote: fromElements);
+        var name = editor.NameInput;
         FocusWhenLoaded(name);
-        var type = new ComboBox { Header = "Estimate type", ItemsSource = Enum.GetValues<EstimateType>(), SelectedItem = initial.Type };
-        page.Children.Add(type);
-        var purpose = AddText(page, "Purpose", initial.Purpose);
-        EstimateDetails Read() => new(name.Text, (EstimateType)type.SelectedItem, purpose.Text);
-        hasPendingEdit = () => Read() != initial;
+        Show("estimate-edit", heading, EstimateBreadcrumbs(), customContent: editor);
+        hasPendingEdit = () => editor.Read() != initial;
         SaveEditor = () =>
         {
-            if (!CheckRequiredName(name, "Enter an estimate name.")) return Task.CompletedTask;
-            var details = Read();
+            if (!CheckRequiredName(name, "Enter an estimate name.", editor.ValidationMessage)) return Task.CompletedTask;
+            var details = editor.Read();
             if (fromElements)
             {
                 ReviewElementEstimate(owner, file, details);
@@ -115,8 +111,9 @@ public sealed partial class ProjectWindow
             ReportStatus(estimate is null && !manual ? "Estimate created from the frozen specifications." : "Estimate saved.");
             return Task.CompletedTask;
         };
-        SetFormActions(Action("Cancel", () => { ShowEstimates(estimate?.Id); return Task.CompletedTask; }),
-            Action(fromElements ? "Review measured scope" : estimate is null ? "Create estimate" : "Save estimate", SaveEditor, true));
+        var submit = Action(fromElements ? "Review measured scope" : estimate is null ? "Create estimate" : "Save estimate", SaveEditor, true);
+        EstimateDetailsForm.ApplyPrimaryActionTheme(submit);
+        SetFormActions(Action("Cancel", () => { ShowEstimates(estimate?.Id); return Task.CompletedTask; }), submit);
     }
 
     private void ShowDraft(Estimate estimate, string? selected = null, bool focusWorkItem = false)

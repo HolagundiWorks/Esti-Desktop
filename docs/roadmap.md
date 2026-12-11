@@ -117,6 +117,8 @@ Project profiles and estimate reporting retain saved client and preparer details
 
 ## WinUI 3 migration
 
+The [Carbon productive estimate editor pilot](decisions/0021-productive-estimate-editor.md) is implemented in the WinUI preview. Windows build, keyboard, appearance and create/edit/save walkthrough evidence is pending; this does not change the WPF release baseline.
+
 ### Element-first workflow
 
 The WinUI scope screen combines applicability, specification assignment and measurement status. Project, client and contractor display numbers use the [local numbering registry](decisions/0020-local-entity-numbering.md). The shared form footer now covers measured elements, wall openings, room finishes, reinforcement, specification assignment, rate analysis and RA bills. On 2026-12-10, the Release build passed with zero warnings and all 165 tests passed. In the published WinUI app, a synthetic estimate verified same-column Enter navigation, F6 focus on the footer Save command and a workbook write. Other editor walkthroughs, remaining action placement, master entities, distributed reconciliation, automatic assembly activities, measurement import and residential/commercial acceptance remain open.

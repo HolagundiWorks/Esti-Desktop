@@ -1,0 +1,9 @@
+# ADR 0021 · Carbon productive estimate editor pilot
+
+Accepted for the estimate details pilot on 2026-12-11. Owner: ESTI development.
+
+The shared design uses Carbon for the visual content layer and WinUI 3 for the shell, inputs, interaction and accessibility. Pilot it in the native **Estimates → New manual estimate** and **Edit estimate** flows and reuse that form in the building-item and frozen-specification routes. Other screens keep their current styling. This specializes the visual direction for this screen without changing the native migration or release gates in [ADR 0009](0009-winui-desktop.md).
+
+Consume the [pinned AORMS-UI profile](https://github.com/HolagundiWorks/AORMS-UI/tree/50070d4a636dd791f100b48cc32a44ddb02972bc) as a checked-in snapshot. Reuse ESTI's packaged IBM Plex fonts, the existing footer, and its persistence and validation paths. Use a native Grid to put name and type side by side above 672 DIPs of content width, and stack them below that threshold. Purpose stays full width. No NuGet changes, extra runtime, web UI, account, or network access are needed. Refresh copied files from the central source together; do not fork their token values locally.
+
+**Verification before broader rollout:** open a synthetic workbook in the Windows preview. Create a manual estimate with the mouse and then with Ctrl+S; confirm blank-name feedback, Cancel without a write, and edit/save/reopen for name, type and purpose. Resize across 672 DIPs with the navigation pane open and closed; confirm values and keyboard traversal are unchanged, and F6 reaches the persistent footer. Check System, Gray 10, Gray 100 and a Windows contrast theme at 100% and increased display/text scaling. Confirm the existing prerequisites and scope review still work for the building-item and frozen-specification routes. This decision does not certify a Windows build or live check.

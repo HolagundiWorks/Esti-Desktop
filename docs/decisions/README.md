@@ -27,6 +27,8 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0018 Element quantities and CAD takeoff drafts](0018-element-draft-and-cad-import.md) records finish rules, rate pinning and interchange provenance.
 - [ADR 0019 Reviewed quantities, coverage and drawing evidence](0019-reviewed-quantities-and-drawing-links.md) records explicit contract decisions, scoped selections and calibrated length links.
 
+- [ADR 0021 Carbon productive estimate editor pilot](0021-productive-estimate-editor.md) pins the shared AORMS profile for the WinUI estimate form.
+
 ## Open decisions
 
 | ID | Decision | Needed by | Criteria |
