@@ -12,7 +12,17 @@ public partial class App : Microsoft.UI.Xaml.Application
 
     public App()
     {
+#if ESTI_ESTIMATE_UI_SMOKE
+        try { InitializeComponent(); }
+        catch (Exception error)
+        {
+            if (Environment.GetEnvironmentVariable("ESTI_ESTIMATE_UI_SMOKE_OUTPUT") is { Length: > 0 } report)
+                File.WriteAllText(report, "FAIL during App.InitializeComponent: " + error);
+            throw;
+        }
+#else
         InitializeComponent();
+#endif
         // Record unexpected failures instead of closing without a trace. UI-thread failures are reported and
         // ESTI keeps running, because workbook writes are transactional and the unsaved editor stays on screen.
         UnhandledException += (_, args) =>

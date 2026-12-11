@@ -16,12 +16,15 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - run: dotnet restore --locked-mode
       - name: Publish temporary smoke build
         shell: pwsh
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'esti-smoke-app'
-          dotnet publish src/Esti.WinUI -c Release --no-restore -p:EstiEstimateUiSmoke=true -p:EstiOmitCatalogue=true -o $out
+          dotnet publish src/Esti.WinUI -c Release -r win-x64 --self-contained true -p:EstiInstaller=true -p:RestoreLockedMode=true -p:EstiEstimateUiSmoke=true -p:EstiOmitCatalogue=true -o $out
+          if ($LASTEXITCODE -ne 0) { throw "Windows publish failed." }
+          foreach ($file in 'Esti.WinUI.exe', 'Esti.WinUI.pri', 'App.xbf', 'ProjectWindow.xbf', 'coreclr.dll', 'Microsoft.UI.Xaml.dll') {
+            if (!(Test-Path (Join-Path $out $file) -PathType Leaf)) { throw "Smoke payload is missing $file." }
+          }
       - name: Run native estimate editor
         shell: pwsh
         run: |
@@ -29,6 +32,7 @@ jobs:
           $work = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'esti-smoke-fixture')
           $env:ESTI_ESTIMATE_UI_SMOKE_OUTPUT = Join-Path $work.FullName 'smoke-report.txt'
           New-Item -ItemType File (Join-Path $out 'ESTI.portable') | Out-Null
+          $started = Get-Date
           $process = Start-Process (Join-Path $out 'Esti.WinUI.exe') -WorkingDirectory $out -PassThru
           if (!$process.WaitForExit(90000)) {
             Stop-Process -Id $process.Id -Force
@@ -36,5 +40,10 @@ jobs:
           }
           if (Test-Path $env:ESTI_ESTIMATE_UI_SMOKE_OUTPUT) { Get-Content $env:ESTI_ESTIMATE_UI_SMOKE_OUTPUT }
           if ($process.ExitCode -ne 0 -or !(Test-Path $env:ESTI_ESTIMATE_UI_SMOKE_OUTPUT)) {
+            Get-ChildItem (Join-Path $out 'Data/logs') -File -ErrorAction SilentlyContinue |
+              ForEach-Object { Get-Content -LiteralPath $_.FullName -Tail 40 }
+            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=$started.AddSeconds(-2); Level=2} -ErrorAction SilentlyContinue |
+              Where-Object Message -Match 'Esti\.WinUI' |
+              Select-Object -First 4 TimeCreated, ProviderName, Id, Message | Format-List
             throw "Native estimate smoke failed, exit code $($process.ExitCode)."
           }
