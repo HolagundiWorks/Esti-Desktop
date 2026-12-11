@@ -9,6 +9,12 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <ApplicationIcon>../../assets/brand/icons/esti-blue.ico</ApplicationIcon>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(EstiEstimateUiSmoke)' == 'true'">
+    <DefineConstants>$(DefineConstants);ESTI_ESTIMATE_UI_SMOKE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(EstiEstimateUiSmoke)' == 'true'">
+    <Compile Include="../../tests/WinUI.Smoke/EstimateEditorSmoke.cs" Link="EstimateEditorSmoke.cs" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <Content Include="Design/Aorms/LICENSE" Link="Licenses/AORMS-UI-LICENSE.txt"

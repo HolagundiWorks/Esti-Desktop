@@ -42,5 +42,9 @@ public partial class App : Microsoft.UI.Xaml.Application
         window = new ProjectWindow();
         window.Activate();
         Log.Timing("startup window", clock.Elapsed);
+#if ESTI_ESTIMATE_UI_SMOKE
+        if (Environment.GetEnvironmentVariable("ESTI_ESTIMATE_UI_SMOKE_OUTPUT") is { Length: > 0 } output)
+            _ = window.RunEstimateUiSmoke(output);
+#endif
     }
 }
