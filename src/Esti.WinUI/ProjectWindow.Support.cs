@@ -6,7 +6,6 @@ using System.Text.Json;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Esti.WinUI;
 
@@ -28,10 +27,8 @@ public sealed partial class ProjectWindow
     {
         var page = Show("support", "Support and help");
         var logo = new Image { Height = 56, HorizontalAlignment = HorizontalAlignment.Left,
-            Source = new BitmapImage(new Uri("ms-appx:///Assets/esti-dark.png")) };
-        var brand = new Border { Child = logo, Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(
-            Windows.UI.Color.FromArgb(255, 22, 22, 22)), Padding = new Thickness(12), HorizontalAlignment = HorizontalAlignment.Left };
-        page.Children.Add(brand);
+            Style = (Style)CarbonDesktop.Resources["WorkspaceBrandImage"] };
+        page.Children.Add(logo);
         page.Children.Add(SectionHeading("About ESTI"));
         page.Children.Add(Label("Developed by Vishwabhiram D Holagundi"));
         page.Children.Add(Label("vishwabhiram@gmail.com"));
@@ -69,6 +66,7 @@ public sealed partial class ProjectWindow
 
     private async void OpenContextHelp(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (dialogOpen) return;
         args.Handled = true;
         await Run(async () =>
         {

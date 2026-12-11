@@ -8,9 +8,17 @@
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <ApplicationIcon>../../assets/brand/icons/esti-blue.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <Page Include="../Esti.UI.Carbon/Carbon.WinUI.xaml" Link="Carbon.WinUI.xaml" />
+    <Compile Include="../Esti.UI.Carbon/WorkspaceSpacing.cs" Link="WorkspaceSpacing.cs" />
+    <Compile Include="../Esti.UI.Carbon/CarbonMotion.cs" Link="CarbonMotion.cs" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="LiveChartsCore.SkiaSharpView" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" />
+    <Content Include="../../docs/release/licenses/LiveCharts2-MIT.txt" Link="licenses/LiveCharts2-MIT.txt"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Catalogues/esti-elements-v1.json;Catalogues/esti-elements-v2.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../docs/user/quick-start.md;../../docs/user/manual.md;../../docs/desktop-ux.md;../../docs/user/installation.md;../../docs/user/backup-and-recovery.md;../../docs/user/troubleshooting.md;../../SUPPORT.md;../../CHANGELOG.md;../../PRIVACY.md;../../LICENSE;../../NOTICE;../../THIRD-PARTY-NOTICES.md;../../AUTHORS.md"
              Link="Help/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

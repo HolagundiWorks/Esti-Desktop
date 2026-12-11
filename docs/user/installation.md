@@ -6,7 +6,7 @@ ESTI builds self-contained Windows x64 packages. The per-user installer rejects 
 
 The local 1.0.2-beta.3 Windows x64 setup uses the existing **ESTI WinUI Beta** install folder and Start menu entry. It includes offline help, the catalogue CSVs and the hcwCAD-KIT AutoCAD 1.0.0 bundle under `CAD-KIT` in the installation folder. See the [qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md) for package checks and remaining release gates.
 
-- Run the installer to install per user. It creates a Start menu shortcut. The WPF installer also registers an **Open with** option for `.esti` files.
+- Run the installer to install per user. It creates a Start menu shortcut and an **Open with** option for `.esti` files. The WinUI candidate uses a separate entry, so you can select either installed host without changing the default.
 - For silent installation run `ESTI-WinUI-1.0.1-Setup-x64.exe /S`. To specify a folder, place `/D=absolute-path` last, with no quotes. Wait for the process and check its exit code.
 - For repair, close ESTI and rerun the same installer into the existing folder. For an upgrade, first back up the workbook, then run the newer installer into the existing folder. Review the [changelog](../../CHANGELOG.md).
 - Use Windows Installed apps or `Uninstall.exe /S` to remove the application. Workbooks and settings are held separately. Copy any workbook stored inside the installation folder before changing it.

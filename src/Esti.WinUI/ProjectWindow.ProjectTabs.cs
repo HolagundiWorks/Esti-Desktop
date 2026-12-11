@@ -15,6 +15,7 @@ public sealed partial class ProjectWindow
 
     private static string? ProjectTab(string? section) => section switch
     {
+        "dashboard" => "dashboard",
         "details" => "details",
         "levels" or "elements" or "specifications" or "level-specifications" or "measured-elements" or "room-finishes" => "levels",
         "estimates" or "estimate-edit" or "draft" or "measurement-edit" or "price" or "rate-analysis" => "estimates",

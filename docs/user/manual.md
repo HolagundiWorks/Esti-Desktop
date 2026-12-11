@@ -4,6 +4,8 @@ The [WinUI 3 preview](#winui-3-preview) and [WPF release baseline](#wpf-release-
 
 ## WinUI 3 preview
 
+- With a project open, use **Dashboard** for saved building-element and measurement counts, the number of estimates, contractor schedules with a frozen version, and draft and final RA bill status. The certified work amount sums the amounts from final bills. Open the relevant workspace or register from each section.
+
 - The **Projects** page creates, opens and restores workbooks. Open a workbook to show **Project workspace** in the sidebar. Within **Project details**, use **Overview** for identity, site and description, **Client and contractor** for the parties, **Office and engineers** for preparation and review, and **Files and backups** for workbook operations. Cards sit side by side in a wide window and stack in a narrow window.
 - **Design and specifications** groups buildings and levels, element families, project and level specifications, measured elements and room finishes. Choose **Project datum** or a building tab to view or edit its parameters. **Estimates** opens the register. An open estimate has tabs for measurements and pricing. **Contracts and billing** holds the agreement schedule and RA bills. An open bill groups its details, measurements and abstract. Use breadcrumbs to return to a parent page and **F6** to enter the workspace by keyboard.
 - Create directory records under **Office → Clients** and **Office → Contractors**. In **New project**, select both parties from their dropdowns to fill the saved contact details. The workbook retains a copy. Enter the project-specific client requisition reference separately. **Office → Company settings** maintains company details and the engineer profiles.
@@ -60,10 +62,11 @@ Save the project first. In **Estimates**, choose **New estimate** and enter the 
 
 ### SOR reference and calculator
 
-The bottom bar has two tools that open in their own windows:
+Use **SOR reference** or **Calculator** in the bottom bar to show or hide its floating window. Hiding a tool keeps its session state. Both tools stay above the main window while visible and close with ESTI.
 
-- **SOR reference:** lists the SOR by chapter, specification and item. Select a rate version and find the work by code or text. Double-click the work, press Enter, or choose **Add to specifications** to add it to the open project's specification draft. Save the draft to keep the selection. Review and freeze the list before creating a new estimate from it.
-- **Calculator:** a compact keyboard-operated window. Select the **ⓘ** button for instructions.
+- **SOR reference.** Select a rate version, browse by chapter, or search by code or text. Select a work item to see its specification, unit, rate and source in the read-only detail pane. The bottom-bar button preserves the version, search and selection when you hide the guide. To add work to a project, use the catalogue picker under **Design and specifications**.
+- **Calculator.** Enter dimensions at the bottom, separated by `x` or `*`. Use `'` for feet and `"` for inches, as in `10'6" x 20'`. One factor gives length, two give area and three or more give volume. The answer appears above the input as a single row, with Imperial on the left and Metric on the right. Units appear beside each value, such as `sq ft` and `sqm`, or `cu ft` and `cum`.
+- **Calculator shortcuts.** Enter evaluates and leaves the value in the input so you can continue with an operator. Esc clears it. Select either result to copy the number. Arithmetic and brackets are supported, as in `(2 + 3) x 4`.
 
 ### Building and levels
 
@@ -121,13 +124,6 @@ To reuse standard dimensions, enter an optional type name before saving a manual
 Select a footing, beam or column in **Measured elements**, then open **Reinforcement schedule → Add bar mark**. Enter the approved drawing or BBS revision, mark, grade, diameter, shape reference, cutting length, bars per member and approved unit mass. The schedule multiplies bars per member by the saved count of identical members. Select a mark to inspect its total cutting length, mass and calculation. Each schedule uses a single approved source revision.
 
 Use **Import approved BBS CSV** to preview a replacement schedule. Supply the approved revision and a CSV with the columns `mark,grade,diameter_mm,shape,cutting_length_m,bars_per_member,unit_mass_kg_m`. Use decimal points and counts per member. Confirm replacement after reviewing the marks and total mass.
-  - **Dimensions:** type them separated by `x` or `*`, using `'` for feet and `"` for inches, for example `10'6" x 20'`. One factor is a running length, two an area, and three or more a volume.
-  - **Results:** the badge shows which kind it is. The display shows the result in feet units when you typed feet or inches, and metric otherwise. The cells show metres, feet, square metres, square feet, cubic metres and cubic feet.
-  - **Arithmetic:** + − / ^ and brackets work, so `(2 + 3) x 4` is an area of 20 m². Results are exact decimals.
-  - **Keys:** Enter calculates, and the result stays in the box so an operator continues from it. Esc clears. Click a result cell to copy it for a measurement or rate field.
-
-Both windows have a **Keep on top** toggle and close with ESTI. The calculator starts pinned, and SOR starts unpinned.
-
 In the WinUI preview, **Measurements** is laid out like a measurement book. A shared header labels the work item, billing UOM, rate, measured quantity and amount. Use **Find work item** to filter by code or description. Expand a work item to enter measurements or open its **Work specification**. Below it is a table with columns Sl, Item, Deduct, Nos, Length, Breadth, Height and Quantity. The work's unit sets which dimension columns can be filled:
 
 - **Volume (m³):** length × breadth × height. Excavation uses depth, a slab or levelling course uses thickness, and masonry uses thickness as its breadth.

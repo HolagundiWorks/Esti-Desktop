@@ -5,62 +5,19 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="ms-appx:///Carbon.WinUI.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="EstiBackground" Color="#F4F4F4" />
-                    <SolidColorBrush x:Key="EstiLayer" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="EstiBorder" Color="#E0E0E0" />
-                    <SolidColorBrush x:Key="EstiDangerBackground" Color="#DA1E28" />
-                    <SolidColorBrush x:Key="EstiDangerText" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="EstiText" Color="#161616" />
-                    <SolidColorBrush x:Key="EstiTextSecondary" Color="#525252" />
-                    <SolidColorBrush x:Key="AccentButtonBackground" Color="#285CA9" />
-                    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#204A8D" />
-                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#18396D" />
                     <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-light.png" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Default">
-                    <SolidColorBrush x:Key="EstiBackground" Color="#161616" />
-                    <SolidColorBrush x:Key="EstiLayer" Color="#262626" />
-                    <SolidColorBrush x:Key="EstiBorder" Color="#393939" />
-                    <SolidColorBrush x:Key="EstiDangerBackground" Color="#DA1E28" />
-                    <SolidColorBrush x:Key="EstiDangerText" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="EstiText" Color="#F4F4F4" />
-                    <SolidColorBrush x:Key="EstiTextSecondary" Color="#C6C6C6" />
-                    <SolidColorBrush x:Key="AccentButtonBackground" Color="#285CA9" />
-                    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#204A8D" />
-                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#18396D" />
                     <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-dark.png" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
-                    <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource SystemColorWindowColor}" />
-                    <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource SystemColorWindowColor}" />
-                    <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource SystemColorWindowTextColor}" />
-                    <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource SystemColorHighlightColor}" />
-                    <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource SystemColorHighlightTextColor}" />
-                    <SolidColorBrush x:Key="EstiText" Color="{ThemeResource SystemColorWindowTextColor}" />
-                    <SolidColorBrush x:Key="EstiTextSecondary" Color="{ThemeResource SystemColorWindowTextColor}" />
                     <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-dark.png" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
-            <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
-            <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
-            <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
-            <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
-            <CornerRadius x:Key="ListViewItemCornerRadius">0</CornerRadius>
-            <CornerRadius x:Key="ListViewItemCheckBoxCornerRadius">0</CornerRadius>
-            <CornerRadius x:Key="ListViewItemSelectionIndicatorCornerRadius">0</CornerRadius>
-            <CornerRadius x:Key="ComboBoxDropDownButtonBackgroundCornerRadius">0</CornerRadius>
-            <CornerRadius x:Key="ComboBoxHiglightBorderCornerRadius">0</CornerRadius>
-            <CornerRadius x:Key="ComboBoxItemCornerRadius">0</CornerRadius>
-            <CornerRadius x:Key="ComboBoxItemPillCornerRadius">0</CornerRadius>
-            <CornerRadius x:Key="ScrollBarCornerRadius">0</CornerRadius>
-            <x:Double x:Key="NavigationViewSelectionIndicatorRadius">0</x:Double>
-            <FontFamily x:Key="EstiFont">ms-appx:///Assets/IBMPlexSans-Regular.ttf#IBM Plex Sans</FontFamily>
-            <FontFamily x:Key="EstiNumericFont">ms-appx:///Assets/IBMPlexMono-SemiBold.ttf#IBM Plex Mono</FontFamily>
-            <x:Double x:Key="EstiBodySize">13</x:Double>
-            <x:Double x:Key="EstiLabelSize">12</x:Double>
             <Style x:Key="DangerConfirmationButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
                 <Setter Property="Background" Value="{ThemeResource EstiDangerBackground}" />
                 <Setter Property="Foreground" Value="{ThemeResource EstiDangerText}" />
@@ -68,6 +25,24 @@
             <Style x:Key="WorkspaceDivider" TargetType="Border">
                 <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />
                 <Setter Property="BorderThickness" Value="0,0,0,1" />
+            </Style>
+            <Style x:Key="WorkspaceShellBand" TargetType="Border">
+                <Setter Property="BorderThickness" Value="0,1,0,0" />
+                <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />
+            </Style>
+            <Style x:Key="WorkspaceBrandImage" TargetType="Image">
+                <Setter Property="Source" Value="{ThemeResource EstiBrandImage}" />
+            </Style>
+            <Style x:Key="ToolWindowSurface" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
+            </Style>
+            <Style x:Key="ToolWindowLayer" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource EstiLayer}" />
+            </Style>
+            <Style x:Key="WorkspaceChartSurface" TargetType="ContentControl">
+                <Setter Property="Foreground" Value="{ThemeResource EstiText}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />
+                <Setter Property="Tag" Value="{ThemeResource EstiChartSeries}" />
             </Style>
             <Style x:Key="WorkspaceBody" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
@@ -86,14 +61,14 @@
             </Style>
             <Style x:Key="WorkspaceHeading" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
                 <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
-                <Setter Property="FontSize" Value="24" />
+                <Setter Property="FontSize" Value="{StaticResource EstiTitleSize}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="Foreground" Value="{ThemeResource EstiText}" />
                 <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
             <Style x:Key="WorkspaceSectionHeading" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
                 <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
-                <Setter Property="FontSize" Value="16" />
+                <Setter Property="FontSize" Value="{StaticResource EstiSectionSize}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="Foreground" Value="{ThemeResource EstiText}" />
                 <Setter Property="TextWrapping" Value="Wrap" />

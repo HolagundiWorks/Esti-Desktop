@@ -5,9 +5,13 @@ namespace Esti.WinUI;
 
 public sealed partial class ProjectWindow
 {
+    private bool dialogOpen;
+
     private async Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog)
     {
-        var body = new ScrollViewer
+        if (dialogOpen) return ContentDialogResult.None;
+        dialog.XamlRoot ??= ShellRoot.XamlRoot;
+        var body = dialog.Content is null ? null : new ScrollViewer
         {
             Content = dialog.Content,
             VerticalScrollMode = ScrollMode.Auto,
@@ -15,8 +19,7 @@ public sealed partial class ProjectWindow
             HorizontalScrollMode = ScrollMode.Disabled,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         };
-        dialog.Content = body;
-        dialog.Resources["ContentDialogMaxWidth"] = 480d;
+        if (body is not null) dialog.Content = body;
         dialog.FontFamily = CarbonDesktop.Font;
         dialog.FontSize = CarbonDesktop.BodySize;
         if (dialog.PrimaryButtonText is "Remove" or "Discard" or "Delete")
@@ -24,6 +27,8 @@ public sealed partial class ProjectWindow
 
         void FitBody()
         {
+            dialog.Resources["ContentDialogMaxWidth"] = Math.Clamp(ShellRoot.ActualWidth - WorkspaceSpacing.Major, 1, 480);
+            if (body is null) return;
             // Leave room for the title, native padding, and confirmation buttons.
             body.MaxHeight = Math.Clamp(ShellRoot.ActualHeight - 180, 32, 320);
             body.MinHeight = Math.Min(56, body.MaxHeight);
@@ -32,7 +37,12 @@ public sealed partial class ProjectWindow
 
         FitBody();
         ShellRoot.SizeChanged += FitOnResize;
+        dialogOpen = true;
         try { return await dialog.ShowAsync(); }
-        finally { ShellRoot.SizeChanged -= FitOnResize; }
+        finally
+        {
+            dialogOpen = false;
+            ShellRoot.SizeChanged -= FitOnResize;
+        }
     }
 }

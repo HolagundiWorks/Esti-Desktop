@@ -92,6 +92,12 @@ public sealed partial class ProjectWindow
             table.Children.Add(row);
         }
         page.Children.Add(Wide(table, 820));
+        var recentFinalBills = bills.Where(bill => bill.Final).OrderBy(bill => bill.Number)
+            .Select(bill => (bill.Number, Amount: Sum(bill.Lines, line => line.ThisAmount)))
+            .Where(item => item.Amount.HasValue).TakeLast(12)
+            .Select(item => ($"RA {item.Number}", item.Amount.GetValueOrDefault())).ToArray();
+        if (recentFinalBills.Length > 1)
+            page.Children.Add(WorkspaceCharts.Columns("Recent final bill amounts (INR)", recentFinalBills));
     }
 
     private IReadOnlyList<BillLine> PriceBill(string path, string projectId, RaBill bill, IEnumerable<RaBill> all) =>

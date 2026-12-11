@@ -269,7 +269,6 @@ public sealed partial class ProjectWindow
                 return true;
             }
             AddFamilyCataloguePicker(page, family, projectSpecifications, profile.SpecificationsFrozenAt is not null, AddToFamily, custom?.Template);
-            if (profile.SpecificationsFrozenAt is null) addReferenceSpecification = AddToFamily;
             string[] Selected() => list.SelectedItems.Cast<FamilySpecification>().Select(item => item.SourceId!).ToArray();
             string? Default() => (defaultPicker.SelectedItem as FamilySpecification)?.SourceId;
             hasPendingEdit = () => !existing.SetEquals(Selected()) || Default() != saved.SpecificationSourceId ||

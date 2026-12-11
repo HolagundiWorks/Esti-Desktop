@@ -41,6 +41,9 @@ public partial class App : Microsoft.UI.Xaml.Application
         Log.Info("app", $"Start {typeof(App).Assembly.GetName().Version} on {Environment.OSVersion.VersionString}");
         window = new ProjectWindow();
         window.Activate();
+        if (Environment.GetCommandLineArgs() is [_, var workbook] &&
+            string.Equals(Path.GetExtension(workbook), ".esti", StringComparison.OrdinalIgnoreCase))
+            window.OpenFromShell(workbook);
         Log.Timing("startup window", clock.Elapsed);
     }
 }

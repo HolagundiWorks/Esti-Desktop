@@ -86,9 +86,17 @@ public sealed partial class ProjectWindow
             EditOffice(section, profile, null);
             return Task.CompletedTask;
         }, true) } });
-        page.Children.Add(entries.Length == 0 ? Label($"No {section.ToLowerInvariant()} yet. Select New {singular} to add one.") : list);
-        var summary = new StackPanel { Spacing = 8 };
-        page.Children.Add(summary);
+        if (entries.Length == 0)
+        {
+            page.Children.Add(Label($"No {section.ToLowerInvariant()} yet. Select New {singular} to add one."));
+            return;
+        }
+        var directory = WorkspaceSection($"{section} directory");
+        directory.Children.Add(list);
+        var details = WorkspaceSection($"Selected {singular}");
+        var summary = new StackPanel { Spacing = WorkspaceSpacing.Related };
+        details.Children.Add(summary);
+        page.Children.Add(Compose(WorkspaceComposition.ListDetail, directory, details));
         void Refresh()
         {
             summary.Children.Clear();
@@ -99,6 +107,7 @@ public sealed partial class ProjectWindow
                 if (!string.IsNullOrWhiteSpace(contact.Number)) summary.Children.Add(SummaryRow("Record number", contact.Number));
                 ShowContactSummary(summary, contact, kind);
             }
+            else summary.Children.Add(Label($"Select a {singular} to see details."));
         }
         list.SelectionChanged += (_, _) => Refresh();
         Refresh();
@@ -161,7 +170,7 @@ public sealed partial class ProjectWindow
         {
             var branding = WorkspaceSection("Logo");
             AddLogoPicker(branding, () => logo, value => logo = value);
-            page.Children.Add(Compose(WorkspaceComposition.MainAndAside, panels[sections[0].Key], branding));
+            page.Children.Add(Compose(WorkspaceComposition.EditorInspector, panels[sections[0].Key], branding));
         }
         page.Children.Add(Compose(WorkspaceComposition.FullWidth, sections.Skip(HasLogo(kind) ? 1 : 0)
             .Select(group => panels[group.Key]).ToArray()));

@@ -78,6 +78,11 @@ public sealed partial class ProjectWindow
     {
         var page = Show("settings", "Settings");
         page.Children.Add(SectionHeading("Appearance"));
+        page.Children.Add(Action("Component gallery", () =>
+        {
+            ShowComponentGallery();
+            return Task.CompletedTask;
+        }));
         page.Children.Add(Label("Windows contrast themes take priority over this setting."));
         var choices = new RadioButtons { Header = "App theme", ItemsSource = ThemeNames, SelectedIndex = (int)appearance };
         AutomationProperties.SetName(choices, "App theme");

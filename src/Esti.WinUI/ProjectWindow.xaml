@@ -131,6 +131,7 @@
                              IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
                              TabWidthMode="SizeToContent" SelectionChanged="SelectProjectTab"
                              AutomationProperties.Name="Project workspaces">
+                        <TabViewItem Header="Dashboard" Tag="dashboard" IsClosable="False" />
                         <TabViewItem Header="Project details" Tag="details" IsClosable="False" />
                         <TabViewItem Header="Design and specifications" Tag="levels" IsClosable="False" />
                         <TabViewItem Header="Estimates" Tag="estimates" IsClosable="False" />
@@ -166,12 +167,11 @@
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                 AutomationProperties.LandmarkType="Main" AutomationProperties.Name="Workspace" />
                 <Border x:Name="FormCommandBand" Grid.Row="2" Visibility="Collapsed" Padding="12,4"
-                        BorderThickness="0,1,0,0" BorderBrush="{ThemeResource EstiBorder}">
+                        Style="{StaticResource WorkspaceShellBand}">
                     <ContentControl x:Name="FormCommands" IsTabStop="False" HorizontalContentAlignment="Stretch"
                                     AutomationProperties.Name="Form commands" />
                 </Border>
-                <Border x:Name="StatusBand" Grid.Row="3" Padding="12,2" BorderThickness="0,1,0,0"
-                        BorderBrush="{ThemeResource EstiBorder}">
+                <Border x:Name="StatusBand" Grid.Row="3" Padding="12,2" Style="{StaticResource WorkspaceShellBand}">
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -179,20 +179,22 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="Status" Text="Ready" TextWrapping="Wrap" VerticalAlignment="Center"
+                        <TextBlock x:Name="Status" Text="Ready" TextWrapping="Wrap" MaxLines="2"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                   ToolTipService.ToolTip="{Binding Text, ElementName=Status}"
                                    Style="{StaticResource WorkspaceCaption}"
                                    AutomationProperties.LiveSetting="Polite" />
                         <Button x:Name="OpenExportButton" Grid.Column="1" Click="OpenLastExport" Content="Open export"
                                 Visibility="Collapsed" Padding="8,4" />
-                        <Button x:Name="ReferenceTool" Grid.Column="2" Click="OpenSorReference" Padding="8,4"
-                                ToolTipService.ToolTip="SOR item reference (double-click an item to add it to project specifications)"
+                        <Button x:Name="ReferenceTool" Grid.Column="2" Click="ToggleSorReference" Padding="8,4"
+                                ToolTipService.ToolTip="Browse the SOR item reference"
                                 AutomationProperties.Name="SOR item reference">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE82D;" FontSize="14" />
                                 <TextBlock Text="SOR reference" Style="{StaticResource WorkspaceCaption}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="CalculatorTool" Grid.Column="3" Click="OpenCalculator" Padding="8,4"
+                        <Button x:Name="CalculatorTool" Grid.Column="3" Click="ToggleCalculator" Padding="8,4"
                                 ToolTipService.ToolTip="Calculator" AutomationProperties.Name="Calculator">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8EF;" FontSize="14" />

@@ -11,6 +11,7 @@ Direct NuGet dependencies are declared in `Directory.Packages.props`. Resolved d
 | CommunityToolkit.Mvvm, Microsoft.Data.Sqlite, Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.Logging.Debug | MIT |
 | Dapper | Apache-2.0 |
 | ClosedXML, PDFtoImage, SkiaSharp | MIT |
+| LiveChartsCore.SkiaSharpView, SkiaSharp.HarfBuzz | MIT. See the [LiveCharts2 licence](docs/release/licenses/LiveCharts2-MIT.txt). The installer collects native dependency notices from the resolved packages. |
 | PdfPig | Apache-2.0 |
 | Microsoft.WindowsAppSDK | Microsoft Windows App SDK license terms, included in the NuGet package |
 | Microsoft.NET.Test.Sdk | MIT |

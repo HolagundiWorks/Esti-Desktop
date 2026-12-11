@@ -1,10 +1,35 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Esti.WinUI;
 
 public sealed partial class ProjectWindow
 {
+    private static ScrollViewer WorkspacePage(string heading, out StackPanel page)
+    {
+        var title = new TextBlock
+        {
+            Text = heading,
+            Style = (Style)CarbonDesktop.Resources["WorkspaceHeading"]
+        };
+        AutomationProperties.SetHeadingLevel(title, AutomationHeadingLevel.Level1);
+        var header = new StackPanel
+        {
+            Spacing = WorkspaceSpacing.Related,
+            Margin = new Thickness(0, 0, 0, WorkspaceSpacing.Related),
+            Children = { title, WorkspaceDivider() }
+        };
+        page = new StackPanel
+        {
+            Spacing = WorkspaceSpacing.Related,
+            Padding = new Thickness(WorkspaceSpacing.Padding),
+            Children = { header }
+        };
+        return new ScrollViewer { Content = page };
+    }
+
     private static TabView WorkspaceTabs(string name, params (string Header, UIElement Content)[] sections)
     {
         var tabs = new TabView { IsAddTabButtonVisible = false, CanDragTabs = false, CanReorderTabs = false,

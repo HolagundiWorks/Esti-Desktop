@@ -4,31 +4,30 @@ using Windows.Foundation;
 
 namespace Esti.WinUI;
 
-internal static class WorkspaceSpacing
-{
-    public const double Micro = 4;
-    public const double Related = 8;
-    public const double Gutter = 12;
-    public const double Padding = 16;
-    public const double Section = 24;
-    public const double Major = 32;
-}
-
-internal enum WorkspaceComposition { FullWidth, Paired, Collection, MainAndAside }
+internal enum WorkspaceComposition { FullWidth, Paired, Collection, MainAndAside, ListDetail, EditorInspector }
 
 internal sealed class WorkspaceGrid(WorkspaceComposition composition, double rowSpacing = WorkspaceSpacing.Section) : Panel
 {
-    protected override Size MeasureOverride(Size availableSize) => Layout(availableSize.Width, arrange: false);
+    private double measuredWidth = double.NaN;
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        measuredWidth = availableSize.Width;
+        return Layout(measuredWidth, arrange: false);
+    }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
+        // A presenter can arrange at a different width, for example after a scrollbar appears.
+        if (finalSize.Width != measuredWidth)
+            Layout(finalSize.Width, arrange: false);
         Layout(finalSize.Width, arrange: true);
         return finalSize;
     }
 
     private Size Layout(double width, bool arrange)
     {
-        var columns = width switch { < 600 => 4, < 840 => 8, _ when double.IsFinite(width) => 12, _ => 4 };
+        var columns = width switch { < 600 => 4, < 840 => 8, _ when double.IsFinite(width) => 16, _ => 4 };
         var columnWidth = double.IsFinite(width) ? Math.Max(0, (width - (columns - 1) * WorkspaceSpacing.Gutter) / columns) : width;
         var position = 0;
         var index = 0;
@@ -42,7 +41,10 @@ internal sealed class WorkspaceGrid(WorkspaceComposition composition, double row
             {
                 WorkspaceComposition.Paired when columns > 4 => columns / 2,
                 WorkspaceComposition.Collection => 4,
-                WorkspaceComposition.MainAndAside when columns == 12 => index % 2 == 0 ? 8 : 4,
+                WorkspaceComposition.MainAndAside or WorkspaceComposition.EditorInspector when columns == 16
+                    => index % 2 == 0 ? 10 : 6,
+                WorkspaceComposition.ListDetail when columns == 16 => index % 2 == 0 ? 6 : 10,
+                WorkspaceComposition.ListDetail when columns == 8 => 4,
                 _ => columns
             };
             if (position + span > columns)

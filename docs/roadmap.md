@@ -115,6 +115,35 @@ Implement project profiles and estimate reporting first, followed by agreement s
 
 Project profiles and estimate reporting retain saved client and preparer details on approved reports. The WinUI preview includes office directories, quarterly RateCard versions, contractor agreements and running account bills stored in schema 9. Bills include work-done measurement rows and carry forward certified quantities. Standalone measurement-book, reconciliation and payment workflows remain planned.
 
+## Carbon and WinUI design system rollout
+
+Use ESTI as the reference implementation. See the [desktop design rules](desktop-ux.md#carbon-and-winui-foundation). Keep the release gates below in effect while these phases progress.
+
+| Phase | Status | Deliverables and exit checks |
+| --- | --- | --- |
+| 1. Foundation and tokens | Verified locally | Shared Carbon palette primitives, semantic WinUI brushes, spacing and IBM Plex typography. System, Gray 10 and Gray 100 switched in the running app. Windows High Contrast activated ESTI's text branding, and Calculator remained usable. |
+| 2. Native components | Verified locally | Settings opens the Component gallery. Of the gallery controls, commands, text input, combo boxes, checkboxes and switches passed the live pointer, keyboard and disabled interaction matrix in Gray 10, Gray 100 and Windows High Contrast at 100% and 125%. Shared resources map command and selection states, text-field focus and InfoBar severity to Carbon colors. High Contrast and disabled states retain their native WinUI resources. The WinUI executable declares Per-Monitor V2 DPI awareness. |
+| 3. Layout and composition | Verified locally | The shared page container provides a level-one heading, divider and scrolling. The 4/8/16-column grid supports structured forms, the Projects overview, measured-element and directory list-detail layouts, and editor-inspector layouts. Live checks exercised the scope grid, project overview, measured-element selection and editor, and company settings at narrow, medium and wide widths. |
+| 4. Shell and visualization | Verified locally | Shared command creation and shell bands, native modal shortcut isolation and adaptive dialog sizing. LiveCharts2 renders an accessible billing chart using shared Carbon styles and Productive motion. The chart also appears in the component gallery and respects Windows animation and contrast settings. |
+| 5. Migration and enforcement | Implemented across the available sources, release gates open | AORMS-UI is published and both Works workflows pin its exact revision. Form and CAD Kit consume generated adapters for their native interfaces. ESTI passed local package and cross-host workbook checks. The Form Windows build, interactive CAD host coverage, and ESTI production promotion remain open. |
+
+Phase 1 local evidence (2026-12-11). The WinUI publish contains the compiled shared Carbon dictionary. The live check restored the original Windows contrast setting after exercising the app. Verification covered theme switching and observed app behavior. Full visual contrast, display scaling and keyboard coverage for every screen remain part of the component and application migration gates.
+
+Phase 2 local evidence (2026-12-11). Live window DPI was measured at 96 and 120. The interaction sweep passed all six theme and scale combinations. A Gray 10 primary-button pixel check confirmed the normal, hover and pressed fills. Per-pixel coverage for the full matrix and screenshots of application-specific screens remain application migration and visual regression work. The test restored the original display scale and contrast setting.
+
+Phase 3 local evidence (2026-12-11). The scope grid displayed one, two and four entries per row in 550, 920 and 1650-DIP windows. At 550, 920 and 1500 DIP, the measured-element register stacked its inspector at the narrow width and paired it at both wider widths. The measurement editor, Projects overview and company form paired their secondary sections at expanded width. The narrow measurement evidence remained reachable by vertical scrolling. All 178 tests passed.
+
+Phase 4 local evidence (2026-12-11). The discard guard, Keep editing and Discard passed from the Projects breadcrumb. Pixel checks confirmed the gallery chart rendered with standard appearance, disabled Windows animations and High Contrast. The RA register showed its recent final bill chart after finalising RA 2 in a disposable Maple Court copy. Normal and installer locked restore passed, all 178 tests passed, and the NuGet advisory scan found no vulnerable dependencies from its configured source. [Chart library decision](decisions/0021-winui-charts.md)
+
+Phase 5 local evidence (2026-12-11). The ESTI Dashboard showed saved measurement, estimating and billing status on a Maple Court copy, and both register shortcuts opened. The gallery regression verified stacked and paired layouts at 550 and 1400 DIP, accessible names, keyboard focus, validation focus and disabled state. The palette gate verified configured contrast pairs and Windows High Contrast delegation. All 178 ESTI tests and 16 AORMS-UI token tests passed. AORMS-Works built and opened its native shell with the shared UI library. CAD engine workflows and hosted CI remain unverified.
+
+Phase 5 qualification follow-up (2026-12-11).
+
+- **AORMS-UI and Works.** AORMS-UI published the shared Carbon revision and its hosted checks passed. Works removed the copied UI library and pinned that revision in both Windows workflows. The Works app built and started locally. [AORMS-UI revision](https://github.com/HolagundiWorks/AORMS-UI/commit/eb82b5e48f6f59b8cac20d728ad3708b3d7d140f) · [Works revision](https://github.com/HolagundiWorks/AORMS-Works/commit/8724a948d7f50a99e377283c03929f4adc24784e) · [Hosted Works CI](https://github.com/HolagundiWorks/AORMS-Works/actions/runs/48714501956)
+- **Form.** The native app template consumes generated Carbon palette roles and IBM Plex Sans, reads Windows appearance when there is no document override, and gives High Contrast precedence. Four isolated adapter tests and Python compilation passed on local commit 631b8a0. A packaged Form application and the Windows C++ build toolchain were unavailable for a native launch.
+- **CAD Kit.** The shared WinForms adapter keeps native controls, uses Carbon surfaces and selection colors, and defers to system colors in High Contrast. AutoCAD 2022 build and CAD-free compile passed, 674 logic tests passed, 14 core-console scripts passed, and the native schedule grid accepted the light and dark palette in an STA test. Interactive AutoCAD coverage and the BricsCAD and ZWCAD builds remain open.
+- **ESTI.** The beta.5 WinUI installer passed with the rebuilt AutoCAD bundle, and the relocated portable package passed its smoke test. Both desktop hosts opened the same approved workbook read-only and retained its hash. WinUI reproduced INR 301.53. WinUI now accepts a direct workbook path and the installer registers it separately under Open with. A launch with spaces in the workbook path passed and preserved the file hash. Full workflow parity, WCAG 2.2 AA acceptance, distribution approvals and signing remain open. [Qualification details](testing/FINAL_RELEASE_QUALIFICATION.md)
+
 ## WinUI 3 migration
 
 ### Element-first workflow
@@ -145,6 +174,8 @@ The WinUI family checklist pins the starter catalogue version and records applic
 | Cutover | Verify that all screens use built-in WinUI 3 controls as defined in ADR 0009. Pass full workflow parity, the applicable WCAG 2.2 AA desktop checks in the [accessibility audit](accessibility-audit.md), and packaged and portable smoke tests before replacing the WPF distribution. |
 
 The separate WinUI preview includes project and directory workflows, RateCard, agreements, estimate editing, measurement row entry, rate analysis, approvals and report export. Drawing takeoff, assembly editing, bulk spreadsheet-style editing, custom resource publishing, and tender comparison still require porting or parity checks. The production installer remains on WPF.
+
+**Cutover review (2026-12-11).** Beta.5 passed the packaged common workflow from levels and specifications through approval, agreement freeze and RA billing. JSON, Excel and PDF exported. Full parity remains open for the five WPF workflows listed above. High Contrast, layout and UI Automation smoke checks passed through 175% display scaling. Whole-workflow keyboard and Narrator checks, 200% coverage and PDF tagging remain open. The catalogue- and CAD-free installer passed local qualification. Production distribution still requires publisher approval and an Authenticode identity. [Workflow and release evidence](testing/FINAL_RELEASE_QUALIFICATION.md#102-beta5-winui-cutover-qualification) · [Accessibility audit](accessibility-audit.md#beta5-cutover-review)
 
 See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration constraints.
 

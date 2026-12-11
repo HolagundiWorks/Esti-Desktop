@@ -4,6 +4,8 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
+    <Page Remove="Carbon.WinUI.xaml" />
+    <Compile Remove="WorkspaceSpacing.cs;CarbonMotion.cs" />
     <Resource Include="Fonts/*.ttf" />
   </ItemGroup>
 </Project>

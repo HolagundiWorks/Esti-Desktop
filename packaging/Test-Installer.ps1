@@ -116,6 +116,7 @@ if ($PreviousSetup) {
     Start-Process -FilePath (Join-Path $test "Uninstall.exe") -ArgumentList "/S" -WindowStyle Hidden -Wait
 }
 Confirm-Preservation "Final uninstall"
-Remove-Item -LiteralPath $fixture
+# The source fixture may deliberately be read-only. Delete only the isolated test copy.
+Remove-Item -LiteralPath $fixture -Force
 Write-Output "Install, startup, repair and uninstall passed. SBOM contains $($sbom.components.Count) components."
 if ($PreviousSetup) { Write-Output "Upgrade and rollback passed for $previousVersion and $currentVersion." }

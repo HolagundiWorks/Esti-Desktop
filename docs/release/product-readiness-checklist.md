@@ -18,6 +18,8 @@ See the [system qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md)
 
 ## Stable promotion
 
+Beta.5 remains a local acceptance candidate. The catalogue- and CAD-free package passed lifecycle checks and reopened an existing approval with its stored amount. The complete package also passed hash and dependency inventory verification. The candidate app, installer and uninstaller are unsigned. [Current qualification](../testing/FINAL_RELEASE_QUALIFICATION.md)
+
 - [ ] Record native runtime and third-party redistribution approval and approved publisher metadata.
 - [ ] Confirm rights for any included source catalogue and other optional assets.
 - [ ] Provide an approved Authenticode signer and verify the signed application, installer and uninstaller. No valid code-signing identity with a private key was found in the current-user or local-machine personal certificate stores during local testing.

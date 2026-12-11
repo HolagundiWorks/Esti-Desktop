@@ -78,7 +78,6 @@ public sealed partial class ProjectWindow
             Filter();
             return true;
         }
-        addReferenceSpecification = Add;
         page.Children.Add(Actions(Action("Add selected specification", () =>
         {
             if (picker.SelectedItem is SpecificationChoice item) Add(item.Item);

@@ -3,10 +3,14 @@ Unicode true
   !define APPNAME "ESTI WinUI Beta"
   !define APPKEY "ESTI.WinUI.Beta"
   !define APPEXE "Esti.WinUI.exe"
+  !define PROJECTPROGID "ESTI.WinUI.Project"
+  !define PROJECTDESCRIPTION "ESTI WinUI project"
 !else
   !define APPNAME "ESTI"
   !define APPKEY "ESTI"
   !define APPEXE "Esti.Desktop.exe"
+  !define PROJECTPROGID "ESTI.Project"
+  !define PROJECTDESCRIPTION "ESTI project"
 !endif
 Name "${APPNAME}"
 VIProductVersion "${FILEVERSION}"
@@ -61,13 +65,11 @@ Section "Install"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "DisplayIcon" "$INSTDIR\${APPEXE},0"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
-    !ifndef WINUI
-    WriteRegStr HKCU "Software\Classes\ESTI.Project" "" "ESTI project"
-    WriteRegStr HKCU "Software\Classes\ESTI.Project\DefaultIcon" "" '"$INSTDIR\${APPEXE}",0'
-    WriteRegStr HKCU "Software\Classes\ESTI.Project\shell\open\command" "" '"$INSTDIR\${APPEXE}" "%1"'
-    WriteRegStr HKCU "Software\Classes\.esti\OpenWithProgids" "ESTI.Project" ""
+    WriteRegStr HKCU "Software\Classes\${PROJECTPROGID}" "" "${PROJECTDESCRIPTION}"
+    WriteRegStr HKCU "Software\Classes\${PROJECTPROGID}\DefaultIcon" "" '"$INSTDIR\${APPEXE}",0'
+    WriteRegStr HKCU "Software\Classes\${PROJECTPROGID}\shell\open\command" "" '"$INSTDIR\${APPEXE}" "%1"'
+    WriteRegStr HKCU "Software\Classes\.esti\OpenWithProgids" "${PROJECTPROGID}" ""
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
-    !endif
   ${Else}
     FileOpen $2 "$INSTDIR\esti-smoke.flag" w
     FileClose $2
@@ -78,11 +80,9 @@ Section "Uninstall"
   IfFileExists "$INSTDIR\esti-smoke.flag" smoke
   Delete "$SMPROGRAMS\${APPNAME}.lnk"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}"
-  !ifndef WINUI
-  DeleteRegValue HKCU "Software\Classes\.esti\OpenWithProgids" "ESTI.Project"
-  DeleteRegKey HKCU "Software\Classes\ESTI.Project"
+  DeleteRegValue HKCU "Software\Classes\.esti\OpenWithProgids" "${PROJECTPROGID}"
+  DeleteRegKey HKCU "Software\Classes\${PROJECTPROGID}"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
-  !endif
   Goto files
  smoke:
   Delete "$INSTDIR\esti-smoke.flag"

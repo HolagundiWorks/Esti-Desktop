@@ -23,8 +23,11 @@
 
 ## UI and UX
 
-- Use the installed **UI/UX Pro Max** skill for all UI/UX design, implementation, audits and refinements. Apply it within the existing architecture. Follow approved ESTI specifications and the [desktop design system](docs/desktop-ux.md#material-3-expressive-foundation) before generic skill recommendations.
-- For WinUI work, use Material 3 Expressive, adaptive 4/8/12-column composition, native controls, medium density and Excel-style data entry. Group forms into related sections and use cards for cohesive content. Reuse centralized typography, spacing, shape and surface tokens.
+- Use the installed **UI/UX Pro Max** skill for all UI/UX design, implementation, audits and refinements. Apply it within the existing architecture. Follow approved ESTI specifications and the [desktop design system](docs/desktop-ux.md#carbon-and-winui-foundation) before generic skill recommendations.
+- Use IBM Carbon for visual foundations and native WinUI 3 for control templates, shell and Windows interaction. Use Gray 10 light, Gray 100 dark, Carbon Blue as the primary accent, and Carbon semantic color roles. Respect system theme and High Contrast.
+- Use Carbon Productive IBM Plex Sans typography, IBM Plex Mono for technical values, Carbon spacing, adaptive 4/8/16-column layouts and Carbon Productive motion for custom animations. Group related fields horizontally when space allows. Use shared form, list-detail, data workspace and editor-inspector patterns with restrained surfaces.
+- Consume shared semantic tokens and layout primitives. Use ThemeResource for theme-dependent values and maintain Light, Dark and High Contrast resources. Introduce reusable patterns centrally before adoption across applications. Preserve native templates, Fluent icons, Windows shortcuts and focus conventions. Use WinUI-compatible visualizations.
+- Verify each screen for theme consistency, responsive layout, keyboard navigation, accessibility, display scaling, semantic colors and visual hierarchy. Document and justify exceptions in the desktop design guide.
 - Preserve keyboard-first interaction, accessibility, high-DPI behavior and responsiveness. Keep essential commands discoverable and verify changes by launching the actual app and exercising the affected workflow.
 - Avoid web-style dashboards, oversized controls, unnecessary cards, excessive whitespace, and incompatible UI frameworks.
 - Keep global commands in the shell, creation commands at the page top, and record commands with the affected record. Reuse the persistent bottom-right form action bar with the primary action trailing. Keep destructive confirmations explicit and keyboard accessible.

@@ -167,10 +167,7 @@ public sealed partial class ProjectWindow : Window
 
     private Button Action(string text, Func<Task> action, bool primary = false)
     {
-        var button = new Button();
-        CarbonActionIcons.SetLabel(button, text);
-        carbonDesktop.StyleButton(button);
-        if (primary) button.Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["AccentButtonStyle"];
+        var button = CreateCommandButton(text, primary);
         button.Click += async (_, _) => await Run(action);
         return button;
     }
@@ -187,7 +184,6 @@ public sealed partial class ProjectWindow : Window
     {
         activeSection = section;
         tabEstimate = estimateTabContext;
-        addReferenceSpecification = null;
         TimeFirstFrame(section);
         // A new page starts with a clear status, so messages from the previous page do not linger.
         // Callers report their outcome after showing the page, so this only clears leftovers.
@@ -201,12 +197,7 @@ public sealed partial class ProjectWindow : Window
         SaveEditor = null;
         FormCommands.Content = null;
         FormCommandBand.Visibility = Visibility.Collapsed;
-        var page = new StackPanel { Spacing = WorkspaceSpacing.Related, Padding = new Thickness(WorkspaceSpacing.Padding) };
-        var title = new TextBlock { Text = heading, Margin = new Thickness(0, 0, 0, WorkspaceSpacing.Major - WorkspaceSpacing.Related),
-            Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["WorkspaceHeading"] };
-        AutomationProperties.SetHeadingLevel(title, AutomationHeadingLevel.Level1);
-        page.Children.Add(title);
-        Workspace.Content = new ScrollViewer { Content = page };
+        Workspace.Content = WorkspacePage(heading, out var page);
         ProjectIdentity.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
         ProjectTitle.Text = project?.Details.Name ?? "";
         ProjectNumber.Text = project?.Details.Number ?? "";
@@ -250,7 +241,7 @@ public sealed partial class ProjectWindow : Window
     {
         if (syncingSidebar) return;
         var section = args.IsSettingsSelected ? "settings" : (args.SelectedItem as NavigationViewItem)?.Tag as string;
-        if (section is not null) await NavigateToSection(section == "project-workspace" ? "details" : section);
+        if (section is not null) await NavigateToSection(section == "project-workspace" ? "dashboard" : section);
     }
 
     private Task NavigateToSection(string section)
@@ -274,7 +265,8 @@ public sealed partial class ProjectWindow : Window
                 SyncProjectTabs();
                 return;
             }
-            if (section == "details" && project is not null) ShowDetails(project.Details, false);
+            if (section == "dashboard" && HasWorkbook) ShowDashboard();
+            else if (section == "details" && project is not null) ShowDetails(project.Details, false);
             else if (section == "estimates" && project is not null) ShowEstimates();
             else if (section == "specifications" && project is not null) ShowSpecifications();
             else if (section == "levels" && project is not null) ShowBuildingSetup();
@@ -299,6 +291,7 @@ public sealed partial class ProjectWindow : Window
 
     private void FocusWorkspace(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (dialogOpen) return;
         if (Sidebar.DisplayMode != NavigationViewDisplayMode.Expanded)
             Sidebar.IsPaneOpen = false;
         var focusScope = FormCommandBand.Visibility == Visibility.Visible ? FormCommands : Workspace;
@@ -325,7 +318,8 @@ public sealed partial class ProjectWindow : Window
         var page = Show("projects", "Projects");
         page.Children.Add(Actions(Action("New project", CreateProject, true), Action("Open project…", () => ChooseProject(false)),
             Command("Open as read-only…", OpenReadOnly)));
-        page.Children.Add(Action("Quick start", () =>
+        var resources = WorkspaceSection("Help and recovery");
+        resources.Children.Add(Action("Quick start", () =>
         {
             ShowSupport("Quick start");
             return Task.CompletedTask;
@@ -339,13 +333,13 @@ public sealed partial class ProjectWindow : Window
             });
             page.Children.Add(Actions(current, Command("Close project", CloseProject)));
         }
+        var historySection = WorkspaceSection("Recent projects");
         try
         {
             var remember = new CheckBox { Content = "Remember recent projects", IsChecked = history.RememberProjects };
             var recent = new ListView { DisplayMemberPath = "Name", MaxHeight = 260 };
             var empty = Label("");
-            var heading = SectionHeading("Recent projects");
-            AutomationProperties.SetLabeledBy(recent, heading);
+            AutomationProperties.SetName(recent, "Recent projects");
             var open = Action("Open or locate…", async () =>
             {
                 if (recent.SelectedItem is not RecentProject item || !await CanLeave()) return;
@@ -369,11 +363,10 @@ public sealed partial class ProjectWindow : Window
                 RefreshRecent();
                 return Task.CompletedTask;
             });
-            page.Children.Add(new StackPanel
-            {
-                Spacing = 8, MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left,
-                Children = { heading, remember, empty, recent, Actions(open, archive) }
-            });
+            historySection.Children.Add(remember);
+            historySection.Children.Add(empty);
+            historySection.Children.Add(recent);
+            historySection.Children.Add(Actions(open, archive));
             RefreshRecent();
             UpdateActions();
 
@@ -390,13 +383,10 @@ public sealed partial class ProjectWindow : Window
         }
         catch (Exception error) when (error is IOException or DbException or UnauthorizedAccessException)
         {
-            Status.Text = "Recent projects are unavailable.";
+            historySection.Children.Add(Label("Recent projects are unavailable."));
         }
-        page.Children.Add(new StackPanel
-        {
-            Spacing = 8,
-            Children = { SectionHeading("Restore"), Actions(Command("Restore backup…", RestoreProject), Command("Restore project package…", RestoreProjectPackage)) }
-        });
+        resources.Children.Add(Actions(Command("Restore backup…", RestoreProject), Command("Restore project package…", RestoreProjectPackage)));
+        page.Children.Add(Compose(WorkspaceComposition.MainAndAside, historySection, resources));
     }
 
     private async Task ChooseProject(bool inspection)
@@ -404,6 +394,15 @@ public sealed partial class ProjectWindow : Window
         if (!await CanLeave()) return;
         var file = await PickOpen(ProjectExtension);
         if (file is not null) Open(file, inspection);
+    }
+
+    internal async void OpenFromShell(string file)
+    {
+        await Run(() =>
+        {
+            Open(file, false);
+            return Task.CompletedTask;
+        });
     }
 
     private void Open(string file, bool inspection, RecentProject? recent = null)
@@ -728,10 +727,17 @@ public sealed partial class ProjectWindow : Window
 
     private Button Command(string text, RoutedEventHandler handler)
     {
+        var button = CreateCommandButton(text);
+        button.Click += handler;
+        return button;
+    }
+
+    private Button CreateCommandButton(string text, bool primary = false)
+    {
         var button = new Button();
         CarbonActionIcons.SetLabel(button, text);
         carbonDesktop.StyleButton(button);
-        button.Click += handler;
+        if (primary) button.Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"];
         return button;
     }
 
@@ -742,7 +748,7 @@ public sealed partial class ProjectWindow : Window
 
     private void InvokeShortcut(KeyboardAcceleratorInvokedEventArgs args, bool enabled, RoutedEventHandler handler)
     {
-        if (!enabled) return;
+        if (dialogOpen || !enabled) return;
         args.Handled = true;
         handler(this, new RoutedEventArgs());
     }

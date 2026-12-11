@@ -43,24 +43,27 @@ public sealed partial class ProjectWindow
                 ShowSpecificationTable();
                 return Task.CompletedTask;
             }));
-        var list = new ListView { Header = "Element quantities", DisplayMemberPath = nameof(QuantityRow.Label), MaxHeight = 280,
+        var list = new ListView { DisplayMemberPath = nameof(QuantityRow.Label), MaxHeight = 280,
             SelectionMode = ListViewSelectionMode.Single };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, "Element quantities");
+        var register = WorkspaceSection("Element quantities");
+        var empty = Label("No saved measurements for this family.");
         var addButtons = new List<(Button Button, string Family)>();
         void RefreshFamily()
         {
             var familyId = (familyPicker.SelectedItem as ElementFamily)?.Id;
             measuredFamilyId = familyId;
-            list.ItemsSource = elements.Where(element => element.FamilyId == familyId)
+            var rows = elements.Where(element => element.FamilyId == familyId)
                 .Select(element => new QuantityRow(element, Describe(element))).ToArray();
+            list.ItemsSource = rows;
+            empty.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             foreach (var (button, family) in addButtons)
                 button.Visibility = family == familyId ? Visibility.Visible : Visibility.Collapsed;
             readiness.Text = familyId is null ? "Select and save a BIM item in Scope of work." :
                 MeasurementReadiness(profile, familyId);
             readiness.Visibility = readiness.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
-        page.Children.Add(list);
-        var details = Label("");
-        page.Children.Add(details);
+        var details = Label("Select an element to see its measurements and actions.");
         var reinforcement = Action("Reinforcement schedule", () =>
         {
             if (list.SelectedItem is QuantityRow row && ReinforcementTakeoff.Supports(row.Element.Kind))
@@ -88,7 +91,8 @@ public sealed partial class ProjectWindow
         finishes.IsEnabled = false;
         list.SelectionChanged += (_, _) => finishes.IsEnabled = list.SelectedItem is QuantityRow selected
             && selected.Element.Kind == MeasuredElementKind.MasonryWall;
-        list.SelectionChanged += (_, _) => details.Text = list.SelectedItem is QuantityRow row ? Describe(row.Element, true) : "";
+        list.SelectionChanged += (_, _) => details.Text = list.SelectedItem is QuantityRow row
+            ? Describe(row.Element, true) : "Select an element to see its measurements and actions.";
         if (!readOnly)
         {
             var create = Actions(Add("Add rectangular footing", MeasuredElementKind.RectangularFooting, "foundations"),
@@ -112,9 +116,14 @@ public sealed partial class ProjectWindow
                 Add("Add stair risers", MeasuredElementKind.StairRisers, "stairs"));
             foreach (var item in profile.ElementSetup?.CustomItems ?? [])
                 create.Children.Add(Add("Add measurement", item.Geometry, item.Id, item));
-            page.Children.Insert(page.Children.IndexOf(list), create);
+            register.Children.Add(create);
         }
-        var selectedCommands = DetailCard("Selected element", out var selectedCard);
+        register.Children.Add(empty);
+        register.Children.Add(list);
+        var inspector = WorkspaceSection("Selected element");
+        inspector.Children.Add(details);
+        var selectedCommands = new StackPanel { Spacing = WorkspaceSpacing.Related };
+        inspector.Children.Add(selectedCommands);
         if (!readOnly)
         {
             var edit = Actions(
@@ -148,10 +157,10 @@ public sealed partial class ProjectWindow
                     ShowMeasuredElements();
                     ReportStatus("Measured element removed.");
                 }));
-        selectedCard.Visibility = Visibility.Collapsed;
+        selectedCommands.Visibility = Visibility.Collapsed;
         list.SelectionChanged += (_, _) =>
-            selectedCard.Visibility = list.SelectedItem is null ? Visibility.Collapsed : Visibility.Visible;
-        page.Children.Add(selectedCard);
+            selectedCommands.Visibility = list.SelectedItem is null ? Visibility.Collapsed : Visibility.Visible;
+        page.Children.Add(Compose(WorkspaceComposition.ListDetail, register, inspector));
         page.Children.Add(Action("Back to element families", () => { ShowElements(); return Task.CompletedTask; }));
         familyPicker.SelectionChanged += (_, _) => RefreshFamily();
         RefreshFamily();
@@ -309,7 +318,7 @@ public sealed partial class ProjectWindow
         SetLevels(existing?.BaseLevelId, existing?.TopLevelId);
         var dimensions = WorkspaceSection("Dimensions and quantities");
         var evidence = WorkspaceSection("Measurement evidence");
-        page.Children.Add(Compose(WorkspaceComposition.MainAndAside, dimensions, evidence));
+        page.Children.Add(Compose(WorkspaceComposition.EditorInspector, dimensions, evidence));
         var orientation = panel ? new ComboBox { Header = "Area orientation", ItemsSource = AreaPlanes,
             DisplayMemberPath = nameof(AreaPlaneChoice.Label), SelectedItem = AreaPlanes.Single(choice =>
                 choice.Plane == (existing?.AreaPlane ?? AreaPlane.LengthBreadth)),

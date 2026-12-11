@@ -1,0 +1,110 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource CarbonGray10}" />
+            <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource CarbonGray20}" />
+            <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource CarbonRed60}" />
+            <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="EstiText" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="EstiTextSecondary" Color="{ThemeResource CarbonGray70}" />
+            <SolidColorBrush x:Key="EstiChartSeries" Color="{ThemeResource CarbonBlue60}" />
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="{ThemeResource CarbonBlue60}" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="{ThemeResource CarbonBlue60Hover}" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="{ThemeResource CarbonBlue80}" />
+            <SolidColorBrush x:Key="AccentButtonForeground" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{ThemeResource CarbonBlue60}" />
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="{ThemeResource CarbonBlue60Hover}" />
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="{ThemeResource CarbonBlue80}" />
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{ThemeResource CarbonBlue60}" />
+            <SolidColorBrush x:Key="EstiSupportSuccess" Color="{ThemeResource CarbonGreen60}" />
+            <StaticResource x:Key="InfoBarSuccessSeverityIconBackground" ResourceKey="EstiSupportSuccess" />
+            <SolidColorBrush x:Key="InfoBarSuccessSeverityIconForeground" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="EstiSupportWarning" Color="{ThemeResource CarbonYellow30}" />
+            <StaticResource x:Key="InfoBarWarningSeverityIconBackground" ResourceKey="EstiSupportWarning" />
+            <SolidColorBrush x:Key="InfoBarWarningSeverityIconForeground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="EstiSupportError" Color="{ThemeResource CarbonRed60}" />
+            <StaticResource x:Key="InfoBarErrorSeverityIconBackground" ResourceKey="EstiSupportError" />
+            <SolidColorBrush x:Key="InfoBarErrorSeverityIconForeground" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="EstiSupportInformation" Color="{ThemeResource CarbonBlue70}" />
+            <StaticResource x:Key="InfoBarInformationalSeverityIconBackground" ResourceKey="EstiSupportInformation" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityIconForeground" Color="{ThemeResource CarbonWhite}" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource CarbonGray90}" />
+            <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource CarbonGray80}" />
+            <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource CarbonRed60}" />
+            <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="EstiText" Color="{ThemeResource CarbonGray10}" />
+            <SolidColorBrush x:Key="EstiTextSecondary" Color="{ThemeResource CarbonGray30}" />
+            <SolidColorBrush x:Key="EstiChartSeries" Color="{ThemeResource CarbonBlue40}" />
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="{ThemeResource CarbonBlue60}" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="{ThemeResource CarbonBlue60Hover}" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="{ThemeResource CarbonBlue80}" />
+            <SolidColorBrush x:Key="AccentButtonForeground" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{ThemeResource CarbonBlue40}" />
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="{ThemeResource CarbonBlue30}" />
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="{ThemeResource CarbonBlue20}" />
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{ThemeResource CarbonBlue40}" />
+            <SolidColorBrush x:Key="EstiSupportSuccess" Color="{ThemeResource CarbonGreen40}" />
+            <StaticResource x:Key="InfoBarSuccessSeverityIconBackground" ResourceKey="EstiSupportSuccess" />
+            <SolidColorBrush x:Key="InfoBarSuccessSeverityIconForeground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="EstiSupportWarning" Color="{ThemeResource CarbonYellow30}" />
+            <StaticResource x:Key="InfoBarWarningSeverityIconBackground" ResourceKey="EstiSupportWarning" />
+            <SolidColorBrush x:Key="InfoBarWarningSeverityIconForeground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="EstiSupportError" Color="{ThemeResource CarbonRed50}" />
+            <StaticResource x:Key="InfoBarErrorSeverityIconBackground" ResourceKey="EstiSupportError" />
+            <SolidColorBrush x:Key="InfoBarErrorSeverityIconForeground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="EstiSupportInformation" Color="{ThemeResource CarbonBlue40}" />
+            <StaticResource x:Key="InfoBarInformationalSeverityIconBackground" ResourceKey="EstiSupportInformation" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityIconForeground" Color="{ThemeResource CarbonGray100}" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="EstiText" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="EstiTextSecondary" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="EstiChartSeries" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="EstiSupportSuccess" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="EstiSupportWarning" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="EstiSupportError" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="EstiSupportInformation" Color="{ThemeResource SystemColorWindowTextColor}" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+    <Color x:Key="CarbonGray10">#F4F4F4</Color>
+    <Color x:Key="CarbonWhite">#FFFFFF</Color>
+    <Color x:Key="CarbonGray20">#E0E0E0</Color>
+    <Color x:Key="CarbonGray30">#C6C6C6</Color>
+    <Color x:Key="CarbonGray70">#525252</Color>
+    <Color x:Key="CarbonGray80">#393939</Color>
+    <Color x:Key="CarbonGray90">#262626</Color>
+    <Color x:Key="CarbonGray100">#161616</Color>
+    <Color x:Key="CarbonBlue60">#0F62FE</Color>
+    <Color x:Key="CarbonBlue60Hover">#0353E9</Color>
+    <Color x:Key="CarbonBlue80">#002D9C</Color>
+    <Color x:Key="CarbonBlue70">#0043CE</Color>
+    <Color x:Key="CarbonBlue40">#78A9FF</Color>
+    <Color x:Key="CarbonBlue30">#A6C8FF</Color>
+    <Color x:Key="CarbonBlue20">#D0E2FF</Color>
+    <Color x:Key="CarbonGreen60">#198038</Color>
+    <Color x:Key="CarbonGreen40">#42BE65</Color>
+    <Color x:Key="CarbonYellow30">#F1C21B</Color>
+    <Color x:Key="CarbonRed60">#DA1E28</Color>
+    <Color x:Key="CarbonRed50">#FA4D56</Color>
+    <FontFamily x:Key="EstiFont">ms-appx:///Assets/IBMPlexSans-Regular.ttf#IBM Plex Sans</FontFamily>
+    <FontFamily x:Key="EstiNumericFont">ms-appx:///Assets/IBMPlexMono-SemiBold.ttf#IBM Plex Mono</FontFamily>
+    <x:Double x:Key="EstiBodySize">14</x:Double>
+    <x:Double x:Key="EstiLabelSize">12</x:Double>
+    <x:Double x:Key="EstiTitleSize">20</x:Double>
+    <x:Double x:Key="EstiSectionSize">16</x:Double>
+</ResourceDictionary>

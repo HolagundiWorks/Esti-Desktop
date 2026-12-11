@@ -4,6 +4,8 @@ A decision record should name the owner, date, status, problem, options, decisio
 
 ## Baseline in use
 
+- [ADR 0021 WinUI chart library](0021-winui-charts.md) records library selection, offline use and licence handling.
+
 - [ADR 0020 Local entity numbering](0020-local-entity-numbering.md) records formats, allocation and offline limits.
 
 - [ADR 0001 Native offline baseline and standalone workbooks](0001-native-offline-and-workbooks.md)

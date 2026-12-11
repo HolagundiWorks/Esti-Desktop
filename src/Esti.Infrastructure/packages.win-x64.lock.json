@@ -131,7 +131,7 @@
       "esti.application": {
         "type": "Project",
         "dependencies": {
-          "Esti.Domain": "[1.0.0, )"
+          "Esti.Domain": "[1.0.2-beta.4, )"
         }
       },
       "esti.domain": {

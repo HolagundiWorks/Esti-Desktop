@@ -12,6 +12,7 @@ jobs:
         with:
           fetch-depth: 0
       - run: ./scripts/Test-Documentation.ps1
+      - run: ./scripts/Test-DesignTokens.ps1
       - run: ./scripts/Test-RepositorySecrets.ps1
       - name: Validate patch whitespace
         if: github.event_name == 'pull_request'
@@ -22,6 +23,12 @@ jobs:
       - run: dotnet restore --locked-mode
       - run: dotnet build -c Release --no-restore
       - run: dotnet test -c Release --no-build --filter "Data!=LocalCatalogue"
+      - name: WinUI layout and accessibility regression
+        shell: pwsh
+        run: |
+          dotnet publish src/Esti.WinUI -c Release -r win-x64 --self-contained true --no-restore -p:EstiOmitCatalogue=true -o artifacts/ui-smoke
+          if ($LASTEXITCODE -ne 0) { throw 'UI smoke publish failed.' }
+          ./scripts/Test-WinUIWorkspace.ps1 -PublishDirectory artifacts/ui-smoke
       # Fail on any known-vulnerable direct or transitive package.
       - name: Dependency vulnerability gate
         shell: pwsh

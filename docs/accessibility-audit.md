@@ -42,3 +42,9 @@ Reviewed on 2026-12-02 against `main` at `fedc968`. It covered the shell, menus,
 ## Measurement navigation and save re-audit
 
 On Windows 11 build 26300, the published app opened an editable synthetic estimate. UI Automation verified Enter moving down the same column and appending a blank measurement row. The save command remained visible, F6 focused it, and activating it displayed “Measurements saved.” The workbook SHA-256 changed after the save. Selecting the already-active workspace tab no longer dispatches navigation that can trigger the discard prompt. The audit did not exercise screen readers or alternate DPI settings.
+
+## Beta.5 cutover review
+
+The relocated package passed its 550 and 1400-DIP layout regression and UI Automation checks for control names, keyboard focus, inline validation and disabled state. Windows High Contrast activated text branding and preserved those interactions and the accessible chart name at 168 DPI (175%). The test restored the original contrast and display settings. This monitor exposed scale steps through 175%. The shared palette checks also passed text, primary-action and chart contrast thresholds.
+
+The WinUI estimate exported JSON, Excel and PDF. The PDF had selectable text and no structural tags, so reading order and report table semantics still need work. Whole-workflow keyboard-only and Narrator checks, independent 200% text and display scaling, and exported report accessibility remain required before claiming WCAG 2.2 AA conformance. [WCAG2ICT](https://www.w3.org/TR/wcag2ict/)

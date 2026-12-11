@@ -1,8 +1,37 @@
 # ESTI system qualification
 
-2026-12-10 · `main` · Windows x64
+2026-12-11 · Windows x64 · local cutover review
 
-**Disposition:** 1.0.2-beta.3 Windows x64 acceptance-test candidate. The numerical and full-system baseline below comes from beta.9. Stable release remains open under the [release gates](../quality-release.md).
+**Disposition:** 1.0.2-beta.5 qualifies for local acceptance. WPF remains the production host because the WinUI candidate has open workflow, accessibility, signing and distribution gates. [Release gates](../quality-release.md)
+
+## 1.0.2-beta.5 WinUI cutover qualification
+
+The local Windows x64 candidate passed checksum, silent install and startup, repair, uninstall, upgrade from beta.4, and rollback to beta.4. The synthetic approved workbook retained its SHA-256. The candidate bundled the locally rebuilt AutoCAD Kit at CAD source commit e86ba72. Its installed ZIP matched the input hash and the SBOM entry. The installed payload included all five catalogue CSVs and a 39-component SBOM.
+
+Installed and relocated portable WinUI smoke checks passed startup, help, Office, RateCard, five appearance choices and three command densities. WPF and WinUI each opened the same synthetic approved workbook read-only. The workbook hash stayed the same, and WinUI displayed the approved INR 301.53. All 178 ESTI automated tests passed.
+
+The WinUI candidate accepts a workbook path at launch and the installer declares an independent Open with registration. Direct launch opened a read-only workbook with spaces in its path and preserved its SHA-256. The isolated installer lifecycle avoids modifying the user's live file association.
+
+### Workflow parity
+
+| Workflow | Result |
+| --- | --- |
+| Workbook access and recovery | Both hosts opened the same protected approval without changing its SHA-256. Installed WinUI also passed upgrade, rollback and data preservation. |
+| Projects, Office and rate catalogue | Packaged WinUI smoke exercised navigation, offline help, directories, RateCard and appearance. This verifies the tested entry points. Directory editing and catalogue exchange have separate historical acceptance evidence. |
+| Building-item estimate through billing | On a disposable Maple Court copy, the relocated package saved levels and an SOR shortlist, added a mapped excavation, approved its estimate, froze a contractor revision, finalised RA 2 and created RA 3. JSON, Excel and PDF exports from a separate approved quantity fixture all completed. Extracted PDF text included the sqft billing quantities and the approved INR 6,94,287.37 total. |
+| Drawing register and takeoff | WPF exposes version import and native drawing measurements. WinUI links existing drawing lengths and supports CAD-derived workflows. The full drawing register, calibration and takeoff workflow still needs a WinUI entry point. |
+| Assembly editing | WPF exposes the assembly editor and applies its output to a measurement row. WinUI protects generated rows. Interactive assembly editing and application still need a WinUI entry point. |
+| Bulk measurement editing | WPF exposes preview paste, fill down and transactional undo and redo. WinUI supports row entry. The WPF bulk editing commands still need a WinUI entry point. |
+| Custom resource publishing | WPF exposes new definitions, version publishing and SOR import in its work-definition library. WinUI has RateCard versioning and pinning. The full custom publishing workflow remains open. |
+| Tender comparison | WPF exposes tender CSV import and comparison from issue review. WinUI approval and report export passed. Tender import and comparison still need a WinUI entry point. |
+
+Locked solution restore and all 178 tests passed. The local WinUI NuGet audit found no vulnerable packages from the configured source.
+
+### Accessibility, signing and distribution
+
+- Packaged UI Automation verified responsive layout, named inputs, focus, inline validation and disabled states. The live High Contrast check passed these controls and exposed the chart alternative at 168 DPI (175%). Full keyboard-only and Narrator walkthroughs, independent 200% coverage, and accessible exported reports remain open. The exported PDF had selectable content but lacked structural tagging. [Accessibility evidence](../accessibility-audit.md)
+- SHA-256 matched for the installer and portable archive. Authenticode returned `NotSigned` for the installer, app and uninstaller. The current-user and local-machine stores exposed no unexpired code-signing certificate with a private key. [Microsoft SignTool](https://learn.microsoft.com/windows/win32/seccrypto/signtool)
+- Both dependency inventories carried licence declarations. The complete package contained 39 components. A catalogue- and CAD-free package contained 38 and passed checksum, install, startup, repair and uninstall, and reproduced the saved INR 301.53 approval. The Windows App SDK 2.7.0 package licence describes redistribution of files placed in the self-contained payload and imposes distribution conditions. Approval of publisher terms and native notices, and rights for the optional source catalogue and CAD assets, remain separate release decisions. [Microsoft deployment guidance](https://learn.microsoft.com/windows/apps/package-and-deploy/self-contained-deploy/deploy-self-contained-apps)
 
 ## 1.0.2-beta.3 export and display package
 

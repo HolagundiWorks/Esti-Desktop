@@ -13,9 +13,13 @@ internal sealed class CarbonDesktop : INotifyPropertyChanged
 {
     public const double CommandGap = WorkspaceSpacing.Micro;
     public const double CompactControlHeight = 24;
-    public static readonly Thickness CellPadding = new(8, 4, 8, 4);
-    public static readonly Thickness ControlPadding = new(8, 2, 8, 2);
+    public static readonly Thickness CellPadding = new(WorkspaceSpacing.Related, WorkspaceSpacing.Micro,
+        WorkspaceSpacing.Related, WorkspaceSpacing.Micro);
+    public static readonly Thickness ControlPadding = new(WorkspaceSpacing.Related, WorkspaceSpacing.Fine,
+        WorkspaceSpacing.Related, WorkspaceSpacing.Fine);
     public static ResourceDictionary Resources => Microsoft.UI.Xaml.Application.Current.Resources;
+    public static IDictionary<object, object> ThemeDictionaries => Resources.MergedDictionaries
+        .Single(dictionary => dictionary.Source?.AbsolutePath == "/Carbon.WinUI.xaml").ThemeDictionaries;
     public static double BodySize => (double)Resources["EstiBodySize"];
     public static FontFamily Font => (FontFamily)Resources["EstiFont"];
 
@@ -38,25 +42,19 @@ internal sealed class CarbonDesktop : INotifyPropertyChanged
 
     public static void ApplyPalette(Appearance appearance)
     {
-        var themes = Resources.ThemeDictionaries;
+        var themes = ThemeDictionaries;
         var white = appearance == Appearance.White;
         var gray90 = appearance == Appearance.Gray90;
-        var system = appearance == Appearance.System;
         // Keep the existing brush instances so visible controls refresh even when the native light/dark mode is unchanged.
-        Apply((ResourceDictionary)themes["Light"], system
-            ? (0xf7f9ffu, 0xedf2fcu, 0xcfd9eau)
-            : white ? (0xffffffu, 0xf4f4f4u, 0xc6c6c6u) : (0xf4f4f4u, 0xffffffu, 0xe0e0e0u));
-        Apply((ResourceDictionary)themes["Default"], system
-            ? (0x141923u, 0x1d2533u, 0x3d4a5eu)
-            : gray90 ? (0x262626u, 0x393939u, 0x525252u) : (0x161616u, 0x262626u, 0x393939u));
+        Apply((ResourceDictionary)themes["Light"], white ? ("White", "Gray10", "Gray30") : ("Gray10", "White", "Gray20"));
+        Apply((ResourceDictionary)themes["Default"], gray90 ? ("Gray90", "Gray80", "Gray70") : ("Gray100", "Gray90", "Gray80"));
 
-        static void Apply(ResourceDictionary theme, (uint Background, uint Layer, uint Border) colors)
+        static void Apply(ResourceDictionary theme, (string Background, string Layer, string Border) colors)
         {
-            ((SolidColorBrush)theme["EstiBackground"]).Color = ColorOf(colors.Background);
-            ((SolidColorBrush)theme["EstiLayer"]).Color = ColorOf(colors.Layer);
-            ((SolidColorBrush)theme["EstiBorder"]).Color = ColorOf(colors.Border);
+            ((SolidColorBrush)theme["EstiBackground"]).Color = (Color)Resources["Carbon" + colors.Background];
+            ((SolidColorBrush)theme["EstiLayer"]).Color = (Color)Resources["Carbon" + colors.Layer];
+            ((SolidColorBrush)theme["EstiBorder"]).Color = (Color)Resources["Carbon" + colors.Border];
         }
     }
 
-    public static Color ColorOf(uint value) => Color.FromArgb(255, (byte)(value >> 16), (byte)(value >> 8), (byte)value);
 }
