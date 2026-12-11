@@ -6,7 +6,8 @@ namespace Esti.WinUI;
 
 internal enum WorkspaceComposition { FullWidth, Paired, Collection, MainAndAside, ListDetail, EditorInspector }
 
-internal sealed class WorkspaceGrid(WorkspaceComposition composition, double rowSpacing = WorkspaceSpacing.Section) : Panel
+internal sealed class WorkspaceGrid(WorkspaceComposition composition, double rowSpacing = WorkspaceSpacing.Section,
+    double compactThreshold = 600) : Panel
 {
     private double measuredWidth = double.NaN;
 
@@ -27,7 +28,7 @@ internal sealed class WorkspaceGrid(WorkspaceComposition composition, double row
 
     private Size Layout(double width, bool arrange)
     {
-        var columns = width switch { < 600 => 4, < 840 => 8, _ when double.IsFinite(width) => 16, _ => 4 };
+        var columns = width switch { var size when size < compactThreshold => 4, < 840 => 8, _ when double.IsFinite(width) => 16, _ => 4 };
         var columnWidth = double.IsFinite(width) ? Math.Max(0, (width - (columns - 1) * WorkspaceSpacing.Gutter) / columns) : width;
         var position = 0;
         var index = 0;

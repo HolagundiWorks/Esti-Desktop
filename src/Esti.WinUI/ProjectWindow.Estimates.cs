@@ -52,6 +52,7 @@ public sealed partial class ProjectWindow
             page.Children.Add(add);
             var alternate = new Expander { Header = "Other estimate routes",
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            AutomationProperties.SetName(alternate, "Other estimate routes");
             alternate.Content = Actions(manual,
                 Action("New estimate from frozen specifications", () =>
                 {
@@ -90,12 +91,22 @@ public sealed partial class ProjectWindow
         var initial = estimate?.Details ?? new EstimateDetails("", EstimateType.Detailed, "");
         var page = Show("estimate-edit", fromElements ? "New building-item estimate" : estimate is null ? "New estimate" : "Edit estimate", EstimateBreadcrumbs());
         if (fromElements) page.Children.Add(Label("This creates a separate draft from saved geometric quantities. Review contractual quantities and unresolved rates before issue."));
-        var name = AddText(page, "Estimate name (required)", initial.Name);
+        var detailsSection = WorkspaceSection("Estimate details");
+        // Keep the suite pilot's 672 DIP breakpoint without changing other ESTI pages.
+        var identity = new WorkspaceGrid(WorkspaceComposition.Paired, WorkspaceSpacing.Gutter, compactThreshold: 672);
+        var name = AddText(identity, "Estimate name (required)", initial.Name);
+        AutomationProperties.SetName(name, "Estimate name (required)");
         AutomationProperties.SetIsRequiredForForm(name, true);
         FocusWhenLoaded(name);
-        var type = new ComboBox { Header = "Estimate type", ItemsSource = Enum.GetValues<EstimateType>(), SelectedItem = initial.Type };
-        page.Children.Add(type);
-        var purpose = AddText(page, "Purpose", initial.Purpose);
+        var type = new ComboBox { Header = "Estimate type", ItemsSource = Enum.GetValues<EstimateType>(),
+            SelectedItem = initial.Type, HorizontalAlignment = HorizontalAlignment.Stretch,
+            FontFamily = CarbonDesktop.Font, FontSize = CarbonDesktop.BodySize };
+        AutomationProperties.SetName(type, "Estimate type");
+        identity.Children.Add(type);
+        detailsSection.Children.Add(identity);
+        var purpose = AddText(FormFields(detailsSection, WorkspaceComposition.FullWidth), "Purpose", initial.Purpose);
+        AutomationProperties.SetName(purpose, "Purpose");
+        page.Children.Add(detailsSection);
         EstimateDetails Read() => new(name.Text, (EstimateType)type.SelectedItem, purpose.Text);
         hasPendingEdit = () => Read() != initial;
         SaveEditor = () =>
