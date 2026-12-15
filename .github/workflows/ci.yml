@@ -26,7 +26,7 @@ jobs:
       - name: WinUI layout and accessibility regression
         shell: pwsh
         run: |
-          dotnet publish src/Esti.WinUI -c Release -r win-x64 --self-contained true --no-restore -p:EstiOmitCatalogue=true -o artifacts/ui-smoke
+          dotnet publish src/Esti.WinUI -c Release -r win-x64 --self-contained true -p:EstiInstaller=true -p:RestoreLockedMode=true -p:EstiOmitCatalogue=true -o artifacts/ui-smoke
           if ($LASTEXITCODE -ne 0) { throw 'UI smoke publish failed.' }
           ./scripts/Test-WinUIWorkspace.ps1 -PublishDirectory artifacts/ui-smoke
       # Fail on any known-vulnerable direct or transitive package.
