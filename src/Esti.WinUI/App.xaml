@@ -36,6 +36,12 @@
             <Style x:Key="ToolWindowSurface" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
             </Style>
+            <Style x:Key="FloatingIcon" TargetType="FontIcon">
+                <Setter Property="Foreground" Value="{ThemeResource EstiTextSecondary}" />
+            </Style>
+            <Style x:Key="FloatingIconActive" TargetType="FontIcon" BasedOn="{StaticResource FloatingIcon}">
+                <Setter Property="Foreground" Value="{ThemeResource EstiText}" />
+            </Style>
             <Style x:Key="ToolWindowLayer" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource EstiLayer}" />
             </Style>
@@ -53,6 +59,19 @@
             <Style x:Key="WorkspaceCaption" TargetType="TextBlock" BasedOn="{StaticResource WorkspaceBody}">
                 <Setter Property="FontSize" Value="{StaticResource EstiLabelSize}" />
                 <Setter Property="Foreground" Value="{ThemeResource EstiTextSecondary}" />
+            </Style>
+            <DataTemplate x:Key="CalculatorListEntry">
+                <StackPanel Spacing="4" Margin="8,4,8,12">
+                    <TextBlock x:Name="HistoryExpression" Style="{StaticResource WorkspaceBody}"
+                               FontSize="{StaticResource EstiLabelSize}" FontWeight="Normal" />
+                    <Border Style="{StaticResource WorkspaceDivider}" />
+                    <TextBlock x:Name="HistoryResult" Style="{StaticResource WorkspaceBody}"
+                               FontSize="{StaticResource EstiLabelSize}" FontWeight="Normal" />
+                </StackPanel>
+            </DataTemplate>
+            <Style x:Key="CalculatorListItem" TargetType="ListViewItem">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Padding" Value="0" />
             </Style>
             <Style x:Key="ShellIcon" TargetType="FontIcon">
                 <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />

@@ -65,7 +65,7 @@ public sealed partial class ProjectWindow : Window
         localCatalogue = new SqliteResourceLibrary(Path.Combine(data, "local-catalogue.sqlite"));
         recovery = new ProjectRecovery(workbook, Path.Combine(data, "Recovery"));
         AppWindow.Closing += GuardClose;
-        Closed += (_, _) => CloseToolWindows();
+        Closed += (_, _) => sorReference?.Close();
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
         ShowProjects();
         InitializeAppearance();

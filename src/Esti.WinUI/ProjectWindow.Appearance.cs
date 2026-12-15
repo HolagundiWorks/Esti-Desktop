@@ -62,8 +62,8 @@ public sealed partial class ProjectWindow
         var highContrast = contrast?.HighContrast == true;
         BrandImage.Visibility = highContrast ? Visibility.Collapsed : Visibility.Visible;
         BrandLabel.Visibility = highContrast ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var window in new Window?[] { sorReference, calculator })
-            if (window is not null) ToolWindows.ApplyAppearance(window, ShellRoot.RequestedTheme);
+        if (sorReference is not null)
+            ToolWindows.ApplyAppearance(sorReference, ShellRoot.RequestedTheme);
     }
 
     private void ApplyDensity()
@@ -71,7 +71,6 @@ public sealed partial class ProjectWindow
         carbonDesktop.ApplyDensity(density);
         StatusBand.MinHeight = carbonDesktop.ControlHeight;
         carbonDesktop.StyleButton(ReferenceTool);
-        carbonDesktop.StyleButton(CalculatorTool);
     }
 
     private void ShowAppearance()

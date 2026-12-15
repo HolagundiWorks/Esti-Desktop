@@ -6,7 +6,6 @@ namespace Esti.WinUI;
 public sealed partial class ProjectWindow
 {
     private SorReferenceWindow? sorReference;
-    private CalculatorWindow? calculator;
 
     private void ToggleSorReference(object sender, RoutedEventArgs args)
     {
@@ -26,26 +25,4 @@ public sealed partial class ProjectWindow
         sorReference.Activate();
     }
 
-    private void ToggleCalculator(object sender, RoutedEventArgs args)
-    {
-        if (calculator?.AppWindow.IsVisible == true)
-        {
-            calculator.AppWindow.Hide();
-            return;
-        }
-
-        if (calculator is null)
-        {
-            calculator = new CalculatorWindow(ShellRoot.ActualTheme);
-            calculator.Closed += (_, _) => calculator = null;
-        }
-        calculator.Activate();
-    }
-
-    /// <summary>Closes the tool windows with the main window.</summary>
-    private void CloseToolWindows()
-    {
-        sorReference?.Close();
-        calculator?.Close();
-    }
 }

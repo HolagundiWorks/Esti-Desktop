@@ -6,6 +6,7 @@ namespace Esti.WinUI;
 public partial class App : Microsoft.UI.Xaml.Application
 {
     private ProjectWindow? window;
+    private CalculatorWindow? calculator;
 
     /// <summary>The app's local diagnostic log, in the same data folder as preferences and office records.</summary>
     internal static DiagnosticLog Log { get; } = new(Path.Combine(ProjectWindow.DataFolder(), "logs"));
@@ -37,6 +38,14 @@ public partial class App : Microsoft.UI.Xaml.Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        if (Environment.GetCommandLineArgs() is [_, "--calculator"])
+        {
+            calculator = new CalculatorWindow();
+            calculator.Closed += (_, _) => Exit();
+            calculator.Activate();
+            return;
+        }
+
         var clock = System.Diagnostics.Stopwatch.StartNew();
         Log.Info("app", $"Start {typeof(App).Assembly.GetName().Version} on {Environment.OSVersion.VersionString}");
         window = new ProjectWindow();

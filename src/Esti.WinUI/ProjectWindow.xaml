@@ -177,7 +177,6 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="Status" Text="Ready" TextWrapping="Wrap" MaxLines="2"
                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
@@ -192,13 +191,6 @@
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE82D;" FontSize="14" />
                                 <TextBlock Text="SOR reference" Style="{StaticResource WorkspaceCaption}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="CalculatorTool" Grid.Column="3" Click="ToggleCalculator" Padding="8,4"
-                                ToolTipService.ToolTip="Calculator" AutomationProperties.Name="Calculator">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8EF;" FontSize="14" />
-                                <TextBlock Text="Calculator" Style="{StaticResource WorkspaceCaption}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                     </Grid>

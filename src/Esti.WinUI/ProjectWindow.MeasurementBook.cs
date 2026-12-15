@@ -491,7 +491,7 @@ public sealed partial class ProjectWindow
                 {
                     var box = new TextBox { Text = value, IsReadOnly = !Editable, MinWidth = 0, BorderThickness = new Thickness(0),
                         Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                        FontFamily = left ? CarbonDesktop.Font : (FontFamily)CarbonDesktop.Resources["EstiNumericFont"],
+                        FontFamily = CarbonDesktop.Font,
                         FontSize = CarbonDesktop.BodySize, MinHeight = CarbonDesktop.CompactControlHeight,
                         Padding = CarbonDesktop.ControlPadding,
                         TextAlignment = left ? TextAlignment.Left : TextAlignment.Right, TextWrapping = left ? TextWrapping.Wrap : TextWrapping.NoWrap };

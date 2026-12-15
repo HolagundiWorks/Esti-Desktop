@@ -188,8 +188,8 @@ internal sealed class SorReferenceWindow : Window
         var metadata = new Grid { ColumnSpacing = WorkspaceSpacing.Gutter };
         metadata.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         metadata.ColumnDefinitions.Add(new());
-        metadata.Children.Add(Field("Unit", unit, numeric: true));
-        var rateField = Field("Rate", rate.Length > 0 ? $"₹ {rate}" : "No rate", numeric: true);
+        metadata.Children.Add(Field("Unit", unit));
+        var rateField = Field("Rate", rate.Length > 0 ? $"₹ {rate}" : "No rate");
         Grid.SetColumn(rateField, 1);
         metadata.Children.Add(rateField);
         detail.Children.Add(metadata);
@@ -202,13 +202,12 @@ internal sealed class SorReferenceWindow : Window
     }
 
     /// <summary>Label and value in the shell's summary-row style: semibold body label over body text.</summary>
-    private static StackPanel Field(string label, string value, bool numeric = false)
+    private static StackPanel Field(string label, string value)
     {
         var heading = ToolWindows.Caption(label);
         heading.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
         var text = ToolWindows.Body(value);
         text.IsTextSelectionEnabled = true;
-        if (numeric) text.FontFamily = ToolWindows.NumericFont;
         return new StackPanel { Spacing = WorkspaceSpacing.Fine, Children = { heading, text } };
     }
 

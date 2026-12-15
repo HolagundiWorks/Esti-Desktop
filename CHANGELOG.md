@@ -1,5 +1,12 @@
 # ESTI changelog
 
+## 1.0.2-beta.8
+
+- Launches **ESTI Calculator** as a standalone Windows Start menu app and leaves the read-only SOR reference in ESTI's bottom bar.
+- Stacks Metric and Imperial results, uses standard area and volume symbols, and displays diagonal inch fractions rounded to the nearest 1/16 inch.
+- Adds the floating-window toggle and a fixed-width bottom pane for the last 50 calculations and editable saved numbers. Double-click a result to save it.
+- Uses shared IBM Plex Sans typography across the WinUI workspace and the calculator. The local WinUI installer bundles AutoCAD Kit 1.0.0 and the SOR catalogue.
+
 ## 1.0.2-beta.3
 
 - Keeps WinUI open after report export and offers **Open export** in the status bar.

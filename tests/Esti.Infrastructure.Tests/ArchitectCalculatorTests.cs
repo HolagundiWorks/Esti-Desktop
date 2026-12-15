@@ -55,7 +55,18 @@ public sealed class ArchitectCalculatorTests
         var result = ArchitectCalculator.Measure("12'6\"");
         Assert.Equal(MeasureKind.Length, result.Kind);
         Assert.Equal("12.50 ft", $"{ArchitectCalculator.Number(result.Value())} {result.Unit()}");
+        Assert.Equal("12' 6\"", ArchitectCalculator.FeetAndInches(result.Feet()));
     }
+
+    [Theory]
+    [InlineData("2", "6' 6 3/4\"")]
+    [InlineData("0.304799", "1' 0\"")]
+    [InlineData("-0.0127", "-0' 1/2\"")]
+    [InlineData("-0.000001", "0' 0\"")]
+    [InlineData("6.125\"", "0' 6 1/8\"")]
+    [InlineData("6.1875\"", "0' 6 3/16\"")]
+    public void FormatsLinearImperialResults(string expression, string expected) =>
+        Assert.Equal(expected, ArchitectCalculator.FeetAndInches(ArchitectCalculator.Measure(expression).Feet()));
 
     [Fact]
     public void SummaryShowsDimensionsAndResult()

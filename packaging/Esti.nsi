@@ -59,6 +59,9 @@ Section "Install"
   ${GetOptions} $0 "/Smoke" $1
   ${If} ${Errors}
     CreateShortCut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\${APPEXE}"
+    !ifdef WINUI
+    CreateShortCut "$SMPROGRAMS\ESTI Calculator.lnk" "$INSTDIR\${APPEXE}" "--calculator"
+    !endif
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "DisplayName" "${APPNAME}"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "DisplayVersion" "${APPVERSION}"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "InstallLocation" "$INSTDIR"
@@ -79,6 +82,9 @@ SectionEnd
 Section "Uninstall"
   IfFileExists "$INSTDIR\esti-smoke.flag" smoke
   Delete "$SMPROGRAMS\${APPNAME}.lnk"
+  !ifdef WINUI
+  Delete "$SMPROGRAMS\ESTI Calculator.lnk"
+  !endif
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}"
   DeleteRegValue HKCU "Software\Classes\.esti\OpenWithProgids" "${PROJECTPROGID}"
   DeleteRegKey HKCU "Software\Classes\${PROJECTPROGID}"

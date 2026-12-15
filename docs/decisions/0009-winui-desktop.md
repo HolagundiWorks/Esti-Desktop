@@ -2,7 +2,7 @@
 
 Accepted 2026-12-02. Owner ESTI development.
 
-ESTI will migrate its Windows presentation layer from WPF to WinUI 3. Keep one main native window, plus optional tool windows opened from its bottom bar (the SOR item reference and the calculator), and a project sidebar that holds project, office and resource navigation, with workbook commands on the Projects and Project details pages, and Carbon semantic colors and IBM Plex typography. Use WinUI framework controls, theme resources, keyboard behavior and UI Automation. Retain the brand mark in the sidebar footer.
+ESTI will migrate its Windows presentation layer from WPF to WinUI 3. Keep one main native window with the SOR item reference available from its bottom bar. The calculator runs independently through the **ESTI Calculator** Windows Start menu shortcut. The project sidebar holds project, office and resource navigation, with workbook commands on the Projects and Project details pages. Use Carbon semantic colors and IBM Plex typography with WinUI framework controls, theme resources, keyboard behavior and UI Automation. Retain the brand mark in the sidebar footer.
 
 The WinUI host uses the existing application contracts and SQLite adapters. Projects, approved estimates, rate snapshots and agreements remain compatible. Keep installed and portable paths and retain app-local deployment of the desktop runtime. Use the stable, serviced Windows App SDK. [Microsoft release channels](https://learn.microsoft.com/windows/apps/windows-app-sdk/release-channels) · [Unpackaged deployment](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/unpackage-winui-app)
 

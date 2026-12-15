@@ -56,6 +56,39 @@ public static partial class ArchitectCalculator
     /// <summary>Formats like the Android app: two decimals with thousands separators.</summary>
     public static string Number(decimal value) => value.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
+    /// <summary>Formats decimal feet as feet and inches, rounded to the nearest sixteenth of an inch.</summary>
+    public static string FeetAndInches(decimal decimalFeet)
+    {
+        var magnitude = Math.Abs(decimalFeet);
+        var feet = decimal.Truncate(magnitude);
+        const int stepsPerInch = 16;
+        const int stepsPerFoot = 12 * stepsPerInch;
+        var steps = (int)decimal.Round((magnitude - feet) * stepsPerFoot, MidpointRounding.AwayFromZero);
+        if (steps == stepsPerFoot)
+        {
+            feet++;
+            steps = 0;
+        }
+
+        var wholeInches = steps / stepsPerInch;
+        var numerator = steps % stepsPerInch;
+        var inches = wholeInches.ToString(CultureInfo.InvariantCulture);
+        if (numerator != 0)
+        {
+            var denominator = stepsPerInch;
+            while (numerator % 2 == 0)
+            {
+                numerator /= 2;
+                denominator /= 2;
+            }
+            var fraction = FormattableString.Invariant($"{numerator}/{denominator}");
+            inches = wholeInches == 0 ? fraction : $"{inches} {fraction}";
+        }
+
+        var sign = decimalFeet < 0 && (feet != 0 || steps != 0) ? "-" : "";
+        return FormattableString.Invariant($"{sign}{feet:#,##0}' {inches}\"");
+    }
+
     /// <summary>Shows an expression with × − ÷ and spacing, as typed dimensions read on site.</summary>
     public static string Pretty(string expression)
     {
@@ -67,13 +100,16 @@ public static partial class ArchitectCalculator
     }
 
     /// <summary>"3 m × 4 m × 5 m  →  60.00 m³", or the imperial expression with its result.</summary>
-    public static string Summary(string expression, ArchitectMeasure result)
+    public static string Summary(string expression, ArchitectMeasure result) =>
+        $"{FormatExpression(expression, result.Imperial)}  →  {Number(result.Value())} {result.Unit()}";
+
+    /// <summary>Shows the expression with the units used to enter it.</summary>
+    public static string FormatExpression(string expression, bool imperial)
     {
+        if (imperial) return Pretty(expression);
         var factors = SplitFactors(Normalize(expression));
-        var shown = result.Imperial ? Pretty(expression)
-            : factors.Count > 1 ? string.Join(" × ", factors.Select(factor => $"{Pretty(factor)} m"))
+        return factors.Count > 1 ? string.Join(" × ", factors.Select(factor => $"{Pretty(factor)} m"))
             : $"{Pretty(expression)} m";
-        return $"{shown}  →  {Number(result.Value())} {result.Unit()}";
     }
 
     private static string Normalize(string expression) => expression

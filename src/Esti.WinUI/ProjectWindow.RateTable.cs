@@ -111,7 +111,6 @@ public sealed partial class ProjectWindow
                     { Text = row.Description, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
             }
             label.Margin = CarbonDesktop.CellPadding;
-            if (column.Numeric) label.FontFamily = (FontFamily)CarbonDesktop.Resources["EstiNumericFont"];
             label.TextAlignment = column.Numeric ? TextAlignment.Right : TextAlignment.Left;
             if (value.Length > 0) details.Add($"{column.Title}: {value}");
             AddRateCell(grid, column, label);
