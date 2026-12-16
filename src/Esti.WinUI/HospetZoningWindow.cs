@@ -79,9 +79,11 @@ internal sealed class HospetZoningWindow : Window
 
     }
 
-    internal static Grid CreateContent(Microsoft.UI.WindowId owner, bool embedded = false)
+    internal static Grid CreateContent(Microsoft.UI.WindowId owner, bool embedded = false,
+        ProjectDetails? projectDetails = null, Action<Func<ProjectZoningSettings>, Func<bool>, Action>? bindEditor = null)
     {
-        var use = Choice("Building use", BuildingUses.Select(item => item.Label).ToArray());
+        var property = projectDetails?.Profile.Property;
+        var use = Choice(property is null ? "Building use" : "Building type", BuildingUses.Select(item => item.Label).ToArray());
         var cards = new Grid { RowSpacing = WorkspaceSpacing.Gutter };
         var calculations = new List<Func<ReportTable>>();
         var readouts = new List<StackPanel>();
@@ -99,13 +101,15 @@ internal sealed class HospetZoningWindow : Window
         tie.Visibility = Visibility.Collapsed;
         var surveyedDistances = new StackPanel { Spacing = WorkspaceSpacing.Related };
         var site = new StackPanel { Spacing = WorkspaceSpacing.Related,
-            Children = { Regular(ToolWindows.Heading("Site inputs")), Pair(use, height), Pair(northSouth, eastWest),
+            Children = { Regular(ToolWindows.Heading("Site inputs")), Pair(use, height), property is null ? Pair(northSouth, eastWest) : Regular(ToolWindows.Body(ProjectGeometry())),
                 ToolWindows.Divider(), Regular(ToolWindows.Heading("Road frontages")),
                 RoadRow(Regular(ToolWindows.Caption("Side")), Regular(ToolWindows.Caption("Road width")),
                     Regular(ToolWindows.Caption("Road classification"))) } };
         var sideInputs = Enum.GetValues<HospetSide>().Select(side =>
         {
             var width = Choice($"{side} road width", ["No road", .. RoadWidths.Skip(1).Select(value => $"{value:0.##} m"), "Other width…"], showHeader: false);
+            var name = Field($"{side} road name (optional)");
+            name.Visibility = Visibility.Collapsed;
             var custom = Field($"{side} custom road width (m)");
             var line = Choice($"{side} road classification", RoadLines, showHeader: false);
             var centre = Field($"{side} surveyed centreline to plot boundary (m, optional)");
@@ -115,13 +119,15 @@ internal sealed class HospetZoningWindow : Window
             surveyedDistances.Children.Add(centre);
             site.Children.Add(RoadRow(Regular(ToolWindows.Caption(side.ToString())), width, line));
             site.Children.Add(custom);
+            if (property is not null) site.Children.Add(name);
             width.SelectionChanged += (_, _) =>
             {
                 custom.Visibility = width.SelectedIndex == RoadWidths.Length ? Visibility.Visible : Visibility.Collapsed;
                 line.IsEnabled = width.SelectedIndex > 0;
+                name.Visibility = line.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
                 centre.Visibility = line.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
             };
-            return (Side: side, Width: width, Custom: custom, Line: line, Centre: centre);
+            return (Side: side, Width: width, Custom: custom, Line: line, Centre: centre, Name: name);
         }).ToArray();
         site.Children.Add(tie);
         var surveyed = new Expander { Header = "Surveyed centreline distances",
@@ -138,12 +144,13 @@ internal sealed class HospetZoningWindow : Window
         AddResult("Floor area ratio (FAR)", "Table 3", () =>
         {
             var roads = ReadRoads();
-            var plot = Read(northSouth) * Read(eastWest);
+            var plot = PlotArea();
             var result = HospetZoning.Development(SiteUse(), plot, roads[0].Width);
             return new Readout([("FAR", $"{result.Far:0.00}"), ("Plot area", $"{plot:N2} m²"),
                 ("FAR floor area", $"{result.FloorArea:N2} m²"),
                 ("Plot coverage", $"{result.CoveragePercent:0}% · {result.Footprint:N2} m²"),
-                ("Front road", $"{roads[0].Side} · {roads[0].Width:0.##} m")],
+                (property is null ? "Front road" : "Main road", DescribeRoad(roads[0])),
+                .. (property is null ? [] : roads.Skip(1).Select((road, index) => ($"Sub road {index + 1}", DescribeRoad(road))).ToArray())],
                 $"FAR row {result.FarRow} · coverage row {result.CoverageRow}" +
                 (plot > 750 ? "\nTable 3 calls for a bell-mouth entrance." : ""), true);
         });
@@ -151,8 +158,9 @@ internal sealed class HospetZoningWindow : Window
         {
             var buildingHeight = Read(height);
             var roads = ReadRoads();
-            var (frontage, depth) = HospetZoning.SiteDimensions(Read(northSouth), Read(eastWest), roads[0].Side);
-            var boundaries = HospetZoning.SiteSetbacks(SiteUse(), Read(northSouth), Read(eastWest),
+            var (ns, ew) = Axes();
+            var (frontage, depth) = HospetZoning.SiteDimensions(ns, ew, roads[0].Side);
+            var boundaries = HospetZoning.SiteSetbacks(SiteUse(), ns, ew,
                 buildingHeight, roads, roads[0].Side, garage.IsChecked == true);
             var notes = boundaries.Where(side => roads.Any(road => road.Side == side.Side)).Select(side =>
                 side.BuildingLine is decimal line
@@ -176,6 +184,7 @@ internal sealed class HospetZoningWindow : Window
             side.Custom.TextChanged += (_, _) => UpdateTie();
             side.Line.SelectionChanged += (_, _) => InvalidateSite();
             side.Centre.TextChanged += (_, _) => InvalidateSite();
+            side.Name.TextChanged += (_, _) => InvalidateSite();
         }
 
         AddResult("Parking", "Table 11", () =>
@@ -215,7 +224,7 @@ internal sealed class HospetZoningWindow : Window
         AddResult("Deviation comparison", "Scenario", () =>
         {
             var roads = ReadRoads();
-            var result = HospetZoning.DeviationScenario(SiteUse(), Read(northSouth) * Read(eastWest), roads[0].Width);
+            var result = HospetZoning.DeviationScenario(SiteUse(), PlotArea(), roads[0].Width);
             return new Readout([
                 ("FAR (+5%)", $"{result.Far:0.00##} → {result.ScenarioFar:0.00##}"),
                 ("FAR floor area", $"{result.FloorArea:N2} → {result.ScenarioFloorArea:N2} m²"),
@@ -313,7 +322,73 @@ internal sealed class HospetZoningWindow : Window
         var footer = new StackPanel { Spacing = WorkspaceSpacing.Related, Children = { ToolWindows.Divider(), source, ToolWindows.DeveloperCredit(), exportStatus } };
         Grid.SetRow(footer, 2);
         layout.Children.Add(footer);
+        if (projectDetails?.Profile.Zoning is { } saved)
+        {
+            var selected = Array.FindIndex(BuildingUses, item => item.Label == saved.BuildingType);
+            if (selected >= 0) use.SelectedIndex = selected;
+            height.Text = Format(saved.BuildingHeight);
+            foreach (var road in saved.Roads)
+            {
+                var input = sideInputs[(int)road.Side];
+                var listed = Array.IndexOf(RoadWidths, road.Width);
+                input.Width.SelectedIndex = listed > 0 ? listed : RoadWidths.Length;
+                if (listed < 0) input.Custom.Text = Format(road.Width);
+                input.Line.SelectedIndex = (int)road.Line;
+                input.Centre.Text = Format(road.BoundaryFromCentre);
+                input.Name.Text = road.Name;
+            }
+            if (saved.PrimaryFront is { } front) tie.SelectedItem = front;
+            garage.IsChecked = saved.RightGarage;
+            basis.Text = Format(saved.ParkingBasis);
+            largeUnits.Text = Format(saved.LargeDwellings);
+        }
+
+        if (bindEditor is not null)
+        {
+            var baseline = EditorValues();
+            bindEditor(ReadSettings, () => !baseline.SequenceEqual(EditorValues()), () => baseline = EditorValues());
+        }
         return layout;
+
+        static string Format(decimal? value) => value?.ToString(CultureInfo.CurrentCulture) ?? "";
+
+        string ProjectGeometry()
+        {
+            if (property is null) return "";
+            return $"Surveyed site · Area: {Measure(property.SiteArea, "m²")} · " +
+                $"Depth: {Measure(property.RegulationDepth, "m")} · Width: {Measure(property.RegulationWidth, "m")}\n" +
+                "Edit survey dimensions in Project details. Average dimensions apply when entered.";
+        }
+
+        static string Measure(decimal? value, string unit) => value is null ? "—" : $"{Format(value)} {unit}";
+
+        decimal PlotArea() => property is null ? Read(northSouth) * Read(eastWest) :
+            property.AreaForRegulation() ??
+            throw new ArgumentException("Enter the site area or both site dimensions in Project details → Property and survey.");
+
+        (decimal NorthSouth, decimal EastWest) Axes()
+        {
+            if (property is null) return (Read(northSouth), Read(eastWest));
+            var (ns, ew) = property.SurveyAxes();
+            return ns.HasValue && ew.HasValue ? (ns.Value, ew.Value) :
+                throw new ArgumentException("Enter the site depth and width in Project details → Property and survey.");
+        }
+
+        static string DescribeRoad(HospetRoad road) => string.IsNullOrWhiteSpace(road.Name)
+            ? $"{road.Side} · {road.Width:0.##} m" : $"{road.Name.Trim()} · {road.Side} · {road.Width:0.##} m";
+
+        object?[] EditorValues() =>
+            [use.SelectedIndex, height.Text, garage.IsChecked, tie.SelectedItem, basis.Text, largeUnits.Text,
+                .. sideInputs.SelectMany(input => new object?[] {input.Width.SelectedIndex, input.Custom.Text,
+                    input.Line.SelectedIndex, input.Centre.Text, input.Name.Text})];
+
+        ProjectZoningSettings ReadSettings() => new ProjectZoningSettings(SelectedUse().Label, Optional(height),
+            RoadInputs(), tie.SelectedItem as HospetSide?, garage.IsChecked == true,
+            SelectedUse().Parking.HasValue ? Optional(basis, true) : null,
+            SelectedUse().Parking == HospetParkingUse.Multifamily ? Optional(largeUnits, true) : null).Validated();
+
+        static decimal? Optional(TextBox field, bool allowZero = false) =>
+            string.IsNullOrWhiteSpace(field.Text) ? null : Read(field, allowZero);
 
         decimal RoadWidth(ComboBox choice, TextBox custom, bool validate)
         {
@@ -322,14 +397,11 @@ internal sealed class HospetZoningWindow : Window
                 CultureInfo.CurrentCulture, out var value) ? Math.Max(0, value) : 0;
         }
 
-        HospetRoad[] ReadRoads()
-        {
-            var roads = sideInputs.Where(input => input.Width.SelectedIndex > 0).Select(input =>
-                new HospetRoad(input.Side, RoadWidth(input.Width, input.Custom, true),
-                    (HospetRoadLine)input.Line.SelectedIndex,
-                    string.IsNullOrWhiteSpace(input.Centre.Text) ? null : Read(input.Centre))).ToArray();
-            return HospetZoning.OrderRoads(roads, tie.SelectedItem as HospetSide?);
-        }
+        HospetRoad[] RoadInputs() => sideInputs.Where(input => input.Width.SelectedIndex > 0).Select(input =>
+            new HospetRoad(input.Side, RoadWidth(input.Width, input.Custom, true),
+                (HospetRoadLine)input.Line.SelectedIndex, Optional(input.Centre)) { Name = input.Name.Text }).ToArray();
+
+        HospetRoad[] ReadRoads() => HospetZoning.OrderRoads(RoadInputs(), tie.SelectedItem as HospetSide?);
 
         void UpdateTie()
         {
@@ -362,14 +434,28 @@ internal sealed class HospetZoningWindow : Window
             var inputs = new List<(string Label, string Value)>
             {
                 ("Building use", SelectedUse().Label),
-                ("North–south (m)", northSouth.Text),
-                ("East–west (m)", eastWest.Text),
+
                 ("Building height (m)", height.Text)
             };
+            if (property is null)
+            {
+                inputs.Add(("North–south (m)", northSouth.Text));
+                inputs.Add(("East–west (m)", eastWest.Text));
+            }
+            else
+            {
+                inputs.Add(("Project", projectDetails!.Name));
+                inputs.Add(("Project number", projectDetails.Number));
+                inputs.Add(("Surveyed site area (m²)", Format(property.SiteArea)));
+                inputs.Add(("Regulation depth (m)", Format(property.RegulationDepth)));
+                inputs.Add(("Regulation width (m)", Format(property.RegulationWidth)));
+                inputs.Add(("Survey depth axis", property.DepthRunsEastWest ? "East–west" : "North–south"));
+            }
             foreach (var side in sideInputs.Where(side => side.Width.SelectedIndex > 0))
             {
                 var width = side.Width.SelectedIndex == RoadWidths.Length ? $"{side.Custom.Text} m" : side.Width.SelectedItem?.ToString();
                 inputs.Add(($"{side.Side} frontage", $"{width} · {side.Line.SelectedItem}" +
+                    (string.IsNullOrWhiteSpace(side.Name.Text) ? "" : $" · {side.Name.Text.Trim()}") +
                     (string.IsNullOrWhiteSpace(side.Centre.Text) ? "" : $" · surveyed offset {side.Centre.Text} m")));
             }
             if (tie.SelectedItem is HospetSide front) inputs.Add(("Selected primary front", front.ToString()));

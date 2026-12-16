@@ -267,6 +267,7 @@ public sealed partial class ProjectWindow : Window
             }
             if (section == "dashboard" && HasWorkbook) ShowDashboard();
             else if (section == "details" && project is not null) ShowDetails(project.Details, false);
+            else if (section == "project-zoning") ShowProjectZoning();
             else if (section == "estimates" && project is not null) ShowEstimates();
             else if (section == "specifications" && project is not null) ShowSpecifications();
             else if (section == "levels" && project is not null) ShowBuildingSetup();
@@ -476,7 +477,7 @@ public sealed partial class ProjectWindow : Window
                 return body;
             }
             var projectCard = Section("Identity and site", [("Project name", details.Name), ("Project number", details.Number),
-                ("Location", details.Location), ("Site address", p.SiteAddress)]);
+                ("Location", details.Location)]);
             var scopeCard = Section("Description", [("Scope and exclusions", p.Scope)]);
             var clientCard = Section("Client", [("Client", details.Client), ("Address", p.ClientAddress), ("Contact person", p.ClientContact),
                 ("Requisition reference", p.ClientReference), .. PartyRows(p.ClientDirectoryDetails, withAddressAndContact: false)],
@@ -486,7 +487,7 @@ public sealed partial class ProjectWindow : Window
             var checkerCard = Section("Checked by", [("Assigned engineer", p.CheckedBy)]);
             page.Children.Add(WorkspaceTabs("Project detail sections",
                 ("Overview", Compose(WorkspaceComposition.MainAndAside, projectCard, scopeCard)), ("Client and contractor", SectionLayout(clientCard, contractorCard)),
-                ("Office and engineers", SectionLayout(engineerCard, checkerCard)), ("Files and backups", SectionLayout(filesCard, exchangeCard))));
+                ("Property and survey", SectionLayout(ShowProperty(p.Property, p.SiteAddress))), ("Office and engineers", SectionLayout(engineerCard, checkerCard)), ("Files and backups", SectionLayout(filesCard, exchangeCard))));
             return;
         }
 
@@ -497,16 +498,17 @@ public sealed partial class ProjectWindow : Window
         var contractorFields = WorkspaceSection("Contractor");
         var preparerFields = WorkspaceSection("Preparation");
         var checkerFields = WorkspaceSection("Review");
+        var property = EditProperty(details.Profile.Property);
         var sections = WorkspaceTabs("Project detail sections",
             ("Overview", Compose(WorkspaceComposition.MainAndAside, identity, description)), ("Client and contractor", SectionLayout(clientFields, contractorFields)),
-            ("Office and engineers", SectionLayout(preparerFields, checkerFields)));
+            ("Property and survey", SectionLayout(property.Sections)), ("Office and engineers", SectionLayout(preparerFields, checkerFields)));
         var name = AddText(identity, "Project name (required)", details.Name);
         AutomationProperties.SetIsRequiredForForm(name, true);
         var number = AddText(identity, "Project number", details.Number);
         number.IsReadOnly = creating || details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase);
         if (creating) number.PlaceholderText = "Assigned when saved";
         var location = AddText(identity, "Location", details.Location);
-        var site = AddText(identity, "Site address", details.Profile.SiteAddress);
+        var site = AddText(property.Sections[0], "Site address", details.Profile.SiteAddress);
         var scope = AddText(description, "Scope and exclusions", details.Profile.Scope);
         scope.AcceptsReturn = true;
         scope.TextWrapping = TextWrapping.Wrap;
@@ -570,7 +572,7 @@ public sealed partial class ProjectWindow : Window
                 }
             };
         }
-        hasPendingEdit = () => Read() != details;
+        hasPendingEdit = () => property.Changed() || Read() != details;
         SaveEditor = async () =>
         {
             if (string.IsNullOrWhiteSpace(name.Text) && sections.SelectedIndex != 0)
@@ -579,7 +581,8 @@ public sealed partial class ProjectWindow : Window
                 FocusWhenLoaded(name);
             }
             if (!CheckRequiredName(name, "Enter a project name.")) return;
-            var input = Read().Validated();
+            var input = Read();
+            input = (input with { Profile = input.Profile with { Property = property.Read() } }).Validated();
             if (profile.Company.Name.Length > 0)
                 input = input with { Profile = input.Profile with { Company = profile.Company.Name, CompanyAddress = profile.Company.Address ?? "",
                     CompanyDirectoryDetails = office.Snapshot(profile.Company) } };

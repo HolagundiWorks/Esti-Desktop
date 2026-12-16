@@ -15,6 +15,35 @@ public sealed class ProjectWorkbookTests : IDisposable
     private static ProjectDetails Details => new("P-001", "School extension", "Pune", "Client");
 
     [Fact]
+    public void ProjectSurveyAndZoningRoundTripWithoutChangingOtherDetails()
+    {
+        var project = workbook.Create(WorkbookPath, Details);
+        Assert.Equal(new ProjectProperty(), workbook.Open(WorkbookPath).Details.Profile.Property);
+        var property = new ProjectProperty
+        {
+            Title = " Site title ", ClientNameOnAadhaar = " Test Client ", PlotNumber = "001-A",
+            AssessmentNumber = "0005", AreaOrLocality = "Test locality", SurveyNumber = "100/2",
+            PidNumber = "00001", Ward = "07", Khata = "K-1", CheckBandiNorth = "Survey boundary",
+            SiteArea = 295m, Depth = 20m, Width = 12m, AverageDepth = 24m, AverageWidth = 13m, DepthRunsEastWest = true
+        };
+        var zoning = new ProjectZoningSettings("Residential · multi-family", 12m,
+            [new(HospetSide.North, 9m) { Name = " Test Main Road " }, new(HospetSide.East, 9m)], HospetSide.North,
+            false, 4m, 1m);
+        var profile = project.Details.Profile with { SiteAddress = "Survey address", Property = property, Zoning = zoning };
+        workbook.Save(WorkbookPath, project with { Details = project.Details with { Profile = profile } });
+
+        var saved = workbook.Open(WorkbookPath).Details;
+        Assert.Equal(Details.Name, saved.Name);
+        Assert.Equal("Survey address", saved.Profile.SiteAddress);
+        Assert.Equal(property.Validated(), saved.Profile.Property);
+        Assert.Equal(295m, saved.Profile.Property.AreaForRegulation());
+        Assert.Equal((13m, 24m), saved.Profile.Property.SurveyAxes());
+        Assert.Equal(HospetSide.North, saved.Profile.Zoning!.PrimaryFront);
+        Assert.Equal("Test Main Road", saved.Profile.Zoning.Roads[0].Name);
+        Assert.Equal(4m, saved.Profile.Zoning.ParkingBasis);
+    }
+
+    [Fact]
     public void AppearanceDefaultsToSystemAndPersistsIndependentlyOfRecentProjects()
     {
         var path = Path.Combine(directory, "preferences.sqlite");

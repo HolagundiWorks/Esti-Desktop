@@ -134,6 +134,7 @@
                              AutomationProperties.Name="Project workspaces">
                         <TabViewItem Header="Dashboard" Tag="dashboard" IsClosable="False" />
                         <TabViewItem Header="Project details" Tag="details" IsClosable="False" />
+                        <TabViewItem Header="Project zoning" Tag="project-zoning" IsClosable="False" />
                         <TabViewItem Header="Design and specifications" Tag="levels" IsClosable="False" />
                         <TabViewItem Header="Estimates" Tag="estimates" IsClosable="False" />
                         <TabViewItem Header="Contracts and billing" Tag="agreement" IsClosable="False" />

@@ -191,6 +191,8 @@ public sealed partial class ProjectViewModel : ObservableObject
         Profile = new ProjectProfile(SiteAddress, Scope, ClientAddress, ClientContact, ClientReference, Company, CompanyAddress, Engineer, Designation, Registration, CheckedBy, SanctionReference, RateBasis)
         {
             Contractor = Contractor,
+            Property = project?.Details.Profile.Property ?? new(),
+            Zoning = project?.Details.Profile.Zoning,
             Specifications = project?.Details.Profile.Specifications,
             BuildingSetup = project?.Details.Profile.BuildingSetup,
             ElementSetup = project?.Details.Profile.ElementSetup,

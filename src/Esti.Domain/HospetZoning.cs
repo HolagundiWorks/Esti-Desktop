@@ -5,7 +5,10 @@ public enum HospetSide { North, East, South, West }
 public enum HospetRoadLine { ByWidth, National21, National40, State21, State40, District13, District25 }
 public enum HospetCorridorUse { Residential, Assembly, GovernmentOffice, GovernmentHospital, Educational, Commercial, Other }
 public sealed record HospetRoad(HospetSide Side, decimal Width, HospetRoadLine Line = HospetRoadLine.ByWidth,
-    decimal? BoundaryFromCentre = null);
+    decimal? BoundaryFromCentre = null)
+{
+    public string Name { get; init; } = "";
+}
 public sealed record HospetBoundary(HospetSide Side, string Role, decimal Setback, decimal? BuildingLine,
     decimal EffectiveSetback, bool AssumesCentredRoad);
 public enum HospetParkingUse

@@ -49,6 +49,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     string SanctionReference = "", string RateBasis = "")
 {
     public string Contractor { get; init; } = "";
+    public ProjectProperty Property { get; init; } = new();
+    public ProjectZoningSettings? Zoning { get; init; }
     public IReadOnlyList<ProjectSpecification>? Specifications { get; init; }
     public BuildingSetup? BuildingSetup { get; init; }
     public ElementSetup? ElementSetup { get; init; }
@@ -70,6 +72,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
         Designation.Trim(), Registration.Trim(), CheckedBy.Trim(), SanctionReference.Trim(), RateBasis.Trim())
         {
             Contractor = Contractor.Trim(),
+            Property = Property.Validated(),
+            Zoning = Zoning?.Validated(),
             Specifications = Specifications,
             BuildingSetup = BuildingSetup?.Validated(),
             ElementSetup = ElementSetup?.Validated(BuildingSetup),

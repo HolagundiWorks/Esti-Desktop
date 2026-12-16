@@ -4,7 +4,9 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 
 ## Zoning regulations
 
-Hospet is the first planning authority in ESTI and is also available as a standalone app. BBMP is the next ruleset. Establish the applicable official Bangalore regulations, jurisdiction and amendment dates before implementing FAR, coverage, setbacks, parking and PDF reports. Verify boundary values and representative sites using source examples, and keep the BBMP calculations independent of the Hospet tables.
+Hospet is available in **Project zoning**, in the sidebar calculator for miscellaneous sites, and as a standalone app. ESTI saves survey data, road inputs and zoning settings in each project workbook. The WinUI preview was verified by saving and reopening a test project, recalculating with its surveyed area and opening the independent calculator. All 64 targeted workbook and zoning tests passed. See [Project property and zoning](user/manual.md#project-property-and-zoning).
+
+BBMP is the next ruleset. Establish the applicable official Bangalore regulations, jurisdiction and amendment dates before implementing FAR, coverage, setbacks, parking and PDF reports. Verify boundary values and representative sites using source examples, and keep the BBMP calculations independent of the Hospet tables.
 
 ## Status and next work
 
