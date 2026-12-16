@@ -11,6 +11,10 @@ Build companion installers with the same NSIS tool and pinned SDK as ESTI.
 ```powershell
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product ArchiCalc -Output ./artifacts/Archi-Calc-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HospetZoning -Output ./artifacts/Hospet-Zoning-Setup-x64.exe
+./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HampiZoning -Output ./artifacts/Hampi-Zoning-Setup-x64.exe
+./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product BbmpZoning -Output ./artifacts/BBMP-Zoning-Setup-x64.exe
+./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product BelagaviZoning -Output ./artifacts/Belagavi-Zoning-Setup-x64.exe
+./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HubballiZoning -Output ./artifacts/Hubballi-Dharwad-Zoning-Setup-x64.exe
 ```
 
 From the repository root, use the SDK declared in [global.json](../../global.json) and supply the path to the NSIS compiler. Omit `-WinUIPreview` for the WPF installer. Use `-Portable` in place of `-MakeNsis` for a ZIP. Supply `-CadKitBundle` only for a reviewed companion archive.

@@ -3,6 +3,22 @@ Unicode true
   !define APPNAME "Archi Calc"
   !define APPKEY "HolagundiWorks.ArchiCalc"
   !define APPEXE "Esti.WinUI.exe"
+!else ifdef BELAGAVIZONING
+  !define APPNAME "Belagavi Zoning Calculator"
+  !define APPKEY "HolagundiWorks.BelagaviZoning"
+  !define APPEXE "Esti.WinUI.exe"
+!else ifdef HUBBALLIZONING
+  !define APPNAME "Hubballi-Dharwad Zoning Calculator"
+  !define APPKEY "HolagundiWorks.HubballiZoning"
+  !define APPEXE "Esti.WinUI.exe"
+!else ifdef BBMPZONING
+  !define APPNAME "BBMP Zoning Calculator"
+  !define APPKEY "HolagundiWorks.BbmpZoning"
+  !define APPEXE "Esti.WinUI.exe"
+!else ifdef HAMPIZONING
+  !define APPNAME "Hampi Zoning Calculator"
+  !define APPKEY "HolagundiWorks.HampiZoning"
+  !define APPEXE "Esti.WinUI.exe"
 !else ifdef HOSPETZONING
   !define APPNAME "Hospet Zoning Regulations"
   !define APPKEY "HolagundiWorks.HospetZoning"

@@ -69,6 +69,8 @@
                 </NavigationViewItem>
                 <NavigationViewItemHeader Content="Resources" />
                 <NavigationViewItem x:Name="ZoningLink" Content="Zoning regulations" Tag="zoning" Icon="Map" />
+                <NavigationViewItem x:Name="BengaluruZoningLink" Content="BBMP zoning" Tag="bbmp-zoning" Icon="Map" />
+                <NavigationViewItem x:Name="HampiZoningLink" Content="Hampi zoning" Tag="hampi-zoning" Icon="Map" />
                 <NavigationViewItem x:Name="BrandedMaterialsLink" Content="Branded materials" Tag="materials" Icon="Library" />
                 <NavigationViewItem x:Name="BrandedWorksLink" Content="Branded works" Tag="branded-works" Icon="Library" />
                 <NavigationViewItem x:Name="RatesLink" Content="RateCard" Tag="rates">

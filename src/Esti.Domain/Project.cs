@@ -51,6 +51,9 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public string Contractor { get; init; } = "";
     public ProjectProperty Property { get; init; } = new();
     public ProjectZoningSettings? Zoning { get; init; }
+    public PlanningAuthority ZoningAuthority { get; init; }
+    public ProjectZoningDraft? HampiZoning { get; init; }
+    public ProjectZoningDraft? BbmpZoning { get; init; }
     public IReadOnlyList<ProjectSpecification>? Specifications { get; init; }
     public BuildingSetup? BuildingSetup { get; init; }
     public ElementSetup? ElementSetup { get; init; }
@@ -74,6 +77,9 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             Contractor = Contractor.Trim(),
             Property = Property.Validated(),
             Zoning = Zoning?.Validated(),
+            ZoningAuthority = ZoningAuthority,
+            HampiZoning = HampiZoning,
+            BbmpZoning = BbmpZoning,
             Specifications = Specifications,
             BuildingSetup = BuildingSetup?.Validated(),
             ElementSetup = ElementSetup?.Validated(BuildingSetup),

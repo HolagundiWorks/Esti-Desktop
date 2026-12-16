@@ -6,7 +6,13 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 
 Hospet is available in **Project zoning**, in the sidebar calculator for miscellaneous sites, and as a standalone app. ESTI saves survey data, road inputs and zoning settings in each project workbook. The WinUI preview was verified by saving and reopening a test project, recalculating with its surveyed area and opening the independent calculator. All 64 targeted workbook and zoning tests passed. See [Project property and zoning](user/manual.md#project-property-and-zoning).
 
-BBMP is the next ruleset. Establish the applicable official Bangalore regulations, jurisdiction and amendment dates before implementing FAR, coverage, setbacks, parking and PDF reports. Verify boundary values and representative sites using source examples, and keep the BBMP calculations independent of the Hospet tables.
+Hampi adds a standalone and in-app preliminary screening workflow for mapped parcels, with village selection, use filtering, worked development limits and PDF export. See [Hampi Zoning Calculator](user/manual.md#hampi-zoning-calculator).
+
+BBMP has standalone and in-app preliminary calculators for standard rectangular plots in Residential (Main), Residential (Mixed), Commercial (Central) and Commercial (Business). The calculator uses amended RMP 2015 setback bands and keeps the 2003 Table 4 comparison separate. See [BBMP Zoning Calculator](user/manual.md#bbmp-zoning-calculator) for scope and sources.
+
+**Project zoning** uses the authority saved in Project details. Select Hospet, Hampi or BBMP when creating a project. Change the saved authority through **Edit project details**. Each authority retains its project inputs.
+
+Belagavi and Hubballi–Dharwad have independent standalone calculators for standard single-frontage sites. See [the regional calculator guide](user/manual.md#belagavi-and-hubballidharwad-zoning-calculators).
 
 ## Status and next work
 

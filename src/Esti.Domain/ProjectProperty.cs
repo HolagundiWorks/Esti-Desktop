@@ -62,3 +62,8 @@ public sealed record ProjectZoningSettings(string BuildingType, decimal? Buildin
         return this with { BuildingType = BuildingType.Trim(), Roads = Roads.Select(road => road with { Name = road.Name.Trim() }).ToArray() };
     }
 }
+
+public enum PlanningAuthority { Hospet, Hampi, BBMP }
+
+/// <summary>Editable calculator inputs. Proposal results are recalculated from the saved inputs.</summary>
+public sealed record ProjectZoningDraft(IReadOnlyDictionary<string, string> Values);

@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = "Installer")][string]$MakeNsis,
     [Parameter(Mandatory = $true, ParameterSetName = "Portable")][switch]$Portable,
     [switch]$WinUIPreview,
-    [ValidateSet('Esti', 'ArchiCalc', 'HospetZoning')][string]$Product = 'Esti',
+    [ValidateSet('Esti', 'ArchiCalc', 'HospetZoning', 'HampiZoning', 'BbmpZoning', 'BelagaviZoning', 'HubballiZoning')][string]$Product = 'Esti',
     [Parameter(Mandatory = $true)][string]$Output,
     [string]$Dotnet = "dotnet",
     [ValidatePattern('^\d{1,4}\.\d{1,4}\.\d{1,4}(-[A-Za-z0-9]+(\.[A-Za-z0-9]+)*)?$')][string]$Version,
@@ -70,7 +70,14 @@ foreach ($notice in "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md") {
 }
 Copy-Item -LiteralPath (Join-Path $repo "src/Esti.UI.Carbon/Fonts/OFL.txt") -Destination (Join-Path $publish "IBM-Plex-OFL.txt")
 if ($companion) {
-    $mode = if ($Product -eq "ArchiCalc") { "archi-calc.mode" } else { "hospet-zoning.mode" }
+    $mode = switch ($Product) {
+        "ArchiCalc" { "archi-calc.mode" }
+        "HospetZoning" { "hospet-zoning.mode" }
+        "HampiZoning" { "hampi-zoning.mode" }
+        "BbmpZoning" { "bbmp-zoning.mode" }
+        "BelagaviZoning" { "belagavi-zoning.mode" }
+        "HubballiZoning" { "hubballi-zoning.mode" }
+    }
     New-Item -Path (Join-Path $publish $mode) -ItemType File | Out-Null
 }
 $channel = if ($Version.Contains("-") -or $WinUIPreview -or $companion) { "prerelease" } else { "stable" }
@@ -149,6 +156,10 @@ $fileVersion = ($Version -split "-", 2)[0] + ".0"
 $nsisArguments = @("/DPAYLOAD=$publish", "/DSETUP=$setup", "/DFILES=$uninstall", "/DAPPVERSION=$Version", "/DFILEVERSION=$fileVersion")
 if ($Product -eq "ArchiCalc") { $nsisArguments += "/DARCHICALC=1" }
 elseif ($Product -eq "HospetZoning") { $nsisArguments += "/DHOSPETZONING=1" }
+elseif ($Product -eq "HampiZoning") { $nsisArguments += "/DHAMPIZONING=1" }
+elseif ($Product -eq "BbmpZoning") { $nsisArguments += "/DBBMPZONING=1" }
+elseif ($Product -eq "BelagaviZoning") { $nsisArguments += "/DBELAGAVIZONING=1" }
+elseif ($Product -eq "HubballiZoning") { $nsisArguments += "/DHUBBALLIZONING=1" }
 elseif ($WinUIPreview) { $nsisArguments += "/DWINUI=1" }
 $nsisArguments += Join-Path $PSScriptRoot "Esti.nsi"
 & $MakeNsis @nsisArguments

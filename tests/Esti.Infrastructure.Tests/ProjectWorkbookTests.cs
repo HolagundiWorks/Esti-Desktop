@@ -15,6 +15,31 @@ public sealed class ProjectWorkbookTests : IDisposable
     private static ProjectDetails Details => new("P-001", "School extension", "Pune", "Client");
 
     [Fact]
+    public void ProjectZoningRetainsAuthorityDraftsWhenTheSelectedAuthorityChanges()
+    {
+        var project = workbook.Create(WorkbookPath, Details);
+        Assert.Equal(PlanningAuthority.Hospet, workbook.Open(WorkbookPath).Details.Profile.ZoningAuthority);
+        var profile = project.Details.Profile with
+        {
+            ZoningAuthority = PlanningAuthority.Hampi,
+            Zoning = new("Residential", 12, [new(HospetSide.North, 9)], null, false, null, null),
+            HampiZoning = new(new Dictionary<string, string> { ["village"] = "Anegundi", ["plotArea"] = "123.45" }),
+            BbmpZoning = new(new Dictionary<string, string> { ["corporation"] = "South", ["roadWidth"] = "9" })
+        };
+        workbook.Save(WorkbookPath, project with { Details = project.Details with { Profile = profile } });
+        var saved = workbook.Open(WorkbookPath);
+        Assert.Equal(PlanningAuthority.Hampi, saved.Details.Profile.ZoningAuthority);
+        var changed = saved.Details.Profile with { ZoningAuthority = PlanningAuthority.BBMP };
+        workbook.Save(WorkbookPath, saved with { Details = saved.Details with { Profile = changed } });
+        var reopened = workbook.Open(WorkbookPath).Details.Profile;
+        Assert.Equal(PlanningAuthority.BBMP, reopened.ZoningAuthority);
+        Assert.Equal(12m, reopened.Zoning!.BuildingHeight);
+        Assert.Equal("Anegundi", reopened.HampiZoning!.Values["village"]);
+        Assert.Equal("123.45", reopened.HampiZoning.Values["plotArea"]);
+        Assert.Equal("South", reopened.BbmpZoning!.Values["corporation"]);
+    }
+
+    [Fact]
     public void ProjectSurveyAndZoningRoundTripWithoutChangingOtherDetails()
     {
         var project = workbook.Create(WorkbookPath, Details);

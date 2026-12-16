@@ -1,3 +1,4 @@
+using Esti.Domain;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 
@@ -7,7 +8,7 @@ public partial class App : Microsoft.UI.Xaml.Application
 {
     private ProjectWindow? window;
     private CalculatorWindow? calculator;
-    private HospetZoningWindow? zoning;
+    private Window? zoning;
 
     /// <summary>The app's local diagnostic log, in the same data folder as preferences and office records.</summary>
     internal static DiagnosticLog Log { get; } = new(Path.Combine(ProjectWindow.DataFolder(), "logs"));
@@ -40,6 +41,34 @@ public partial class App : Microsoft.UI.Xaml.Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         var commandLine = Environment.GetCommandLineArgs();
+        var regional = commandLine is [_, "--belagavi-zoning"] || File.Exists(Path.Combine(AppContext.BaseDirectory, "belagavi-zoning.mode"))
+            ? RegionalPlanningArea.Belagavi : commandLine is [_, "--hubballi-zoning"] ||
+                File.Exists(Path.Combine(AppContext.BaseDirectory, "hubballi-zoning.mode"))
+                ? RegionalPlanningArea.HubballiDharwad : (RegionalPlanningArea?)null;
+        if (regional is { } city)
+        {
+            zoning = new RegionalZoningWindow(city);
+            zoning.Closed += (_, _) => Exit();
+            zoning.Activate();
+            return;
+        }
+
+        if (commandLine is [_, "--bbmp-zoning"] || File.Exists(Path.Combine(AppContext.BaseDirectory, "bbmp-zoning.mode")))
+        {
+            zoning = new BengaluruZoningWindow();
+            zoning.Closed += (_, _) => Exit();
+            zoning.Activate();
+            return;
+        }
+
+        if (commandLine is [_, "--hampi-zoning"] || File.Exists(Path.Combine(AppContext.BaseDirectory, "hampi-zoning.mode")))
+        {
+            zoning = new HampiZoningWindow();
+            zoning.Closed += (_, _) => Exit();
+            zoning.Activate();
+            return;
+        }
+
         if (commandLine is [_, "--hospet-zoning"] || File.Exists(Path.Combine(AppContext.BaseDirectory, "hospet-zoning.mode")))
         {
             zoning = new HospetZoningWindow();

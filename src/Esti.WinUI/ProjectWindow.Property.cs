@@ -74,22 +74,40 @@ public sealed partial class ProjectWindow
         if (project is not { } current || projectPath is not { } path) return;
 
         Show("project-zoning", "Project zoning", ProjectBreadcrumbs());
-        Workspace.Content = HospetZoningWindow.CreateContent(AppWindow.Id, embedded: true,
-            projectDetails: current.Details,
-            bindEditor: (read, changed, accept) =>
+        var stored = current.Details.Profile;
+        var authority = SummaryRow("Planning authority", stored.ZoningAuthority.ToString());
+        authority.Margin = new Microsoft.UI.Xaml.Thickness(WorkspaceSpacing.Padding, 0,
+            WorkspaceSpacing.Padding, WorkspaceSpacing.Related);
+        var layout = new Grid { Children = { authority } };
+        layout.RowDefinitions.Add(new() { Height = Microsoft.UI.Xaml.GridLength.Auto });
+        layout.RowDefinitions.Add(new());
+
+        var view = stored.ZoningAuthority switch
+        {
+            PlanningAuthority.Hampi => HampiZoningWindow.CreateContent(AppWindow.Id, stored.HampiZoning,
+                (read, changed, accept) => Bind(p => p with { HampiZoning = read() }, changed, accept)),
+            PlanningAuthority.BBMP => BengaluruZoningWindow.CreateContent(AppWindow.Id, stored.BbmpZoning,
+                (read, changed, accept) => Bind(p => p with { BbmpZoning = read() }, changed, accept)),
+            _ => HospetZoningWindow.CreateContent(AppWindow.Id, projectDetails: current.Details,
+                bindEditor: (read, changed, accept) => Bind(p => p with { Zoning = read() }, changed, accept))
+        };
+        Grid.SetRow(view, 1);
+        layout.Children.Add(view);
+        Workspace.Content = layout;
+
+        void Bind(Func<ProjectProfile, ProjectProfile> apply, Func<bool> changed, Action accept)
+        {
+            if (readOnly) return;
+            hasPendingEdit = changed;
+            SaveEditor = () =>
             {
-                if (readOnly) return;
-                hasPendingEdit = changed;
-                SaveEditor = () =>
-                {
-                    var settings = read();
-                    var profile = project!.Details.Profile with { Zoning = settings };
-                    project = workbook.Save(path, project with { Details = project.Details with { Profile = profile } });
-                    accept();
-                    ReportStatus("Project zoning saved.");
-                    return Task.CompletedTask;
-                };
-                SetFormActions(Action("Save project zoning", SaveEditor, true));
-            });
+                var profile = apply(project!.Details.Profile);
+                project = workbook.Save(path, project with { Details = project.Details with { Profile = profile } });
+                accept();
+                ReportStatus("Project zoning saved.");
+                return Task.CompletedTask;
+            };
+            SetFormActions(Action("Save project zoning", SaveEditor, true));
+        }
     }
 }

@@ -214,7 +214,7 @@ public sealed partial class ProjectWindow : Window
         "branded-works" => BrandedWorksLink,
         "Company settings" => CompanyLink, "Clients" => ClientsLink, "Contractors" => ContractorsLink,
         "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem,
-        "zoning" => ZoningLink, "support" => SupportLink, _ => HasWorkbook && ProjectTab(section) is not null ? ProjectLink : null
+        "zoning" => ZoningLink, "hampi-zoning" => HampiZoningLink, "bbmp-zoning" => BengaluruZoningLink, "support" => SupportLink, _ => HasWorkbook && ProjectTab(section) is not null ? ProjectLink : null
     };
 
     private BreadcrumbStep[] ProjectBreadcrumbs()
@@ -283,6 +283,16 @@ public sealed partial class ProjectWindow : Window
             else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
             else if (section == "rates") ShowRateCard();
             else if (section == "settings") ShowAppearance();
+            else if (section == "bbmp-zoning")
+            {
+                Show("bbmp-zoning", "BBMP zoning", showProjectTabs: false);
+                Workspace.Content = BengaluruZoningWindow.CreateContent(AppWindow.Id);
+            }
+            else if (section == "hampi-zoning")
+            {
+                Show("hampi-zoning", "Hampi zoning", showProjectTabs: false);
+                Workspace.Content = HampiZoningWindow.CreateContent(AppWindow.Id);
+            }
             else if (section == "zoning")
             {
                 Show("zoning", "Zoning regulations", showProjectTabs: false);
@@ -477,7 +487,7 @@ public sealed partial class ProjectWindow : Window
                 return body;
             }
             var projectCard = Section("Identity and site", [("Project name", details.Name), ("Project number", details.Number),
-                ("Location", details.Location)]);
+                ("Location", details.Location), ("Planning authority", p.ZoningAuthority.ToString())]);
             var scopeCard = Section("Description", [("Scope and exclusions", p.Scope)]);
             var clientCard = Section("Client", [("Client", details.Client), ("Address", p.ClientAddress), ("Contact person", p.ClientContact),
                 ("Requisition reference", p.ClientReference), .. PartyRows(p.ClientDirectoryDetails, withAddressAndContact: false)],
@@ -508,6 +518,11 @@ public sealed partial class ProjectWindow : Window
         number.IsReadOnly = creating || details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase);
         if (creating) number.PlaceholderText = "Assigned when saved";
         var location = AddText(identity, "Location", details.Location);
+        var authority = AddChoice(identity, "Planning authority",
+            creating ? "" : details.Profile.ZoningAuthority.ToString(), Enum.GetNames<PlanningAuthority>());
+        AutomationProperties.SetName(authority, "Planning authority");
+        AutomationProperties.SetIsRequiredForForm(authority, true);
+        authority.PlaceholderText = "Select an authority";
         var site = AddText(property.Sections[0], "Site address", details.Profile.SiteAddress);
         var scope = AddText(description, "Scope and exclusions", details.Profile.Scope);
         scope.AcceptsReturn = true;
@@ -558,6 +573,8 @@ public sealed partial class ProjectWindow : Window
                 Profile = details.Profile with
                 {
                     Contractor = (string?)contractor.SelectedItem ?? "", SiteAddress = site.Text, Scope = scope.Text,
+                    ZoningAuthority = Enum.TryParse<PlanningAuthority>(authority.SelectedItem as string, out var selectedAuthority)
+                        ? selectedAuthority : details.Profile.ZoningAuthority,
                     Engineer = preparer, CheckedBy = (string?)checker.SelectedItem ?? "",
                     ClientAddress = address?.Text ?? clientDetails?.Address ?? "",
                     ClientContact = contact?.Text ?? clientDetails?.Contact ?? "", ClientReference = reference.Text,
@@ -581,6 +598,13 @@ public sealed partial class ProjectWindow : Window
                 FocusWhenLoaded(name);
             }
             if (!CheckRequiredName(name, "Enter a project name.")) return;
+            if (authority.SelectedItem is not string selected || !Enum.TryParse<PlanningAuthority>(selected, out _))
+            {
+                sections.SelectedIndex = 0;
+                ReportStatus("Select a planning authority.");
+                FocusWhenLoaded(authority);
+                return;
+            }
             var input = Read();
             input = (input with { Profile = input.Profile with { Property = property.Read() } }).Validated();
             if (profile.Company.Name.Length > 0)
