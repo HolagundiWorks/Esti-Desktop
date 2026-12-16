@@ -30,10 +30,10 @@ public sealed partial class ProjectWindow
             Style = (Style)CarbonDesktop.Resources["WorkspaceBrandImage"] };
         page.Children.Add(logo);
         page.Children.Add(SectionHeading("About ESTI"));
-        page.Children.Add(Label("Developed by Vishwabhiram D Holagundi"));
-        page.Children.Add(Label("vishwabhiram@gmail.com"));
-        page.Children.Add(Actions(Action("Developer GitHub", () => Launch("https://github.com/HolagundiWorks")),
-            Action("Email developer", () => Launch("mailto:vishwabhiram@gmail.com"))));
+        page.Children.Add(Label($"Developed by {ToolWindows.DeveloperName}"));
+        page.Children.Add(Label(ToolWindows.DeveloperEmail));
+        page.Children.Add(Actions(Action("Developer GitHub", () => Launch(ToolWindows.DeveloperGitHub)),
+            Action("Email developer", () => Launch($"mailto:{ToolWindows.DeveloperEmail}"))));
         page.Children.Add(Label($"Version {ProductVersion}"));
         page.Children.Add(Label($"{RuntimeInformation.OSDescription} · {RuntimeInformation.ProcessArchitecture} · {RuntimeInformation.FrameworkDescription}"));
         page.Children.Add(Actions(Action("Export diagnostics…", ExportDiagnostics),

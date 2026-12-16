@@ -102,6 +102,7 @@
     <Color x:Key="CarbonRed60">#DA1E28</Color>
     <Color x:Key="CarbonRed50">#FA4D56</Color>
     <FontFamily x:Key="EstiFont">ms-appx:///Assets/IBMPlexSans-Regular.ttf#IBM Plex Sans</FontFamily>
+    <FontFamily x:Key="EstiCondensedFont">ms-appx:///Assets/IBMPlexSansCondensed-Regular.ttf#IBM Plex Sans Condensed</FontFamily>
     <FontFamily x:Key="EstiLightFont">ms-appx:///Assets/IBMPlexSans-Light.ttf#IBM Plex Sans</FontFamily>
     <FontFamily x:Key="EstiExtraLightItalicFont">ms-appx:///Assets/IBMPlexSans-ExtraLightItalic.ttf#IBM Plex Sans</FontFamily>
     <x:Double x:Key="EstiCalculatorResultSize">16</x:Double>

@@ -2,6 +2,10 @@
 
 This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project and resource infrastructure, Phase 2 makes measurements usable, and Phase 3 delivers the traditional estimating workflow before drawing takeoff. Existing estimate records are part of the foundation. Each phase closes with an observable result. Dates and performance thresholds depend on implementation evidence.
 
+## Zoning regulations
+
+Hospet is the first planning authority in ESTI and is also available as a standalone app. BBMP is the next ruleset. Establish the applicable official Bangalore regulations, jurisdiction and amendment dates before implementing FAR, coverage, setbacks, parking and PDF reports. Verify boundary values and representative sites using source examples, and keep the BBMP calculations independent of the Hospet tables.
+
 ## Status and next work
 
 | Item | Status | Evidence or action |

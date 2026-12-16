@@ -214,7 +214,7 @@ public sealed partial class ProjectWindow : Window
         "branded-works" => BrandedWorksLink,
         "Company settings" => CompanyLink, "Clients" => ClientsLink, "Contractors" => ContractorsLink,
         "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem,
-        "support" => SupportLink, _ => HasWorkbook && ProjectTab(section) is not null ? ProjectLink : null
+        "zoning" => ZoningLink, "support" => SupportLink, _ => HasWorkbook && ProjectTab(section) is not null ? ProjectLink : null
     };
 
     private BreadcrumbStep[] ProjectBreadcrumbs()
@@ -282,6 +282,11 @@ public sealed partial class ProjectWindow : Window
             else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
             else if (section == "rates") ShowRateCard();
             else if (section == "settings") ShowAppearance();
+            else if (section == "zoning")
+            {
+                Show("zoning", "Zoning regulations", showProjectTabs: false);
+                Workspace.Content = HospetZoningWindow.CreateContent(AppWindow.Id, embedded: true);
+            }
             else if (section == "support") ShowSupport();
             else ShowProjects();
         });

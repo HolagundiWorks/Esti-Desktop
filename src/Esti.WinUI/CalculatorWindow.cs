@@ -155,6 +155,27 @@ internal sealed partial class CalculatorWindow : Window
         layout.Children.Add(note);
         Grid.SetRow(inputHost, 1);
         layout.Children.Add(inputHost);
+        var developer = new Button
+        {
+            Content = new FontIcon { Glyph = "\uE946" },
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top
+        };
+        ToolWindows.StyleControl(developer);
+        AutomationProperties.SetName(developer, "About Archi Calc");
+        ToolTipService.SetToolTip(developer, "About Archi Calc");
+        developer.Click += async (_, _) =>
+        {
+            var about = new ContentDialog
+            {
+                XamlRoot = layout.XamlRoot,
+                Title = "About Archi Calc",
+                Content = ToolWindows.DeveloperCredit(),
+                CloseButtonText = "Close"
+            };
+            await about.ShowAsync();
+        };
+        layout.Children.Add(developer);
         ToolWindows.Prepare(this, WithBottomPane(layout), "ESTI · Architect Calculator", CalculatorWidth, CalculatorHeight,
             ElementTheme.Default, showPin: true, stripTitle: "Archi Calc");
         if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)

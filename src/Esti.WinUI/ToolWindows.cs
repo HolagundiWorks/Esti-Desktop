@@ -76,8 +76,19 @@ internal static class ToolWindows
         return block;
     }
 
+    internal const string DeveloperName = "Vishwabhiram D Holagundi";
+    internal const string DeveloperEmail = "vishwabhiram@gmail.com";
+    internal const string DeveloperGitHub = "https://github.com/HolagundiWorks";
+
+    internal static TextBlock DeveloperCredit()
+    {
+        var credit = Caption($"Developed by {DeveloperName} · {DeveloperEmail} · github.com/HolagundiWorks");
+        credit.TextWrapping = TextWrapping.Wrap;
+        return credit;
+    }
+
     public static void Prepare(Window window, FrameworkElement root, string title,
-        int width, int height, ElementTheme theme, bool showPin = false, string stripTitle = "")
+        int width, int height, ElementTheme theme, bool showPin = false, string stripTitle = "", FontFamily? stripFont = null)
     {
         window.Title = title;
         var layout = new Grid();
@@ -117,6 +128,15 @@ internal static class ToolWindows
                 presenter.IsMaximizable = false;
                 window.ExtendsContentIntoTitleBar = true;
                 var strip = new TitleBar { LeftHeader = pin, Title = stripTitle };
+                if (stripFont is not null)
+                {
+                    var label = Body(stripTitle);
+                    label.FontFamily = stripFont;
+                    label.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
+                    label.VerticalAlignment = VerticalAlignment.Center;
+                    strip.Title = "";
+                    strip.Content = label;
+                }
                 layout.Children.Insert(0, strip);
                 window.SetTitleBar(strip);
             }

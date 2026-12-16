@@ -64,15 +64,29 @@ Save the project first. In **Estimates**, choose **New estimate** and enter the 
 
 Use **SOR reference** in the bottom bar to show or hide the read-only guide. Select a rate version, browse by chapter, or search by code or text. Select a work item to see its specification, unit, rate and source. Hiding the guide preserves the version, search and selection. To add work to a project, use the catalogue picker under **Design and specifications**.
 
-### Standalone ESTI Calculator
+### Standalone Archi Calc
 
-Choose **ESTI Calculator** from the Windows Start menu. It runs independently of ESTI. Use the floating-window icon to keep it above other apps. The window opens at 260 × 260 DIP and expands to 260 × 520 DIP when a bottom pane opens, subject to the available screen space.
+Install Archi Calc with its own setup and choose **Archi Calc** from the Windows Start menu. It runs independently of ESTI. Use the floating-window icon to keep it above other apps. The window opens at 260 × 260 DIP and expands to 260 × 520 DIP when a bottom pane opens, subject to the available screen space.
 
 - **Calculator.** Enter dimensions at the bottom, separated by `x` or `*`. Use `'` for feet and `"` for inches, as in `10'6" x 20'`. One factor gives length, two give area and three or more give volume. The answer appears above the input, with Metric above Imperial and a horizontal divider between them. Units appear beside each value, such as `m²` and `ft²`, or `m³` and `ft³`.
 - **Linear measurements.** The Imperial result uses `'` for feet and `"` for inches, such as `12' 6 1/2"`. Fractions display diagonally and round to the nearest 1/16 inch. Selecting that result copies decimal feet for numeric fields.
 - **Calculator shortcuts.** Enter evaluates and leaves the value in the input so you can continue with an operator. Esc clears it. Click a result to copy its number or double-click it to add the value to the next blank Saved Numbers cell. Imperial lengths are saved as decimal feet. Arithmetic and brackets are supported, as in `(2 + 3) x 4`.
 
 Use the **History** and **Saved numbers** icons below the input to switch the bottom pane. Select the active icon again to collapse it. **History** displays the last 50 calculations recorded with **Enter**, with each expression above its result. Select a history entry to reload it. In **Saved numbers**, type values directly into blank cells. Press **Enter** to move down or **Ctrl+Enter** to load a number into the calculator. Each pane has a trash icon to clear its entries. Both sets of entries stay available while the calculator window is open.
+
+### Hospet Zoning Calculator
+
+After selecting **Calculate all**, choose **Export PDF** to save the site inputs, calculation results, source notes and the **Documents required** checklist. Changing an input clears the results until you calculate again.
+
+The **Deviation comparison** card shows the applicable Table 3 values beside a requested planning scenario with a 5% relative increase in FAR and a 20% relative increase in ground coverage. For example, 60% coverage becomes 72%. Confirm whether any deviation is permissible for the project with HUDA.
+
+In ESTI, open **Zoning regulations** from the sidebar and select **Hospet** under **Planning authority**. To use the same calculator independently, install the separate setup and open **Hospet Zoning Regulations** from the Windows Start menu. Enter the project use, **North–south (m)** and **East–west (m)** dimensions, and building height in **Site inputs**. Select each boundary's road width or **No road**. The widest road becomes **Front** and the next widest becomes **Front 2**. For tied widest roads, select the primary front. Plot area is north–south × east–west for a rectangular site. A north or south front uses the east–west dimension as frontage and the north–south dimension as depth. An east or west front reverses those roles. **Controlling setbacks** shows the derived primary frontage and depth. Front 2 uses the depth perpendicular to its own road. Choose a specific **Building use** in **Site inputs**. It supplies the FAR and setback group, parking occupancy and corridor category. Enter any required parking area, bed count, room count or dwelling counts in **Parking inputs** within the site panel. Select **Calculate all** to see FAR, setbacks, building lines, parking and corridor width on the same page.
+
+Setbacks use the depth inward from each road-facing boundary. Each road direction has a row with its width and classification. For Table 18, the four listed road widths match exactly. Select the authority-confirmed Table 18 row for a national highway, state highway or major district road. The controlling setback is the larger of the exterior setback and the centreline requirement measured back from the plot boundary. Open **Surveyed centreline distances** to enter measured offsets. When an offset is blank, the calculator marks the result as estimated using half the road width.
+
+The ruleset uses [Hospet Local Planning Area Master Plan (Revision 1), Annexure II](https://indiapropertyregister.com/files/plans/7f073dc0cbcb0fbee5777ddde005fff396c049231e7f3f84dbf21791b5345d58.pdf#page=26), printed pages 102–104 and 109–110. Table 1 values are read in metres, following its column headings and notes. Table 2 uses 4.5 m on all sides above 15 m through 18 m, and 5 m above 18 m through 21 m. Table 3 uses the plot-area band for coverage and reduces FAR to the road-width band when the road is narrower than required. The footprint shown is based on coverage alone. Table 11 rounds partial car spaces up, applies the shop exception and hospital or nursing-home area minimum, and estimates the scooter and cycle allocation as 25% of car parking area.
+
+These calculations cover the cited tables for preliminary design. Confirm the permitted use, height restrictions, setbacks, parking layout and other site-specific rules with HUDA before filing. Check applicable updates, including the [May 2026 Karnataka zoning notification](https://egazette.servantsofknowledge.in/details/in.gazette.karnataka_eo.2026-05-22.10356/), against the plot and proposal.
 
 ### Building and levels
 

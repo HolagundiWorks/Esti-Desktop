@@ -4,7 +4,14 @@ Use the pinned SDK and PowerShell 7.2 or later. Build the existing WPF installer
 
 CI performs locked restore, build, tests and dependency vulnerability checks. The packaging workflow produces review artifacts with the catalogue excluded. It does not publish releases. Source catalogue redistribution requires a separate decision. Review the [readiness checklist](product-readiness-checklist.md) before promotion.
 
-The 1.0.2-beta.8 Windows x64 WinUI acceptance build installs an **ESTI Calculator** Start menu shortcut alongside **ESTI WinUI Beta**. ESTI's bottom bar retains the read-only SOR reference. WinUI remains on the prerelease channel under the [desktop migration gates](../roadmap.md#winui-3-migration). Package the local acceptance build with the catalogue and the reviewed hcwCAD-KIT AutoCAD 1.0.0 archive. The [qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md) covers earlier package verification and open public distribution gates.
+ESTI WinUI, Archi Calc and Hospet Zoning Regulations have separate setup and uninstall identities. The companions share the self-contained WinUI runtime and start directly in their tool. Their packages omit the ESTI rate catalogue and CAD Kit. ESTI retains its read-only SOR reference and includes the Hospet calculator in its navigation. The WinUI release continues under the [desktop migration gates](../roadmap.md#winui-3-migration). Use `-CadKitBundle` for an ESTI release that requires the reviewed CAD archive.
+
+Build companion installers with the same NSIS tool and pinned SDK as ESTI.
+
+```powershell
+./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product ArchiCalc -Output ./artifacts/Archi-Calc-Setup-x64.exe
+./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HospetZoning -Output ./artifacts/Hospet-Zoning-Setup-x64.exe
+```
 
 From the repository root, use the SDK declared in [global.json](../../global.json) and supply the path to the NSIS compiler. Omit `-WinUIPreview` for the WPF installer. Use `-Portable` in place of `-MakeNsis` for a ZIP. Supply `-CadKitBundle` only for a reviewed companion archive.
 

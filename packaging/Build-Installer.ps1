@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = "Installer")][string]$MakeNsis,
     [Parameter(Mandatory = $true, ParameterSetName = "Portable")][switch]$Portable,
     [switch]$WinUIPreview,
+    [ValidateSet('Esti', 'ArchiCalc', 'HospetZoning')][string]$Product = 'Esti',
     [Parameter(Mandatory = $true)][string]$Output,
     [string]$Dotnet = "dotnet",
     [ValidatePattern('^\d{1,4}\.\d{1,4}\.\d{1,4}(-[A-Za-z0-9]+(\.[A-Za-z0-9]+)*)?$')][string]$Version,
@@ -20,7 +21,12 @@ if (!$Version) {
 $scratch = [IO.Directory]::CreateTempSubdirectory("esti-installer-").FullName
 $publish = Join-Path $scratch "publish"
 $build = Join-Path $scratch "build"
-$desktop = if ($WinUIPreview) { "Esti.WinUI" } else { "Esti.Desktop" }
+$companion = $Product -ne "Esti"
+if ($companion -and ($Portable -or $CadKitBundle.Count -gt 0)) {
+    throw "Companion releases use separate installers and do not include CAD Kit."
+}
+$catalogueOmitted = $OmitCatalogue.IsPresent -or $companion
+$desktop = if ($WinUIPreview -or $companion) { "Esti.WinUI" } else { "Esti.Desktop" }
 $project = Join-Path $repo "src/$desktop/$desktop.csproj"
 $cadComponents = @()
 $cadHosts = @{}
@@ -48,12 +54,12 @@ foreach ($bundle in $CadKitBundle) {
         hashes = @(@{ alg = "SHA-256"; content = $hash })
         licenses = @(@{ expression = "MIT AND Apache-2.0" }) }
 }
-& $Dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path $build -o $publish -p:EstiInstaller=true -p:RestoreLockedMode=true "-p:Version=$Version" "-p:EstiOmitCatalogue=$($OmitCatalogue.IsPresent)"
+& $Dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path $build -o $publish -p:EstiInstaller=true -p:RestoreLockedMode=true "-p:Version=$Version" "-p:EstiOmitCatalogue=$catalogueOmitted"
 if ($LASTEXITCODE -ne 0) { throw "Windows publish failed." }
 if ($cadComponents.Count -gt 0) {
     Copy-Item -LiteralPath (Join-Path $repo "docs/cad-kit-takeoff-plan.md") -Destination (Join-Path $publish "CAD-KIT/README.md")
 }
-if ($WinUIPreview) {
+if ($WinUIPreview -or $companion) {
     foreach ($file in "Esti.WinUI.pri", "App.xbf", "ProjectWindow.xbf") {
         if (!(Test-Path -LiteralPath (Join-Path $publish $file))) { throw "WinUI publish is missing $file." }
     }
@@ -63,9 +69,13 @@ foreach ($notice in "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md") {
     Copy-Item -LiteralPath (Join-Path $repo $notice) -Destination $publish
 }
 Copy-Item -LiteralPath (Join-Path $repo "src/Esti.UI.Carbon/Fonts/OFL.txt") -Destination (Join-Path $publish "IBM-Plex-OFL.txt")
-$channel = if ($Version.Contains("-") -or $WinUIPreview) { "prerelease" } else { "stable" }
-@{ version = $Version; channel = $channel; runtime = "win-x64"; application = $desktop
-    includesCatalogue = -not $OmitCatalogue.IsPresent } |
+if ($companion) {
+    $mode = if ($Product -eq "ArchiCalc") { "archi-calc.mode" } else { "hospet-zoning.mode" }
+    New-Item -Path (Join-Path $publish $mode) -ItemType File | Out-Null
+}
+$channel = if ($Version.Contains("-") -or $WinUIPreview -or $companion) { "prerelease" } else { "stable" }
+@{ version = $Version; channel = $channel; runtime = "win-x64"; application = $(if ($companion) { $Product } else { $desktop })
+    includesCatalogue = -not $catalogueOmitted } |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $publish "release.json") -Encoding utf8
 
 $assetsFile = Get-ChildItem -LiteralPath $build -Filter project.assets.json -Recurse |
@@ -137,7 +147,9 @@ $commands += foreach ($folder in Get-ChildItem -LiteralPath $publish -Directory 
 Set-Content -LiteralPath $uninstall -Value $commands -Encoding utf8
 $fileVersion = ($Version -split "-", 2)[0] + ".0"
 $nsisArguments = @("/DPAYLOAD=$publish", "/DSETUP=$setup", "/DFILES=$uninstall", "/DAPPVERSION=$Version", "/DFILEVERSION=$fileVersion")
-if ($WinUIPreview) { $nsisArguments += "/DWINUI=1" }
+if ($Product -eq "ArchiCalc") { $nsisArguments += "/DARCHICALC=1" }
+elseif ($Product -eq "HospetZoning") { $nsisArguments += "/DHOSPETZONING=1" }
+elseif ($WinUIPreview) { $nsisArguments += "/DWINUI=1" }
 $nsisArguments += Join-Path $PSScriptRoot "Esti.nsi"
 & $MakeNsis @nsisArguments
 if ($LASTEXITCODE -ne 0) { throw "NSIS compilation failed." }

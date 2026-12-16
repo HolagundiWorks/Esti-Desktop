@@ -7,6 +7,7 @@ public partial class App : Microsoft.UI.Xaml.Application
 {
     private ProjectWindow? window;
     private CalculatorWindow? calculator;
+    private HospetZoningWindow? zoning;
 
     /// <summary>The app's local diagnostic log, in the same data folder as preferences and office records.</summary>
     internal static DiagnosticLog Log { get; } = new(Path.Combine(ProjectWindow.DataFolder(), "logs"));
@@ -38,7 +39,16 @@ public partial class App : Microsoft.UI.Xaml.Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        if (Environment.GetCommandLineArgs() is [_, "--calculator"])
+        var commandLine = Environment.GetCommandLineArgs();
+        if (commandLine is [_, "--hospet-zoning"] || File.Exists(Path.Combine(AppContext.BaseDirectory, "hospet-zoning.mode")))
+        {
+            zoning = new HospetZoningWindow();
+            zoning.Closed += (_, _) => Exit();
+            zoning.Activate();
+            return;
+        }
+
+        if (commandLine is [_, "--calculator"] || File.Exists(Path.Combine(AppContext.BaseDirectory, "archi-calc.mode")))
         {
             calculator = new CalculatorWindow();
             calculator.Closed += (_, _) => Exit();
