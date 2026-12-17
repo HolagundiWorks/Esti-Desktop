@@ -69,13 +69,16 @@ public sealed partial class ProjectWindow
         throw new ArgumentException($"Enter a positive value for {field.Header}.");
     }
 
+    private static string AuthorityName(PlanningAuthority authority) =>
+        authority == PlanningAuthority.HubballiDharwad ? "Hubballi–Dharwad" : authority.ToString();
+
     private void ShowProjectZoning()
     {
         if (project is not { } current || projectPath is not { } path) return;
 
         Show("project-zoning", "Project zoning", ProjectBreadcrumbs());
         var stored = current.Details.Profile;
-        var authority = SummaryRow("Planning authority", stored.ZoningAuthority.ToString());
+        var authority = SummaryRow("Planning authority", AuthorityName(stored.ZoningAuthority));
         authority.Margin = new Microsoft.UI.Xaml.Thickness(WorkspaceSpacing.Padding, 0,
             WorkspaceSpacing.Padding, WorkspaceSpacing.Related);
         var layout = new Grid { Children = { authority } };
@@ -85,9 +88,13 @@ public sealed partial class ProjectWindow
         var view = stored.ZoningAuthority switch
         {
             PlanningAuthority.Hampi => HampiZoningWindow.CreateContent(AppWindow.Id, stored.HampiZoning,
-                (read, changed, accept) => Bind(p => p with { HampiZoning = read() }, changed, accept)),
+                (read, changed, accept) => Bind(p => p with { HampiZoning = read() }, changed, accept), current.Details),
             PlanningAuthority.BBMP => BengaluruZoningWindow.CreateContent(AppWindow.Id, stored.BbmpZoning,
-                (read, changed, accept) => Bind(p => p with { BbmpZoning = read() }, changed, accept)),
+                (read, changed, accept) => Bind(p => p with { BbmpZoning = read() }, changed, accept), current.Details),
+            PlanningAuthority.Belagavi => RegionalZoningWindow.CreateContent(AppWindow.Id, RegionalPlanningArea.Belagavi,
+                stored.BelagaviZoning, (read, changed, accept) => Bind(p => p with { BelagaviZoning = read() }, changed, accept), current.Details),
+            PlanningAuthority.HubballiDharwad => RegionalZoningWindow.CreateContent(AppWindow.Id, RegionalPlanningArea.HubballiDharwad,
+                stored.HubballiDharwadZoning, (read, changed, accept) => Bind(p => p with { HubballiDharwadZoning = read() }, changed, accept), current.Details),
             _ => HospetZoningWindow.CreateContent(AppWindow.Id, projectDetails: current.Details,
                 bindEditor: (read, changed, accept) => Bind(p => p with { Zoning = read() }, changed, accept))
         };

@@ -19,7 +19,8 @@ internal sealed class BengaluruZoningWindow : Window
         1120, 760, ElementTheme.Default, showPin: true, stripTitle: "BBMP Zoning");
 
     internal static FrameworkElement CreateContent(Microsoft.UI.WindowId owner,
-        ProjectZoningDraft? draft = null, Action<Func<ProjectZoningDraft>, Func<bool>, Action>? bind = null)
+        ProjectZoningDraft? draft = null, Action<Func<ProjectZoningDraft>, Func<bool>, Action>? bind = null,
+        ProjectDetails? projectDetails = null, ByloFormContext? bylo = null)
     {
         var corporation = Choice("City corporation", ["Central", "North", "South", "East", "West"]);
         var location = Field("Ward, locality or survey number (optional)");
@@ -32,6 +33,7 @@ internal sealed class BengaluruZoningWindow : Window
         var ew = Field("East–west dimension (m)");
         var side = Choice("Single side setback", ["Left", "Right"]);
         var height = Field("Height above parking stilt (m)");
+        if (bylo is not null) height.Text = "10";
         var stilt = Field("Parking-only stilt height (m, optional)");
         var buildingLine = Field("Confirmed building line from plot boundary (m, optional)");
         var complex = new CheckBox { Content = "Corner plot, irregular site, private access, road widening or special overlay" };
@@ -52,20 +54,20 @@ internal sealed class BengaluruZoningWindow : Window
         }
         var calculate = new Button { Content = "Calculate", Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         var export = new Button { Content = "Export PDF…", IsEnabled = false };
-        var resultBody = new StackPanel { Spacing = WorkspaceSpacing.Related };
+        var resultBody = new ZoningResults();
         ReportDocument? report = null;
         IReadOnlyList<BengaluruUse> choices = [];
 
         var form = new StackPanel { Spacing = WorkspaceSpacing.Gutter, Children =
         {
-            Section("Parcel and land use", Pair(corporation, location), Pair(zone, ring), Pair(plot, road),
-                Pair(ns, ew), front, complex, use, screening),
+            Section("Site inputs", Pair(corporation, location), Pair(zone, ring), plot,
+                Pair(ns, ew), ToolWindows.Divider(), ToolWindows.Heading("Road frontage"), Pair(front, road), complex, use, screening),
             Section("Building proposal", Pair(height, stilt), side, buildingLine, Pair(floorArea, footprint),
                 parkingArea, Pair(small, regular), otherDwellings, legacy,
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related, Children = { calculate, export } }, status)
         } };
         var page = new WorkspaceGrid(WorkspaceComposition.ListDetail, WorkspaceSpacing.Gutter)
-            { Children = { form, Section("Development limits", resultBody) } };
+            { Children = { form, resultBody } };
         var sources = new StackPanel { Spacing = WorkspaceSpacing.Micro, Children =
         {
             ToolWindows.Divider(),
@@ -74,7 +76,7 @@ internal sealed class BengaluruZoningWindow : Window
             ToolWindows.DeveloperCredit()
         } };
         var root = new StackPanel { Padding = ToolWindows.PagePadding, Spacing = WorkspaceSpacing.Gutter,
-            Children = { ToolWindows.Heading("BBMP zoning"), page, sources } };
+            Children = { page, sources } };
 
         foreach (var field in new[] { plot, road, ns, ew }) field.TextChanged += (_, _) => Refresh();
         foreach (var picker in new[] { corporation, zone, ring, front }) picker.SelectionChanged += (_, _) => Refresh();
@@ -109,6 +111,7 @@ internal sealed class BengaluruZoningWindow : Window
         export.Click += async (_, _) =>
         {
             if (report is not { } snapshot) return;
+            snapshot = bylo?.IncludeProject(snapshot) ?? snapshot;
             export.IsEnabled = false;
             try
             {
@@ -128,6 +131,8 @@ internal sealed class BengaluruZoningWindow : Window
 
         small.Visibility = regular.Visibility = parkingArea.Visibility = otherDwellings.Visibility = Visibility.Collapsed;
         Refresh();
+        draft ??= bylo?.Draft;
+        bind ??= bylo?.Bind;
         if (bind is not null)
             ProjectZoningForm.Bind(draft, bind, use, Refresh,
                 ("corporation", corporation, false), ("location", location, false), ("zone", zone, false),
@@ -171,7 +176,7 @@ internal sealed class BengaluruZoningWindow : Window
         void Invalidate()
         {
             report = null;
-            resultBody.Children.Clear();
+            resultBody.Clear();
             status.Text = "";
             calculate.IsEnabled = SelectedUse().HasValue;
             export.IsEnabled = false;
@@ -196,6 +201,7 @@ internal sealed class BengaluruZoningWindow : Window
             var envelope = Math.Min(area, setbacks.Envelope(depth, width));
             var rows = new List<(string Label, string Value)>
             {
+                ("Plot area", Area(area)),
                 ("Base FAR", far?.ToString("0.00") ?? "Authority review at exactly 9 m road width"),
                 ("FAR-counted floor area", maximumFloorArea.HasValue ? Area(maximumFloorArea.Value) : "Authority review"),
                 ("Setback-limited footprint", Area(envelope)),
@@ -203,7 +209,17 @@ internal sealed class BengaluruZoningWindow : Window
                 ("Left setback", Metres(setbacks.Left)), ("Right setback", Metres(setbacks.Right)),
                 ("Proposed total height", Metres(aboveStilt + stiltHeight))
             };
+            if (line > 0) rows.Add(("Confirmed building line from boundary", Metres(line)));
+            var corridor = selected switch
+            {
+                BengaluruUse.House or BengaluruUse.Apartment => 1.2m,
+                BengaluruUse.Restaurant => 2m,
+                _ => 1.5m
+            };
+            rows.Add(("Minimum exit corridor", $"{Metres(corridor)} · RMP Table 24. Check exit count, accessibility and applicable fire rules."));
             if (aboveStilt + stiltHeight >= 15) rows.Add(("Fire and life safety", "National Building Code review required"));
+            if (mappedZone == BengaluruZone.ResidentialMain && roadWidth < 9 && aboveStilt + stiltHeight > 15)
+                rows.Add(("Height check", "Residential Main limits total height to 15 m on a road narrower than 9 m."));
             if (mappedZone == BengaluruZone.CommercialCentral && area <= 500 && aboveStilt <= 12)
                 rows.Add(("Commercial Central", "Confirm the zone-specific setback provision under §4.3.2 with the city corporation"));
             if (Optional(footprint) is { } proposedFootprint)
@@ -249,13 +265,6 @@ internal sealed class BengaluruZoningWindow : Window
                 rows.Add(("2003 Table 4 reference", reference is null ? "Table 4 covers buildings up to 9.5 m" :
                     $"Front {Metres(reference.Front)} · rear {Metres(reference.Rear)} · left {Metres(reference.Left)} · right {Metres(reference.Right)}"));
             }
-            resultBody.Children.Clear();
-            foreach (var (label, value) in rows)
-            {
-                var item = ToolWindows.Body($"{label} · {value}");
-                item.TextWrapping = TextWrapping.Wrap;
-                resultBody.Children.Add(item);
-            }
             var inputs = new List<(string Label, string Value)>
             {
                 ("City corporation", (string)corporation.SelectedItem), ("Parcel reference", location.Text),
@@ -264,14 +273,24 @@ internal sealed class BengaluruZoningWindow : Window
                 ("Front boundary", (string)front.SelectedItem), ("Existing road width", Metres(roadWidth)),
                 ("Survey dimensions", $"{Metres(depth)} depth × {Metres(width)} width"),
                 ("Height above stilt", Metres(aboveStilt)), ("Parking stilt height", Metres(stiltHeight)),
-                ("Confirmed building line", buildingLine.Text), ("Proposed FAR-counted floor area", floorArea.Text),
-                ("Proposed footprint", footprint.Text), ("Floor area assessed for parking", parkingArea.Text),
-                ("Small and regular dwellings", $"{small.Text} / {regular.Text}"),
-                ("Sources", "RMP 2015 and January / October 2026 Gazettes. 2003 byelaws for the reference comparison.")
+                ("Sources", "RMP 2015 and January / October 2026 Gazettes")
             };
+            if (projectDetails is { } project)
+                inputs.InsertRange(0, [("Project", project.Name), ("Project number", project.Number)]);
+            if (line > 0) inputs.Add(("Confirmed building line", Metres(line)));
+            if (Optional(floorArea) is { } enteredArea) inputs.Add(("Proposed FAR-counted floor area", Area(enteredArea)));
+            if (Optional(footprint) is { } enteredFootprint) inputs.Add(("Proposed footprint", Area(enteredFootprint)));
+            if (selected == BengaluruUse.Apartment)
+            {
+                inputs.Add(("Dwellings smaller than 50 m²", small.Text));
+                inputs.Add(("Dwellings over 50 m² and up to 150 m²", regular.Text));
+                if (otherDwellings.IsChecked == true) inputs.Add(("Includes other dwelling sizes", "Yes"));
+            }
+            else if (selected != BengaluruUse.House)
+                inputs.Add(("Floor area assessed for parking", Area(Required(parkingArea))));
+            if (legacy.IsChecked == true) inputs.Add(("Reference comparison", "2003 building byelaws, Table 4"));
             report = new ReportDocument("BBMP zoning calculation", "Preliminary screening · Confirm with the city corporation",
-                inputs, [new ReportTable("Development limits", [new("Measure", 44), new("Result", 56)],
-                    rows.Select(row => new ReportRow([row.Label, row.Value])).ToArray())]);
+                inputs, resultBody.Show(rows));
             export.IsEnabled = true;
             status.Text = "Confirm survey classification, special restrictions and parking layout before filing.";
         }

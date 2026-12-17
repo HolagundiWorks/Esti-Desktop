@@ -8,12 +8,12 @@ namespace Esti.WinUI;
 internal static class ProjectZoningForm
 {
     internal static void Bind(ProjectZoningDraft? draft, Action<Func<ProjectZoningDraft>, Func<bool>, Action> bind,
-        ComboBox building, Action refreshBuildingChoices, params (string Key, Control Field, bool Numeric)[] fields)
+        ComboBox? building, Action? refreshBuildingChoices, params (string Key, Control Field, bool Numeric)[] fields)
     {
         foreach (var (key, field, numeric) in fields)
         {
             if (draft?.Values.TryGetValue(key, out var value) != true) continue;
-            if (ReferenceEquals(field, building)) refreshBuildingChoices();
+            if (ReferenceEquals(field, building)) refreshBuildingChoices?.Invoke();
             switch (field)
             {
                 case TextBox text:
@@ -65,6 +65,7 @@ internal static class ProjectZoningForm
     private static string ChoiceKey(object? item) => item switch
     {
         HampiBuilding use => use.Name,
+        HospetSide side => side.ToString(),
         string text => text,
         _ => ""
     };

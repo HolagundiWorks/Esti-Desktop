@@ -3,6 +3,14 @@ Unicode true
   !define APPNAME "Archi Calc"
   !define APPKEY "HolagundiWorks.ArchiCalc"
   !define APPEXE "Esti.WinUI.exe"
+!else ifdef ZONING
+  !define APPNAME "BYLO Calc"
+  !define APPKEY "HolagundiWorks.Zoning"
+  !define APPEXE "Esti.WinUI.exe"
+!else ifdef KARNATAKAZONING
+  !define APPNAME "Karnataka General Zoning"
+  !define APPKEY "HolagundiWorks.KarnatakaZoning"
+  !define APPEXE "Esti.WinUI.exe"
 !else ifdef BELAGAVIZONING
   !define APPNAME "Belagavi Zoning Calculator"
   !define APPKEY "HolagundiWorks.BelagaviZoning"
@@ -45,8 +53,13 @@ OutFile "${SETUP}"
 InstallDir "$LOCALAPPDATA\Programs\${APPNAME}"
 InstallDirRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "InstallLocation"
 RequestExecutionLevel user
-Icon "..\assets\brand\icons\esti-blue.ico"
-UninstallIcon "..\assets\brand\icons\esti-blue.ico"
+!ifdef ZONING
+  Icon "..\assets\brand\icons\bylo-calc.ico"
+  UninstallIcon "..\assets\brand\icons\bylo-calc.ico"
+!else
+  Icon "..\assets\brand\icons\esti-blue.ico"
+  UninstallIcon "..\assets\brand\icons\esti-blue.ico"
+!endif
 
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
@@ -83,6 +96,10 @@ Section "Install"
   ${GetOptions} $0 "/Smoke" $1
   ${If} ${Errors}
     CreateShortCut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\${APPEXE}"
+    !ifdef ZONING
+    IfFileExists "$SMPROGRAMS\${APPNAME}.lnk" 0 +2
+    Delete "$SMPROGRAMS\Zoning Calculators.lnk"
+    !endif
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "DisplayName" "${APPNAME}"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "Publisher" "Vishwabhiram D Holagundi"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "DisplayVersion" "${APPVERSION}"

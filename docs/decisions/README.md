@@ -4,7 +4,11 @@ A decision record should name the owner, date, status, problem, options, decisio
 
 ## Baseline in use
 
+- [ADR 0022 BYLO project files](0022-bylo-project-files.md) records the standalone project format and export lifecycle.
+
 - [Hospet zoning calculation rules](../user/manual.md#hospet-zoning-calculator) records the companion's source tables, FAR road-width adjustment and parking rounding policy.
+
+- [Karnataka General Zoning calculation rules](../user/manual.md#karnataka-general-zoning) records jurisdiction, source tables and preliminary rounding policy.
 
 - [ADR 0021 WinUI chart library](0021-winui-charts.md) records library selection, offline use and licence handling.
 

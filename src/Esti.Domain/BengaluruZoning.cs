@@ -68,8 +68,9 @@ public static class BengaluruZoning
         if (area <= 0 || area > 4000 || depth <= 0 || width <= 0 || height <= 0 ||
             stilt is < 0 or > 3 || buildingLine < 0)
             throw new ArgumentException("Check the site dimensions, building height and parking stilt height.");
-        if (height + stilt > 15 || height > 12 && (area <= 250 || stilt > 0))
-            throw new ArgumentException("This height needs an authority review. The calculator covers up to 12 m above an eligible stilt and the no-stilt 12–15 m band on plots above 250 m².");
+        var totalHeight = height + stilt;
+        if (height > 12 && area <= 250)
+            throw new ArgumentException("This proposal exceeds the supported height for the plot size or parking stilt configuration.");
 
         var sides = area switch
         {
@@ -79,7 +80,25 @@ public static class BengaluruZoning
             _ => new BengaluruSetbacks(depth * .12m, depth * .08m, width * .08m, width * .08m)
         };
 
-        if (height > 12) sides = new(5, 5, 5, 5);
+        var highRise = totalHeight switch
+        {
+            <= 15 => 0,
+            <= 18 => 6,
+            <= 21 => 7,
+            <= 24 => 8,
+            <= 27 => 9,
+            <= 30 => 10,
+            <= 35 => 11,
+            <= 40 => 12,
+            <= 45 => 13,
+            <= 50 => 14,
+            _ => 16
+        };
+        if (highRise > 0) sides = new(highRise, highRise, highRise, highRise);
+        else if (totalHeight > 12 && area > 250)
+            sides = stilt > 0
+                ? new(Math.Max(1.5m, sides.Front), Math.Max(1, sides.Rear), Math.Max(1, sides.Left), Math.Max(1, sides.Right))
+                : new(5, 5, 5, 5);
         return sides with { Front = Math.Max(sides.Front, buildingLine) };
     }
 

@@ -487,7 +487,7 @@ public sealed partial class ProjectWindow : Window
                 return body;
             }
             var projectCard = Section("Identity and site", [("Project name", details.Name), ("Project number", details.Number),
-                ("Location", details.Location), ("Planning authority", p.ZoningAuthority.ToString())]);
+                ("Location", details.Location), ("Planning authority", AuthorityName(p.ZoningAuthority))]);
             var scopeCard = Section("Description", [("Scope and exclusions", p.Scope)]);
             var clientCard = Section("Client", [("Client", details.Client), ("Address", p.ClientAddress), ("Contact person", p.ClientContact),
                 ("Requisition reference", p.ClientReference), .. PartyRows(p.ClientDirectoryDetails, withAddressAndContact: false)],
@@ -518,8 +518,10 @@ public sealed partial class ProjectWindow : Window
         number.IsReadOnly = creating || details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase);
         if (creating) number.PlaceholderText = "Assigned when saved";
         var location = AddText(identity, "Location", details.Location);
+        var authorities = Enum.GetValues<PlanningAuthority>();
+        var authorityNames = authorities.Select(AuthorityName).ToArray();
         var authority = AddChoice(identity, "Planning authority",
-            creating ? "" : details.Profile.ZoningAuthority.ToString(), Enum.GetNames<PlanningAuthority>());
+            creating ? "" : AuthorityName(details.Profile.ZoningAuthority), authorityNames);
         AutomationProperties.SetName(authority, "Planning authority");
         AutomationProperties.SetIsRequiredForForm(authority, true);
         authority.PlaceholderText = "Select an authority";
@@ -562,6 +564,8 @@ public sealed partial class ProjectWindow : Window
         }
         ProjectPerson? PreparedBy() => Person(engineer, details.Profile.Engineer, details.Profile.PreparedByDetails);
         ProjectPerson? CheckedBy() => Person(checker, details.Profile.CheckedBy, details.Profile.CheckedByDetails);
+        int AuthorityIndex() => Array.IndexOf(authorityNames, authority.SelectedItem as string);
+
         ProjectDetails Read()
         {
             var preparer = (string?)engineer.SelectedItem ?? "";
@@ -573,8 +577,8 @@ public sealed partial class ProjectWindow : Window
                 Profile = details.Profile with
                 {
                     Contractor = (string?)contractor.SelectedItem ?? "", SiteAddress = site.Text, Scope = scope.Text,
-                    ZoningAuthority = Enum.TryParse<PlanningAuthority>(authority.SelectedItem as string, out var selectedAuthority)
-                        ? selectedAuthority : details.Profile.ZoningAuthority,
+                    ZoningAuthority = AuthorityIndex() is var authorityIndex && authorityIndex >= 0
+                        ? authorities[authorityIndex] : details.Profile.ZoningAuthority,
                     Engineer = preparer, CheckedBy = (string?)checker.SelectedItem ?? "",
                     ClientAddress = address?.Text ?? clientDetails?.Address ?? "",
                     ClientContact = contact?.Text ?? clientDetails?.Contact ?? "", ClientReference = reference.Text,
@@ -598,7 +602,7 @@ public sealed partial class ProjectWindow : Window
                 FocusWhenLoaded(name);
             }
             if (!CheckRequiredName(name, "Enter a project name.")) return;
-            if (authority.SelectedItem is not string selected || !Enum.TryParse<PlanningAuthority>(selected, out _))
+            if (AuthorityIndex() < 0)
             {
                 sections.SelectedIndex = 0;
                 ReportStatus("Select a planning authority.");

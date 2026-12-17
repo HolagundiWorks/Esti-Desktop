@@ -12,7 +12,7 @@ namespace Esti.WinUI;
 internal sealed class HospetZoningWindow : Window
 {
     private static FontFamily WindowFont => (FontFamily)CarbonDesktop.Resources["EstiCondensedFont"];
-    private const string SourceText = "Hospet Master Plan (Revision 1) · Tables 1–3, 11, 12 and 18. Confirm applicable amendments and site-specific rules with HUDA.";
+    private const string SourceText = "Hospet Master Plan (Revision 1) · Tables 1–3, 11, 12, 14 and 18. Confirm applicable amendments and site-specific rules with HUDA.";
     private sealed record Readout((string Label, string Value)[] Rows, string Note, bool HighlightFirst = false);
     private static readonly string[] RequiredDocuments =
     [
@@ -80,7 +80,8 @@ internal sealed class HospetZoningWindow : Window
     }
 
     internal static Grid CreateContent(Microsoft.UI.WindowId owner, bool embedded = false,
-        ProjectDetails? projectDetails = null, Action<Func<ProjectZoningSettings>, Func<bool>, Action>? bindEditor = null)
+        ProjectDetails? projectDetails = null, Action<Func<ProjectZoningSettings>, Func<bool>, Action>? bindEditor = null,
+        ByloFormContext? bylo = null)
     {
         var property = projectDetails?.Profile.Property;
         var use = Choice(property is null ? "Building use" : "Building type", BuildingUses.Select(item => item.Label).ToArray());
@@ -95,6 +96,7 @@ internal sealed class HospetZoningWindow : Window
         var northSouth = Field("North–south (m)");
         var eastWest = Field("East–west (m)");
         var height = Field("Building height (m)");
+        if (bylo is not null) height.Text = "10";
         var garage = new CheckBox { Content = "Car garage on the right side of the primary front" };
         StyleControl(garage);
         var tie = Choice("Choose the primary front (equal road widths)", []);
@@ -162,11 +164,16 @@ internal sealed class HospetZoningWindow : Window
             var (frontage, depth) = HospetZoning.SiteDimensions(ns, ew, roads[0].Side);
             var boundaries = HospetZoning.SiteSetbacks(SiteUse(), ns, ew,
                 buildingHeight, roads, roads[0].Side, garage.IsChecked == true);
+            decimal Setback(HospetSide side) => boundaries.Single(boundary => boundary.Side == side).EffectiveSetback;
+            var envelope = Math.Max(0, ns - Setback(HospetSide.North) - Setback(HospetSide.South))
+                * Math.Max(0, ew - Setback(HospetSide.East) - Setback(HospetSide.West));
+            var coverage = HospetZoning.Development(SiteUse(), PlotArea(), roads[0].Width).Footprint;
             var notes = boundaries.Where(side => roads.Any(road => road.Side == side.Side)).Select(side =>
                 side.BuildingLine is decimal line
                     ? $"{side.Side} base: {side.Setback:0.00} m · building line: {line:0.00} m from road centreline."
                     : $"{side.Side}: no width-based building line listed.");
             return new Readout([("Primary frontage", $"{frontage:N2} m"), ("Plot depth", $"{depth:N2} m"),
+                ("Setback envelope", $"{envelope:N2} m²"), ("Controlling footprint", $"{Math.Min(envelope, coverage):N2} m²"),
                 .. boundaries.Select(side => ($"{side.Side} · {side.Role}", $"{side.EffectiveSetback:0.00} m"))],
                 $"Table {(buildingHeight <= 15 ? 1 : 2)} · distances from plot boundary\n" + string.Join("\n", notes) +
                 (boundaries.Any(side => side.AssumesCentredRoad)
@@ -221,6 +228,10 @@ internal sealed class HospetZoningWindow : Window
             return new Readout([("Minimum corridor width", $"{HospetZoning.Corridor(selected.Corridor):0.00} m")],
                 selected.Label, true);
         });
+        var solar = new ZoningSolarInputs(InvalidateSite);
+        site.Children.Add(solar.Panel);
+        AddResult("Solar requirements", "Table 14", () =>
+            new Readout(solar.Evaluate(PlotArea(), "Table 14"), ""));
         AddResult("Deviation comparison", "Scenario", () =>
         {
             var roads = ReadRoads();
@@ -242,6 +253,7 @@ internal sealed class HospetZoningWindow : Window
         exportPdf.Click += async (_, _) =>
         {
             if (calculatedReport is not { } report || exporting) return;
+            report = bylo?.IncludeProject(report) ?? report;
             exporting = true;
             exportPdf.IsEnabled = false;
             exportStatus.Text = "";
@@ -348,6 +360,17 @@ internal sealed class HospetZoningWindow : Window
             var baseline = EditorValues();
             bindEditor(ReadSettings, () => !baseline.SequenceEqual(EditorValues()), () => baseline = EditorValues());
         }
+        if (bylo is not null)
+            ProjectZoningForm.Bind(bylo.Draft, bylo.Bind, tie, UpdateTie,
+                [("use", use, false), ("height", height, true), ("northSouth", northSouth, true),
+                    ("eastWest", eastWest, true), ("garage", garage, false),
+                    .. sideInputs.SelectMany(input => new (string, Control, bool)[]
+                    {
+                        ($"{input.Side}.width", input.Width, false), ($"{input.Side}.custom", input.Custom, true),
+                        ($"{input.Side}.line", input.Line, false), ($"{input.Side}.centre", input.Centre, true),
+                        ($"{input.Side}.name", input.Name, false)
+                    }),
+                    ("front", tie, false), ("parking", basis, true), ("large", largeUnits, true), .. solar.Fields]);
         return layout;
 
         static string Format(decimal? value) => value?.ToString(CultureInfo.CurrentCulture) ?? "";

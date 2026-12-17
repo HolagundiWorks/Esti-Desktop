@@ -21,7 +21,8 @@ internal sealed class HampiZoningWindow : Window
     }
 
     internal static FrameworkElement CreateContent(Microsoft.UI.WindowId owner,
-        ProjectZoningDraft? draft = null, Action<Func<ProjectZoningDraft>, Func<bool>, Action>? bind = null)
+        ProjectZoningDraft? draft = null, Action<Func<ProjectZoningDraft>, Func<bool>, Action>? bind = null,
+        ProjectDetails? projectDetails = null, ByloFormContext? bylo = null)
     {
         var village = Choice("Village", HampiZoning.Villages);
         var area = Choice("Mapped planning area");
@@ -55,8 +56,10 @@ internal sealed class HampiZoningWindow : Window
         var garage = new CheckBox { Content = "Car garage on the right" };
         var complex = new CheckBox { Content = "Corner site, private access, road widening or special layout" };
         var parking = Field("Parking quantity");
+        var coveredArea = Field("Proposed covered area (m², optional)");
         var large = Field("Dwellings above 150 m² carpet area");
         var height = Field("Proposed height (m, optional)");
+        if (bylo is not null) height.Text = "8";
         var floors = Field("Proposed storeys including ground (optional)");
         var eligibility = ToolWindows.Caption("");
         eligibility.TextWrapping = TextWrapping.Wrap;
@@ -64,22 +67,23 @@ internal sealed class HampiZoningWindow : Window
         var message = ToolWindows.Caption("");
         message.TextWrapping = TextWrapping.Wrap;
         AutomationProperties.SetLiveSetting(message, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
-        var output = new StackPanel { Spacing = WorkspaceSpacing.Related };
+        var output = new ZoningResults();
         var calculate = new Button { Content = "Calculate", IsEnabled = false,
             Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         var export = new Button { Content = "Export PDF…", IsEnabled = false };
         ReportDocument? report = null;
+        var solar = new ZoningSolarInputs(Invalidate);
 
         var location = Section("Parcel and eligibility", village, area, Pair(survey, land), control,
             distance, monument, clearance, plot, building, eligibility);
-        var site = Section("Site and proposal", Pair(ns, ew), Pair(front, road), roadClass, offset, garage, complex,
-            Pair(height, floors), parking, large, new StackPanel
+        var site = Section("Site inputs", Pair(ns, ew), Pair(height, floors),
+            ToolWindows.Divider(), ToolWindows.Heading("Road frontage"), Pair(front, road), roadClass, offset, garage, complex,
+            ToolWindows.Divider(), parking, large, coveredArea, solar.Panel, new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related, Children = { calculate, export }
             }, message);
-        var results = Section("Regulation results", output);
         var form = new StackPanel { Spacing = WorkspaceSpacing.Gutter, Children = { location, site } };
-        var page = new WorkspaceGrid(WorkspaceComposition.ListDetail, WorkspaceSpacing.Gutter) { Children = { form, results } };
+        var page = new WorkspaceGrid(WorkspaceComposition.ListDetail, WorkspaceSpacing.Gutter) { Children = { form, output } };
         var footer = new StackPanel { Spacing = WorkspaceSpacing.Micro, Children =
             {
                 ToolWindows.Divider(),
@@ -91,7 +95,7 @@ internal sealed class HampiZoningWindow : Window
                 ToolWindows.DeveloperCredit()
             } };
         var root = new StackPanel { Spacing = WorkspaceSpacing.Gutter, Padding = ToolWindows.PagePadding,
-            Children = { ToolWindows.Heading("Hampi zoning"), page, footer } };
+            Children = { page, footer } };
 
         village.SelectionChanged += (_, _) =>
         {
@@ -134,6 +138,7 @@ internal sealed class HampiZoningWindow : Window
         export.Click += async (_, _) =>
         {
             if (report is not { } snapshot) return;
+            snapshot = bylo?.IncludeProject(snapshot) ?? snapshot;
             export.IsEnabled = false;
             try
             {
@@ -151,18 +156,22 @@ internal sealed class HampiZoningWindow : Window
             finally { export.IsEnabled = report is not null; }
         };
 
+        coveredArea.TextChanged += (_, _) => Invalidate();
         offset.Visibility = parking.Visibility = large.Visibility = Visibility.Collapsed;
         RefreshEligibility();
+        draft ??= bylo?.Draft;
+        bind ??= bylo?.Bind;
         if (bind is not null)
             ProjectZoningForm.Bind(draft, bind, building, RefreshEligibility,
-                ("village", village, false), ("area", area, false), ("landUse", land, false),
+                [("village", village, false), ("area", area, false), ("landUse", land, false),
                 ("control", control, false), ("survey", survey, false), ("plotArea", plot, true),
                 ("settlementDistance", distance, true), ("monumentHeight", monument, true),
                 ("clearance", clearance, false), ("building", building, false),
                 ("front", front, false), ("northSouth", ns, true), ("eastWest", ew, true),
                 ("roadWidth", road, true), ("roadClass", roadClass, false), ("offset", offset, true),
                 ("garage", garage, false), ("complex", complex, false), ("parking", parking, true),
-                ("largeDwellings", large, true), ("proposedHeight", height, true), ("proposedFloors", floors, true));
+                ("largeDwellings", large, true), ("proposedHeight", height, true), ("proposedFloors", floors, true),
+                ("coveredArea", coveredArea, true), .. solar.Fields]);
         return new ScrollViewer { Content = root };
 
         HampiArea? SelectedArea() => village.SelectedItem is string selected && area.SelectedIndex >= 0
@@ -198,7 +207,7 @@ internal sealed class HampiZoningWindow : Window
         void Invalidate()
         {
             report = null;
-            output.Children.Clear();
+            output.Clear();
             message.Text = "";
             calculate.IsEnabled = building.SelectedItem is HampiBuilding;
             export.IsEnabled = false;
@@ -233,6 +242,7 @@ internal sealed class HampiZoningWindow : Window
                     ("Maximum FAR", far?.ToString("0.00") ?? "Confirm road-width fallback with HWHAMA"),
                     ("FAR floor area", far.HasValue ? SquareMetres(plotArea * far.Value) : "Authority review"),
                     ("Maximum footprint by coverage and use", SquareMetres(footprint)),
+                    ("Controlling footprint", SquareMetres(Math.Min(footprint, envelope))),
                     ("Rectangular setback envelope", SquareMetres(envelope)),
                     ("Maximum height", Metres(maxHeight)),
                     ("Maximum storeys", maxFloors?.ToString(CultureInfo.CurrentCulture) ?? "Subject to height and design review"),
@@ -241,6 +251,20 @@ internal sealed class HampiZoningWindow : Window
                     ("Minimum corridor", Metres(use.Corridor))
                 };
                 rows.Insert(2, ("Table 5 coverage", $"{coverage:0}%"));
+                rows.Insert(0, ("Plot area", SquareMetres(plotArea)));
+                rows.AddRange(solar.Evaluate(plotArea, "Part B Table 3"));
+                if (use.Group == HampiBuildingGroup.Public)
+                {
+                    var proposedCovered = Optional(coveredArea);
+                    rows.Add(("Accessibility", proposedCovered switch
+                    {
+                        >= 300 => "Schedule II applies. Verify the accessible route, parking, entrances, corridors and facilities.",
+                        null => "Enter the proposed covered area to screen the 300 m² Schedule II threshold.",
+                        _ => "The 300 m² Schedule II threshold is not reached. Check other applicable accessibility provisions."
+                    }));
+                    if (proposedCovered is decimal covered && covered > Math.Min(footprint, envelope))
+                        rows.Add(("Proposed footprint check", "Proposed covered area exceeds the controlling footprint."));
+                }
                 if (use.MaximumFootprint.HasValue) rows.Add(("Kiosk size limit", SquareMetres(use.MaximumFootprint.Value)));
                 if (buildingLine.HasValue) rows.Add(("Building line from road centreline", Metres(buildingLine.Value)));
                 if (parkingResult is { } p)
@@ -248,6 +272,7 @@ internal sealed class HampiZoningWindow : Window
                     rows.Add(("Car parking", $"{p.Spaces:0} spaces · {SquareMetres(p.CarArea)}"));
                     rows.Add(("Two-wheeler and cycle allocation", SquareMetres(p.TwoWheelerArea)));
                 }
+                else rows.Add(("Parking", "Confirm the applicable provision for this use with HWHAMA."));
                 if (proposedHeight.HasValue && proposedHeight > maxHeight) rows.Add(("Height check", "Proposed height exceeds the limit"));
                 if (proposedFloors.HasValue && maxFloors.HasValue && proposedFloors > maxFloors)
                     rows.Add(("Storey check", "Proposed storeys exceed the limit"));
@@ -255,13 +280,6 @@ internal sealed class HampiZoningWindow : Window
                     rows.Add(("Table 5 road band", $"The plot-area row calls for a road over {roadThreshold:0} m"));
                 if (plotArea > 750) rows.Add(("Entrance", "Bell-mouth entrance required by Table 5"));
 
-                output.Children.Clear();
-                foreach (var (label, value) in rows)
-                {
-                    var row = ToolWindows.Body($"{label} · {value}");
-                    row.TextWrapping = TextWrapping.Wrap;
-                    output.Children.Add(row);
-                }
                 var inputs = new List<(string Label, string Value)>
                 {
                     ("Village", (string)village.SelectedItem), ("Survey or parcel", survey.Text),
@@ -271,16 +289,23 @@ internal sealed class HampiZoningWindow : Window
                     ("Front boundary", (string)front.SelectedItem), ("Existing road", Metres(roadWidth)),
                     ("Road class", (string)roadClass.SelectedItem), ("Source", Source)
                 };
+                if (projectDetails is { } project)
+                    inputs.InsertRange(0, [("Project", project.Name), ("Project number", project.Number)]);
+                if (garage.IsChecked == true) inputs.Add(("Car garage on right", "Yes"));
                 if (selectedArea == HampiArea.Settlement) inputs.Add(("Distance from built-up envelope", Metres(Required(distance, allowZero: true))));
                 if (buildingLine.HasValue) inputs.Add(("Surveyed centreline offset", Metres(Required(offset))));
-                if (control.SelectedIndex == (int)HampiControl.RegulatedMonument) inputs.Add(("Protected monument height", Metres(Required(monument))));
+                if (control.SelectedIndex == (int)HampiControl.RegulatedMonument)
+                {
+                    inputs.Add(("Protected monument height", Metres(Required(monument))));
+                    inputs.Add(("Archaeology clearance confirmed", "Yes"));
+                }
                 if (proposedHeight.HasValue) inputs.Add(("Proposed height", Metres(proposedHeight.Value)));
+                if (Optional(coveredArea) is decimal statedCoveredArea) inputs.Add(("Proposed covered area", SquareMetres(statedCoveredArea)));
                 if (proposedFloors.HasValue) inputs.Add(("Proposed storeys", proposedFloors.Value.ToString(CultureInfo.CurrentCulture)));
                 if (use.ParkingInput is string basis) inputs.Add((basis, parking.Text));
                 if (use.DwellingParking) inputs.Add(("Dwellings above 150 m²", large.Text));
                 report = new ReportDocument("Hampi zoning calculation", "Preliminary screening · HWHAMA confirmation required", inputs,
-                    [new ReportTable("Development limits · Part B, Tables 4, 5, 7, 14 and 15",
-                        [new("Measure", 44), new("Result", 56)], rows.Select(row => new ReportRow([row.Label, row.Value])).ToArray())]);
+                    output.Show(rows));
                 export.IsEnabled = true;
                 message.Text = "Confirm the parcel classification and proposal with HWHAMA before filing.";
             }

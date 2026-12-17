@@ -6,6 +6,16 @@ namespace Esti.Infrastructure.Tests;
 public sealed class BengaluruZoningTests
 {
     [Theory]
+    [InlineData(15, 0, 5)]
+    [InlineData(15.01, 0, 6)]
+    [InlineData(16, 3, 7)]
+    [InlineData(50.01, 0, 16)]
+    public void Table9UsesTotalHeightForHigherBands(decimal height, decimal stilt, decimal expected)
+    {
+        Assert.Equal(new BengaluruSetbacks(expected, expected, expected, expected),
+            BengaluruZoning.Setbacks(600, 30, 20, height, stilt, true, 0));
+    }
+    [Theory]
     [InlineData(60, "0.75", "0", "0.60")]
     [InlineData(61, "0.90", "0.70", "0.70")]
     [InlineData(150, "0.90", "0.70", "0.70")]
@@ -24,6 +34,8 @@ public sealed class BengaluruZoningTests
     [Fact]
     public void StiltAndBuildingLineCheckTheirOwnLimits()
     {
+        Assert.Equal(new BengaluruSetbacks(3, 2, 1, 1),
+            BengaluruZoning.Setbacks(300, 25, 12, 11, 2, true, 0));
         Assert.Equal(new BengaluruSetbacks(2, .7m, 0, .7m),
             BengaluruZoning.Setbacks(150, 15, 10, 12, 3, false, 2));
         Assert.Equal(new BengaluruSetbacks(5, 5, 5, 5),

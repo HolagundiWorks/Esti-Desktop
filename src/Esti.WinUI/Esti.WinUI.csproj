@@ -8,6 +8,7 @@
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <ApplicationIcon>../../assets/brand/icons/esti-blue.ico</ApplicationIcon>
+    <ApplicationIcon Condition="'$(EstiInstallerProduct)' == 'Zoning'">../../assets/brand/icons/bylo-calc.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
@@ -20,6 +21,7 @@
     <Content Include="../../docs/release/licenses/LiveCharts2-MIT.txt" Link="licenses/LiveCharts2-MIT.txt"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Catalogues/esti-elements-v1.json;Catalogues/esti-elements-v2.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Catalogues/kalaburagi-definitions.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../docs/user/quick-start.md;../../docs/user/manual.md;../../docs/desktop-ux.md;../../docs/user/installation.md;../../docs/user/backup-and-recovery.md;../../docs/user/troubleshooting.md;../../SUPPORT.md;../../CHANGELOG.md;../../PRIVACY.md;../../LICENSE;../../NOTICE;../../THIRD-PARTY-NOTICES.md;../../AUTHORS.md"
              Link="Help/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../Esti.Application/Esti.Application.csproj" />
@@ -29,6 +31,12 @@
     <Content Include="../../assets/brand/logos/esti-dark.png" Link="Assets/esti-dark.png"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../assets/brand/logos/esti-light.png" Link="Assets/esti-light.png"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../assets/brand/logos/bylo-calc.png" Link="Assets/bylo-logo.png"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../assets/brand/splash/bylo-calc.png" Link="Assets/bylo-splash.png"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../assets/brand/icons/bylo-calc.ico" Link="Assets/bylo-calc.ico"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../src/Esti.UI.Carbon/Fonts/IBMPlexSans-SemiBold.ttf" Link="Assets/IBMPlexSans-SemiBold.ttf"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

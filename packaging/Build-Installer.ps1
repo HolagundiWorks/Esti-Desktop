@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = "Installer")][string]$MakeNsis,
     [Parameter(Mandatory = $true, ParameterSetName = "Portable")][switch]$Portable,
     [switch]$WinUIPreview,
-    [ValidateSet('Esti', 'ArchiCalc', 'HospetZoning', 'HampiZoning', 'BbmpZoning', 'BelagaviZoning', 'HubballiZoning')][string]$Product = 'Esti',
+    [ValidateSet('Esti', 'ArchiCalc', 'Zoning', 'HospetZoning', 'HampiZoning', 'BbmpZoning', 'BelagaviZoning', 'HubballiZoning', 'KarnatakaZoning')][string]$Product = 'Esti',
     [Parameter(Mandatory = $true)][string]$Output,
     [string]$Dotnet = "dotnet",
     [ValidatePattern('^\d{1,4}\.\d{1,4}\.\d{1,4}(-[A-Za-z0-9]+(\.[A-Za-z0-9]+)*)?$')][string]$Version,
@@ -54,7 +54,7 @@ foreach ($bundle in $CadKitBundle) {
         hashes = @(@{ alg = "SHA-256"; content = $hash })
         licenses = @(@{ expression = "MIT AND Apache-2.0" }) }
 }
-& $Dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path $build -o $publish -p:EstiInstaller=true -p:RestoreLockedMode=true "-p:Version=$Version" "-p:EstiOmitCatalogue=$catalogueOmitted"
+& $Dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path $build -o $publish -p:EstiInstaller=true -p:RestoreLockedMode=true "-p:Version=$Version" "-p:EstiOmitCatalogue=$catalogueOmitted" "-p:EstiInstallerProduct=$Product"
 if ($LASTEXITCODE -ne 0) { throw "Windows publish failed." }
 if ($cadComponents.Count -gt 0) {
     Copy-Item -LiteralPath (Join-Path $repo "docs/cad-kit-takeoff-plan.md") -Destination (Join-Path $publish "CAD-KIT/README.md")
@@ -72,11 +72,13 @@ Copy-Item -LiteralPath (Join-Path $repo "src/Esti.UI.Carbon/Fonts/OFL.txt") -Des
 if ($companion) {
     $mode = switch ($Product) {
         "ArchiCalc" { "archi-calc.mode" }
+        "Zoning" { "zoning.mode" }
         "HospetZoning" { "hospet-zoning.mode" }
         "HampiZoning" { "hampi-zoning.mode" }
         "BbmpZoning" { "bbmp-zoning.mode" }
         "BelagaviZoning" { "belagavi-zoning.mode" }
         "HubballiZoning" { "hubballi-zoning.mode" }
+        "KarnatakaZoning" { "karnataka-zoning.mode" }
     }
     New-Item -Path (Join-Path $publish $mode) -ItemType File | Out-Null
 }
@@ -160,6 +162,8 @@ elseif ($Product -eq "HampiZoning") { $nsisArguments += "/DHAMPIZONING=1" }
 elseif ($Product -eq "BbmpZoning") { $nsisArguments += "/DBBMPZONING=1" }
 elseif ($Product -eq "BelagaviZoning") { $nsisArguments += "/DBELAGAVIZONING=1" }
 elseif ($Product -eq "HubballiZoning") { $nsisArguments += "/DHUBBALLIZONING=1" }
+elseif ($Product -eq "KarnatakaZoning") { $nsisArguments += "/DKARNATAKAZONING=1" }
+elseif ($Product -eq "Zoning") { $nsisArguments += "/DZONING=1" }
 elseif ($WinUIPreview) { $nsisArguments += "/DWINUI=1" }
 $nsisArguments += Join-Path $PSScriptRoot "Esti.nsi"
 & $MakeNsis @nsisArguments

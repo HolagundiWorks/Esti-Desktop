@@ -63,7 +63,7 @@ public sealed record ProjectZoningSettings(string BuildingType, decimal? Buildin
     }
 }
 
-public enum PlanningAuthority { Hospet, Hampi, BBMP }
+public enum PlanningAuthority { Hospet, Hampi, BBMP, Belagavi, HubballiDharwad }
 
 /// <summary>Editable calculator inputs. Proposal results are recalculated from the saved inputs.</summary>
 public sealed record ProjectZoningDraft(IReadOnlyDictionary<string, string> Values);

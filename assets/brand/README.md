@@ -9,6 +9,8 @@ The vector master is a manual geometric reconstruction of the supplied logo, not
 Use ICO for Windows executable and installer; SVG for scalable in-app branding; PNG where vector support is unavailable. Use IBM Plex Sans for interface text and IBM Plex Mono for numeric data where appropriate. Use Carbon design tokens for functional UI, including accessible theme-specific action colors; brand blue is not a universal action color. Keep estimate grids compact and aligned. Backgrounds are optional desktop/splash artwork.
 
 ## Notes
+
+BYLO Calc uses the supplied [logo](logos/bylo-calc.png) and [launch artwork](splash/bylo-calc.png). The [Windows icon](icons/bylo-calc.ico) contains scaled copies of the supplied logo for app and installer surfaces.
 The concept board records the original direction. Use the master artwork and colors for production.
 
 | Location | Format and use | Provenance |

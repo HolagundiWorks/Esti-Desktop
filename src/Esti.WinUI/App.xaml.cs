@@ -41,6 +41,22 @@ public partial class App : Microsoft.UI.Xaml.Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         var commandLine = Environment.GetCommandLineArgs();
+        if (commandLine is [_, "--zoning"] || File.Exists(Path.Combine(AppContext.BaseDirectory, "zoning.mode")))
+        {
+            zoning = new ZoningCalculatorWindow();
+            zoning.Closed += (_, _) => Exit();
+            zoning.Activate();
+            return;
+        }
+
+        if (commandLine is [_, "--karnataka-zoning"] || File.Exists(Path.Combine(AppContext.BaseDirectory, "karnataka-zoning.mode")))
+        {
+            zoning = new KarnatakaZoningWindow();
+            zoning.Closed += (_, _) => Exit();
+            zoning.Activate();
+            return;
+        }
+
         var regional = commandLine is [_, "--belagavi-zoning"] || File.Exists(Path.Combine(AppContext.BaseDirectory, "belagavi-zoning.mode"))
             ? RegionalPlanningArea.Belagavi : commandLine is [_, "--hubballi-zoning"] ||
                 File.Exists(Path.Combine(AppContext.BaseDirectory, "hubballi-zoning.mode"))

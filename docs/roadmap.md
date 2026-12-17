@@ -4,15 +4,43 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 
 ## Zoning regulations
 
+BYLO Calc beta.19 corrects BBMP stilt setbacks and the controlling footprint for Hospet and Hampi. It adds solar and public-building screening, regional apartment parking and conditional premium FAR, Karnataka General courtyard and EV inputs, and Kalaburagi draft road lines. Updated BYLO branding from the supplied assets. Verified calculations for all seven profiles in the installed app, Karnataka General PDF export, installer startup, repair and uninstall, and 71 targeted tests.
+
+**BYLO Calc beta.19 installed regression**
+
+The BBMP test used a 300 m² plot with 11 m above a 2 m parking stilt and returned 3.00 m front, 2.00 m rear, and 1.00 m on each side.
+
+| Profile and plot | Coverage or use limit | Setback envelope | Controlling footprint |
+| --- | ---: | ---: | ---: |
+| Hospet, 20 × 20 m | 280.00 m² | 247.50 m² | 247.50 m² |
+| Hospet, 60 × 60 m | 2,160.00 m² | 3,024.75 m² | 2,160.00 m² |
+| Hampi, 20 × 15 m | 180.00 m² | 161.25 m² | 161.25 m² |
+| Hampi, 50 × 50 m | 1,250.00 m² | 1,849.00 m² | 1,250.00 m² |
+
+
+BYLO Calc beta.18 defaults all seven profiles to ordinary-height inputs, adds the higher setback bands for BBMP, Belagavi and Hubballi–Dharwad, and updates Karnataka General frontage setbacks and confirmed FAR and coverage inputs. Verified all seven defaults in the app, a two-frontage setback calculation, a transition to Table 5, PDF export, installer smoke checks and 68 targeted tests.
+
+BYLO Calc beta.17 adds searchable Kalaburagi definitions, project details on PDF covers and local versioned `.bylo` files. Verified a save and reopen across Hospet and Kalaburagi, the exported cover, installer startup, repair and uninstall, and 58 targeted tests.
+
+BYLO Calc beta.16 includes [Kalaburagi Draft 2041](user/manual.md#kalaburagi-draft-2041) screening for standard rectangular sites, with directional setbacks, FAR, parking, corridor widths and a draft-labelled PDF. Verified a two-frontage apartment calculation, the ambiguous 15 m boundary, PDF export, installer startup, repair and uninstall, and 56 zoning tests.
+
+Beta.15 rebrands the standalone companion as **BYLO Calc** (Building Bye-Laws Calculator). The supplied splash artwork appears until an authority is selected. Verified launch, authority switching, and isolated installer upgrade from beta.14, repair, removal, and rollback.
+
+The standalone **Zoning Calculators** beta.13 installer combines all six profiles in a single WinUI window with an authority selector. Verified all six forms, input retention when switching, and isolated install, startup, repair and uninstall. All 49 targeted zoning tests passed. See [BYLO Calc for miscellaneous sites](user/manual.md#bylo-calc-for-miscellaneous-sites).
+
+Beta.14 groups authority results and PDFs using Hospet's layout as the reference. It adds corridor reporting for BBMP, Belagavi and Hubballi–Dharwad and records each profile's limits in the manual. Verified all six forms, BBMP and regional corridor results, Karnataka building-line results, BBMP and Karnataka PDF exports, installer repair and uninstall, and 49 zoning regression tests.
+
 Hospet is available in **Project zoning**, in the sidebar calculator for miscellaneous sites, and as a standalone app. ESTI saves survey data, road inputs and zoning settings in each project workbook. The WinUI preview was verified by saving and reopening a test project, recalculating with its surveyed area and opening the independent calculator. All 64 targeted workbook and zoning tests passed. See [Project property and zoning](user/manual.md#project-property-and-zoning).
 
 Hampi adds a standalone and in-app preliminary screening workflow for mapped parcels, with village selection, use filtering, worked development limits and PDF export. See [Hampi Zoning Calculator](user/manual.md#hampi-zoning-calculator).
 
 BBMP has standalone and in-app preliminary calculators for standard rectangular plots in Residential (Main), Residential (Mixed), Commercial (Central) and Commercial (Business). The calculator uses amended RMP 2015 setback bands and keeps the 2003 Table 4 comparison separate. See [BBMP Zoning Calculator](user/manual.md#bbmp-zoning-calculator) for scope and sources.
 
-**Project zoning** uses the authority saved in Project details. Select Hospet, Hampi or BBMP when creating a project. Change the saved authority through **Edit project details**. Each authority retains its project inputs.
+**Project zoning** uses the authority saved in Project details. Select Hospet, Hampi, BBMP, Belagavi or Hubballi–Dharwad when creating a project. Change the saved authority through **Edit project details**. Each authority retains its project inputs.
 
-Belagavi and Hubballi–Dharwad have independent standalone calculators for standard single-frontage sites. See [the regional calculator guide](user/manual.md#belagavi-and-hubballidharwad-zoning-calculators).
+Belagavi and Hubballi–Dharwad have project forms and independent standalone calculators for standard single-frontage sites. See [the regional calculator guide](user/manual.md#belagavi-and-hubballidharwad-zoning-calculators).
+
+Karnataka General Zoning is a separate WinUI companion for standard rectangular sites outside declared Local Planning Areas. It screens setbacks, relevant road and plot thresholds, low-rise industrial FAR and coverage, and Table 8 parking, with PDF export. The beta.12 x64 installer passed isolated install, startup, repair and uninstall. Installed UI checks covered residential and industrial calculations, a road-width finding, PDF export and stale-report protection. All 49 targeted zoning tests passed. See [Karnataka General Zoning](user/manual.md#karnataka-general-zoning).
 
 ## Status and next work
 

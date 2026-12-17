@@ -196,6 +196,8 @@ public sealed partial class ProjectViewModel : ObservableObject
             ZoningAuthority = project?.Details.Profile.ZoningAuthority ?? PlanningAuthority.Hospet,
             HampiZoning = project?.Details.Profile.HampiZoning,
             BbmpZoning = project?.Details.Profile.BbmpZoning,
+            BelagaviZoning = project?.Details.Profile.BelagaviZoning,
+            HubballiDharwadZoning = project?.Details.Profile.HubballiDharwadZoning,
             Specifications = project?.Details.Profile.Specifications,
             BuildingSetup = project?.Details.Profile.BuildingSetup,
             ElementSetup = project?.Details.Profile.ElementSetup,

@@ -24,7 +24,9 @@ public sealed class ProjectWorkbookTests : IDisposable
             ZoningAuthority = PlanningAuthority.Hampi,
             Zoning = new("Residential", 12, [new(HospetSide.North, 9)], null, false, null, null),
             HampiZoning = new(new Dictionary<string, string> { ["village"] = "Anegundi", ["plotArea"] = "123.45" }),
-            BbmpZoning = new(new Dictionary<string, string> { ["corporation"] = "South", ["roadWidth"] = "9" })
+            BbmpZoning = new(new Dictionary<string, string> { ["corporation"] = "South", ["roadWidth"] = "9" }),
+            BelagaviZoning = new(new Dictionary<string, string> { ["density"] = "Moderately populated" }),
+            HubballiDharwadZoning = new(new Dictionary<string, string> { ["density"] = "Zone A" })
         };
         workbook.Save(WorkbookPath, project with { Details = project.Details with { Profile = profile } });
         var saved = workbook.Open(WorkbookPath);
@@ -37,6 +39,8 @@ public sealed class ProjectWorkbookTests : IDisposable
         Assert.Equal("Anegundi", reopened.HampiZoning!.Values["village"]);
         Assert.Equal("123.45", reopened.HampiZoning.Values["plotArea"]);
         Assert.Equal("South", reopened.BbmpZoning!.Values["corporation"]);
+        Assert.Equal("Moderately populated", reopened.BelagaviZoning!.Values["density"]);
+        Assert.Equal("Zone A", reopened.HubballiDharwadZoning!.Values["density"]);
     }
 
     [Fact]

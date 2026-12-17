@@ -10,10 +10,16 @@ namespace Esti.WinUI;
 
 internal sealed class RegionalZoningWindow : Window
 {
-    public RegionalZoningWindow(RegionalPlanningArea city)
+    public RegionalZoningWindow(RegionalPlanningArea city) =>
+        ToolWindows.Prepare(this, CreateContent(AppWindow.Id, city), CityTitle(city), 1120, 760,
+            ElementTheme.Default, showPin: true, stripTitle: CityTitle(city));
+
+    internal static FrameworkElement CreateContent(Microsoft.UI.WindowId owner, RegionalPlanningArea city,
+        ProjectZoningDraft? draft = null, Action<Func<ProjectZoningDraft>, Func<bool>, Action>? bind = null,
+        ProjectDetails? projectDetails = null, ByloFormContext? bylo = null)
     {
         var belagavi = city == RegionalPlanningArea.Belagavi;
-        var title = belagavi ? "Belagavi Zoning Calculator" : "Hubballi–Dharwad Zoning Calculator";
+        var title = CityTitle(city);
         var density = Choice(belagavi ? "Mapped density area" : "Mapped FAR area",
             belagavi ? ["Intensively populated", "Moderately populated"] : ["Zone A", "Zone B"]);
         var zone = Choice("Mapped land use", ["Residential", "Commercial"]);
@@ -25,26 +31,31 @@ internal sealed class RegionalZoningWindow : Window
         var ns = Field("North–south dimension (m)");
         var ew = Field("East–west dimension (m)");
         var height = Field("Proposed building height (m)");
+        if (bylo is not null) height.Text = "10";
         var line = Field("Confirmed building line from plot boundary (m, optional)");
         var parking = Field("Floor area assessed for parking (m²)");
+        var small = Field(belagavi ? "Dwellings below 100 m²" : "Dwellings up to 75 m²");
+        var regular = Field(belagavi ? "Dwellings above 100 m²" : "Dwellings above 75 m² through 150 m²");
+        var large = Field(belagavi ? "Dwellings of exactly 100 m²" : "Confirmed car spaces for dwellings above 150 m²");
         var complex = new CheckBox { Content = "Corner, irregular, road widening or special-control site" };
         var status = ToolWindows.Caption("");
         status.TextWrapping = TextWrapping.Wrap;
         AutomationProperties.SetLiveSetting(status, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         var note = ToolWindows.Caption("Preliminary screening from the named master plan. Check the mapped plot and any applicable amendments with the authority.");
         note.TextWrapping = TextWrapping.Wrap;
-        var results = new StackPanel { Spacing = WorkspaceSpacing.Related };
+        var results = new ZoningResults();
         var calculate = new Button { Content = "Calculate", Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         var export = new Button { Content = "Export PDF…", IsEnabled = false };
         ReportDocument? report = null;
         IReadOnlyList<RegionalBuildingUse> allowed = [];
-        var inputs = Card("Parcel and building", reference, Pair(density, zone), Pair(area, road), front, Pair(ns, ew),
-            complex, usage, Pair(height, line), parking, new StackPanel
+        var inputs = Card("Site inputs", reference, Pair(density, zone), usage, Pair(ns, ew), Pair(area, height),
+            ToolWindows.Divider(), ToolWindows.Heading("Road frontage"), Pair(front, road), line, complex,
+            ToolWindows.Divider(), parking, Pair(small, regular), large, new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related, Children = { calculate, export }
             }, status);
         var page = new WorkspaceGrid(WorkspaceComposition.ListDetail, WorkspaceSpacing.Gutter)
-            { Children = { inputs, Card("Development limits", results) } };
+            { Children = { inputs, results } };
         var source = belagavi
             ? "https://belagavi.uda.gov.in/en/zonal-regulation"
             : "https://hubballi-dharwad.uda.gov.in/en/planning";
@@ -53,10 +64,8 @@ internal sealed class RegionalZoningWindow : Window
                 new HyperlinkButton { Content = "Authority zoning sources", NavigateUri = new Uri(source) },
                 new HyperlinkButton { Content = "Karnataka zoning amendments", NavigateUri = new Uri("https://egazette.servantsofknowledge.in/details/in.gazette.karnataka_eo.2026-05-22.10356/") },
                 ToolWindows.DeveloperCredit() } };
-        ToolWindows.Prepare(this, new ScrollViewer { Content = body }, title, 1120, 760,
-            ElementTheme.Default, showPin: true, stripTitle: title);
 
-        foreach (var field in new[] { reference, ns, ew, height, line, parking }) field.TextChanged += (_, _) => Invalidate();
+        foreach (var field in new[] { reference, ns, ew, height, line, parking, small, regular, large }) field.TextChanged += (_, _) => Invalidate();
         foreach (var field in new[] { area, road }) field.TextChanged += (_, _) => Refresh();
         foreach (var picker in new[] { density, zone }) picker.SelectionChanged += (_, _) => Refresh();
         front.SelectionChanged += (_, _) => Invalidate();
@@ -75,10 +84,11 @@ internal sealed class RegionalZoningWindow : Window
         export.Click += async (_, _) =>
         {
             if (report is not { } snapshot) return;
+            snapshot = bylo?.IncludeProject(snapshot) ?? snapshot;
             export.IsEnabled = false;
             try
             {
-                var picker = new FileSavePicker(AppWindow.Id) { SuggestedFileName = title, DefaultFileExtension = ".pdf" };
+                var picker = new FileSavePicker(owner) { SuggestedFileName = title, DefaultFileExtension = ".pdf" };
                 picker.FileTypeChoices.Add("PDF document", [".pdf"]);
                 var file = await picker.PickSaveFileAsync();
                 if (file is null) return;
@@ -92,6 +102,16 @@ internal sealed class RegionalZoningWindow : Window
             finally { export.IsEnabled = report is not null; }
         };
         Refresh();
+        draft ??= bylo?.Draft;
+        bind ??= bylo?.Bind;
+        if (bind is not null)
+            ProjectZoningForm.Bind(draft, bind, usage, Refresh,
+                ("reference", reference, false), ("density", density, false), ("zone", zone, false),
+                ("area", area, true), ("roadWidth", road, true), ("front", front, false),
+                ("northSouth", ns, true), ("eastWest", ew, true), ("complex", complex, false),
+                ("building", usage, false), ("height", height, true), ("buildingLine", line, true), ("parkingArea", parking, true),
+                ("apartmentsSmall", small, true), ("apartmentsRegular", regular, true), ("apartmentsLarge", large, true));
+        return new ScrollViewer { Content = body };
 
         RegionalBuildingUse? Use() => usage.SelectedIndex >= 0 && usage.SelectedIndex < allowed.Count ? allowed[usage.SelectedIndex] : null;
 
@@ -113,10 +133,11 @@ internal sealed class RegionalZoningWindow : Window
         void Invalidate()
         {
             report = null;
-            results.Children.Clear();
+            results.Clear();
             export.IsEnabled = false;
             var selected = Use();
-            parking.Visibility = selected is null or RegionalBuildingUse.House ? Visibility.Collapsed : Visibility.Visible;
+            parking.Visibility = selected is null or RegionalBuildingUse.House or RegionalBuildingUse.Apartments ? Visibility.Collapsed : Visibility.Visible;
+            small.Visibility = regular.Visibility = large.Visibility = selected == RegionalBuildingUse.Apartments ? Visibility.Visible : Visibility.Collapsed;
             calculate.IsEnabled = selected.HasValue;
             status.Text = complex.IsChecked == true ? "Refer this parcel for site-specific authority review." :
                 allowed.Count == 0 ? "Enter the mapped area, land use, plot area and existing road width." : "";
@@ -130,34 +151,50 @@ internal sealed class RegionalZoningWindow : Window
             var plotArea = Required(area);
             var roadWidth = Required(road);
             var lineDistance = string.IsNullOrWhiteSpace(line.Text) ? 0 : Required(line, true);
+            var apartments = selected == RegionalBuildingUse.Apartments;
+            decimal Count(TextBox field) => string.IsNullOrWhiteSpace(field.Text) ? 0 : Required(field, true);
+            var other = apartments ? Count(large) : 0;
+            if (belagavi && other > 0)
+                throw new ArgumentException("Table 11 does not classify dwellings of exactly 100 m². Confirm their parking requirements with BUDA.");
             var result = RegionalZoning.Calculate(city, selected, density.SelectedIndex == 0, plotArea, depth, width,
-                roadWidth, Required(height), lineDistance, selected == RegionalBuildingUse.House ? null : Required(parking));
+                roadWidth, Required(height), lineDistance, selected is RegionalBuildingUse.House or RegionalBuildingUse.Apartments ? null : Required(parking),
+                apartments ? Count(small) : 0, apartments ? Count(regular) : 0, other);
             var setbacks = result.Setbacks;
             var footprint = Math.Min(plotArea * result.Coverage / 100, setbacks.Envelope(depth, width));
             var rows = new List<(string Label, string Value)>
             {
+                ("Plot area", Square(plotArea)),
                 ("Base FAR", $"{result.Far:0.00}"), ("FAR floor area", Square(plotArea * result.Far)),
                 ("Table coverage", $"{result.Coverage:0}%"), ("Maximum footprint", Square(footprint)),
                 ("Front setback", Metres(setbacks.Front)), ("Rear setback", Metres(setbacks.Rear)),
                 ("Left setback", Metres(setbacks.Left)), ("Right setback", Metres(setbacks.Right))
             };
+            if (result.PremiumFar > 0)
+                rows.Add(("Premium FAR subject to approval", $"+{result.PremiumFar:0.00} · {Square(plotArea * result.PremiumFar)} additional area"));
+            if (lineDistance > 0) rows.Add(("Confirmed building line from boundary", Metres(lineDistance)));
+            if (Required(height) > (belagavi ? 15 : 12))
+                rows.Add(("Height review", "Confirm access, fire requirements and other height controls with the authority."));
+            rows.Add(("Minimum corridor", selected switch
+            {
+                RegionalBuildingUse.House when belagavi => "1.00 m · Table 13",
+                RegionalBuildingUse.Apartments when belagavi => "1.00 m · Table 13",
+                RegionalBuildingUse.Apartments => "1.50 m for the common stair corridor · Table 10-6",
+                RegionalBuildingUse.House => "Table 10-6 lists no corridor width for an internal dwelling stair. Verify applicable access rules.",
+                RegionalBuildingUse.Retail or RegionalBuildingUse.Office => belagavi ? "2.00 m · Table 13" : "1.50 m · Table 10-6",
+                _ => "Confirm the applicable restaurant or assembly classification."
+            }));
             if (result.CarSpaces is decimal spaces)
             {
                 rows.Add(("Car parking", $"{spaces:0} spaces · {Square(result.CarBayArea)} car bay area"));
                 rows.Add(("Two-wheeler allocation", belagavi ? "Reserve 10% of car parking per Table 11 notes" :
                     Square(spaces * 3.125m)));
+                if (!belagavi) rows.Add(("Combined car and scooter parking", Square(spaces * 16.875m)));
+                if (apartments && !belagavi) rows.Add(("Visitor parking", "Confirm the visitor share of additional parking under Table 11-10."));
             }
             else if (!belagavi && plotArea > 200) rows.Add(("Car parking", "1 space for the dwelling"));
             else if (!belagavi && plotArea > 100) rows.Add(("Parking", "2 scooter spaces for the dwelling"));
             else rows.Add(("Parking", "Confirm single-dwelling requirements with the authority"));
 
-            results.Children.Clear();
-            foreach (var (label, value) in rows)
-            {
-                var row = ToolWindows.Body($"{label} · {value}");
-                row.TextWrapping = TextWrapping.Wrap;
-                results.Children.Add(row);
-            }
             var entries = new List<(string Label, string Value)>
             {
                 ("Locality or survey reference", reference.Text), ("Mapped area", (string)density.SelectedItem),
@@ -167,19 +204,27 @@ internal sealed class RegionalZoningWindow : Window
                 ("Front boundary", (string)front.SelectedItem), ("Proposed height", Metres(Required(height))),
                 ("Confirmed building line", Metres(lineDistance)), ("Source", result.Reference)
             };
-            if (selected != RegionalBuildingUse.House) entries.Add(("Floor area assessed for parking", parking.Text));
+            if (projectDetails is { } project)
+                entries.InsertRange(0, [("Project", project.Name), ("Project number", project.Number)]);
+            if (apartments)
+                entries.AddRange([(Convert.ToString(small.Header)!, small.Text), (Convert.ToString(regular.Header)!, regular.Text),
+                    (Convert.ToString(large.Header)!, large.Text)]);
+            else if (selected != RegionalBuildingUse.House) entries.Add(("Floor area assessed for parking", parking.Text));
             report = new ReportDocument(title, "Preliminary screening · Confirm with the planning authority", entries,
-                [new ReportTable("Development limits", [new("Measure", 44), new("Result", 56)],
-                    rows.Select(row => new ReportRow([row.Label, row.Value])).ToArray())]);
+                results.Show(rows));
             export.IsEnabled = true;
         }
     }
+
+    private static string CityTitle(RegionalPlanningArea city) =>
+        city == RegionalPlanningArea.Belagavi ? "Belagavi Zoning Calculator" : "Hubballi–Dharwad Zoning Calculator";
 
     private static string UseName(RegionalBuildingUse use) => use switch
     {
         RegionalBuildingUse.House => "Single-family dwelling",
         RegionalBuildingUse.Retail => "Retail shop",
         RegionalBuildingUse.Office => "Office building",
+        RegionalBuildingUse.Apartments => "Apartments",
         _ => "Restaurant"
     };
 
@@ -192,7 +237,7 @@ internal sealed class RegionalZoningWindow : Window
         Parse(field) is decimal value && (value > 0 || allowZero && value == 0) ? value :
             throw new ArgumentException($"Enter a valid value for {field.Header}.");
 
-    private static ComboBox Choice(string label, string[] choices)
+    internal static ComboBox Choice(string label, string[] choices)
     {
         var box = new ComboBox { Header = label, ItemsSource = choices, PlaceholderText = "Select",
             HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -201,7 +246,7 @@ internal sealed class RegionalZoningWindow : Window
         return box;
     }
 
-    private static TextBox Field(string label)
+    internal static TextBox Field(string label)
     {
         var field = new TextBox { Header = label };
         ToolWindows.StyleControl(field);
@@ -209,14 +254,14 @@ internal sealed class RegionalZoningWindow : Window
         return field;
     }
 
-    private static FrameworkElement Card(string name, params FrameworkElement[] fields)
+    internal static FrameworkElement Card(string name, params FrameworkElement[] fields)
     {
         var content = new StackPanel { Spacing = WorkspaceSpacing.Related, Children = { ToolWindows.Heading(name) } };
         foreach (var field in fields) content.Children.Add(field);
         return ToolWindows.Layer(content);
     }
 
-    private static WorkspaceGrid Pair(params FrameworkElement[] fields)
+    internal static WorkspaceGrid Pair(params FrameworkElement[] fields)
     {
         var grid = new WorkspaceGrid(WorkspaceComposition.Paired, WorkspaceSpacing.Related);
         foreach (var field in fields) grid.Children.Add(field);

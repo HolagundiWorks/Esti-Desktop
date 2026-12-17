@@ -54,6 +54,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public PlanningAuthority ZoningAuthority { get; init; }
     public ProjectZoningDraft? HampiZoning { get; init; }
     public ProjectZoningDraft? BbmpZoning { get; init; }
+    public ProjectZoningDraft? BelagaviZoning { get; init; }
+    public ProjectZoningDraft? HubballiDharwadZoning { get; init; }
     public IReadOnlyList<ProjectSpecification>? Specifications { get; init; }
     public BuildingSetup? BuildingSetup { get; init; }
     public ElementSetup? ElementSetup { get; init; }
@@ -80,6 +82,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             ZoningAuthority = ZoningAuthority,
             HampiZoning = HampiZoning,
             BbmpZoning = BbmpZoning,
+            BelagaviZoning = BelagaviZoning,
+            HubballiDharwadZoning = HubballiDharwadZoning,
             Specifications = Specifications,
             BuildingSetup = BuildingSetup?.Validated(),
             ElementSetup = ElementSetup?.Validated(BuildingSetup),

@@ -1,10 +1,10 @@
 namespace Esti.Domain;
 
 public enum RegionalPlanningArea { Belagavi, HubballiDharwad }
-public enum RegionalBuildingUse { House, Retail, Office, Restaurant }
+public enum RegionalBuildingUse { House, Retail, Office, Restaurant, Apartments }
 
 public sealed record RegionalZoningResult(decimal Far, decimal Coverage, BengaluruSetbacks Setbacks,
-    decimal? CarSpaces, decimal CarBayArea, string Reference);
+    decimal? CarSpaces, decimal CarBayArea, string Reference, decimal PremiumFar = 0);
 
 public static class RegionalZoning
 {
@@ -26,10 +26,17 @@ public static class RegionalZoning
         [(1, 0, 0, 0), (1, 0, 0, 1), (1.5m, 1, 1, 1.5m), (2, 1.5m, 1.25m, 2.25m),
          (2.25m, 2, 1.75m, 2.75m), (3.25m, 2.5m, 2.25m, 3.25m)];
 
+    private static readonly (decimal Height, decimal Setback)[] BelagaviHeightBands =
+        [(18, 5), (21, 6), (24, 7), (27, 8), (30, 9), (33, 10), (36, 11), (40, 12), (45, 13), (50, 14)];
+
+    private static readonly (decimal Height, decimal Setback)[] HubballiHeightBands =
+        [(18, 6), (21, 7), (24, 8), (27, 9), (30, 10), (35, 11), (40, 12), (45, 13), (50, 14)];
+
     public static IReadOnlyList<RegionalBuildingUse> Uses(RegionalPlanningArea city, bool commercialZone, decimal area, decimal road)
     {
         if (area <= 0 || road <= 0) return [];
-        if (!commercialZone) return [RegionalBuildingUse.House];
+        if (!commercialZone) return city == RegionalPlanningArea.Belagavi || road >= 9
+            ? [RegionalBuildingUse.House, RegionalBuildingUse.Apartments] : [RegionalBuildingUse.House];
         // Restrict the standard commercial workflow to public roads at least 9 m wide.
         if (road < 9) return [];
         return city == RegionalPlanningArea.Belagavi || road >= 12 && area >= 300
@@ -38,18 +45,18 @@ public static class RegionalZoning
     }
 
     public static RegionalZoningResult Calculate(RegionalPlanningArea city, RegionalBuildingUse use, bool primaryArea,
-        decimal area, decimal depth, decimal width, decimal road, decimal height, decimal line, decimal? parkingFloorArea)
+        decimal area, decimal depth, decimal width, decimal road, decimal height, decimal line, decimal? parkingFloorArea,
+        decimal apartmentSmall = 0, decimal apartmentRegular = 0, decimal apartmentAdditional = 0)
     {
         if (Math.Min(Math.Min(area, road), Math.Min(depth, width)) <= 0 || height <= 0 || line < 0)
             throw new ArgumentException("Enter positive dimensions, area, height and public road width.");
-        var residential = use == RegionalBuildingUse.House;
+        var residential = use is RegionalBuildingUse.House or RegionalBuildingUse.Apartments;
         if (!Uses(city, !residential, area, road).Contains(use))
             throw new ArgumentException("The proposal requires separate plot and road-width review.");
         if (!residential && parkingFloorArea is not > 0)
             throw new ArgumentException("Enter the floor area assessed for parking.");
         if (city == RegionalPlanningArea.Belagavi)
         {
-            if (height > 15) throw new ArgumentException("Use the authority’s Table 3 review for proposals above 15 m.");
             var roadBand = road switch { <= 6 => 0, <= 9 => 1, <= 12 => 2, <= 15 => 3, _ => 4 };
             var areaBand = roadBand < 2 ? area switch { <= 150 => 0, <= 300 => 1, _ => 2 } :
                 area switch { <= 150 => 0, <= 300 => 1, <= 450 => 2, <= 750 => 3, _ => 4 };
@@ -57,15 +64,17 @@ public static class RegionalZoning
             var d = table[BelgaumBand(depth)];
             var w = table[BelgaumBand(width)];
             var setbacks = new BengaluruSetbacks(Math.Max(d.Front, line), d.Rear, w.Left, w.Right);
+            if (height > 15) setbacks = HeightSetbacks(height, line, BelagaviHeightBands);
             var rate = use == RegionalBuildingUse.Restaurant ? 50 : 75;
-            decimal? parking = parkingFloorArea is not decimal amount || residential ? null :
+            decimal? parking = use == RegionalBuildingUse.Apartments ? ApartmentSpaces(apartmentSmall, apartmentRegular, 0) :
+                parkingFloorArea is not decimal amount || residential ? null :
                 amount <= 100 ? 0 : decimal.Ceiling(amount / rate - .5m);
             return new(BelgaumFar[roadBand, areaBand] + (primaryArea ? 0 : .25m), 75, setbacks, parking,
-                (parking ?? 0) * 18, "Belgaum Master Plan 2021 Revision II · Tables 2, 4 and 11");
+                (parking ?? 0) * 18, $"Belgaum Master Plan 2021 Revision II · Tables {(height > 15 ? 3 : 2)}, 4 and 11");
         }
 
-        if (area > 4000 || height > 12 || residential && road < 9)
-            throw new ArgumentException("This workflow covers Table 10-1 proposals up to 12 m and 4,000 m². Residential access below 9 m requires separate height and storey review.");
+        if (area > 4000 || residential && road < 9)
+            throw new ArgumentException("This workflow covers plots up to 4,000 m². Residential access below 9 m requires separate height and storey review.");
         var plotBand = area switch { <= 250 => 0, <= 500 => 1, _ => 2 };
         var accessBand = road switch { < 9 => 0, < 12 => 1, _ => 2 };
         var coverage = (residential ? new[] { 75m, 65m, 55m } : [80m, 75m, 65m])[plotBand];
@@ -80,14 +89,40 @@ public static class RegionalZoning
         var rear = depth switch { <= 7 => 0, <= 10 => .5m, _ => Math.Max(1, depth * .08m) };
         var left = width switch { <= 7 => 0, <= 10 => .75m, _ => Math.Max(1, width * .08m) };
         var right = width <= 10 ? .75m : Math.Max(1, width * .08m);
-        decimal? spaces = parkingFloorArea is not decimal floor || residential ? null :
+        if (use == RegionalBuildingUse.Apartments &&
+            (area <= 400 && height > 12 || height > 15 && (area <= 1000 || road < 12)))
+            throw new ArgumentException("The apartment proposal exceeds the height permitted for its plot and road band in Table 11-1(A).");
+        decimal? spaces = use == RegionalBuildingUse.Apartments ? ApartmentSpaces(apartmentSmall, apartmentRegular, apartmentAdditional) :
+            parkingFloorArea is not decimal floor || residential ? null :
             decimal.Ceiling(floor / (use == RegionalBuildingUse.Retail ? 75 : 50));
-        return new(far, coverage, new(Math.Max(front, line), rear, left, right), spaces,
-            (spaces ?? 0) * 13.75m, "Hubballi–Dharwad Master Plan 2031 Revision II · Tables 10-1, 11-1, 11-3 and 11-10");
+        var apartments = use == RegionalBuildingUse.Apartments;
+        var specialApartmentBand = apartments && height <= 15;
+        var hubballiSetbacks = height >= 15 && !specialApartmentBand ? HeightSetbacks(height, line, HubballiHeightBands) :
+            (height > 12 && !specialApartmentBand || apartments && area > 1000)
+                ? new BengaluruSetbacks(Math.Max(Math.Max(front, line), 4), Math.Max(rear, 4), Math.Max(left, 4), Math.Max(right, 4)) :
+            new BengaluruSetbacks(Math.Max(front, line), rear, left, right);
+        return new(far, coverage, hubballiSetbacks, spaces,
+            (spaces ?? 0) * 13.75m, $"Hubballi–Dharwad Master Plan 2031 Revision II · Tables {(specialApartmentBand ? "11-1(A)" : height > 12 ? "10-3 (as amended)" : "10-1")}, 11-1, 11-3 and 11-10",
+            plotBand == 2 && accessBand == 2 ? .25m : 0m);
+    }
+
+    private static decimal ApartmentSpaces(decimal small, decimal regular, decimal additional)
+    {
+        if (small < 0 || regular < 0 || additional < 0 || small + regular + additional == 0 ||
+            small != decimal.Truncate(small) || regular != decimal.Truncate(regular) || additional != decimal.Truncate(additional))
+            throw new ArgumentException("Enter whole dwelling counts and any confirmed parking spaces for the larger units.");
+        return decimal.Ceiling(small / 2) + regular + additional;
     }
 
     private static int BelgaumBand(decimal dimension) => dimension switch
     {
         <= 7 => 0, <= 10 => 1, <= 13 => 2, <= 19 => 3, <= 25 => 4, _ => 5
     };
+
+    private static BengaluruSetbacks HeightSetbacks(decimal height, decimal line, (decimal Height, decimal Setback)[] bands)
+    {
+        var band = Array.FindIndex(bands, row => height <= row.Height);
+        var setback = band < 0 ? 16 : bands[band].Setback;
+        return new(Math.Max(setback, line), setback, setback, setback);
+    }
 }

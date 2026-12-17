@@ -6,6 +6,29 @@ namespace Esti.Infrastructure.Tests;
 public sealed class RegionalZoningTests
 {
     [Fact]
+    public void ApartmentParkingAndApplicablePremiumUseSeparateLimits()
+    {
+        var belagavi = RegionalZoning.Calculate(RegionalPlanningArea.Belagavi, RegionalBuildingUse.Apartments, true,
+            600, 30, 20, 12, 10, 0, null, 3, 2);
+        var hubballi = RegionalZoning.Calculate(RegionalPlanningArea.HubballiDharwad, RegionalBuildingUse.Apartments, true,
+            600, 30, 20, 12, 14, 0, null, 3, 2, 1);
+        Assert.Equal(4, belagavi.CarSpaces);
+        Assert.Equal(5, hubballi.CarSpaces);
+        Assert.Equal(.25m, hubballi.PremiumFar);
+        Assert.Equal(3.60m, hubballi.Setbacks.Front);
+    }
+    [Theory]
+    [InlineData(RegionalPlanningArea.Belagavi, 15.01, 5)]
+    [InlineData(RegionalPlanningArea.HubballiDharwad, 14, 4)]
+    [InlineData(RegionalPlanningArea.HubballiDharwad, 15, 6)]
+    [InlineData(RegionalPlanningArea.HubballiDharwad, 18.01, 7)]
+    public void UsesAuthorityHeightBands(RegionalPlanningArea city, decimal height, decimal expected)
+    {
+        var result = RegionalZoning.Calculate(city, RegionalBuildingUse.Retail, true,
+            600, 30, 20, 18, height, 9, 350);
+        Assert.Equal(new BengaluruSetbacks(9, expected, expected, expected), result.Setbacks);
+    }
+    [Fact]
     public void BelagaviUsesSeparateDepthAndWidthBandsAndDensityFar()
     {
         var result = RegionalZoning.Calculate(RegionalPlanningArea.Belagavi, RegionalBuildingUse.House,
