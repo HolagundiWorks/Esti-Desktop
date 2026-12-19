@@ -9,9 +9,7 @@ The baseline, performance and manual UI results come from the 2026-12-02 audit. 
 | Test class | Tests | Covers |
 | --- | --- | --- |
 | ProjectWorkbookTests | 27 | Create, open and save; stale-write rejection; schema upgrades 1→9 with backups; profile snapshots; damaged payloads (new) |
-| ArithmeticTests | 17 | Decimal expression engine; malformed input; overflow; division by zero |
 | OfficeDirectoryTests | 12 | Office records; GSTIN and PAN validation; logos; engineers; rate basis |
-| ArchitectCalculatorTests | 12 | ARCHICAL length, area and volume; feet and inches; exact results |
 | SorImportTests | 11 | CSV preview, limits and validation |
 | MeasurementTemplateTests | 11 | Unit-to-dimension template choice |
 | DraftMeasurementTests | 10 | Measurement rows, units, formulas, stale drafts |

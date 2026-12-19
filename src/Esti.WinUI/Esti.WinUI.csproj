@@ -44,10 +44,6 @@
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../src/Esti.UI.Carbon/Fonts/IBMPlexSansCondensed-Regular.ttf" Link="Assets/IBMPlexSansCondensed-Regular.ttf"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../../src/Esti.UI.Carbon/Fonts/IBMPlexSans-Light.ttf" Link="Assets/IBMPlexSans-Light.ttf"
-             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../../src/Esti.UI.Carbon/Fonts/IBMPlexSans-ExtraLightItalic.ttf" Link="Assets/IBMPlexSans-ExtraLightItalic.ttf"
-             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Unpackaged Windows App SDK publish can omit the application's compiled XAML and PRI. -->
   <Target Name="PublishEstiXamlResources" BeforeTargets="ComputeResolvedFilesToPublishList">

@@ -103,8 +103,6 @@
     <Color x:Key="CarbonRed50">#FA4D56</Color>
     <FontFamily x:Key="EstiFont">ms-appx:///Assets/IBMPlexSans-Regular.ttf#IBM Plex Sans</FontFamily>
     <FontFamily x:Key="EstiCondensedFont">ms-appx:///Assets/IBMPlexSansCondensed-Regular.ttf#IBM Plex Sans Condensed</FontFamily>
-    <FontFamily x:Key="EstiLightFont">ms-appx:///Assets/IBMPlexSans-Light.ttf#IBM Plex Sans</FontFamily>
-    <FontFamily x:Key="EstiExtraLightItalicFont">ms-appx:///Assets/IBMPlexSans-ExtraLightItalic.ttf#IBM Plex Sans</FontFamily>
     <StaticResource x:Key="ContentControlThemeFontFamily" ResourceKey="EstiFont" />
     <x:Double x:Key="EstiBodySize">14</x:Double>
     <x:Double x:Key="EstiLabelSize">12</x:Double>
