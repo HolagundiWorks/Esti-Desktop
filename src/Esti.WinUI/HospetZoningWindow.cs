@@ -285,7 +285,7 @@ internal sealed class HospetZoningWindow : Window
         ArrangeCards(paired);
         cards.SizeChanged += (_, args) =>
         {
-            var next = args.NewSize.Width >= 600;
+            var next = paired ? args.NewSize.Width >= 576 : args.NewSize.Width >= 600; // dead band: a scrollbar must not flip the layout
             if (next == paired) return;
             paired = next;
             ArrangeCards(paired);

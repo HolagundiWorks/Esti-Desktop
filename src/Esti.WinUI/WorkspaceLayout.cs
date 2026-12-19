@@ -9,25 +9,39 @@ internal enum WorkspaceComposition { FullWidth, Paired, Collection, MainAndAside
 internal sealed class WorkspaceGrid(WorkspaceComposition composition, double rowSpacing = WorkspaceSpacing.Section) : Panel
 {
     private double measuredWidth = double.NaN;
+    private int columns;
+
+    // A vertical scrollbar takes about 17 px. Without a dead band a width near a breakpoint flips the column count,
+    // which changes the page height, which toggles the scrollbar again: a layout cycle. Stay in the wider layout
+    // until the width falls clearly below its breakpoint.
+    private const double Hysteresis = 24;
+
+    private int ColumnsFor(double width)
+    {
+        if (!double.IsFinite(width)) return 4;
+        var wanted = width switch { < 600 => 4, < 840 => 8, _ => 16 };
+        if (columns == 0 || wanted > columns) return wanted;
+        if (wanted == columns) return columns;
+        var breakpoint = columns == 16 ? 840 : 600;
+        return width < breakpoint - Hysteresis ? wanted : columns;
+    }
 
     protected override Size MeasureOverride(Size availableSize)
     {
         measuredWidth = availableSize.Width;
+        columns = ColumnsFor(measuredWidth);
         return Layout(measuredWidth, arrange: false);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
         // A presenter can arrange at a different width, for example after a scrollbar appears.
-        if (finalSize.Width != measuredWidth)
-            Layout(finalSize.Width, arrange: false);
         Layout(finalSize.Width, arrange: true);
         return finalSize;
     }
 
     private Size Layout(double width, bool arrange)
     {
-        var columns = width switch { < 600 => 4, < 840 => 8, _ when double.IsFinite(width) => 16, _ => 4 };
         var columnWidth = double.IsFinite(width) ? Math.Max(0, (width - (columns - 1) * WorkspaceSpacing.Gutter) / columns) : width;
         var position = 0;
         var index = 0;
