@@ -256,6 +256,7 @@ public sealed partial class ProjectWindow
             private readonly StackPanel details = new() { Visibility = Visibility.Collapsed };
             private readonly Button toggle = new() { MinHeight = CarbonDesktop.CompactControlHeight,
                 Padding = CarbonDesktop.ControlPadding, FontFamily = CarbonDesktop.Font, FontSize = CarbonDesktop.BodySize };
+            private readonly TextBlock pasteNote = Text("");
             private readonly int number;
             private bool built;
 
@@ -357,7 +358,16 @@ public sealed partial class ProjectWindow
                         CarbonActionIcons.SetLabel(add, "Add row");
                         add.Click += (_, _) => AddRow(null).Focus();
                         AutomationProperties.SetName(add, $"Add measurement row to item {number}");
-                        details.Children.Add(add);
+                        var paste = new Button { MinHeight = CarbonDesktop.CompactControlHeight, Padding = CarbonDesktop.ControlPadding };
+                        CarbonActionIcons.SetLabel(paste, "Paste rows");
+                        paste.Click += async (_, _) => await PasteRows();
+                        AutomationProperties.SetName(paste, $"Paste measurement rows from the clipboard into item {number}");
+                        ToolTipService.SetToolTip(paste, "Paste tab-separated spreadsheet rows: Item, Deduct, Nos, Length, Breadth, Height. Ctrl+D in a cell copies the cell above.");
+                        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related,
+                            Margin = new Thickness(0, 8, 0, 0), Children = { add, paste } };
+                        add.Margin = new Thickness(0);
+                        details.Children.Add(actions);
+                        details.Children.Add(pasteNote);
                     }
                     Refresh(book.prices.GetValueOrDefault(Item.Id));
                 }
@@ -371,6 +381,43 @@ public sealed partial class ProjectWindow
                 rows.Add(editor);
                 rowPanel.Children.Add(editor.Root);
                 return editor;
+            }
+
+            /// <summary>Fills new rows from spreadsheet text on the clipboard; the table then previews every quantity before saving.</summary>
+            private async Task PasteRows()
+            {
+                string? text;
+                try { text = await Windows.ApplicationModel.DataTransfer.Clipboard.GetContent().GetTextAsync(); }
+                catch (Exception error) when (error is System.Runtime.InteropServices.COMException or InvalidOperationException)
+                {
+                    pasteNote.Text = "The clipboard is busy. Try again.";
+                    return;
+                }
+                var result = MeasurementPaste.Parse(text);
+                if (result.Error is { } problem) { pasteNote.Text = problem; return; }
+                for (var index = 0; index < result.Rows.Count; index++)
+                    foreach (var slot in Enumerable.Range(0, 3).Where(slot => !slots.Contains(slot) && result.Rows[index].Dimensions[slot].Length > 0))
+                    {
+                        pasteNote.Text = $"Paste row {index + 1}: this item has no {DefaultHeaders[slot]} column.";
+                        return;
+                    }
+                foreach (var pasted in result.Rows)
+                {
+                    var target = rows.LastOrDefault(row => !row.Removed && row.Editable && row.Read() is null) ?? AddRow(null);
+                    target.Fill(pasted);
+                }
+                AddRow(null);
+                pasteNote.Text = $"Pasted {result.Rows.Count} row{(result.Rows.Count == 1 ? "" : "s")}. Review the quantities, then save.";
+                book.Edited(this);
+                UpdateToggle();
+            }
+
+            /// <summary>Ctrl+D: copies the cell above into this cell.</summary>
+            private void FillDown(RowEditor current, int column)
+            {
+                var above = rows.TakeWhile(row => row != current).LastOrDefault(row => !row.Removed);
+                if (above is null) return;
+                if (!current.Take(column, above)) pasteNote.Text = "Replace linked quantities in the drawing viewer.";
             }
 
             private bool MoveDown(RowEditor current, int column)
@@ -478,6 +525,27 @@ public sealed partial class ProjectWindow
                 public Grid Root { get; }
                 public bool Editable { get; }
                 public bool Removed { get; set; }
+                public TextBox Box(int column) => column switch { 0 => description, 1 => count, _ => dimensions[column - 2] };
+
+                /// <summary>Sets the cell at <paramref name="column"/> from the same cell of another row, when this row is editable there.</summary>
+                public bool Take(int column, RowEditor source)
+                {
+                    var box = Box(column);
+                    if (!Editable || !box.IsEnabled) return false;
+                    box.Text = source.Box(column).Text;
+                    return true;
+                }
+
+                /// <summary>Loads one pasted line into this row.</summary>
+                public void Fill(PastedMeasurement pasted)
+                {
+                    description.Text = pasted.Description;
+                    deduct.IsChecked = pasted.Deduct;
+                    count.Text = pasted.Count;
+                    for (var slot = 0; slot < 3; slot++)
+                        if (dimensions[slot].IsEnabled) dimensions[slot].Text = pasted.Dimensions[slot];
+                }
+
                 public Control First => description;
                 public string? Id => Read()?.Id;
 
@@ -501,6 +569,13 @@ public sealed partial class ProjectWindow
                     {
                         if (Editable && args.Key == Windows.System.VirtualKey.Enter)
                             args.Handled = owner.MoveDown(this, column);
+                        else if (Editable && args.Key == Windows.System.VirtualKey.D &&
+                            Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Control)
+                                .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down))
+                        {
+                            owner.FillDown(this, column);
+                            args.Handled = true;
+                        }
                     };
                     return box;
                 }

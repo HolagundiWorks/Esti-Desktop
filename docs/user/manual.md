@@ -60,6 +60,8 @@ Save the project first. In **Estimates**, choose **New estimate** and enter the 
 4. Enter an optional formula using `N`, `A`, `B` and `C` for count and the visible input columns in their original template order. Copy a row's **Reference** value to refer to its signed quantity. For example, `ROUND(A*B*C*N, 4)` calculates a masonry volume. Sorting only changes the grid order.
 5. Select a starting cell and use **Preview paste** or Ctrl+V for tab-separated data. Apply the preview to save the range as one action. For **Fill down** or Ctrl+D, select at least two cells in one editable column. Use Ctrl+Z or Ctrl+Y on the grid to undo or redo saved changes during the session.
 
+In the WinUI measurement book, copy rows from a spreadsheet and choose **Paste rows** under an item. Columns are Item, Deduct (Yes or No), Nos, Length, Breadth and Height; a blank Nos means 1, and a dimension the item does not use is rejected. Pasted rows appear with their quantities for review and are saved with **Save estimate**. Press Ctrl+D in a cell to copy the cell above it.
+
 ### SOR reference
 
 Use **SOR reference** in the bottom bar to show or hide the read-only guide. Select a rate version, browse by chapter, or search by code or text. Select a work item to see its specification, unit, rate and source. Hiding the guide preserves the version, search and selection. To add work to a project, use the catalogue picker under **Design and specifications**.
