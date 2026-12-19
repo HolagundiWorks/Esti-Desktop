@@ -118,13 +118,13 @@ public static class EstimateExport
                             {
                                 var summary = workbook.AddWorksheet("Abstract");
                                 Sheet(summary, title, issue, ["Package","Chapter","Amount","Currency"],
-                                    abstractRows.Append(["Total", "", total!, estimate.Policy.Currency]), [3]);
+                                    abstractRows.Append(["Total", "", total!, Rupee.Symbol]), [3]);
                             }
                             workbook.SaveAs(stream);
                         }
                         break;
                     case ".pdf":
-                        Pdf(stream, title, issue, headers, rows, abstractRows, total, estimate.Policy.Currency,
+                        Pdf(stream, title, issue, headers, rows, abstractRows, total, Rupee.Symbol,
                             cover,detailHeaders,details);
                         break;
                 }

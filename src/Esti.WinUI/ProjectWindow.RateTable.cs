@@ -27,7 +27,7 @@ public sealed partial class ProjectWindow
         rateColumns = rateCategory switch
         {
             "Materials" => [code, description, unit, Field("Category", 144, "category"), Field("HSN", 80, "hsn_code"),
-                Field("GST", 72, "gst"), Field("Market rate (INR)", 152, "market_rate_inr", true), source],
+                Field("GST", 72, "gst"), Field("Market rate (₹)", 152, "market_rate_inr", true), source],
             "Labour" => [code, description, Field("Employment class", 150, "employment_class"),
                 .. Enumerable.Range(1, 3).SelectMany(zone => new[]
                 {
@@ -35,12 +35,12 @@ public sealed partial class ProjectWindow
                     Field($"Zone {zone} DA", 108, $"zone_{zone}_da", true),
                     Field($"Zone {zone} total", 112, $"zone_{zone}_total", true)
                 }), source],
-            "Hire charges" => [code, description, unit, Field("Hire charge (INR)", 152, "operating_cost_inr", true), source],
+            "Hire charges" => [code, description, unit, Field("Hire charge (₹)", 152, "operating_cost_inr", true), source],
             "Notes" => [new("Chapter", 220, row => rates.Chapters.GetValueOrDefault(row.Chapter, "")),
                 Field("Note", 550, "description"), source],
             _ => [code, new("Specification", 510, row => string.Join(Environment.NewLine, row.Parents.Append(row.Description)),
                 WorkSpecification: true),
-                unit, Field("Rate (INR)", 128, "rate_inr", true), source]
+                unit, Field("Rate (₹)", 128, "rate_inr", true), source]
         };
 
         var header = new Grid { Style = (Style)XamlApplication.Current.Resources["RateTableHeader"] };

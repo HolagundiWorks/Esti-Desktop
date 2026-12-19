@@ -45,7 +45,7 @@ public static class ProjectReports
         if (priced)
         {
             var total = Enumerable.Repeat<ReportCell>("", columns.Count).ToArray();
-            total[2] = $"Total ({estimate.Policy.Currency})";
+            total[2] = "Total (₹)";
             total[^1] = ReportCell.Money(estimate.Total);
             rows.Add(new ReportRow(total, ReportRowKind.Total));
         }
@@ -55,7 +55,7 @@ public static class ProjectReports
         {
             var abstractRows = estimate.Lines.GroupBy(line => (line.Package, line.Chapter)).Select((group, index) => new ReportRow(
                 [(index + 1).ToString(CultureInfo.InvariantCulture), group.Key.Package, group.Key.Chapter, ReportCell.Money(group.Sum(line => line.Amount))])).ToList();
-            abstractRows.Add(new ReportRow(["", "Total", estimate.Policy.Currency, ReportCell.Money(estimate.Total)], ReportRowKind.Total));
+            abstractRows.Add(new ReportRow(["", "Total", "₹", ReportCell.Money(estimate.Total)], ReportRowKind.Total));
             tables.Add(new ReportTable("Abstract", [Sl, new("Package", 30), new("Chapter", 30), new("Amount", 16, ReportAlign.Right, Money)], abstractRows));
         }
 
@@ -98,7 +98,7 @@ public static class ProjectReports
             ReportCell.Quantity(line.PreviousQuantity), ReportCell.Quantity(line.ThisQuantity), ReportCell.Quantity(line.UpToDateQuantity()),
             ReportCell.Money(line.PreviousAmount), ReportCell.Money(line.ThisAmount), ReportCell.Money(line.UpToDateAmount())
         ])).ToList();
-        abstractRows.Add(new ReportRow(["", "", "Total (INR)", "", "", "", "", "",
+        abstractRows.Add(new ReportRow(["", "", "Total (₹)", "", "", "", "", "",
             ReportCell.Money(Sum(lines.Select(line => (decimal?)line.PreviousAmount))), ReportCell.Money(Sum(lines.Select(line => line.ThisAmount))),
             ReportCell.Money(Sum(lines.Select(line => line.UpToDateAmount())))], ReportRowKind.Total));
         var tables = new List<ReportTable>

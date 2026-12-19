@@ -5,6 +5,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 ## Baseline in use
 
 - [ADR 0022 BYLO project files](0022-bylo-project-files.md) records the standalone project format and export lifecycle.
+- [ADR 0023 Rupee-only pricing](0023-rupee-only-pricing.md) fixes the currency at INR and shows the rupee symbol.
 
 - [Hospet zoning calculation rules](../user/manual.md#hospet-zoning-calculator) records the companion's source tables, FAR road-width adjustment and parking rounding policy.
 

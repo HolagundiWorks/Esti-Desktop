@@ -1,3 +1,4 @@
+using Esti.Domain;
 using System.Globalization;
 using System.Text;
 using Microsoft.VisualBasic.FileIO;
@@ -55,8 +56,8 @@ public sealed class SorCsv
         if (columns.Any(i => i < 0 || i >= Headers.Length) || columns.Distinct().Count() != 4)
             throw new ArgumentException("Map four different columns.");
         if (new[] { catalogue.Name, catalogue.Edition, catalogue.Source, catalogue.Rights }.Any(string.IsNullOrWhiteSpace)
-            || catalogue.Currency.Length != 3 || catalogue.Currency.Any(c => c is < 'A' or > 'Z'))
-            throw new ArgumentException("Enter catalogue, edition, source, rights and a three-letter uppercase currency.");
+            || catalogue.Currency != Rupee.Code)
+            throw new ArgumentException("Enter catalogue, edition, source and rights. Rates are in Indian rupees (₹) only.");
         var seen = new HashSet<string>(existingCodes, StringComparer.OrdinalIgnoreCase);
         var rows = new List<SorRow>();
         foreach (var (line, values) in records)

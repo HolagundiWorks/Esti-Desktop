@@ -333,7 +333,7 @@ public sealed partial class ProjectWindow
         GridLength[] widths = [new(96), new(1, GridUnitType.Star), new(108), new(126), new(100), new(110), new(148)];
         var table = new StackPanel();
         AddRow(["Code", "Description", "Measured quantity", "Billing quantity",
-            $"Rate ({priced.Policy.Currency})", $"Amount ({priced.Policy.Currency})", "Status"], header: true);
+            $"Rate (₹)", $"Amount (₹)", "Status"], header: true);
         foreach (var line in priced.Lines)
             AddRow([line.Code, line.Description, Quantity(line.Quantity, line.QuantityUnit),
                 Quantity(line.PricingQuantity, line.PricingUnit), Number(line.Rate), Number(line.Amount), line.Status]);
@@ -341,7 +341,7 @@ public sealed partial class ProjectWindow
         {
             var footer = Row();
             footer.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Total", true), 0, header: true, span: 5));
-            footer.Children.Add(MeasurementBook.Cell(MeasurementBook.Text($"{priced.Policy.Currency} {total:N2}", true), 5,
+            footer.Children.Add(MeasurementBook.Cell(MeasurementBook.Text($"₹ {total:N2}", true), 5,
                 header: true, span: 2, right: true));
             table.Children.Add(footer);
         }
@@ -386,7 +386,8 @@ public sealed partial class ProjectWindow
         page.Children.Add(Compose(WorkspaceComposition.MainAndAside, componentSection, markupSection));
         var roundingFields = FormFields(rounding);
         var rateFields = FormFields(manualRate);
-        var currency = AddText(roundingFields, "Currency", draft.PricingPolicy.Currency);
+        var currency = AddText(roundingFields, "Currency", Rupee.Name);
+        currency.IsReadOnly = true;
         var decimals = AddText(roundingFields, "Decimal places", draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture));
         var round = new CheckBox { Content = "Round midpoint away from zero", IsChecked = draft.PricingPolicy.RoundAwayFromZero };
         rounding.Children.Add(round);
@@ -468,7 +469,7 @@ public sealed partial class ProjectWindow
         UpdateLists();
         hasPendingEdit = () => manual.Text != FormatRate(current.ManualRate) || unit.Text != (current.ManualUnit ?? "")
             || reason.Text != current.Reason || basis.Text != FormatRate(current.Basis)
-            || currency.Text != draft.PricingPolicy.Currency || decimals.Text != draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture)
+            || decimals.Text != draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture)
             || round.IsChecked != draft.PricingPolicy.RoundAwayFromZero
             || !components.SequenceEqual(current.Components) || !markups.SequenceEqual(current.Markups);
         SaveEditor = () =>
@@ -482,7 +483,7 @@ public sealed partial class ProjectWindow
                 { ManualUnit = unit.Text.Trim() };
             var change = draft with
             {
-                PricingPolicy = new PricingPolicy(currency.Text.Trim().ToUpperInvariant(), precision, round.IsChecked == true),
+                PricingPolicy = (draft.PricingPolicy with { Currency = Rupee.Code }) with { Decimals = precision, RoundAwayFromZero = round.IsChecked == true },
                 Items = draft.Items.Select(work => work.Id == item.Id ? work with { Pricing = settings } : work).ToArray()
             };
             EstimatePricing.Calculate(change, resources);

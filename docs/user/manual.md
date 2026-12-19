@@ -68,7 +68,7 @@ Use **SOR reference** in the bottom bar to show or hide the read-only guide. Sel
 
 ### Resource library
 
-Choose **Resource library** under Resources to search definitions by code prefix and catalogue. Select a definition you created and choose **Publish** to create its next version, or enter a new name, unit, catalogue, edition, source and licence. Imported schedule items are read-only. **Pin to project** adds the selected version to the open project. To import a schedule of rates, choose **Choose SOR CSV…**, map the Code, Description, Unit and Rate columns, enter the catalogue details and decimal format, then **Preview import**. Rows with errors are listed, and **Import** is enabled only when none remain.
+Choose **Resource library** under Resources to search definitions by code prefix and catalogue. Select a definition you created and choose **Publish** to create its next version, or enter a new name, unit, catalogue, edition, source and licence. Imported schedule items are read-only. **Pin to project** adds the selected version to the open project. To import a schedule of rates, choose **Choose SOR CSV…**, map the Code, Description, Unit and Rate columns, enter the catalogue details and decimal format (rates are always in Indian rupees, ₹), then **Preview import**. Rows with errors are listed, and **Import** is enabled only when none remain.
 
 ### Archi Calc
 

@@ -232,7 +232,7 @@ public sealed partial class ProjectWindow
         description.AcceptsReturn = work;
         description.TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap;
         var unit = AddText(form, "Billing unit", "");
-        var rate = AddText(form, "Rate (INR)", "");
+        var rate = AddText(form, "Rate (₹)", "");
         var source = AddText(form, "Supplier or source reference", "");
         var manual = new BrandSource("", "Manual entry", "", "");
         var candidates = definitions.Where(item => work && item.Catalogue == CustomWorksCatalogue)
@@ -279,7 +279,7 @@ public sealed partial class ProjectWindow
                 ? $"{source.Text.Trim()} · {selected.Reference}" : source.Text;
             var prefix = work ? "BWK" : "MAT";
             localCatalogue.Publish(new WorkDefinition("", 0, description.Text, unit.Text, catalogue, brand.Text,
-                provenance, "User-entered", "") { Code = $"{prefix}-{Guid.NewGuid():N}"[..16], Currency = "INR",
+                provenance, "User-entered", "") { Code = $"{prefix}-{Guid.NewGuid():N}"[..16], Currency = Rupee.Code,
                 Rate = value.ToString(CultureInfo.InvariantCulture), OriginalRate = rate.Text.Trim(), OriginalUnit = unit.Text.Trim() });
             ShowBrandedCatalogue(work);
             ReportStatus($"Branded {itemType} rate published.");

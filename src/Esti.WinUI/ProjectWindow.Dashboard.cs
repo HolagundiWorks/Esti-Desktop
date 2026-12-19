@@ -34,7 +34,7 @@ public sealed partial class ProjectWindow
             Number(agreements.Count(agreement => agreement.FrozenVersions().Any()))));
         contract.Children.Add(SummaryRow("Draft RA bills", Number(bills.Count(bill => !bill.Final))));
         contract.Children.Add(SummaryRow("Final RA bills", Number(finalBills.Length)));
-        contract.Children.Add(SummaryRow("Certified work amount (INR)", finalBills.Length == 0 ? "No final bills"
+        contract.Children.Add(SummaryRow("Certified work amount (₹)", finalBills.Length == 0 ? "No final bills"
             : certified is { } total ? MeasurementBook.Money(total) : "Incomplete bill amounts"));
         contract.Children.Add(Actions(OpenArea("Agreement schedule", () => ShowAgreement()), OpenArea("RA bill register", () => ShowBilling())));
 

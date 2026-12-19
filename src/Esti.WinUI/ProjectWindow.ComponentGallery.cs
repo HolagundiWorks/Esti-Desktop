@@ -79,8 +79,8 @@ public sealed partial class ProjectWindow
 
         page.Children.Add(Compose(WorkspaceComposition.Paired, commands, inputs));
         page.Children.Add(feedback);
-        page.Children.Add(WorkspaceCharts.Columns("Sample bill amounts (INR)",
+        page.Children.Add(WorkspaceCharts.Columns("Sample bill amounts (₹)",
             [("RA 1", 12000m), ("RA 2", 18500m), ("RA 3", 14250m)]));
-        page.Children.Add(Label("Sample amounts (INR) · RA 1 12,000.00 · RA 2 18,500.00 · RA 3 14,250.00"));
+        page.Children.Add(Label("Sample amounts (₹) · RA 1 12,000.00 · RA 2 18,500.00 · RA 3 14,250.00"));
     }
 }

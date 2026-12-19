@@ -266,7 +266,7 @@ public sealed partial class ProjectWindow
                 {
                     var input = new TextBox { Text = FormatRate(work.OverrideRate), PlaceholderText = MeasurementBook.Money(work.BaseRate),
                         TextAlignment = TextAlignment.Right, MinWidth = 0 };
-                    AutomationProperties.SetName(input, $"Agreed rate for {work.Code} (INR)");
+                    AutomationProperties.SetName(input, $"Agreed rate for {work.Code} (₹)");
                     inputs[work.SourceId] = input;
                     row.Children.Add(MeasurementBook.Cell(input, 5));
                     var remove = new Button { Content = new FontIcon { Glyph = "", FontSize = 14 }, Padding = new Thickness(6), MinWidth = 0 };

@@ -97,14 +97,13 @@ public sealed partial class ProjectWindow
 
         var import = WorkspaceSection("Import a schedule of rates");
         page.Children.Add(import);
-        import.Children.Add(Label("Choose a CSV with a header row, map its columns, enter the catalogue details and preview before importing."));
+        import.Children.Add(Label("Choose a CSV with a header row, map its columns (rates are in Indian rupees, ₹), enter the catalogue details and preview before importing."));
         var details = new StackPanel { Spacing = WorkspaceSpacing.Related, Visibility = Visibility.Collapsed };
         var fileLabel = Label("");
         var maps = new[] { "Code", "Description", "Unit", "Rate" }.Select(field => new ComboBox { Header = $"{field} column" }).ToArray();
         foreach (var box in maps) details.Children.Add(FormColumn(box));
         var catalogueName = AddText(details, "Catalogue name", "");
         var catalogueEdition = AddText(details, "Edition", "");
-        var currency = AddText(details, "Currency", "INR");
         var importSource = AddText(details, "Source", "");
         var importRights = AddText(details, "Rights or licence", "");
         var decimals = new ComboBox { Header = "Decimal format", ItemsSource = new[] { "1,234.56 (point)", "1.234,56 (comma)" }, SelectedIndex = 0 };
@@ -122,7 +121,7 @@ public sealed partial class ProjectWindow
             if (commit is not null) commit.IsEnabled = false;
         }
         foreach (var box in maps) box.SelectionChanged += (_, _) => Invalidate();
-        foreach (var box in new[] { catalogueName, catalogueEdition, currency, importSource, importRights })
+        foreach (var box in new[] { catalogueName, catalogueEdition, importSource, importRights })
             box.TextChanged += (_, _) => Invalidate();
         decimals.SelectionChanged += (_, _) => Invalidate();
 
@@ -131,7 +130,7 @@ public sealed partial class ProjectWindow
             if (csv is null) throw new ArgumentException("Choose a CSV first.");
             Invalidate();
             var details2 = new SorCatalogue(catalogueName.Text.Trim(), catalogueEdition.Text.Trim(),
-                currency.Text.Trim().ToUpperInvariant(), importSource.Text.Trim(), importRights.Text.Trim());
+                Rupee.Code, importSource.Text.Trim(), importRights.Text.Trim());
             var mapping = new SorMapping(maps[0].SelectedIndex, maps[1].SelectedIndex, maps[2].SelectedIndex, maps[3].SelectedIndex);
             var culture = decimals.SelectedIndex == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo("de-DE");
             var existing = localCatalogue.CatalogueCodes(details2.Name, details2.Edition);

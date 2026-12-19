@@ -97,7 +97,7 @@ public sealed partial class ProjectWindow
             .Where(item => item.Amount.HasValue).TakeLast(12)
             .Select(item => ($"RA {item.Number}", item.Amount.GetValueOrDefault())).ToArray();
         if (recentFinalBills.Length > 1)
-            page.Children.Add(WorkspaceCharts.Columns("Recent final bill amounts (INR)", recentFinalBills));
+            page.Children.Add(WorkspaceCharts.Columns("Recent final bill amounts (₹)", recentFinalBills));
     }
 
     private IReadOnlyList<BillLine> PriceBill(string path, string projectId, RaBill bill, IEnumerable<RaBill> all) =>
@@ -269,7 +269,7 @@ public sealed partial class ProjectWindow
         var groups = TableRow();
         groups.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(""), 0, header: true, span: 4));
         groups.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Quantity", true), 4, header: true, span: 3));
-        groups.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Amount (INR)", true), 7, header: true, span: 3));
+        groups.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Amount (₹)", true), 7, header: true, span: 3));
         table.Children.Add(groups);
         var head = TableRow();
         string[] titles = ["Code", "Item", "Unit", "Rate", "Previous", "This bill", "Up to date", "Previous", "This bill", "Up to date"];

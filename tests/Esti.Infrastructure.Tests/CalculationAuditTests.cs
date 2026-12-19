@@ -243,6 +243,17 @@ public sealed class CalculationAuditTests
     }
 
     [Fact]
+    public void RupeeIsTheOnlyCurrencyAndItsSymbolIsFixed()
+    {
+        Assert.Equal("INR", new PricingPolicy().Currency);
+        Assert.Equal("₹", Rupee.Symbol);
+        var error = Assert.Throws<ArgumentException>(() => EstimatePricing.Calculate(
+            Draft(Pinned("count", "1", Row("r", "1", "")), new PricingPolicy("USD")), [Rate("w", "each", "1")]));
+        Assert.Contains("₹", error.Message);
+        Assert.Contains("₹ 12.50/each", (Rate("w", "each", "12.50") with { Code = "C1" }).Label);
+    }
+
+    [Fact]
     public void CurrencyMismatchBlocksPricing()
     {
         var item = Pinned("count", "5", Row("r", "1", ""));
@@ -253,6 +264,7 @@ public sealed class CalculationAuditTests
     [InlineData("inr")]
     [InlineData("IN")]
     [InlineData("INRR")]
+    [InlineData("USD")]
     public void InvalidCurrencyIsRejected(string currency) =>
         Assert.Throws<ArgumentException>(() => EstimatePricing.Calculate(
             Draft(Pinned("count", "1", Row("r", "1", "")), new PricingPolicy(currency)), [Rate("w", "each", "1")]));

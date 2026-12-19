@@ -15,7 +15,7 @@ public sealed partial class ProjectWindow
     /// </summary>
     private StackPanel RevisionReview(ApprovedEstimate issue, IReadOnlyList<ApprovedEstimate> issues)
     {
-        var currency = issue.Pricing.Policy.Currency;
+        var currency = Rupee.Symbol;
         var section = new StackPanel { Spacing = WorkspaceSpacing.Related };
         section.Children.Add(SectionHeading("Review approved revision"));
         var others = issues.Where(other => other.Revision != issue.Revision).ToList();
@@ -44,7 +44,7 @@ public sealed partial class ProjectWindow
                     rows.Select(row => new[] { row.Description, row.Change, Number(row.QuantityBefore), Number(row.QuantityAfter),
                         row.AmountChange.ToString("N2", CultureInfo.InvariantCulture) }), "Revision comparison table");
                 var net = rows.Sum(row => row.AmountChange);
-                report = new { Type = "Revision comparison", From = before.Revision, To = issue.Revision, Currency = currency,
+                report = new { Type = "Revision comparison", From = before.Revision, To = issue.Revision, Currency = Rupee.Code,
                     Rows = rows, NetChange = net };
                 note.Text = $"Revision {before.Revision} to {issue.Revision} · {currency} {net:N2} net change";
                 return Task.CompletedTask;
@@ -60,14 +60,14 @@ public sealed partial class ProjectWindow
                     "Tender return table");
                 var exceptions = rows.Count(row => row.Status != "Matched");
                 var subtotal = rows.Sum(row => row.Amount ?? 0m);
-                report = new { Type = "Tender return", issue.EstimateId, issue.Revision, Currency = currency, Rows = rows,
+                report = new { Type = "Tender return", issue.EstimateId, issue.Revision, Currency = Rupee.Code, Rows = rows,
                     MatchedSubtotal = subtotal, Exceptions = exceptions };
                 note.Text = $"Matched subtotal {currency} {subtotal:N2}" +
                     (exceptions == 0 ? " · Complete return" : $" · {exceptions} unmatched or missing rows");
             }), Action("Approval history", () =>
             {
                 var history = issues.OrderBy(item => item.Revision).Select(item => new
-                    { item.Revision, item.ApprovedAt, item.ApprovedBy, item.Pricing.Policy.Currency, item.Pricing.Total }).ToArray();
+                    { item.Revision, item.ApprovedAt, item.ApprovedBy, Currency = Rupee.Symbol, item.Pricing.Total }).ToArray();
                 Show(["Revision", "Approved", "Approved by", "Currency", "Total"],
                     history.Select(row => new[] { row.Revision.ToString(CultureInfo.InvariantCulture), row.ApprovedAt.ToString(),
                         row.ApprovedBy, row.Currency, Number(row.Total) }), "Approval history table");

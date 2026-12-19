@@ -2,7 +2,15 @@ using System.Globalization;
 
 namespace Esti.Domain;
 
-public sealed record PricingPolicy(string Currency = "INR", int Decimals = 2, bool RoundAwayFromZero = false)
+/// <summary>ESTI prices in Indian rupees only. The stored code stays INR so existing workbooks and exchange files keep their format.</summary>
+public static class Rupee
+{
+    public const string Code = "INR";
+    public const string Symbol = "₹";
+    public const string Name = "Indian rupee (₹)";
+}
+
+public sealed record PricingPolicy(string Currency = Rupee.Code, int Decimals = 2, bool RoundAwayFromZero = false)
 {
     /// <summary>The SOR rate version new work items are priced from, such as 2026-Q1. Empty in older estimates.</summary>
     public string RateVersion { get; init; } = "";
@@ -36,9 +44,10 @@ public static class EstimatePricing
     public static PricedEstimate Calculate(DraftEstimate draft, IReadOnlyList<WorkDefinition> resources)
     {
         var policy = draft.PricingPolicy;
-        if (policy.Currency.Length != 3 || policy.Currency.Any(c => c is < 'A' or > 'Z')
-            || policy.Decimals is < 0 or > 6)
-            throw new ArgumentException("Enter a three-letter uppercase currency and precision from zero to six.");
+        if (policy.Currency != Rupee.Code)
+            throw new ArgumentException($"Prices are in {Rupee.Name} only.");
+        if (policy.Decimals is < 0 or > 6)
+            throw new ArgumentException("Enter a precision from zero to six.");
 
         var pinned = resources.ToDictionary(r => (r.Id, r.Version));
         var items = draft.Items.ToDictionary(item => item.Id);

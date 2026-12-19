@@ -47,7 +47,7 @@ public sealed partial class ProjectWindow
             var work = item.ResourceId is { } resourceId ? ratesById.GetValueOrDefault((resourceId, item.ResourceVersion)) : null;
             var rateStatus = work is null || string.IsNullOrWhiteSpace(work.Rate)
                 ? "Rate requires review before issue."
-                : $"Selected rate · {work.Code} · {work.Edition} · {work.Currency} {work.Rate}/{work.Unit}";
+                : $"Selected rate · {work.Code} · {work.Edition} · {Rupee.Symbol} {work.Rate}/{work.Unit}";
             trace.Text = $"{item.Rows[0].Notes}\n{rateStatus}";
             var current = decisions.GetValueOrDefault(id);
             var template = MeasurementTemplate.Find(item.Template);

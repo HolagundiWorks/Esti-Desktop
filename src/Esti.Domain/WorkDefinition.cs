@@ -13,5 +13,5 @@ public sealed record WorkDefinition(string Id, long Version, string Name, string
         : $"{Code} · {Name} · {RateLabel} · {Catalogue} {Edition}";
 
     private string RateLabel => Rate.Length == 0 ? "Unpriced"
-        : Unit.Length == 0 ? $"{Currency} {Rate} (unit unspecified)" : $"{Currency} {Rate}/{Unit}";
+        : Unit.Length == 0 ? $"{Rupee.Symbol} {Rate} (unit unspecified)" : $"{Rupee.Symbol} {Rate}/{Unit}";
 }
