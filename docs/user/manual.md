@@ -309,7 +309,7 @@ Excel reports use one sheet per table, with number formats, a frozen header and 
 
 ## Work with assemblies
 
-In **Measurements**, select an area or volume item and choose **Assembly**. The wall template provides a starting graph. Edit the input values and dependencies, select an output node and preview the result. The **Dependency view** shows each node's unit and value. Select a node to focus its form row. The node tooltips describe the connection shortcuts. **Apply assembly** produces one measurement row and keeps its ID when the graph changes. Undo or redo the change in Measurements. Use **Export template** and **Import template** to share a versioned assembly.
+In **Measurements**, under an area or volume item choose **Add assembly** or **Edit assembly**. The wall template provides a starting graph. Edit the input values and dependencies, select an output node and preview the result. Name each node's inputs by node ID; **Preview** lists every calculated value. **Apply assembly** produces one measurement row and keeps its ID when the graph changes. Use **Export template** and **Import template** to share a versioned assembly.
 
 ## Review issues and exchange projects
 

@@ -144,6 +144,11 @@ public sealed partial class ProjectWindow
             var item = saved.Items.First(entry => entry.Id == itemId);
             EditMeasurement(estimate, saved, item, item.Rows.FirstOrDefault(row => row.Id == rowId));
             return Task.CompletedTask;
+        }), itemId => _ = Run(() =>
+        {
+            var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, Current());
+            EditAssembly(estimate, saved, saved.Items.First(entry => entry.Id == itemId));
+            return Task.CompletedTask;
         }));
         if (editable)
         {

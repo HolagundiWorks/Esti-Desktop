@@ -32,6 +32,7 @@ public sealed partial class ProjectWindow
         private readonly Func<DraftEstimate, IReadOnlyDictionary<string, BookPrice>> price;
         private readonly bool editable;
         private readonly Action<string, string>? openDetails;
+        private readonly Action<string>? openAssembly;
         private readonly string quantityHeader;
         private readonly bool emptyIsZero;
         private readonly List<ItemBlock> items = [];
@@ -41,9 +42,10 @@ public sealed partial class ProjectWindow
         /// <param name="openDetails">Opens the formula and notes editor for an item id and row id; null hides it.</param>
         public MeasurementBook(DraftEstimate draft, bool editable, Func<DraftItem, (string Code, string Specification)> describe,
             Func<DraftEstimate, IReadOnlyDictionary<string, BookPrice>> price, Action<string, string>? openDetails,
-            string quantityHeader = "Measured quantity", bool emptyIsZero = false)
+            string quantityHeader = "Measured quantity", bool emptyIsZero = false, Action<string>? openAssembly = null)
         {
             this.openDetails = openDetails;
+            this.openAssembly = openAssembly;
             this.draft = draft;
             this.describe = describe;
             this.price = price;
@@ -77,7 +79,7 @@ public sealed partial class ProjectWindow
 
         /// <summary>The estimate view: SOR text from pinned works, prices from <see cref="EstimatePricing"/>.</summary>
         public static MeasurementBook ForEstimate(DraftEstimate draft, IReadOnlyList<WorkDefinition> resources, bool editable,
-            Action<string, string> openDetails) => new(draft, editable,
+            Action<string, string> openDetails, Action<string>? openAssembly = null) => new(draft, editable,
             item =>
             {
                 var resource = item.ResourceId is null ? null
@@ -95,7 +97,7 @@ public sealed partial class ProjectWindow
                 {
                     return new Dictionary<string, BookPrice>();
                 }
-            }, openDetails);
+            }, openDetails, openAssembly: openAssembly);
 
         /// <summary>
         /// All items in one horizontally scrollable panel. One scroller sizes the whole book once; a scroller per item
@@ -365,6 +367,14 @@ public sealed partial class ProjectWindow
                         ToolTipService.SetToolTip(paste, "Paste tab-separated spreadsheet rows: Item, Deduct, Nos, Length, Breadth, Height. Ctrl+D in a cell copies the cell above.");
                         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related,
                             Margin = new Thickness(0, 8, 0, 0), Children = { add, paste } };
+                        if (book.openAssembly is { } assemble && (Item.Assembly is not null || template.Unit is "m²" or "m³"))
+                        {
+                            var assembly = new Button { MinHeight = CarbonDesktop.CompactControlHeight, Padding = CarbonDesktop.ControlPadding };
+                            CarbonActionIcons.SetLabel(assembly, Item.Assembly is null ? "Add assembly" : "Edit assembly");
+                            assembly.Click += (_, _) => assemble(Item.Id);
+                            AutomationProperties.SetName(assembly, $"Edit the measurement assembly of item {number}");
+                            actions.Children.Add(assembly);
+                        }
                         add.Margin = new Thickness(0);
                         details.Children.Add(actions);
                         details.Children.Add(pasteNote);
