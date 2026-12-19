@@ -309,6 +309,6 @@ In **Measurements**, select an area or volume item and choose **Assembly**. The 
 
 ## Review issues and exchange projects
 
-Open **Pricing and issue → Review revisions and tenders** to view approval history, compare two frozen issues or import tender rates. Tender CSV starts with `ItemId,Rate`. Copy item IDs from the approved BOQ, use the issue currency and pricing unit, and enter plain decimal rates. The review flags missing and unmatched entries. **Export review** saves the result as JSON.
+Open an approved revision in **Pricing and issue** and use **Review approved revision** to view approval history, compare two frozen issues or import tender rates. Tender CSV starts with `ItemId,Rate`. Copy item IDs from the approved BOQ, use the issue currency and pricing unit, and enter plain decimal rates. The review flags missing and unmatched entries. **Export review** saves the result as JSON.
 
 Use **Projects → Export project package** to share a saved workbook with embedded drawings, pins and approvals in a single `.estipkg` file. Choose **Restore project package** to validate it and save a new `.esti` file. Use **Export pinned resources** and **Import pinned resources** to exchange only resource definitions and their provenance.

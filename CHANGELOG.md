@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Adds revision comparison, tender CSV import and review export to the WinUI Pricing and issue page.
 - Adds **Paste rows** and Ctrl+D fill-down to the WinUI measurement book.
 
 - Moves Archi Calc, the architect calculator, to its own repository (https://github.com/HolagundiWorks/Archi-Calc). ESTI no longer builds or ships it, and the `ArchiCalc` installer product, `--calculator` flag and `archi-calc.mode` marker are removed.

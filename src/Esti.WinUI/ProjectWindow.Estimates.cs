@@ -304,6 +304,7 @@ public sealed partial class ProjectWindow
                 ReportStatus("Next draft revision started.");
                 return Task.CompletedTask;
             }));
+        if (issue is not null) page.Children.Add(RevisionReview(issue, issues));
         if (priced.Lines.Count == 0) return;
         page.Children.Add(SectionHeading("Export estimate"));
         var withRates = new CheckBox { Content = "Include rates and amounts", IsChecked = priced.CanApprove, IsEnabled = priced.CanApprove };
