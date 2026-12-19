@@ -211,7 +211,7 @@ public sealed partial class ProjectWindow : Window
     private object? SidebarItem(string? section) => section switch
     {
         "projects" => ProjectsLink, "materials" => BrandedMaterialsLink,
-        "branded-works" => BrandedWorksLink,
+        "branded-works" => BrandedWorksLink, "library" => LibraryLink,
         "Company settings" => CompanyLink, "Clients" => ClientsLink, "Contractors" => ContractorsLink,
         "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem,
         "zoning" => ZoningLink, "support" => SupportLink, _ => HasWorkbook && ProjectTab(section) is not null ? ProjectLink : null
@@ -278,6 +278,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "room-finishes" && project is not null) ShowRoomFinishes();
             else if (section == "materials") ShowBrandedCatalogue(work: false);
             else if (section == "branded-works") ShowBrandedCatalogue(work: true);
+            else if (section == "library") ShowResourceLibrary();
             else if (section == "agreement" && project is not null) ShowAgreement();
             else if (section == "billing" && project is not null) ShowBilling();
             else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Adds a **Resource library** page to the WinUI Resources navigation for publishing definitions and versions and importing SOR CSV schedules.
 - Adds revision comparison, tender CSV import and review export to the WinUI Pricing and issue page.
 - Adds **Paste rows** and Ctrl+D fill-down to the WinUI measurement book.
 

@@ -71,6 +71,7 @@
                 <NavigationViewItem x:Name="ZoningLink" Content="Zoning" Tag="zoning" Icon="Map" />
                 <NavigationViewItem x:Name="BrandedMaterialsLink" Content="Branded materials" Tag="materials" Icon="Library" />
                 <NavigationViewItem x:Name="BrandedWorksLink" Content="Branded works" Tag="branded-works" Icon="Library" />
+                <NavigationViewItem x:Name="LibraryLink" Content="Resource library" Tag="library" Icon="Library" />
                 <NavigationViewItem x:Name="RatesLink" Content="RateCard" Tag="rates">
                     <NavigationViewItem.Icon>
                         <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE82D;" />

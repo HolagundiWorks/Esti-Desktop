@@ -66,6 +66,10 @@ In the WinUI measurement book, copy rows from a spreadsheet and choose **Paste r
 
 Use **SOR reference** in the bottom bar to show or hide the read-only guide. Select a rate version, browse by chapter, or search by code or text. Select a work item to see its specification, unit, rate and source. Hiding the guide preserves the version, search and selection. To add work to a project, use the catalogue picker under **Design and specifications**.
 
+### Resource library
+
+Choose **Resource library** under Resources to search definitions by code prefix and catalogue. Select a definition you created and choose **Publish** to create its next version, or enter a new name, unit, catalogue, edition, source and licence. Imported schedule items are read-only. **Pin to project** adds the selected version to the open project. To import a schedule of rates, choose **Choose SOR CSV…**, map the Code, Description, Unit and Rate columns, enter the catalogue details and decimal format, then **Preview import**. Rows with errors are listed, and **Import** is enabled only when none remain.
+
 ### Archi Calc
 
 The architect calculator is no longer part of ESTI. It is a separate app with its own repository and installer: [Archi Calc](https://github.com/HolagundiWorks/Archi-Calc).
