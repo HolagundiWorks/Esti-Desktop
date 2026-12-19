@@ -64,15 +64,9 @@ Save the project first. In **Estimates**, choose **New estimate** and enter the 
 
 Use **SOR reference** in the bottom bar to show or hide the read-only guide. Select a rate version, browse by chapter, or search by code or text. Select a work item to see its specification, unit, rate and source. Hiding the guide preserves the version, search and selection. To add work to a project, use the catalogue picker under **Design and specifications**.
 
-### Standalone Archi Calc
+### Archi Calc
 
-Install Archi Calc with its own setup and choose **Archi Calc** from the Windows Start menu. It runs independently of ESTI. Use the floating-window icon to keep it above other apps. The window opens at 260 × 260 DIP and expands to 260 × 520 DIP when a bottom pane opens, subject to the available screen space.
-
-- **Calculator.** Enter dimensions at the bottom, separated by `x` or `*`. Use `'` for feet and `"` for inches, as in `10'6" x 20'`. One factor gives length, two give area and three or more give volume. The answer appears above the input, with Metric above Imperial and a horizontal divider between them. Each result aligns its number on the left and its unit on the right, such as `m²` and `ft²`, or `m³` and `ft³`.
-- **Linear measurements.** The Imperial result uses `'` for feet and `"` for inches, such as `12' 6 1/2"`. Fractions display diagonally and round to the nearest 1/16 inch. Selecting that result copies decimal feet for numeric fields.
-- **Calculator shortcuts.** Enter evaluates and leaves the value in the input so you can continue with an operator. Esc clears it. Click a result to copy its number or double-click it to add the value to the next blank Saved Numbers cell. Imperial lengths keep the feet and inches marks beside their numbers. Copying puts only the number on the clipboard and the confirmation clears after three seconds. Saved results show their unit. Imperial lengths are copied and saved as decimal feet. Arithmetic and brackets are supported, as in `(2 + 3) x 4`.
-
-Use the **History**, **Saved numbers**, and **Info** icons below the input to switch the bottom pane. **Info** includes input examples, shortcuts, and developer contact details. Select the active icon again to collapse it. **History** displays the last 50 calculations recorded with **Enter**, with each expression above its result. Select a history entry to reload it. In **Saved numbers**, type values directly into blank cells. Press **Enter** to move down or **Ctrl+Enter** to load a number into the calculator. Each pane has a trash icon to clear its entries. Both sets of entries stay available while the calculator window is open.
+The architect calculator is no longer part of ESTI. It is a separate app with its own repository and installer: [Archi Calc](https://github.com/HolagundiWorks/Archi-Calc).
 
 ### Project property and zoning
 

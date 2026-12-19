@@ -1,9 +1,5 @@
 Unicode true
-!ifdef ARCHICALC
-  !define APPNAME "Archi Calc"
-  !define APPKEY "HolagundiWorks.ArchiCalc"
-  !define APPEXE "Esti.WinUI.exe"
-!else ifdef ZONING
+!ifdef ZONING
   !define APPNAME "BYLO Calc"
   !define APPKEY "HolagundiWorks.Zoning"
   !define APPEXE "Esti.WinUI.exe"

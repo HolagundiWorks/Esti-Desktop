@@ -60,19 +60,6 @@
                 <Setter Property="FontSize" Value="{StaticResource EstiLabelSize}" />
                 <Setter Property="Foreground" Value="{ThemeResource EstiTextSecondary}" />
             </Style>
-            <DataTemplate x:Key="CalculatorListEntry">
-                <StackPanel Spacing="4" Margin="8,4,8,12">
-                    <TextBlock x:Name="HistoryExpression" Style="{StaticResource WorkspaceBody}"
-                               FontSize="{StaticResource EstiLabelSize}" FontWeight="Normal" />
-                    <Border Style="{StaticResource WorkspaceDivider}" />
-                    <TextBlock x:Name="HistoryResult" Style="{StaticResource WorkspaceBody}"
-                               FontSize="{StaticResource EstiLabelSize}" FontWeight="Normal" />
-                </StackPanel>
-            </DataTemplate>
-            <Style x:Key="CalculatorListItem" TargetType="ListViewItem">
-                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                <Setter Property="Padding" Value="0" />
-            </Style>
             <Style x:Key="ShellIcon" TargetType="FontIcon">
                 <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
                 <Setter Property="FontSize" Value="16" />

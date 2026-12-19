@@ -7,7 +7,6 @@ namespace Esti.WinUI;
 public partial class App : Microsoft.UI.Xaml.Application
 {
     private ProjectWindow? window;
-    private CalculatorWindow? calculator;
     private Window? zoning;
 
     /// <summary>The app's local diagnostic log, in the same data folder as preferences and office records.</summary>
@@ -90,14 +89,6 @@ public partial class App : Microsoft.UI.Xaml.Application
             zoning = new HospetZoningWindow();
             zoning.Closed += (_, _) => Exit();
             zoning.Activate();
-            return;
-        }
-
-        if (commandLine is [_, "--calculator"] || File.Exists(Path.Combine(AppContext.BaseDirectory, "archi-calc.mode")))
-        {
-            calculator = new CalculatorWindow();
-            calculator.Closed += (_, _) => Exit();
-            calculator.Activate();
             return;
         }
 

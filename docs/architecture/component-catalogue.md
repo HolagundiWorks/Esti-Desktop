@@ -4,7 +4,7 @@ ESTI-authored components are governed by the root [Apache 2.0 licence](../../LIC
 
 | Component and owner | Interface and integration | Dependencies and verification |
 | --- | --- | --- |
-| Measurements, arithmetic and architect calculator · `src/Esti.Domain` | `MeasurementCalculator`, `Arithmetic` and `ArchitectCalculator` serve estimate rows, formula entry and the calculator window. | .NET and domain models. Arithmetic, calculator, measurement template and draft regression tests. |
+| Measurements · `src/Esti.Domain` | `MeasurementCalculator` serves estimate rows and formula entry. | .NET and domain models. Measurement template and draft regression tests. |
 | Pricing, issues and bills · `src/Esti.Domain` | `EstimatePricing`, `IssueComparison`, agreement and RA-bill types govern calculations used by workbook workflows and reports. | .NET and domain records. Agreement, pricing, release milestone and RA bill tests. |
 | Drawing and assembly engines · `src/Esti.Domain` | `DrawingTakeoff` and `AssemblyGraph` evaluate source-linked geometry and dependency graphs. | .NET and domain records. Issue and takeoff tests cover geometry, links and graph validation. |
 | Application contracts and SOR parser · `src/Esti.Application` | `IProjectWorkbook`, `IProjectHistory`, `IResourceLibrary` and `SorCsv` connect desktop workflows to storage and imports. | Domain and .NET. Workbook and SOR import tests cover the contracts through real implementations. |

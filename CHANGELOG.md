@@ -1,5 +1,9 @@
 # ESTI changelog
 
+## Unreleased
+
+- Moves Archi Calc, the architect calculator, to its own repository (https://github.com/HolagundiWorks/Archi-Calc). ESTI no longer builds or ships it, and the `ArchiCalc` installer product, `--calculator` flag and `archi-calc.mode` marker are removed.
+
 ## 1.0.2-beta.8
 
 - Launches **ESTI Calculator** as a standalone Windows Start menu app and leaves the read-only SOR reference in ESTI's bottom bar.

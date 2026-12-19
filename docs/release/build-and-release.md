@@ -4,12 +4,11 @@ Use the pinned SDK and PowerShell 7.2 or later. Build the existing WPF installer
 
 CI performs locked restore, build, tests and dependency vulnerability checks. The packaging workflow produces review artifacts with the catalogue excluded. It does not publish releases. Source catalogue redistribution requires a separate decision. Review the [readiness checklist](product-readiness-checklist.md) before promotion.
 
-ESTI WinUI, Archi Calc and Hospet Zoning Regulations have separate setup and uninstall identities. The companions share the self-contained WinUI runtime and start directly in their tool. Their packages omit the ESTI rate catalogue and CAD Kit. ESTI retains its read-only SOR reference and includes the Hospet calculator in its navigation. The WinUI release continues under the [desktop migration gates](../roadmap.md#winui-3-migration). Use `-CadKitBundle` for an ESTI release that requires the reviewed CAD archive.
+ESTI WinUI and Hospet Zoning Regulations have separate setup and uninstall identities. The companions share the self-contained WinUI runtime and start directly in their tool. Their packages omit the ESTI rate catalogue and CAD Kit. ESTI retains its read-only SOR reference and includes the Hospet calculator in its navigation. The WinUI release continues under the [desktop migration gates](../roadmap.md#winui-3-migration). Use `-CadKitBundle` for an ESTI release that requires the reviewed CAD archive.
 
 Build companion installers with the same NSIS tool and pinned SDK as ESTI.
 
 ```powershell
-./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product ArchiCalc -Output ./artifacts/Archi-Calc-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HospetZoning -Output ./artifacts/Hospet-Zoning-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HampiZoning -Output ./artifacts/Hampi-Zoning-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product BbmpZoning -Output ./artifacts/BBMP-Zoning-Setup-x64.exe
