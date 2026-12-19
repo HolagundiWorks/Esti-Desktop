@@ -6,44 +6,24 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Esti.WinUI;
 
-/// <summary>Read-only zoning reference: pick a planning authority to read its definitions and tables.</summary>
+/// <summary>Read-only definitions and tables for one planning authority.</summary>
 internal static class ZoningReferencePage
 {
-    internal static Grid CreateContent()
+    internal static ScrollViewer Create(ZoningReferenceSet set)
     {
-        var sets = ZoningReference.All;
-        var selector = RegionalZoningWindow.Choice("Zoning area", sets.Select(set => set.Name).ToArray());
-        var source = ToolWindows.Caption("");
-        source.TextWrapping = TextWrapping.Wrap;
         var body = new StackPanel { Spacing = WorkspaceSpacing.Section, MaxWidth = 1100,
             HorizontalAlignment = HorizontalAlignment.Left };
-        var scroll = new ScrollViewer { Content = new Border { Padding = new Thickness(0, 0, WorkspaceSpacing.Padding, WorkspaceSpacing.Padding),
-            Child = body } };
-        AutomationProperties.SetName(scroll, "Zoning reference tables");
-
-        var header = new StackPanel { Spacing = WorkspaceSpacing.Related, Padding = new Thickness(0, 0, 0, WorkspaceSpacing.Related),
-            Children = { ToolWindows.Title("Zoning reference"), selector, source } };
-        var layout = new Grid { Padding = ToolWindows.PagePadding, RowSpacing = WorkspaceSpacing.Related };
-        layout.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        layout.RowDefinitions.Add(new());
-        Grid.SetRow(scroll, 1);
-        layout.Children.Add(header);
-        layout.Children.Add(scroll);
-
-        selector.SelectionChanged += (_, _) =>
-        {
-            body.Children.Clear();
-            if (selector.SelectedIndex < 0) return;
-            var set = sets[selector.SelectedIndex];
-            source.Text = $"Source: {set.Source}";
-            body.Children.Add(Section("Definitions", null, DefinitionList(set.Definitions)));
-            foreach (var category in ZoningReference.Categories)
-                foreach (var table in set.Tables.Where(table => table.Category == category))
-                    body.Children.Add(Section($"{table.Title}", $"{category} · {table.Citation}", TableGrid(table), table.Note));
-            scroll.ChangeView(0, 0, null, disableAnimation: true);
-        };
-        selector.SelectedIndex = 0;
-        return layout;
+        var source = ToolWindows.Caption($"Source: {set.Source}");
+        source.TextWrapping = TextWrapping.Wrap;
+        body.Children.Add(source);
+        body.Children.Add(Section("Definitions", null, DefinitionList(set.Definitions)));
+        foreach (var category in ZoningReference.Categories)
+            foreach (var table in set.Tables.Where(table => table.Category == category))
+                body.Children.Add(Section(table.Title, $"{category} · {table.Citation}", TableGrid(table), table.Note));
+        var scroll = new ScrollViewer { Content = new Border {
+            Padding = new Thickness(0, WorkspaceSpacing.Related, WorkspaceSpacing.Padding, WorkspaceSpacing.Padding), Child = body } };
+        AutomationProperties.SetName(scroll, $"{set.Name} zoning reference tables");
+        return scroll;
     }
 
     private static StackPanel Section(string title, string? caption, FrameworkElement content, string? note = null)

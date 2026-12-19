@@ -151,7 +151,7 @@ public static partial class ArchitectCalculator
         return Arithmetic.Evaluate(text.Trim().Length == 0 ? "0" : text);
     }
 
-    [GeneratedRegex(@"(\d+(?:\.\d+)?)'\s*(?:-?\s*(\d+(?:\.\d+)?)"")?")]
+    [GeneratedRegex(@"(\d+(?:\.\d+)?)'\s*(?:-?\s*(\d+(?:\.\d+)?)""?)?")]
     private static partial Regex FeetAndInches();
 
     [GeneratedRegex(@"(\d+(?:\.\d+)?)""")]

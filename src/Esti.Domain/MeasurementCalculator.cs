@@ -35,7 +35,8 @@ public static class MeasurementCalculator
     {
         "m2" or "sqm" or "sq m" => "m²", "m3" or "cum" or "cu m" => "m³",
         "ft2" or "sqft" or "sq ft" or "sq. ft." => "ft²", "ft3" or "cuft" or "cu ft" => "ft³",
-        "no" or "nos" or "nos." or "unit" or "ea" => "each", _ => unit.Trim()
+        "no" or "nos" or "nos." or "unit" or "ea" => "each",
+        "hr" or "hrs" or "hour" or "hours" => "h", _ => unit.Trim()
     };
     public static bool Compatible(string unit, MeasurementTemplate template) =>
         Units.TryGetValue(Canonical(unit), out var actual) && actual.Dimension == Units[template.Unit].Dimension;
