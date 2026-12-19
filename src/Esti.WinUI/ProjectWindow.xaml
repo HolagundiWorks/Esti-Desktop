@@ -68,6 +68,7 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItemHeader Content="Resources" />
+                <NavigationViewItem x:Name="ZoningReferenceLink" Content="Zoning reference" Tag="zoning-reference" Icon="Library" />
                 <NavigationViewItem x:Name="ZoningLink" Content="Zoning regulations" Tag="zoning" Icon="Map" />
                 <NavigationViewItem x:Name="BengaluruZoningLink" Content="BBMP zoning" Tag="bbmp-zoning" Icon="Map" />
                 <NavigationViewItem x:Name="HampiZoningLink" Content="Hampi zoning" Tag="hampi-zoning" Icon="Map" />

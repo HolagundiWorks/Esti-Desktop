@@ -9,7 +9,7 @@ public sealed record RegionalZoningResult(decimal Far, decimal Coverage, Bengalu
 public static class RegionalZoning
 {
     // Belgaum Revision II, Table 4. Residential and commercial share these columns.
-    private static readonly decimal[,] BelgaumFar =
+    internal static readonly decimal[,] BelgaumFar =
     {
         { 1, 1.25m, 1.50m, 1.50m, 1.50m },
         { 1.25m, 1.50m, 1.75m, 1.75m, 1.75m },
@@ -18,18 +18,18 @@ public static class RegionalZoning
         { 1.50m, 2m, 2.50m, 2.75m, 3m }
     };
 
-    private static readonly (decimal Front, decimal Rear, decimal Left, decimal Right)[] BelgaumResidential =
+    internal static readonly (decimal Front, decimal Rear, decimal Left, decimal Right)[] BelgaumResidential =
         [(1, 0, 0, 1), (1, 1, 1, 1), (1.5m, 1, 1, 1.5m), (2, 1.5m, 1.25m, 2.5m),
          (2.5m, 2, 2, 3), (3.5m, 2.5m, 2.5m, 3.5m)];
 
-    private static readonly (decimal Front, decimal Rear, decimal Left, decimal Right)[] BelgaumCommercial =
+    internal static readonly (decimal Front, decimal Rear, decimal Left, decimal Right)[] BelgaumCommercial =
         [(1, 0, 0, 0), (1, 0, 0, 1), (1.5m, 1, 1, 1.5m), (2, 1.5m, 1.25m, 2.25m),
          (2.25m, 2, 1.75m, 2.75m), (3.25m, 2.5m, 2.25m, 3.25m)];
 
-    private static readonly (decimal Height, decimal Setback)[] BelagaviHeightBands =
+    internal static readonly (decimal Height, decimal Setback)[] BelagaviHeightBands =
         [(18, 5), (21, 6), (24, 7), (27, 8), (30, 9), (33, 10), (36, 11), (40, 12), (45, 13), (50, 14)];
 
-    private static readonly (decimal Height, decimal Setback)[] HubballiHeightBands =
+    internal static readonly (decimal Height, decimal Setback)[] HubballiHeightBands =
         [(18, 6), (21, 7), (24, 8), (27, 9), (30, 10), (35, 11), (40, 12), (45, 13), (50, 14)];
 
     public static IReadOnlyList<RegionalBuildingUse> Uses(RegionalPlanningArea city, bool commercialZone, decimal area, decimal road)

@@ -214,7 +214,7 @@ public sealed partial class ProjectWindow : Window
         "branded-works" => BrandedWorksLink,
         "Company settings" => CompanyLink, "Clients" => ClientsLink, "Contractors" => ContractorsLink,
         "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem,
-        "zoning" => ZoningLink, "hampi-zoning" => HampiZoningLink, "bbmp-zoning" => BengaluruZoningLink, "support" => SupportLink, _ => HasWorkbook && ProjectTab(section) is not null ? ProjectLink : null
+        "zoning-reference" => ZoningReferenceLink, "zoning" => ZoningLink, "hampi-zoning" => HampiZoningLink, "bbmp-zoning" => BengaluruZoningLink, "support" => SupportLink, _ => HasWorkbook && ProjectTab(section) is not null ? ProjectLink : null
     };
 
     private BreadcrumbStep[] ProjectBreadcrumbs()
@@ -292,6 +292,11 @@ public sealed partial class ProjectWindow : Window
             {
                 Show("hampi-zoning", "Hampi zoning", showProjectTabs: false);
                 Workspace.Content = HampiZoningWindow.CreateContent(AppWindow.Id);
+            }
+            else if (section == "zoning-reference")
+            {
+                Show("zoning-reference", "Zoning reference", showProjectTabs: false);
+                Workspace.Content = ZoningReferencePage.CreateContent();
             }
             else if (section == "zoning")
             {

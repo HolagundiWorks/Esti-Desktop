@@ -23,7 +23,7 @@ public static class HampiZoning
     }.Order(StringComparer.Ordinal).ToArray());
 
     private static readonly HampiBuilding Dwelling = new("Dwelling", HampiBuildingGroup.Residential, Corridor: 1);
-    private static readonly HampiBuilding[] Residential =
+    internal static readonly HampiBuilding[] Residential =
     [
         Dwelling,
         new("Multi-family dwellings", HampiBuildingGroup.Residential, Corridor: 1,
@@ -38,7 +38,7 @@ public static class HampiZoning
         new("Telephone booth", HampiBuildingGroup.Commercial)
     ];
 
-    private static readonly HampiBuilding[] Commercial =
+    internal static readonly HampiBuilding[] Commercial =
     [
         new("Shop", HampiBuildingGroup.Commercial, Corridor: 2, ParkingInput: "Shop carpet area (m²)", ParkingDivisor: 100),
         new("Service establishment", HampiBuildingGroup.Commercial, Corridor: 2),
@@ -49,7 +49,7 @@ public static class HampiZoning
         new("Computer training centre", HampiBuildingGroup.Commercial, Corridor: 2)
     ];
 
-    private static readonly HampiBuilding[] Institutional =
+    internal static readonly HampiBuilding[] Institutional =
     [
         new("Government or institutional office", HampiBuildingGroup.Public, Corridor: 2,
             ParkingInput: "Office carpet area (m²)", ParkingDivisor: 150),
@@ -113,19 +113,19 @@ public static class HampiZoning
 
     private static HampiBuilding Kiosk() => new("Kiosk", HampiBuildingGroup.Public, MaximumFootprint: 15);
 
-    private static readonly decimal[,] FrontRear =
+    internal static readonly decimal[,] FrontRear =
     {
         { 1, 0, 1, 0, 1.5m, 0 }, { 1, 1, 1.5m, 0, 1.5m, 1.5m }, { 1, 1, 1.5m, 1, 2, 1.5m },
         { 1.5m, 1, 2, 1.5m, 2.5m, 1.5m }, { 2, 1.5m, 3, 2.5m, 3, 2 }, { 2.5m, 2, 3.5m, 3, 4, 3 }
     };
 
-    private static readonly decimal[,] LeftRight =
+    internal static readonly decimal[,] LeftRight =
     {
         { 0, 1, 0, 0, 0, 1 }, { 1, 1, 0, 1, 1, 1.5m }, { 1, 1, 1, 1.5m, 1.5m, 1.75m },
         { 1.5m, 2, 1.5m, 2, 1.75m, 2.5m }, { 2, 3, 2, 2.5m, 2.5m, 3 }, { 2.5m, 3, 2.5m, 3, 3, 4 }
     };
 
-    private static readonly (decimal Coverage, decimal Far, decimal RoadThreshold)[,] Table5 =
+    internal static readonly (decimal Coverage, decimal Far, decimal RoadThreshold)[,] Table5 =
     {
         { (80, 1.50m, 0),  (80, 1.25m, 9),  (60, 1.25m, 0) },
         { (70, 1.40m, 9),  (70, 1.30m, 9),  (60, 1.25m, 9) },

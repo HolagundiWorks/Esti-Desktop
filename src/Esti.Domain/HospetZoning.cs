@@ -90,24 +90,24 @@ public static class HospetZoning
     }
     // Table 1 uses independent depth and width bands. Each row lists the pairs
     // in residential, commercial, and public/utility order.
-    private static readonly decimal[,] DepthPairs =
+    internal static readonly decimal[,] DepthPairs =
     {
         { 1, 0, 1, 0, 1.5m, 0 }, { 1, 1, 1.5m, 0, 1.5m, 1.5m },
         { 1, 1, 1.5m, 1, 2, 1.5m }, { 1.5m, 1, 2, 1.5m, 2.5m, 1.5m },
         { 2, 1.5m, 2.5m, 2, 3, 2 }, { 2.5m, 2, 3, 2.5m, 3.5m, 2.5m }
     };
-    private static readonly decimal[,] WidthPairs =
+    internal static readonly decimal[,] WidthPairs =
     {
         { 0, 1, 0, 0, 0, 1 }, { 1, 1, 0, 1, 1, 1.5m },
         { 1, 1, 1, 1.5m, 1.5m, 1.75m }, { 1.5m, 2, 1.5m, 2, 1.75m, 2.5m },
         { 2, 3, 2, 2.5m, 2.5m, 3 }, { 2.5m, 3, 2.5m, 3, 3, 4 }
     };
-    private static readonly decimal[,] Far =
+    internal static readonly decimal[,] Far =
     {
         { 1.50m, 1.25m, 1.25m }, { 1.75m, 1.50m, 1.50m }, { 2, 1.75m, 1.75m },
         { 2.25m, 2, 2 }, { 2.50m, 2.25m, 2.25m }
     };
-    private static readonly decimal[,] Coverage =
+    internal static readonly decimal[,] Coverage =
     {
         { 70, 65, 60 }, { 70, 65, 55 }, { 65, 60, 55 }, { 60, 55, 50 }, { 60, 55, 50 }
     };
