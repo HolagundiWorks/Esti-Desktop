@@ -17,7 +17,7 @@ internal sealed partial class CalculatorWindow
     private const int PanelHeight = 260;
     private const int HistoryLimit = 50;
     private readonly ObservableCollection<CalculatorHistoryEntry> history = [];
-    private readonly List<TextBox> savedCells = [];
+    private readonly List<(TextBox Number, TextBlock Unit)> savedCells = [];
     private sealed record CalculatorHistoryEntry(string Input, string Expression, string Result);
 
     private void AddHistory(string expression, ArchitectMeasure measure)
@@ -29,10 +29,12 @@ internal sealed partial class CalculatorWindow
             history.RemoveAt(HistoryLimit);
     }
 
-    private void SaveResult(string number)
+    private void SaveResult(string number, string unit)
     {
         // The table adds a blank row whenever its last row receives a value.
-        savedCells.First(cell => string.IsNullOrWhiteSpace(cell.Text)).Text = number;
+        var cell = savedCells.First(cell => string.IsNullOrWhiteSpace(cell.Number.Text));
+        cell.Number.Text = number.Replace(",", "");
+        cell.Unit.Text = unit;
         ShowNote($"Saved {number}.");
     }
 
@@ -40,6 +42,7 @@ internal sealed partial class CalculatorWindow
     {
         var historyContent = HistoryPane();
         var savedContent = SavedNumbersPane();
+        var infoContent = InfoPane();
         var pane = ToolWindows.Layer(historyContent);
         pane.Height = PanelHeight;
         pane.Visibility = Visibility.Collapsed;
@@ -54,20 +57,23 @@ internal sealed partial class CalculatorWindow
 
         var historyToggle = new ToggleButton();
         var savedToggle = new ToggleButton();
+        var infoToggle = new ToggleButton();
         IconCommand(historyToggle, Symbol.Clock, "History panel");
         IconCommand(savedToggle, Symbol.Favorite, "Saved numbers panel");
+        ToolWindows.StyleIconCommand(infoToggle, "\uE946", "Info panel");
         var paneCommands = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Micro,
             HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, WorkspaceSpacing.Micro),
-            Children = { historyToggle, savedToggle } };
+            Children = { historyToggle, savedToggle, infoToggle } };
         Grid.SetRow(paneCommands, 1);
         workspace.Children.Add(paneCommands);
 
         historyToggle.Click += (_, _) => SelectPane(historyContent);
         savedToggle.Click += (_, _) => SelectPane(savedContent);
+        infoToggle.Click += (_, _) => SelectPane(infoContent);
         workspace.Loaded += (_, _) => ResizeForPane(show: false);
         return workspace;
 
-        void SelectPane(Grid content)
+        void SelectPane(FrameworkElement content)
         {
             var wasVisible = pane.Visibility == Visibility.Visible;
             var show = !wasVisible || pane.Child != content;
@@ -76,6 +82,7 @@ internal sealed partial class CalculatorWindow
                 pane.Child = content;
             historyToggle.IsChecked = show && content == historyContent;
             savedToggle.IsChecked = show && content == savedContent;
+            infoToggle.IsChecked = show && content == infoContent;
             if (wasVisible == show) return;
             ResizeForPane(show);
         }
@@ -90,6 +97,33 @@ internal sealed partial class CalculatorWindow
             var x = Math.Clamp(AppWindow.Position.X, workArea.X, workArea.X + workArea.Width - width);
             var y = Math.Clamp(AppWindow.Position.Y, workArea.Y, workArea.Y + workArea.Height - height);
             AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
+        }
+    }
+
+    private static ScrollViewer InfoPane()
+    {
+        var content = new StackPanel
+        {
+            Spacing = WorkspaceSpacing.Related,
+            Children =
+            {
+                ToolWindows.Heading("How to use Archi Calc"),
+                Instruction("Enter one dimension for length, two for area, or three for volume. Separate them with × or x."),
+                Instruction("Use ' for feet and \" for inches. For example, 10'6\" × 20'."),
+                Instruction("Press Enter to calculate or Esc to clear. Click a result to copy it, or double-click to save it."),
+                Instruction("Select a history entry to reuse it. In Saved numbers, Enter moves to the next row and Ctrl+Enter loads the number."),
+                ToolWindows.Divider(),
+                ToolWindows.Heading("Developer"),
+                ToolWindows.DeveloperCredit()
+            }
+        };
+        return new ScrollViewer { Content = content };
+
+        static TextBlock Instruction(string text)
+        {
+            var instruction = ToolWindows.Caption(text);
+            instruction.TextWrapping = TextWrapping.Wrap;
+            return instruction;
         }
     }
 
@@ -139,7 +173,7 @@ internal sealed partial class CalculatorWindow
         const int initialRows = 8;
         var rows = new StackPanel();
         var scroll = new ScrollViewer { Content = rows };
-        var headings = TableRow(ToolWindows.Caption("#"), ToolWindows.Caption("Number"));
+        var headings = TableRow(ToolWindows.Caption("#"), ToolWindows.Caption("Number"), ToolWindows.Caption("Unit"));
         var table = new Grid();
         table.RowDefinitions.Add(new() { Height = GridLength.Auto });
         table.RowDefinitions.Add(new());
@@ -156,7 +190,7 @@ internal sealed partial class CalculatorWindow
             for (var row = 0; row < initialRows; row++)
                 AddCell();
             clear.IsEnabled = false;
-            savedCells[0].Focus(FocusState.Programmatic);
+            savedCells[0].Number.Focus(FocusState.Programmatic);
         };
         for (var row = 0; row < initialRows; row++)
             AddCell();
@@ -180,12 +214,15 @@ internal sealed partial class CalculatorWindow
             };
             AutomationProperties.SetName(cell, $"Saved number, row {row + 1}");
             AutomationProperties.SetHelpText(cell, "Enter moves to the next row. Ctrl+Enter loads the number into the calculator.");
+            var unit = ToolWindows.Caption("");
+            unit.VerticalAlignment = VerticalAlignment.Center;
             cell.TextChanged += (_, _) =>
             {
                 var hasValue = !string.IsNullOrWhiteSpace(cell.Text);
+                if (!hasValue) unit.Text = "";
                 if (row == savedCells.Count - 1 && hasValue)
                     AddCell();
-                clear.IsEnabled = hasValue || savedCells.Any(item => !string.IsNullOrWhiteSpace(item.Text));
+                clear.IsEnabled = hasValue || savedCells.Any(item => !string.IsNullOrWhiteSpace(item.Number.Text));
             };
             cell.KeyDown += (_, args) =>
             {
@@ -199,22 +236,25 @@ internal sealed partial class CalculatorWindow
                     return;
                 }
                 if (row + 1 < savedCells.Count)
-                    savedCells[row + 1].Focus(FocusState.Keyboard);
+                    savedCells[row + 1].Number.Focus(FocusState.Keyboard);
             };
-            savedCells.Add(cell);
+            savedCells.Add((cell, unit));
             var index = ToolWindows.Caption((row + 1).ToString(CultureInfo.InvariantCulture));
             index.VerticalAlignment = VerticalAlignment.Center;
-            rows.Children.Add(TableRow(index, cell));
+            rows.Children.Add(TableRow(index, cell, unit));
         }
 
-        static Border TableRow(FrameworkElement index, FrameworkElement value)
+        static Border TableRow(FrameworkElement index, FrameworkElement value, FrameworkElement unit)
         {
             var row = new Grid { ColumnSpacing = WorkspaceSpacing.Micro };
             row.ColumnDefinitions.Add(new() { Width = new GridLength(WorkspaceSpacing.Major) });
             row.ColumnDefinitions.Add(new());
+            row.ColumnDefinitions.Add(new() { Width = new GridLength(WorkspaceSpacing.Major) });
             row.Children.Add(index);
             Grid.SetColumn(value, 1);
             row.Children.Add(value);
+            Grid.SetColumn(unit, 2);
+            row.Children.Add(unit);
             var divider = ToolWindows.Divider();
             divider.Child = row;
             return divider;

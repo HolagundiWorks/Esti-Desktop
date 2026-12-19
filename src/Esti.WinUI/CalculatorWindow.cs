@@ -27,6 +27,9 @@ internal sealed partial class CalculatorWindow : Window
     private readonly TextBlock metric = ToolWindows.Heading("");
     private readonly TextBlock imperialUnit = ToolWindows.Heading("");
     private readonly TextBlock metricUnit = ToolWindows.Heading("");
+    private readonly TextBlock feet = ToolWindows.Heading("");
+    private readonly TextBlock footMark = ToolWindows.Heading("'");
+    private readonly StackPanel linearValue = new() { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Micro };
     private readonly TextBlock wholeInches = ToolWindows.Heading("");
     private readonly TextBlock numerator = ToolWindows.Heading("");
     private readonly TextBlock denominator = ToolWindows.Heading("");
@@ -36,6 +39,7 @@ internal sealed partial class CalculatorWindow : Window
     private readonly Button metricButton;
     private string imperialResult = "";
     private readonly TextBlock note = ToolWindows.Caption("");
+    private readonly DispatcherTimer copyNoteTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private ArchitectMeasure current = new(0, 0, 0, MeasureKind.Length, false);
     private bool evaluated;
     private string filled = "";
@@ -78,7 +82,7 @@ internal sealed partial class CalculatorWindow : Window
         Grid.SetRow(divider, 1);
         results.Children.Add(divider);
         var resultSize = (double)CarbonDesktop.Resources["EstiCalculatorResultSize"];
-        foreach (var text in new[] { metric, imperial, wholeInches, metricUnit, imperialUnit, inchUnit, numerator, denominator })
+        foreach (var text in new[] { metric, imperial, feet, footMark, wholeInches, metricUnit, imperialUnit, inchUnit, numerator, denominator })
         {
             text.FontFamily = ToolWindows.Font;
             text.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
@@ -87,7 +91,7 @@ internal sealed partial class CalculatorWindow : Window
             text.TextWrapping = TextWrapping.NoWrap;
             text.TextTrimming = TextTrimming.CharacterEllipsis;
         }
-        inchUnit.VerticalAlignment = VerticalAlignment.Top;
+        footMark.VerticalAlignment = inchUnit.VerticalAlignment = VerticalAlignment.Top;
         numerator.FontSize = denominator.FontSize = input.FontSize;
         numerator.VerticalAlignment = VerticalAlignment.Top;
         denominator.VerticalAlignment = VerticalAlignment.Bottom;
@@ -100,35 +104,54 @@ internal sealed partial class CalculatorWindow : Window
         fraction.Children.Add(fractionSlash);
         fraction.Children.Add(denominator);
         fraction.VerticalAlignment = VerticalAlignment.Center;
-        var imperialDisplay = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Micro,
-            Children = { imperial, imperialUnit, wholeInches, fraction, inchUnit } };
-        var metricDisplay = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Micro,
-            Children = { metric, metricUnit } };
+        linearValue.Children.Add(feet);
+        linearValue.Children.Add(footMark);
+        linearValue.Children.Add(wholeInches);
+        linearValue.Children.Add(fraction);
+        linearValue.Children.Add(inchUnit);
+        var imperialValue = new Grid { Children = { imperial, linearValue } };
+        var imperialDisplay = ResultRow(imperialValue, imperialUnit);
+        var metricDisplay = ResultRow(metric, metricUnit);
         metricButton = AddResult("Metric", metricDisplay, 0);
-        metricButton.Click += (_, _) => Copy($"{metric.Text} {metricUnit.Text}", "Metric");
+        metricButton.Click += (_, _) => Copy(metric.Text, metricUnit.Text);
         metricButton.AddHandler(UIElement.DoubleTappedEvent, new DoubleTappedEventHandler((_, args) =>
         {
-            SaveResult(metric.Text.Replace(",", ""));
+            SaveResult(metric.Text, metricUnit.Text);
             args.Handled = true;
         }), true);
         imperialButton = AddResult("Imperial", imperialDisplay, 2);
-        imperialButton.Click += (_, _) => Copy(imperialResult, "Imperial",
-            current.Kind == MeasureKind.Length ? ArchitectCalculator.Number(current.Feet()) : null);
+        imperialButton.Click += (_, _) => Copy(ImperialNumber(), ImperialUnit());
         imperialButton.AddHandler(UIElement.DoubleTappedEvent, new DoubleTappedEventHandler((_, args) =>
         {
-            var number = current.Kind == MeasureKind.Length
-                ? current.Feet().ToString("0.############", System.Globalization.CultureInfo.InvariantCulture)
-                : imperial.Text.Replace(",", "");
-            SaveResult(number);
+            SaveResult(ImperialNumber(), ImperialUnit());
             args.Handled = true;
         }), true);
+
+        static Grid ResultRow(FrameworkElement value, TextBlock unit)
+        {
+            var result = new Grid { ColumnSpacing = WorkspaceSpacing.Related };
+            result.ColumnDefinitions.Add(new());
+            result.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+            result.Children.Add(new Viewbox
+            {
+                Child = value,
+                Stretch = Stretch.Uniform,
+                StretchDirection = StretchDirection.DownOnly,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Bottom
+            });
+            unit.HorizontalAlignment = HorizontalAlignment.Right;
+            Grid.SetColumn(unit, 1);
+            result.Children.Add(unit);
+            return result;
+        }
 
         Button AddResult(string label, UIElement content, int row)
         {
             var button = new Button
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Center,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Center,
                 Padding = CarbonDesktop.ControlPadding,
                 Style = (Style)CarbonDesktop.Resources["SubtleButtonStyle"],
@@ -155,32 +178,13 @@ internal sealed partial class CalculatorWindow : Window
         layout.Children.Add(note);
         Grid.SetRow(inputHost, 1);
         layout.Children.Add(inputHost);
-        var developer = new Button
-        {
-            Content = new FontIcon { Glyph = "\uE946" },
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Top
-        };
-        ToolWindows.StyleControl(developer);
-        AutomationProperties.SetName(developer, "About Archi Calc");
-        ToolTipService.SetToolTip(developer, "About Archi Calc");
-        developer.Click += async (_, _) =>
-        {
-            var about = new ContentDialog
-            {
-                XamlRoot = layout.XamlRoot,
-                Title = "About Archi Calc",
-                Content = ToolWindows.DeveloperCredit(),
-                CloseButtonText = "Close"
-            };
-            await about.ShowAsync();
-        };
-        layout.Children.Add(developer);
         ToolWindows.Prepare(this, WithBottomPane(layout), "ESTI · Architect Calculator", CalculatorWidth, CalculatorHeight,
             ElementTheme.Default, showPin: true, stripTitle: "Archi Calc");
         if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
             presenter.IsResizable = false;
 
+        copyNoteTimer.Tick += (_, _) => ShowNote("");
+        Closed += (_, _) => copyNoteTimer.Stop();
         ShowNote("");
         input.KeyDown += OnKey;
         input.TextChanged += (_, _) =>
@@ -288,7 +292,8 @@ internal sealed partial class CalculatorWindow : Window
         AutomationProperties.SetHelpText(metricButton, $"{metric.Text} {metricSymbol}");
         AutomationProperties.SetHelpText(imperialButton, imperialResult);
         var isLength = current.Kind == MeasureKind.Length;
-        imperialUnit.VerticalAlignment = isLength ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+        imperial.Visibility = imperialUnit.Visibility = isLength ? Visibility.Collapsed : Visibility.Visible;
+        linearValue.Visibility = isLength ? Visibility.Visible : Visibility.Collapsed;
         inchUnit.Visibility = isLength ? Visibility.Visible : Visibility.Collapsed;
         fraction.Visibility = wholeInches.Visibility = Visibility.Collapsed;
         if (!isLength)
@@ -298,7 +303,7 @@ internal sealed partial class CalculatorWindow : Window
         }
 
         var feetEnd = imperialResult.IndexOf('\'');
-        imperial.Text = imperialResult[..feetEnd];
+        feet.Text = imperialResult[..feetEnd];
         var inches = imperialResult[(feetEnd + 2)..^1];
         var slash = inches.IndexOf('/');
         if (slash < 0)
@@ -321,17 +326,25 @@ internal sealed partial class CalculatorWindow : Window
 
     private void ShowNote(string message)
     {
+        copyNoteTimer.Stop();
         note.Text = message;
         note.Visibility = message.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void Copy(string value, string label, string? number = null)
+    private string ImperialNumber() => current.Kind == MeasureKind.Length
+        ? current.Feet().ToString("0.############", System.Globalization.CultureInfo.InvariantCulture)
+        : imperial.Text;
+
+    private string ImperialUnit() => current.Kind == MeasureKind.Length ? "ft" : imperialUnit.Text;
+
+    private void Copy(string number, string unit)
     {
         var package = new DataPackage();
-        var copied = (number ?? value.Split(' ', 2)[0]).Replace(",", "");
+        var copied = number.Replace(",", "");
         package.SetText(copied);
         Clipboard.SetContent(package);
-        ShowNote(number is null ? $"Copied {value} ({label})." : $"Copied {copied} ft (decimal feet).");
+        ShowNote($"Copied {copied} {unit}.");
+        copyNoteTimer.Start();
         input.Focus(FocusState.Programmatic);
     }
 }
