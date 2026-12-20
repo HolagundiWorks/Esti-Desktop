@@ -57,4 +57,26 @@ public sealed class ZoningReferenceTests
         Assert.Equal("3", table.Rows[3][5]);
         Assert.Equal(BengaluruZoning.BaseFar(BengaluruZone.ResidentialMain, 1000, 18)!.Value.ToString("0.##"), table.Rows[1][2]);
     }
+
+    [Fact]
+    public void KalaburagiAndKarnatakaGeneralReferencesMatchTheCalculators()
+    {
+        var kalaburagi = ZoningReference.All.Single(set => set.Id == "kalaburagi");
+        var tall = kalaburagi.Tables.Single(table => table.Category == ZoningReference.TallBuildings);
+        Assert.Equal(["Over 15 up to 18 m", "6 m"], tall.Rows[0]);
+        Assert.Equal(["Over 50 m", "16 m"], tall.Rows[^1]);
+        var far = kalaburagi.Tables.First(table => table.Title.StartsWith("Floor area ratio for houses", StringComparison.Ordinal));
+        Assert.Equal("2", far.Rows[0][1]);
+        Assert.Equal("3", far.Rows[2][3]);
+        Assert.Equal(KalaburagiRoadLines.DraftTable17.Count,
+            kalaburagi.Tables.Single(table => table.Category == ZoningReference.BuildingLine).Rows.Count);
+
+        var general = ZoningReference.All.Single(set => set.Id == "karnataka-general");
+        var high = general.Tables.Single(table => table.Category == ZoningReference.TallBuildings);
+        Assert.Equal(["Over 15 up to 18 m", "6 m", "12 m"], high.Rows[0]);
+        Assert.Equal(11, high.Rows.Count);
+        foreach (var set in new[] { kalaburagi, general })
+            foreach (var table in set.Tables)
+                Assert.All(table.Rows, row => Assert.Equal(table.Columns.Count, row.Count));
+    }
 }

@@ -30,7 +30,7 @@ public static class ZoningReference
     private static IReadOnlyList<ZoningReferenceSet>? all;
 
     public static IReadOnlyList<ZoningReferenceSet> All =>
-        all ??= [Hospet(), Hampi(), Bengaluru(), Belagavi(), HubballiDharwad()];
+        all ??= [Hospet(), Hampi(), Bengaluru(), Belagavi(), HubballiDharwad(), Kalaburagi(), KarnatakaGeneral()];
 
     private static readonly string[] DimensionBands =
         ["Up to 6 m", "Over 6 up to 9 m", "Over 9 up to 12 m", "Over 12 up to 18 m", "Over 18 up to 24 m", "Over 24 m"];
@@ -360,6 +360,144 @@ public static class ZoningReference
         };
         return new("hubballi-dharwad", "Hubballi–Dharwad", "Hubballi–Dharwad Master Plan 2031 · Revision II",
             CommonDefinitions(new ZoningDefinition("Primary area", "The part of the planning area where the standard FAR applies. Outside it the FAR is increased in this calculator.")),
+            tables);
+    }
+
+    // ---------------------------------------------------------------- Kalaburagi and Karnataka General
+
+    private static ZoningReferenceSet Kalaburagi()
+    {
+        string[] plots = ["Up to 250 m²", "Over 250 up to 1,000 m²", "Over 1,000 up to 5,000 m²"];
+        string[] residentialRoads = ["Road up to 9 m", "Over 9 up to 12 m", "Over 12 m"];
+        string[] areas = ["Up to 250 m²", "Over 250 up to 500 m²", "Over 500 up to 750 m²", "Over 750 up to 1,000 m²",
+            "Over 1,000 up to 4,000 m²", "Over 4,000 up to 6,000 m²"];
+        (string Label, int Band)[] roads =
+            [("Road up to 9 m", 0), ("Over 9 up to 12 m", 1), ("Over 12 up to 15 m", 2), ("Over 15 up to 18 m", 4), ("Over 18 m", 5)];
+        var tables = new List<ZoningReferenceTable>
+        {
+            new(FarAndCoverage, "Floor area ratio for houses and apartments", "Draft Table 4(a)", ["Plot area", .. residentialRoads],
+                [.. Enumerable.Range(0, 3).Select(site => Cells(plots[site],
+                    Enumerable.Range(0, 3).Select(road => N(2 + Math.Min(site, road) * .5m))))],
+                "The lower of the plot-area and road-width values applies. Plots over 5,000 m² need separate review."),
+            new(FarAndCoverage, "Floor area ratio for commercial and public use by plot area", "Draft Tables 4(b) and 4(c)",
+                ["Plot area", "Commercial", "Public and institutional"],
+                [.. Enumerable.Range(0, 6).Select(band => Row(areas[band], N(KalaburagiZoning.CommercialFar[band]), N(KalaburagiZoning.PublicFar[band])))]),
+            new(FarAndCoverage, "Floor area ratio for commercial and public use by road width", "Draft Tables 4(b) and 4(c)",
+                ["Existing road width", "Commercial", "Public and institutional"],
+                [.. roads.Select(road => Row(road.Label, N(KalaburagiZoning.CommercialFar[road.Band]), N(KalaburagiZoning.PublicFar[road.Band])))],
+                "The lower of the plot-area and road-width values applies. Public use on a road under 9 m needs confirmation."),
+            new(Setbacks, "Setbacks up to 15 m high", "Draft Tables 2(a) and 2(b)", ["Side", "Houses, shops and offices", "Public and institutional"],
+            [
+                Row("Front", "1 m when the depth is 9 m or less; otherwise 12% of depth, at most 6 m", "1.25 m when the depth is 9 m or less; otherwise 15% of depth"),
+                Row("Rear", "0.75 m when the depth is 9 m or less; otherwise 8% of depth, at most 4 m", "1 m when the depth is 9 m or less; otherwise 12% of depth"),
+                Row("Left", "The larger of 1 m and 8% of width", "None when the width is 9 m or less; otherwise 12% of width"),
+                Row("Right", "As the left side", "1 m when the width is 9 m or less; otherwise 12% of width")
+            ], "Exactly 15.00 m is omitted from the draft tables, so the calculator asks for confirmation. A confirmed building line raises the front setback."),
+            new(TallBuildings, "Setback for buildings above 15 m", "Draft Table 3", ["Building height", "Setback on every side"],
+            [
+                .. Enumerable.Range(0, KalaburagiZoning.Heights.Length).Select(band => Row(
+                    $"Over {N(band == 0 ? 15 : KalaburagiZoning.Heights[band - 1])} up to {N(KalaburagiZoning.Heights[band])} m", M(KalaburagiZoning.HighRiseSetbacks[band]))),
+                Row($"Over {N(KalaburagiZoning.Heights[^1])} m", M(KalaburagiZoning.HighRiseSetbacks[^1]))
+            ]),
+            new(Other, "Industrial and storage", "Draft Table 6", ["Plot area", "Floor area ratio", "Front", "Other sides", "Minimum road"],
+            [
+                Row("Up to 230 m²", "1.5", "1 m", "1 m", "9 m"), Row("Over 231 up to 500 m²", "1.5", "4.5 m", "4.5 m", "9 m"),
+                Row("Over 501 up to 1,000 m²", "1.25", "4.5 m", "4.5 m", "12 m"), Row("Over 1,001 up to 2,000 m²", "1.25", "6 m", "6 m", "12 m"),
+                Row("Over 2,001 up to 3,000 m²", "1", "6 m", "6 m", "12 m"), Row("Over 3,000 up to 6,000 m²", "1", "10 m", "8 m", "12 m")
+            ], "Areas between the stated bands have no unambiguous row, so the calculator asks for separate review. A road narrower than the minimum gives no FAR."),
+            new(Parking, "Car parking requirement", "As encoded in the calculator",
+                ["Use", "Basis", "Spaces required"],
+            [
+                Row("Houses", "", "Not assessed"),
+                Row("Apartments", "Dwellings", "1 per 2 dwellings below 75 m² (rounded up), plus 1 for each larger dwelling"),
+                Row("Retail", "Floor area", "None up to 10 m²; above that 1 per 75 m² or part"),
+                Row("Office, nursing home, mixed development", "Floor area", "1 per 75 m² or part"),
+                Row("Education", "Floor area", "1 per 175 m² or part"),
+                Row("Hospitals", "Floor area", "1 per 125 m² or part"),
+                Row("Assembly", "Floor area", "1 per 50 m² or part"),
+                Row("All other uses", "Floor area", "1 per 100 m² or part"),
+                Row("Industrial and storage", "Floor area", "1 per 100 m² or part, plus a service bay per 1,000 m² or part")
+            ], $"A car space is {N(KalaburagiZoning.CarBayArea)} m² and a service bay {N(KalaburagiZoning.ServiceBayArea)} m²."),
+            new(Corridor, "Minimum corridor width", "As encoded in the calculator", ["Use", "Corridor"],
+            [
+                Row("Houses and apartments", "1 m"), Row("Government hospitals", "2.4 m"),
+                Row("Industrial, storage and public buildings", "1.5 m"), Row("Other uses", "2 m")
+            ]),
+            new(BuildingLine, "Restricted building line from road centre", "Draft Table 17", ["Road stretch", "Building line from road centre"],
+                [.. KalaburagiRoadLines.DraftTable17.Select(line => Row(line.Stretch, M(line.FromCentre)))],
+                "Select the stretch and enter the surveyed distance from the boundary to the road centre in the calculator.")
+        };
+        return new("kalaburagi", "Kalaburagi", KalaburagiZoning.Plan,
+            CommonDefinitions(new ZoningDefinition("Primary frontage", "The widest road the plot faces. Where two roads tie, you select the frontage.")),
+            tables);
+    }
+
+    private static ZoningReferenceSet KarnatakaGeneral()
+    {
+        string[] residential =
+        [
+            "Up to 100 m²: front 1.25 m, rear 0 m, left 0 m, right 0.75 m",
+            "Over 100 up to 150 m²: front 1.25 m, rear 1 m, left 0 m, right 0.75 m",
+            "Over 150 up to 300 m²: front 1.5 m, rear 1 m, sides 1 m (road under 9 m) or 1.2 m",
+            "Over 300 up to 500 m²: front 2 to 6 m by road width, other sides 1 m (road under 9 m) or 1.5 m",
+            "Over 500 up to 4,000 m²: front 2 to 6 m by road width, other sides 1 m (road under 9 m) or 2.5 m",
+            "Over 4,000 m²: 6 m front and 5 m on the other sides"
+        ];
+        var tables = new List<ZoningReferenceTable>
+        {
+            new(Setbacks, "Dwelling setbacks up to 15 m high", "Table 4", ["Plot area", "Setbacks"],
+                [.. new[] { "Up to 100 m²", "Over 100 up to 150 m²", "Over 150 up to 300 m²", "Over 300 up to 500 m²", "Over 500 up to 4,000 m²", "Over 4,000 m²" }
+                    .Select((band, index) => Row(band, residential[index][(residential[index].IndexOf(':') + 2)..]))],
+                "Front setback by road width: up to 150 m² is 1.25 m; up to 300 m² is 1.5 m; above that 2 m under a 9 m road, 2.5 m up to 18 m, 3 m up to 30 m, 6 m wider. Left and right may be swapped on plots up to 150 m² with approval."),
+            new(Setbacks, "Non-dwelling setbacks up to 15 m high", "Table 4A", ["Plot area", "Setbacks"],
+            [
+                Row("Up to 150 m²", "Front 1.5 m, no rear or side setback"),
+                Row("Over 150 up to 300 m²", "Front 2 m, rear 0 m, sides 1 m"),
+                Row("Over 300 up to 500 m²", "Front 2.5 to 6 m by road width, other sides 1.5 m"),
+                Row("Over 500 up to 4,000 m²", "Front 2.5 to 6 m by road width, other sides 2 m (road under 9 m) or 2.5 m"),
+                Row("Over 4,000 m²", "6 m front and 5 m on the other sides")
+            ], "Schools, colleges, hospitals, nursing homes and warehouses over 500 m² need at least 4.5 m on every side. Mixed development takes the larger of the dwelling and non-dwelling distance on each side."),
+            new(TallBuildings, "Setback for buildings of 15 m and above", "Table 5", ["Building height", "Setback on every side", "Minimum road width"],
+            [
+                .. Enumerable.Range(0, KarnatakaZoning.HighRise.Length).Select(index => Row(
+                    $"Over {N(index == 0 ? 15 : KarnatakaZoning.HighRise[index - 1].Height)} up to {N(KarnatakaZoning.HighRise[index].Height)} m",
+                    M(KarnatakaZoning.HighRise[index].Setback), M(KarnatakaZoning.HighRise[index].Road))),
+                Row($"Over {N(KarnatakaZoning.HighRise[^1].Height)} m", "16 m plus 2 m for each 5 m or part above 55 m", "Confirm with the authority")
+            ]),
+            new(FarAndCoverage, "Industrial plots below 15 m", "Table 6",
+                ["Plot area up to", "Front", "Other sides", "Floor area ratio", "Coverage", "Minimum road"],
+                [.. KarnatakaZoning.Industrial.Select(row => Row(
+                    row.Area == decimal.MaxValue ? "Over 12,200 m²" : $"{N(row.Area)} m²", M(row.Front), M(row.Other), N(row.Far), "65%", M(row.Road)))],
+                "Industrial buildings of 15 m and above take the Table 5 setbacks; confirm FAR and coverage with the authority."),
+            new(Other, "Open courtyard", "Table 7", ["Check", "Rule"],
+            [
+                Row("Where it applies", "Non-industrial sites over 300 m² with a courtyard"),
+                Row("Minimum sides", "2 m each way"),
+                Row("Minimum area", "The larger of 9 m² and the highest wall height squared divided by 25"),
+                Row("Setbacks with a courtyard", "1 m up to 500 m², 1.5 m up to 4,000 m², 2.5 m above, or 4.5 m where the large-institution note applies")
+            ]),
+            new(Other, "Height, floors and minimum use requirements", "Tables 4, 4A and 9", ["Item", "Rule"],
+            [
+                Row("Height limit below 15 m", "11.5 m (stilt plus 3) on a road under 9 m or a dwelling plot of 150 m² or less; otherwise 15 m"),
+                Row("Floors on larger plots", "Stilt plus 4, or basement plus ground plus 3 where the plot is over 300 m² on a road of 9 m or more"),
+                Row("Hotel", "Road 12 m, plot 500 m²"), Row("Star hotel", "Road 15 m, plot 2,000 m²"), Row("Higher star hotel", "Road 15 m, plot 4,000 m²"),
+                Row("School and college", "Road 12 m and 18 m; confirm the plot area"), Row("Nursing home", "Road 12 m, plot 1,000 m²"),
+                Row("Community hall", "Road 12 m, plot 750 m²"), Row("Marriage hall", "Road 18 m, plot 2,000 m²"), Row("Group housing", "Plot 500 m²")
+            ], "Floor area ratio and coverage for non-industrial uses are not in these tables. Confirm them with the authority."),
+            new(Parking, "Car parking requirement", "Regulations 16–17, 21–22", ["Use", "Basis", "Spaces required"],
+            [
+                Row("Single dwelling", "Built-up area", "1 space above 100 m²"),
+                Row("Multiple dwellings and group housing", "Dwellings", "1 per 2 dwellings of 101–200 m² (rounded up), plus 1 per dwelling above 200 m²"),
+                Row("Hotels", "Guest rooms", "1 per 6 rooms"), Row("Private hospitals and nursing homes", "Beds", "1 per 20 beds"),
+                Row("Public hospitals", "Beds", "1 per 30 beds"), Row("Assembly halls", "Seats", "1 per 120 seats"),
+                Row("Restaurants", "Seats", "1 per 60 seats"), Row("Stadiums", "Seats", "1 per 240 seats"),
+                Row("Marriage and community halls", "Floor area", "1 per 50 m²"), Row("Schools and colleges", "Area and seats", "1 per 70 m² of administrative area plus 1 per 120 auditorium seats"),
+                Row("Public offices", "Floor area", "1 per 500 m²"), Row("Industrial", "Floor area", "1 per 400 m²"),
+                Row("Other uses", "Floor area", "1 per 300 m²")
+            ], "A car space is 13.75 m². Warehouses have no parking row.")
+        };
+        return new("karnataka-general", "Karnataka General", "UDD 16 TTP 2023 (E) · Karnataka Gazette, 19 May 2025",
+            CommonDefinitions(new ZoningDefinition("Outside a Local Planning Area", "This set applies only to sites outside a declared Local Planning Area. Inside one, use that authority's own regulations.")),
             tables);
     }
 

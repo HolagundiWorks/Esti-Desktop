@@ -20,11 +20,11 @@ public static class KarnatakaZoning
     public const string SourceUrl = "https://mangaluru.adtcp.gov.in/en/government-notifications";
     public const decimal BayArea = 2.5m * 5.5m;
 
-    private static readonly (decimal Height, decimal Setback, decimal Road)[] HighRise =
+    internal static readonly (decimal Height, decimal Setback, decimal Road)[] HighRise =
         [(18, 6, 12), (21, 7, 12), (24, 8, 15), (27, 9, 15), (30, 10, 18),
          (35, 11, 18), (40, 12, 24), (45, 13, 24), (50, 14, 30), (55, 16, 30)];
 
-    private static readonly (decimal Area, decimal Front, decimal Other, decimal Far, decimal Road)[] Industrial =
+    internal static readonly (decimal Area, decimal Front, decimal Other, decimal Far, decimal Road)[] Industrial =
         [(255, 3, 1.5m, 1.50m, 9), (510, 3, 2.5m, 1.50m, 9), (1020, 4.5m, 3, 1.75m, 12),
          (2025, 8, 4.5m, 1.75m, 12), (4050, 9, 6, 2, 12), (8100, 10, 8, 2, 12),
          (12200, 10, 8, 2.25m, 18), (decimal.MaxValue, 10, 8, 2.50m, 18)];

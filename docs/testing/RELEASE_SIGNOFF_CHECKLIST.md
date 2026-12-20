@@ -53,15 +53,15 @@ Complete each route without the mouse. Focus must stay visible, order must follo
 - [ ] Audit done: Native component notices (SQLite, SkiaSharp, PDFium via PDFtoImage, HarfBuzz) are listed in `THIRD-PARTY-NOTICES.md` and collected by the installer. A person must still approve them.
 - [ ] Audit done: NuGet licences read from the locked graph (53 packages): 28 MIT, 10 Apache-2.0, the rest Microsoft licence files. Nothing copyleft. A person must still approve.
 - [ ] Decide rights for the optional source catalogue and the CAD assets. Record who may redistribute them.
-- [ ] Confirm the installer still passes install, upgrade, repair, uninstall and rollback with the approved synthetic workbook.
+- [x] Installer lifecycle: `Test-Installer.ps1` passed install, startup, repair, uninstall, and upgrade and rollback between 1.0.2-beta.7 and 1.0.2-beta.8 with a synthetic workbook (2026-12-20, unsigned build, SBOM 45 components).
 
 ## 7. Open follow-ups (not blockers unless you decide so)
 
-- [ ] Zoning reference lacks Kalaburagi and Karnataka General; BBMP ground coverage and building line are not encoded; Hospet solar Table 14 is missing.
+- [x] Zoning reference now covers Kalaburagi and Karnataka General (derived from the calculators). Hospet Table 14 solar is in the Hospet reference. BBMP ground coverage and building line are still not encoded: the calculator does not use them and the values must be read from the RMP 2015 regulations and its amendments, so they stay "confirm in RMP 2015".
 - [x] `Test-WinUIWorkspace.ps1` passes against a self-contained publish output.
-- [ ] Decide whether to add a coverage tool (needs a decision-register entry).
-- [ ] Check "Calculate all" with a real mouse click.
-- [ ] Drawing takeoff: PDF calibration and tracing checked with a synthetic PDF (see qualification record). Reopen-after-save of the linked row still to check.
+- [x] Coverage tool: [ADR 0025](../decisions/0025-test-coverage-tool.md) adopts coverlet. Baseline 91.8% lines and 75.9% branches.
+- [x] "Calculate all" checked with a real mouse click in BYLO Calc (Hospet, 20 m × 15 m plot, 12 m road): FAR 1.75, 525.00 m² floor area, results and PDF export enabled.
+- [x] Drawing takeoff: PDF calibration and tracing checked with a synthetic PDF, and the linked row survived closing and reopening the app (item quantity 53.38 m², amount 3,736.25).
 
 ## Sign-off
 

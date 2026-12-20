@@ -17,11 +17,11 @@ public static class KalaburagiZoning
     public const decimal CarBayArea = 13.75m;
     public const decimal ServiceBayArea = 26.25m;
 
-    private static readonly decimal[] Heights = [18, 21, 24, 27, 30, 35, 40, 45, 50];
-    private static readonly decimal[] HighRiseSetbacks = [6, 7, 8, 9, 10, 11, 12, 13, 15, 16];
-    private static readonly decimal[] StandardAreas = [250, 500, 750, 1000, 4000, 6000];
-    private static readonly decimal[] CommercialFar = [2, 2.25m, 2.50m, 2.60m, 2.75m, 3];
-    private static readonly decimal[] PublicFar = [1.5m, 1.75m, 2, 2.25m, 2.50m, 3];
+    internal static readonly decimal[] Heights = [18, 21, 24, 27, 30, 35, 40, 45, 50];
+    internal static readonly decimal[] HighRiseSetbacks = [6, 7, 8, 9, 10, 11, 12, 13, 15, 16];
+    internal static readonly decimal[] StandardAreas = [250, 500, 750, 1000, 4000, 6000];
+    internal static readonly decimal[] CommercialFar = [2, 2.25m, 2.50m, 2.60m, 2.75m, 3];
+    internal static readonly decimal[] PublicFar = [1.5m, 1.75m, 2, 2.25m, 2.50m, 3];
 
     public static KalaburagiResult Calculate(KalaburagiUse use, decimal northSouth, decimal eastWest, decimal height,
         IEnumerable<KarnatakaRoad> roads, HospetSide? preferredFront, decimal? parking, decimal? largeDwellings, decimal? surveyedNetArea = null)

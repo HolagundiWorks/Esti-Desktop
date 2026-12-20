@@ -33,4 +33,6 @@ dotnet build -c Release --no-restore
 dotnet test -c Release --no-build
 ```
 
+For coverage, run `dotnet test tests/Esti.Infrastructure.Tests --collect:"XPlat Code Coverage" --results-directory artifacts/coverage` ([ADR 0025](decisions/0025-test-coverage-tool.md)).
+
 For a locally installed SDK, use its full executable path in place of `dotnet`. Check [Verification and release](quality-release.md) for acceptance criteria.

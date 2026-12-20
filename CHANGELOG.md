@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Zoning reference now includes Kalaburagi and Karnataka General. Added the coverlet coverage collector (ADR 0025).
+
 - Refreshed the win-x64 package lock files so locked-mode restore passes with PDFtoImage and PdfPig; added the installer LegalCopyright key and a resolved-component licence table to the notices.
 
 - Decided to keep untagged PDF reports (ADR 0024). The manual now points to the Excel and CSV exports as the accessible formats.

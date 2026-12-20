@@ -17,7 +17,9 @@ internal static class ZoningPage
             ["hampi"] = () => HampiZoningWindow.CreateContent(owner),
             ["bbmp"] = () => BengaluruZoningWindow.CreateContent(owner),
             ["belagavi"] = () => RegionalZoningWindow.CreateContent(owner, RegionalPlanningArea.Belagavi),
-            ["hubballi-dharwad"] = () => RegionalZoningWindow.CreateContent(owner, RegionalPlanningArea.HubballiDharwad)
+            ["hubballi-dharwad"] = () => RegionalZoningWindow.CreateContent(owner, RegionalPlanningArea.HubballiDharwad),
+            ["kalaburagi"] = () => KalaburagiZoningForm.Create(owner),
+            ["karnataka-general"] = () => KarnatakaZoningWindow.CreateContent(owner)
         };
         // Pages are built once per authority so typed inputs survive switching tabs or areas.
         var references = new Dictionary<string, FrameworkElement>();
