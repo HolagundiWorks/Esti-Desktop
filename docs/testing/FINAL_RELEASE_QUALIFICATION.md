@@ -29,6 +29,8 @@ Locked solution restore and all 178 tests passed. The local WinUI NuGet audit fo
 
 ### Accessibility, signing and distribution
 
+Open items are tracked in the [release sign-off checklist](RELEASE_SIGNOFF_CHECKLIST.md).
+
 - Packaged UI Automation verified responsive layout, named inputs, focus, inline validation and disabled states. The live High Contrast check passed these controls and exposed the chart alternative at 168 DPI (175%). Full keyboard-only and Narrator walkthroughs, independent 200% coverage, and accessible exported reports remain open. The exported PDF had selectable content but lacked structural tagging. [Accessibility evidence](../accessibility-audit.md)
 - SHA-256 matched for the installer and portable archive. Authenticode returned `NotSigned` for the installer, app and uninstaller. The current-user and local-machine stores exposed no unexpired code-signing certificate with a private key. [Microsoft SignTool](https://learn.microsoft.com/windows/win32/seccrypto/signtool)
 - Both dependency inventories carried licence declarations. The complete package contained 39 components. A catalogue- and CAD-free package contained 38 and passed checksum, install, startup, repair and uninstall, and reproduced the saved INR 301.53 approval. The Windows App SDK 2.7.0 package licence describes redistribution of files placed in the self-contained payload and imposes distribution conditions. Approval of publisher terms and native notices, and rights for the optional source catalogue and CAD assets, remain separate release decisions. [Microsoft deployment guidance](https://learn.microsoft.com/windows/apps/package-and-deploy/self-contained-deploy/deploy-self-contained-apps)
