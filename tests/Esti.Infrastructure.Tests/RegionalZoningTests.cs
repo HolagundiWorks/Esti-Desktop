@@ -50,6 +50,39 @@ public sealed class RegionalZoningTests
         Assert.Equal(41.25m, result.CarBayArea);
     }
 
+    [Theory]
+    [InlineData(RegionalPlanningArea.Belagavi)]
+    [InlineData(RegionalPlanningArea.HubballiDharwad)]
+    public void MixedDevelopmentIsOfferedOnlyFromNineMetres(RegionalPlanningArea city)
+    {
+        Assert.Contains(RegionalBuildingUse.Mixed, RegionalZoning.Uses(city, true, 600, 12));
+        Assert.DoesNotContain(RegionalBuildingUse.Mixed, RegionalZoning.Uses(city, true, 600, 7));
+        Assert.Contains(RegionalBuildingUse.Mixed, RegionalZoning.Uses(city, false, 600, 12));
+        Assert.DoesNotContain(RegionalBuildingUse.Mixed, RegionalZoning.Uses(city, false, 600, 7));
+    }
+
+    [Fact]
+    public void BelagaviMixedDevelopmentTakesTheLargerSetbackAndParksBothParts()
+    {
+        var retail = RegionalZoning.Calculate(RegionalPlanningArea.Belagavi, RegionalBuildingUse.Retail, true, 600, 22, 22, 12, 9, 0, 250);
+        var mixed = RegionalZoning.Calculate(RegionalPlanningArea.Belagavi, RegionalBuildingUse.Mixed, true, 600, 22, 22, 12, 9, 0, 250, 4, 1);
+        Assert.Equal(new BengaluruSetbacks(2.25m, 2, 1.75m, 2.75m), retail.Setbacks);
+        Assert.Equal(new BengaluruSetbacks(2.5m, 2, 2, 3), mixed.Setbacks);
+        Assert.Equal(retail.Far, mixed.Far);
+        Assert.Equal(3m, retail.CarSpaces);
+        Assert.Equal(6m, mixed.CarSpaces);
+    }
+
+    [Fact]
+    public void HubballiMixedDevelopmentAddsDwellingSpacesToCommercialParking()
+    {
+        var commercial = RegionalZoning.Calculate(RegionalPlanningArea.HubballiDharwad, RegionalBuildingUse.Mixed, true, 600, 30, 20, 12, 10, 0, 151);
+        var mixed = RegionalZoning.Calculate(RegionalPlanningArea.HubballiDharwad, RegionalBuildingUse.Mixed, true, 600, 30, 20, 12, 10, 0, 151, 2);
+        Assert.Equal(4m, commercial.CarSpaces);
+        Assert.Equal(5m, mixed.CarSpaces);
+        Assert.Throws<ArgumentException>(() => RegionalZoning.Calculate(RegionalPlanningArea.Belagavi, RegionalBuildingUse.Mixed, true, 600, 22, 22, 12, 9, 0, null));
+    }
+
     [Fact]
     public void BelagaviParkingUsesItsExemptionAndHalfBandRule()
     {

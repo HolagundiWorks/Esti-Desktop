@@ -8,7 +8,7 @@ public enum HampiBuildingGroup { Residential, Commercial, Public }
 
 public sealed record HampiBuilding(string Name, HampiBuildingGroup Group, decimal MinimumPlot = 0,
     decimal Corridor = 1.5m, string? ParkingInput = null, decimal ParkingDivisor = 0,
-    bool DwellingParking = false, bool HospitalMinimum = false, decimal? MaximumFootprint = null);
+    bool DwellingParking = false, bool HospitalMinimum = false, decimal? MaximumFootprint = null, bool Mixed = false);
 
 public static class HampiZoning
 {
@@ -22,7 +22,7 @@ public static class HampiZoning
         "Ramadurga", "Mallapura", "Basavanadurga", "Singanagunda", "Rangapura"
     }.Order(StringComparer.Ordinal).ToArray());
 
-    private static readonly HampiBuilding Dwelling = new("Dwelling", HampiBuildingGroup.Residential, Corridor: 1);
+    internal static readonly HampiBuilding Dwelling = new("Dwelling", HampiBuildingGroup.Residential, Corridor: 1);
     internal static readonly HampiBuilding[] Residential =
     [
         Dwelling,
@@ -48,6 +48,11 @@ public static class HampiZoning
         new("Restaurant or canteen", HampiBuildingGroup.Commercial, Corridor: 2, ParkingInput: "Restaurant floor area (m²)", ParkingDivisor: 75),
         new("Computer training centre", HampiBuildingGroup.Commercial, Corridor: 2)
     ];
+
+    // A shop with dwellings. Commercial and residential rows are both listed for the commercial land use, so the
+    // combined use takes the stricter value of each.
+    internal static readonly HampiBuilding MixedUse = new("Mixed development (shop with dwellings)", HampiBuildingGroup.Commercial,
+        Corridor: 2, ParkingInput: "Shop carpet area (m²)", ParkingDivisor: 100, DwellingParking: true, Mixed: true);
 
     internal static readonly HampiBuilding[] Institutional =
     [
@@ -96,9 +101,9 @@ public static class HampiZoning
     {
         HampiLandUse.Residential => Residential,
         HampiLandUse.Commercial when village == "Kamalapura" =>
-            [.. Commercial, .. Residential, new("Hotel", HampiBuildingGroup.Commercial, Corridor: 2,
+            [.. Commercial, MixedUse, .. Residential, new("Hotel", HampiBuildingGroup.Commercial, Corridor: 2,
                 ParkingInput: "Guest rooms", ParkingDivisor: 8)],
-        HampiLandUse.Commercial when village != "Hampi" => [.. Commercial, .. Residential],
+        HampiLandUse.Commercial when village != "Hampi" => [.. Commercial, MixedUse, .. Residential],
         HampiLandUse.Institutional when village == "Kamalapura" =>
             [.. Institutional, new("Interpretation centre", HampiBuildingGroup.Public)],
         HampiLandUse.Institutional when village != "Hampi" => Institutional,
@@ -138,6 +143,13 @@ public static class HampiZoning
         HampiBuilding use, HampiArea area, decimal plotArea, decimal roadWidth, decimal? regulatedMonumentHeight)
     {
         if (plotArea <= 0 || roadWidth <= 0) throw new ArgumentException("Enter a positive plot area and road width.");
+        if (use.Mixed)
+        {
+            var commercial = Limits(use with { Mixed = false }, area, plotArea, roadWidth, regulatedMonumentHeight);
+            var residential = Limits(Dwelling, area, plotArea, roadWidth, regulatedMonumentHeight);
+            return (commercial.Far is { } shopFar && residential.Far is { } homeFar ? Math.Min(shopFar, homeFar) : null,
+                Math.Min(commercial.Coverage, residential.Coverage), commercial.Height, commercial.Floors, commercial.RoadThreshold);
+        }
         var band = plotArea switch { <= 240 => 0, <= 500 => 1, <= 750 => 2, <= 1000 => 3, _ => 4 };
         var column = (int)use.Group;
         var (coverage, baseFar, threshold) = Table5[band, column];
@@ -155,6 +167,16 @@ public static class HampiZoning
         if (regulatedMonumentHeight is decimal monument)
             return (far, coverage, Math.Min(8, monument), 2, threshold);
         return (far, coverage, height, floors, threshold);
+    }
+
+    public static (decimal Front, decimal Rear, decimal Left, decimal Right) Setbacks(HampiBuilding use,
+        decimal depth, decimal width, bool garage)
+    {
+        if (!use.Mixed) return Setbacks(use.Group, depth, width, garage);
+        var home = Setbacks(HampiBuildingGroup.Residential, depth, width, garage);
+        var shop = Setbacks(HampiBuildingGroup.Commercial, depth, width, garage);
+        return (Math.Max(home.Front, shop.Front), Math.Max(home.Rear, shop.Rear),
+            Math.Max(home.Left, shop.Left), Math.Max(home.Right, shop.Right));
     }
 
     public static (decimal Front, decimal Rear, decimal Left, decimal Right) Setbacks(HampiBuildingGroup group,
@@ -177,9 +199,19 @@ public static class HampiZoning
     };
 
     public static (decimal Spaces, decimal CarArea, decimal TwoWheelerArea)? Parking(
-        HampiBuilding use, decimal amount, decimal largeDwellings)
+        HampiBuilding use, decimal amount, decimal largeDwellings, decimal dwellings = 0)
     {
         if (use.ParkingInput is null) return null;
+        if (use.Mixed)
+        {
+            if (amount < 0 || largeDwellings < 0 || dwellings < 0 || dwellings != decimal.Truncate(dwellings) ||
+                largeDwellings != decimal.Truncate(largeDwellings))
+                throw new ArgumentException("Enter valid parking quantities and whole counts for dwellings.");
+            var shop = amount <= 100 ? 0 : decimal.Ceiling(amount / use.ParkingDivisor);
+            var homes = dwellings + largeDwellings == 0 ? 0 : decimal.Ceiling(dwellings / 2 + largeDwellings);
+            var total = (shop + homes) * 13.75m;
+            return (shop + homes, total, total / 4);
+        }
         if (amount < 0 || largeDwellings < 0 ||
             (use.DwellingParking || use.ParkingInput is "Beds" or "Guest rooms" or "Hostel rooms") && amount != decimal.Truncate(amount) ||
             use.DwellingParking && largeDwellings != decimal.Truncate(largeDwellings))

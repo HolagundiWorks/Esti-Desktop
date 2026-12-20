@@ -18,7 +18,7 @@ internal static class KalaburagiZoningForm
         const string scope = "Draft 2041 screening for standard rectangular sites. Confirm the applicable approved rules and mapped use with KUDA before submission.";
         string[] names = ["Single dwelling", "Apartments", "Retail / bank", "Office / IT", "Restaurant", "Lodging",
             "Public or semi-public building", "Educational building", "Government hospital", "Private hospital", "Nursing home",
-            "Assembly or community hall", "Industrial building", "Storage building"];
+            "Assembly or community hall", "Industrial building", "Storage building", "Mixed development (commercial with dwellings)"];
         var uses = Enum.GetValues<KalaburagiUse>();
         var sides = Enum.GetValues<HospetSide>();
         var use = Choice("Building use", names);

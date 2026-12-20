@@ -1,7 +1,7 @@
 namespace Esti.Domain;
 
 public enum BengaluruZone { ResidentialMain, ResidentialMixed, CommercialCentral, CommercialBusiness }
-public enum BengaluruUse { House, Apartment, Retail, Office, Restaurant, Hotel }
+public enum BengaluruUse { House, Apartment, Retail, Office, Restaurant, Hotel, Mixed }
 public enum BengaluruRing { First, Second, Third }
 
 public sealed record BengaluruSetbacks(decimal Front, decimal Rear, decimal Left, decimal Right)
@@ -34,7 +34,12 @@ public static class BengaluruZoning
         var mainAncillary = zone == BengaluruZone.ResidentialMain && area > 240 && frontage >= 10 && road > 18;
         var mixedAncillary = zone == BengaluruZone.ResidentialMixed &&
             (area <= 240 && road >= 15 || area > 240 && area <= 1000 && road >= 18);
-        if (commercial || mainAncillary || mixedAncillary) uses.Add(BengaluruUse.Retail);
+        if (commercial || mainAncillary || mixedAncillary)
+        {
+            uses.Add(BengaluruUse.Retail);
+            // Commercial with dwellings is offered wherever the commercial part is.
+            uses.Add(BengaluruUse.Mixed);
+        }
         var c3 = commercial || mixedAncillary && area > 240;
         if (c3 && area >= 300 && road >= 12) uses.Add(BengaluruUse.Office);
         if (commercial && (zone == BengaluruZone.CommercialCentral || area >= 240 || road >= 12))
@@ -105,6 +110,14 @@ public static class BengaluruZoning
     public static BengaluruSetbacks? LegacyTable4(BengaluruUse use, decimal depth, decimal width, decimal totalHeight)
     {
         if (totalHeight > 9.5m) return null;
+        if (use == BengaluruUse.Mixed)
+        {
+            // The larger of the residential and commercial rows on every side.
+            var home = LegacyTable4(BengaluruUse.House, depth, width, totalHeight)!;
+            var shop = LegacyTable4(BengaluruUse.Retail, depth, width, totalHeight)!;
+            return new(Math.Max(home.Front, shop.Front), Math.Max(home.Rear, shop.Rear),
+                Math.Max(home.Left, shop.Left), Math.Max(home.Right, shop.Right));
+        }
         var residential = use is BengaluruUse.House or BengaluruUse.Apartment;
         var d = Band(depth);
         var w = Band(width);
@@ -127,7 +140,7 @@ public static class BengaluruZoning
         if (floorArea <= 0) throw new ArgumentException("Enter a positive parking assessment floor area.");
         var rate = use switch
         {
-            BengaluruUse.Retail or BengaluruUse.Office => 50,
+            BengaluruUse.Retail or BengaluruUse.Office or BengaluruUse.Mixed => 50,
             BengaluruUse.Restaurant => 75, BengaluruUse.Hotel => 80,
             _ => throw new ArgumentOutOfRangeException(nameof(use))
         };

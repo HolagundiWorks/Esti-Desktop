@@ -58,6 +58,7 @@ internal sealed class HampiZoningWindow : Window
         var parking = Field("Parking quantity");
         var coveredArea = Field("Proposed covered area (m², optional)");
         var large = Field("Dwellings above 150 m² carpet area");
+        var homes = Field("Dwellings with 75–150 m² carpet area");
         var height = Field("Proposed height (m, optional)");
         if (bylo is not null) height.Text = "8";
         var floors = Field("Proposed storeys including ground (optional)");
@@ -78,7 +79,7 @@ internal sealed class HampiZoningWindow : Window
             distance, monument, clearance, plot, building, eligibility);
         var site = Section("Site inputs", Pair(ns, ew), Pair(height, floors),
             ToolWindows.Divider(), ToolWindows.Heading("Road frontage"), Pair(front, road), roadClass, offset, garage, complex,
-            ToolWindows.Divider(), parking, large, coveredArea, solar.Panel, new StackPanel
+            ToolWindows.Divider(), parking, homes, large, coveredArea, solar.Panel, new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related, Children = { calculate, export }
             }, message);
@@ -118,10 +119,11 @@ internal sealed class HampiZoningWindow : Window
             parking.Header = use?.ParkingInput ?? "Parking quantity";
             parking.Visibility = VisibilityFor(use?.ParkingInput is not null);
             large.Visibility = VisibilityFor(use?.DwellingParking == true);
-            parking.Text = large.Text = "";
+            homes.Visibility = VisibilityFor(use?.Mixed == true);
+            parking.Text = large.Text = homes.Text = "";
             Invalidate();
         };
-        foreach (var field in new[] { survey, ns, ew, road, offset, height, floors, parking, large })
+        foreach (var field in new[] { survey, ns, ew, road, offset, height, floors, parking, large, homes })
             field.TextChanged += (_, _) => Invalidate();
         front.SelectionChanged += (_, _) => Invalidate();
         roadClass.SelectionChanged += (_, _) =>
@@ -157,7 +159,7 @@ internal sealed class HampiZoningWindow : Window
         };
 
         coveredArea.TextChanged += (_, _) => Invalidate();
-        offset.Visibility = parking.Visibility = large.Visibility = Visibility.Collapsed;
+        offset.Visibility = parking.Visibility = large.Visibility = homes.Visibility = Visibility.Collapsed;
         RefreshEligibility();
         draft ??= bylo?.Draft;
         bind ??= bylo?.Bind;
@@ -226,7 +228,7 @@ internal sealed class HampiZoningWindow : Window
                 var (width, depth) = HospetZoning.SiteDimensions(Required(ns), Required(ew), (HospetSide)front.SelectedIndex);
                 var (far, coverage, maxHeight, maxFloors, roadThreshold) = HampiZoning.Limits(use, selectedArea, plotArea, roadWidth,
                     control.SelectedIndex == (int)HampiControl.RegulatedMonument ? Required(monument) : null);
-                var setbacks = HampiZoning.Setbacks(use.Group, depth, width, garage.IsChecked == true);
+                var setbacks = HampiZoning.Setbacks(use, depth, width, garage.IsChecked == true);
                 var buildingLine = HampiZoning.BuildingLine((HampiRoadClass)roadClass.SelectedIndex);
                 var frontSetback = buildingLine is decimal line ? Math.Max(setbacks.Front, line - Required(offset)) : setbacks.Front;
                 var footprint = Math.Min(plotArea * coverage / 100, use.MaximumFootprint ?? decimal.MaxValue);
@@ -236,7 +238,8 @@ internal sealed class HampiZoningWindow : Window
                 if (proposedFloors.HasValue && proposedFloors != decimal.Truncate(proposedFloors.Value))
                     throw new ArgumentException("Enter a whole number of proposed storeys.");
                 var parkingResult = use.ParkingInput is null ? null :
-                    HampiZoning.Parking(use, Required(parking, allowZero: true), use.DwellingParking ? Required(large, allowZero: true) : 0);
+                    HampiZoning.Parking(use, Required(parking, allowZero: true), use.DwellingParking ? Required(large, allowZero: true) : 0,
+                        use.Mixed ? Required(homes, allowZero: true) : 0);
                 var rows = new List<(string Label, string Value)>
                 {
                     ("Maximum FAR", far?.ToString("0.00") ?? "Confirm road-width fallback with HWHAMA"),
@@ -303,6 +306,7 @@ internal sealed class HampiZoningWindow : Window
                 if (Optional(coveredArea) is decimal statedCoveredArea) inputs.Add(("Proposed covered area", SquareMetres(statedCoveredArea)));
                 if (proposedFloors.HasValue) inputs.Add(("Proposed storeys", proposedFloors.Value.ToString(CultureInfo.CurrentCulture)));
                 if (use.ParkingInput is string basis) inputs.Add((basis, parking.Text));
+                if (use.Mixed) inputs.Add(("Dwellings with 75–150 m² carpet area", homes.Text));
                 if (use.DwellingParking) inputs.Add(("Dwellings above 150 m²", large.Text));
                 report = new ReportDocument("Hampi zoning calculation", "Preliminary screening · HWHAMA confirmation required", inputs,
                     output.Show(rows));

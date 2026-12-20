@@ -3,7 +3,7 @@ namespace Esti.Domain;
 public enum KalaburagiUse
 {
     House, Apartments, Retail, Office, Restaurant, Lodging, PublicBuilding, Education, GovernmentHospital,
-    Hospital, NursingHome, Assembly, Industrial, Storage
+    Hospital, NursingHome, Assembly, Industrial, Storage, Mixed
 }
 
 public sealed record KalaburagiResult(decimal Area, decimal? Far, decimal Envelope, HospetSide Front,
@@ -24,7 +24,7 @@ public static class KalaburagiZoning
     private static readonly decimal[] PublicFar = [1.5m, 1.75m, 2, 2.25m, 2.50m, 3];
 
     public static KalaburagiResult Calculate(KalaburagiUse use, decimal northSouth, decimal eastWest, decimal height,
-        IEnumerable<KarnatakaRoad> roads, HospetSide? preferredFront, decimal? parking, decimal? largeDwellings)
+        IEnumerable<KarnatakaRoad> roads, HospetSide? preferredFront, decimal? parking, decimal? largeDwellings, decimal? surveyedNetArea = null)
     {
         if (!Enum.IsDefined(use) || northSouth <= 0 || eastWest <= 0 || height <= 0)
             throw new ArgumentException("Select a building use and enter positive dimensions and height.");
@@ -38,7 +38,8 @@ public static class KalaburagiZoning
         if (frontages.Length > 2 && frontages[1].Width == frontages[2].Width)
             throw new ArgumentException("Ask the authority which second frontage controls where secondary road widths tie.");
 
-        var area = northSouth * eastWest;
+        var area = surveyedNetArea ?? northSouth * eastWest;
+        if (area <= 0) throw new ArgumentException("Enter a positive surveyed net plot area.");
         var residential = use is KalaburagiUse.House or KalaburagiUse.Apartments;
         var publicUse = use is KalaburagiUse.PublicBuilding or KalaburagiUse.Education or KalaburagiUse.GovernmentHospital
             or KalaburagiUse.Hospital or KalaburagiUse.NursingHome or KalaburagiUse.Assembly;
@@ -83,6 +84,15 @@ public static class KalaburagiZoning
                 ? "Development-plan FAR requires separate review at this plot area."
                 : "Confirm FAR for public or institutional use on a road narrower than 9 m.");
             else if (band < siteBand) findings.Add("FAR reduced to the existing road-width band under the Table 4 notes.");
+            if (use == KalaburagiUse.Mixed && far is decimal shopFar)
+            {
+                // Commercial with dwellings takes the lower of the commercial and residential FAR.
+                var homeRoad = main.Width <= 9 ? 0 : main.Width <= 12 ? 1 : 2;
+                var homeSite = area <= 250 ? 0 : area <= 1000 ? 1 : area <= 5000 ? 2 : -1;
+                if (homeSite >= 0) far = Math.Min(shopFar, 2 + Math.Min(homeSite, homeRoad) * .5m);
+                farSource = "Draft Tables 4(a) and 4(b)";
+                findings.Add("Mixed development: add the dwelling parking from the Apartments rule to the commercial spaces shown. Confirm the combined use with the authority.");
+            }
             if (height == 15) throw new ArgumentException("Draft Tables 2 and 3 omit exactly 15.00 m. Confirm the setback band with the authority.");
             if (height > 15)
             {
@@ -156,7 +166,7 @@ public static class KalaburagiZoning
             KalaburagiUse.Education => 175,
             KalaburagiUse.Hospital or KalaburagiUse.GovernmentHospital => 125,
             KalaburagiUse.Assembly => 50,
-            KalaburagiUse.Retail or KalaburagiUse.Office or KalaburagiUse.NursingHome => 75,
+            KalaburagiUse.Retail or KalaburagiUse.Office or KalaburagiUse.NursingHome or KalaburagiUse.Mixed => 75,
             _ => 100
         };
         return (use == KalaburagiUse.Retail && amount <= 10 ? 0 : decimal.Ceiling(amount / divisor),

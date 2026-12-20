@@ -4,7 +4,7 @@ public enum KarnatakaBuildingUse
 {
     SingleDwelling, MultipleDwellings, GroupHousing, Retail, PrivateOffice, PublicOffice, Restaurant,
     Hotel, StarHotel, HigherStarHotel, School, College, PrivateHospital, PublicHospital, NursingHome,
-    AssemblyHall, CommunityHall, MarriageHall, Stadium, Warehouse, Industrial
+    AssemblyHall, CommunityHall, MarriageHall, Stadium, Warehouse, Industrial, MixedDevelopment
 }
 
 public sealed record KarnatakaRoad(HospetSide Side, decimal Width, decimal BuildingLine);
@@ -32,7 +32,7 @@ public static class KarnatakaZoning
     public static KarnatakaZoningResult Calculate(bool outsidePlanningArea, KarnatakaBuildingUse use,
         decimal northSouth, decimal eastWest, decimal height, IEnumerable<KarnatakaRoad> frontages,
         HospetSide? preferredFront, decimal? parkingInput, decimal? additionalParkingInput, bool swapSideSetbacks = false,
-        KarnatakaCourtyard? courtyard = null)
+        KarnatakaCourtyard? courtyard = null, decimal? surveyedNetArea = null)
     {
         if (!outsidePlanningArea) throw new ArgumentException("Confirm that the site is outside a declared Local Planning Area.");
         if (!Enum.IsDefined(use) || northSouth <= 0 || eastWest <= 0 || height <= 0)
@@ -49,7 +49,8 @@ public static class KarnatakaZoning
         if (roads.Length > 2 && roads[1].Width == roads[2].Width)
             throw new ArgumentException("Confirm the two controlling frontages with the authority when secondary roads tie.");
 
-        var area = northSouth * eastWest;
+        var area = surveyedNetArea ?? northSouth * eastWest;
+        if (area <= 0) throw new ArgumentException("Enter a positive surveyed net plot area.");
         var primary = roads[0];
         var width = primary.Width;
         var residential = use is KarnatakaBuildingUse.SingleDwelling or KarnatakaBuildingUse.MultipleDwellings
@@ -119,6 +120,25 @@ public static class KarnatakaZoning
                         band == 3 ? 1.5m : narrow ? 2m : 2.5m)
                 };
                 source = $"Table 4A row {band}";
+                if (use == KarnatakaBuildingUse.MixedDevelopment)
+                {
+                    // Commercial with dwellings: the larger of the Table 4 and Table 4A distance on every side.
+                    var homeBand = area <= 100 ? 1 : area <= 150 ? 2 : area <= 300 ? 3 : area <= 500 ? 4 : area <= 4000 ? 5 : 6;
+                    var home = homeBand switch
+                    {
+                        1 => (1.25m, 0m, 0m, .75m),
+                        2 => (1.25m, 1m, 0m, .75m),
+                        3 => (1.5m, 1m, narrow ? 1m : 1.2m, narrow ? 1m : 1.2m),
+                        6 => (6m, 5m, 5m, 5m),
+                        _ => UniformOther(StandardFront(area, width, true), narrow ? 1m : homeBand == 4 ? 1.5m : 2.5m)
+                    };
+                    front = Math.Max(front, home.Item1);
+                    rear = Math.Max(rear, home.Item2);
+                    left = Math.Max(left, home.Item3);
+                    right = Math.Max(right, home.Item4);
+                    source += $" and Table 4 row {homeBand}";
+                    findings.Add("Mixed development: setbacks are the larger of the dwelling and commercial rows. Confirm FAR, coverage and dwelling parking with the authority.");
+                }
                 if (area > 500 && use is KarnatakaBuildingUse.School or KarnatakaBuildingUse.College
                     or KarnatakaBuildingUse.PrivateHospital or KarnatakaBuildingUse.PublicHospital
                     or KarnatakaBuildingUse.NursingHome or KarnatakaBuildingUse.Warehouse)
@@ -230,6 +250,7 @@ public static class KarnatakaZoning
         KarnatakaBuildingUse.PrivateHospital or KarnatakaBuildingUse.PublicHospital or KarnatakaBuildingUse.NursingHome => ("Beds", null),
         KarnatakaBuildingUse.AssemblyHall or KarnatakaBuildingUse.Restaurant or KarnatakaBuildingUse.Stadium => ("Seats", null),
         KarnatakaBuildingUse.Warehouse => ("", null),
+        KarnatakaBuildingUse.MixedDevelopment => ("Commercial area assessed for parking (m²)", null),
         _ => ("Area assessed for parking (m²)", null)
     };
 

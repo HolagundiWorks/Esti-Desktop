@@ -85,7 +85,7 @@ internal sealed class BengaluruZoningWindow : Window
         use.SelectionChanged += (_, _) =>
         {
             var selected = SelectedUse();
-            var apartment = selected == BengaluruUse.Apartment;
+            var apartment = selected is BengaluruUse.Apartment or BengaluruUse.Mixed;
             small.Visibility = regular.Visibility = otherDwellings.Visibility = Show(apartment);
             parkingArea.Visibility = Show(selected.HasValue && selected is not (BengaluruUse.Apartment or BengaluruUse.House));
             Invalidate();
@@ -257,6 +257,18 @@ internal sealed class BengaluruZoningWindow : Window
                     var spaces = BengaluruZoning.CommercialParking(selected, assessedArea);
                     rows.Add(("RMP car parking", $"{spaces:0} spaces · {Area(spaces * 13.75m)} bay area"));
                 }
+                if (selected == BengaluruUse.Mixed)
+                {
+                    var smallCount = Optional(small, allowZero: true) ?? 0;
+                    var regularCount = Optional(regular, allowZero: true) ?? 0;
+                    if (otherDwellings.IsChecked == true)
+                        rows.Add(("Dwelling parking", "Confirm the rules for dwelling areas outside the calculator’s two bands"));
+                    else if (smallCount + regularCount > 0)
+                    {
+                        var (resident, visitor) = BengaluruZoning.ApartmentParking(smallCount, regularCount);
+                        rows.Add(("Dwelling parking", $"{resident:0} resident + {visitor:0} visitor spaces · {Area((resident + visitor) * 13.75m)} bay area"));
+                    }
+                }
             }
 
             if (legacy.IsChecked == true)
@@ -280,13 +292,13 @@ internal sealed class BengaluruZoningWindow : Window
             if (line > 0) inputs.Add(("Confirmed building line", Metres(line)));
             if (Optional(floorArea) is { } enteredArea) inputs.Add(("Proposed FAR-counted floor area", Area(enteredArea)));
             if (Optional(footprint) is { } enteredFootprint) inputs.Add(("Proposed footprint", Area(enteredFootprint)));
-            if (selected == BengaluruUse.Apartment)
+            if (selected is BengaluruUse.Apartment or BengaluruUse.Mixed)
             {
                 inputs.Add(("Dwellings smaller than 50 m²", small.Text));
                 inputs.Add(("Dwellings over 50 m² and up to 150 m²", regular.Text));
                 if (otherDwellings.IsChecked == true) inputs.Add(("Includes other dwelling sizes", "Yes"));
             }
-            else if (selected != BengaluruUse.House)
+            if (selected is not (BengaluruUse.House or BengaluruUse.Apartment))
                 inputs.Add(("Floor area assessed for parking", Area(Required(parkingArea))));
             if (legacy.IsChecked == true) inputs.Add(("Reference comparison", "2003 building byelaws, Table 4"));
             report = new ReportDocument("BBMP zoning calculation", "Preliminary screening · Confirm with the city corporation",
@@ -302,6 +314,7 @@ internal sealed class BengaluruZoningWindow : Window
         BengaluruUse.Apartment => "Apartment building",
         BengaluruUse.Retail => "Retail shop",
         BengaluruUse.Office => "Office building",
+        BengaluruUse.Mixed => "Mixed development (commercial with dwellings)",
         BengaluruUse.Restaurant => "Restaurant",
         _ => "Non-star hotel or lodge"
     };

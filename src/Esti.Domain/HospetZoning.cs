@@ -1,6 +1,6 @@
 namespace Esti.Domain;
 
-public enum HospetUse { Residential, Commercial, PublicAndUtility }
+public enum HospetUse { Residential, Commercial, PublicAndUtility, Mixed }
 public enum HospetSide { North, East, South, West }
 public enum HospetRoadLine { ByWidth, National21, National40, State21, State40, District13, District25 }
 public enum HospetCorridorUse { Residential, Assembly, GovernmentOffice, GovernmentHospital, Educational, Commercial, Other }
@@ -14,7 +14,7 @@ public sealed record HospetBoundary(HospetSide Side, string Role, decimal Setbac
 public enum HospetParkingUse
 {
     Multifamily, Lodging, Educational, Hospital, NursingHome, Assembly, Government,
-    Retail, Shop, Industrial, Storage, KalyanaMantapa, Office, Restaurant, Hostel
+    Retail, Shop, Industrial, Storage, KalyanaMantapa, Office, Restaurant, Hostel, Mixed
 }
 
 public static class HospetZoning
@@ -39,12 +39,25 @@ public static class HospetZoning
         _ => throw new ArgumentOutOfRangeException(nameof(road))
     };
 
+    /// <summary>The classification rows that apply to a road of this width. A 21 m road can only be the 21 m row of
+    /// National or State highway, and so on; every other width is classified by width alone.</summary>
+    public static HospetRoadLine[] LinesFor(decimal width) => width switch
+    {
+        21 => [HospetRoadLine.ByWidth, HospetRoadLine.National21, HospetRoadLine.State21],
+        40 => [HospetRoadLine.ByWidth, HospetRoadLine.National40, HospetRoadLine.State40],
+        13 => [HospetRoadLine.ByWidth, HospetRoadLine.District13],
+        25 => [HospetRoadLine.ByWidth, HospetRoadLine.District25],
+        _ => [HospetRoadLine.ByWidth]
+    };
+
     public static HospetRoad[] OrderRoads(IReadOnlyList<HospetRoad> roads, HospetSide? tiedFront = null)
     {
         if (roads.Count == 0) throw new ArgumentException("Select at least one road frontage.");
         if (roads.Select(road => road.Side).Distinct().Count() != roads.Count ||
             roads.Any(road => !Enum.IsDefined(road.Side) || road.Width <= 0 || road.BoundaryFromCentre is <= 0))
             throw new ArgumentException("Road sides must be distinct, with positive widths and centreline distances.");
+        if (roads.FirstOrDefault(road => !LinesFor(road.Width).Contains(road.Line)) is { } mismatch)
+            throw new ArgumentException($"The {mismatch.Side} road classification does not apply to a {mismatch.Width:0.##} m road. Choose a classification of the same width, or width-based.");
         var widest = roads.Max(road => road.Width);
         if (roads.Count(road => road.Width == widest) > 1 &&
             !roads.Any(road => road.Width == widest && road.Side == tiedFront))
@@ -115,6 +128,14 @@ public static class HospetZoning
     public static (decimal Front, decimal Rear, decimal Left, decimal Right, int Table) Setbacks(
         HospetUse use, decimal depth, decimal width, decimal height, bool rightGarage = false)
     {
+        if (use == HospetUse.Mixed)
+        {
+            // Commercial with dwellings: the larger of the residential and commercial distance on every side.
+            var home = Setbacks(HospetUse.Residential, depth, width, height, rightGarage);
+            var shop = Setbacks(HospetUse.Commercial, depth, width, height, rightGarage);
+            return (Math.Max(home.Front, shop.Front), Math.Max(home.Rear, shop.Rear),
+                Math.Max(home.Left, shop.Left), Math.Max(home.Right, shop.Right), home.Table);
+        }
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(depth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
@@ -140,12 +161,14 @@ public static class HospetZoning
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(area);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(roadWidth);
-        var column = UseIndex(use);
         var row = area switch { <= 240 => 0, <= 500 => 1, <= 750 => 2, <= 1000 => 3, _ => 4 };
         var roadRow = roadWidth switch { <= 6 => 0, <= 9 => 1, < 12 => 2, < 18 => 3, _ => 4 };
         var farRow = Math.Min(row, roadRow);
-        return (Far[farRow, column], Coverage[row, column], area * Far[farRow, column],
-            area * (Coverage[row, column] / 100), farRow + 1, row + 1);
+        // Commercial with dwellings takes the lower of the residential and commercial FAR and coverage.
+        var columns = use == HospetUse.Mixed ? new[] { 0, 1 } : [UseIndex(use)];
+        var far = columns.Min(column => Far[farRow, column]);
+        var coverage = columns.Min(column => Coverage[row, column]);
+        return (far, coverage, area * far, area * (coverage / 100), farRow + 1, row + 1);
     }
 
     /// <summary>Compares the Table 3 values with the requested relative-increase scenario.</summary>
@@ -162,13 +185,15 @@ public static class HospetZoning
     }
 
     public static (decimal CarSpaces, decimal CarArea, decimal ScooterCycleArea) Parking(
-        HospetParkingUse use, decimal basis, decimal largeDwellings = 0)
+        HospetParkingUse use, decimal basis, decimal largeDwellings = 0, decimal dwellings = 0)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(basis);
         ArgumentOutOfRangeException.ThrowIfNegative(largeDwellings);
+        ArgumentOutOfRangeException.ThrowIfNegative(dwellings);
         if ((use is HospetParkingUse.Multifamily or HospetParkingUse.Lodging or HospetParkingUse.Hospital
                 or HospetParkingUse.NursingHome or HospetParkingUse.Assembly or HospetParkingUse.Hostel)
-            && (basis != decimal.Truncate(basis) || largeDwellings != decimal.Truncate(largeDwellings)))
+            && (basis != decimal.Truncate(basis) || largeDwellings != decimal.Truncate(largeDwellings))
+            || use == HospetParkingUse.Mixed && (dwellings != decimal.Truncate(dwellings) || largeDwellings != decimal.Truncate(largeDwellings)))
             throw new ArgumentException("Enter whole counts for this occupancy.");
 
         var spaces = use switch
@@ -187,6 +212,9 @@ public static class HospetZoning
             HospetParkingUse.KalyanaMantapa => decimal.Ceiling(basis / 30),
             HospetParkingUse.Restaurant => decimal.Ceiling(basis / 75),
             HospetParkingUse.Hostel => decimal.Ceiling(basis / 15),
+            // Shop carpet area (100 m² exception) plus the dwellings, as for multi-family.
+            HospetParkingUse.Mixed => (basis <= 100 ? 0 : decimal.Ceiling(basis / 100)) +
+                (dwellings + largeDwellings == 0 ? 0 : decimal.Ceiling(dwellings / 2) + largeDwellings),
             _ => throw new ArgumentOutOfRangeException(nameof(use))
         };
         var carArea = spaces * 12.5m;

@@ -72,8 +72,8 @@ public sealed class HospetZoningTests
     {
         var roads = new[]
         {
-            new HospetRoad(HospetSide.North, 24, HospetRoadLine.National40, 11),
-            new HospetRoad(HospetSide.East, 24)
+            new HospetRoad(HospetSide.North, 40, HospetRoadLine.National40, 11),
+            new HospetRoad(HospetSide.East, 40)
         };
         Assert.Throws<ArgumentException>(() => HospetZoning.OrderRoads(roads));
         var result = HospetZoning.SiteSetbacks(HospetUse.Commercial, 20, 15, 19, roads, HospetSide.North);

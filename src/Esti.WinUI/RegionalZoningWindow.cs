@@ -137,7 +137,7 @@ internal sealed class RegionalZoningWindow : Window
             export.IsEnabled = false;
             var selected = Use();
             parking.Visibility = selected is null or RegionalBuildingUse.House or RegionalBuildingUse.Apartments ? Visibility.Collapsed : Visibility.Visible;
-            small.Visibility = regular.Visibility = large.Visibility = selected == RegionalBuildingUse.Apartments ? Visibility.Visible : Visibility.Collapsed;
+            small.Visibility = regular.Visibility = large.Visibility = selected is RegionalBuildingUse.Apartments or RegionalBuildingUse.Mixed ? Visibility.Visible : Visibility.Collapsed;
             calculate.IsEnabled = selected.HasValue;
             status.Text = complex.IsChecked == true ? "Refer this parcel for site-specific authority review." :
                 allowed.Count == 0 ? "Enter the mapped area, land use, plot area and existing road width." : "";
@@ -151,7 +151,7 @@ internal sealed class RegionalZoningWindow : Window
             var plotArea = Required(area);
             var roadWidth = Required(road);
             var lineDistance = string.IsNullOrWhiteSpace(line.Text) ? 0 : Required(line, true);
-            var apartments = selected == RegionalBuildingUse.Apartments;
+            var apartments = selected is RegionalBuildingUse.Apartments or RegionalBuildingUse.Mixed;
             decimal Count(TextBox field) => string.IsNullOrWhiteSpace(field.Text) ? 0 : Required(field, true);
             var other = apartments ? Count(large) : 0;
             if (belagavi && other > 0)
@@ -180,7 +180,7 @@ internal sealed class RegionalZoningWindow : Window
                 RegionalBuildingUse.Apartments when belagavi => "1.00 m · Table 13",
                 RegionalBuildingUse.Apartments => "1.50 m for the common stair corridor · Table 10-6",
                 RegionalBuildingUse.House => "Table 10-6 lists no corridor width for an internal dwelling stair. Verify applicable access rules.",
-                RegionalBuildingUse.Retail or RegionalBuildingUse.Office => belagavi ? "2.00 m · Table 13" : "1.50 m · Table 10-6",
+                RegionalBuildingUse.Retail or RegionalBuildingUse.Office or RegionalBuildingUse.Mixed => belagavi ? "2.00 m · Table 13" : "1.50 m · Table 10-6",
                 _ => "Confirm the applicable restaurant or assembly classification."
             }));
             if (result.CarSpaces is decimal spaces)
@@ -209,7 +209,7 @@ internal sealed class RegionalZoningWindow : Window
             if (apartments)
                 entries.AddRange([(Convert.ToString(small.Header)!, small.Text), (Convert.ToString(regular.Header)!, regular.Text),
                     (Convert.ToString(large.Header)!, large.Text)]);
-            else if (selected != RegionalBuildingUse.House) entries.Add(("Floor area assessed for parking", parking.Text));
+            if (selected is not (RegionalBuildingUse.House or RegionalBuildingUse.Apartments)) entries.Add(("Floor area assessed for parking", parking.Text));
             report = new ReportDocument(title, "Preliminary screening · Confirm with the planning authority", entries,
                 results.Show(rows));
             export.IsEnabled = true;
@@ -225,6 +225,7 @@ internal sealed class RegionalZoningWindow : Window
         RegionalBuildingUse.Retail => "Retail shop",
         RegionalBuildingUse.Office => "Office building",
         RegionalBuildingUse.Apartments => "Apartments",
+        RegionalBuildingUse.Mixed => "Mixed development (commercial with dwellings)",
         _ => "Restaurant"
     };
 

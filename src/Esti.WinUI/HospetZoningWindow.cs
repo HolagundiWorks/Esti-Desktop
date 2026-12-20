@@ -34,6 +34,7 @@ internal sealed class HospetZoningWindow : Window
         new("Residential · multi-family", HospetUse.Residential, HospetParkingUse.Multifamily, HospetCorridorUse.Residential,
             "Dwellings of 75–150 m² carpet area"),
         new("Residential · single dwelling", HospetUse.Residential, null, HospetCorridorUse.Residential),
+        new("Mixed · commercial with dwellings", HospetUse.Mixed, HospetParkingUse.Mixed, HospetCorridorUse.Commercial, "Shop carpet area (m²)"),
         new("Commercial · retail", HospetUse.Commercial, HospetParkingUse.Retail, HospetCorridorUse.Commercial, "Carpet area (m²)"),
         new("Commercial · shop (100 m² exception)", HospetUse.Commercial, HospetParkingUse.Shop, HospetCorridorUse.Commercial, "Carpet area (m²)"),
         new("Commercial · office", HospetUse.Commercial, HospetParkingUse.Office, HospetCorridorUse.Commercial, "Floor area (m²)"),
@@ -139,8 +140,10 @@ internal sealed class HospetZoningWindow : Window
         site.Children.Add(garage);
         var basis = Field(BuildingUses[0].ParkingBasis!);
         var largeUnits = Field("Dwellings over 150 m² carpet area");
+        var homes = Field("Dwellings of 75–150 m² carpet area");
+        homes.Visibility = Visibility.Collapsed;
         var parkingFields = new StackPanel { Spacing = WorkspaceSpacing.Related,
-            Children = { ToolWindows.Divider(), Regular(ToolWindows.Heading("Parking inputs")), Pair(basis, largeUnits) } };
+            Children = { ToolWindows.Divider(), Regular(ToolWindows.Heading("Parking inputs")), Pair(basis, largeUnits), homes } };
         site.Children.Add(parkingFields);
 
         AddResult("Floor area ratio (FAR)", "Table 3", () =>
@@ -199,13 +202,15 @@ internal sealed class HospetZoningWindow : Window
             if (SelectedUse().Parking is not HospetParkingUse parking)
                 return new Readout([], "Table 11 has no specific parking rate for this building use.");
             var residential = parking == HospetParkingUse.Multifamily;
+            var mixed = parking == HospetParkingUse.Mixed;
             var result = HospetZoning.Parking(parking,
-                Read(basis, residential), residential ? Read(largeUnits, true) : 0);
+                Read(basis, residential || mixed), residential || mixed ? Read(largeUnits, true) : 0, mixed ? Read(homes, true) : 0);
             return new Readout([("Car spaces by occupancy", $"{result.CarSpaces:N0}"),
                 ("Minimum car parking area", $"{result.CarArea:N2} m²"),
                 ("Scooter and cycle allocation (25%)", $"{result.ScooterCycleArea:N2} m²")],
                 "Car bay: 2.50 × 5.00 m. Excludes access aisles and setbacks." +
-                (residential ? " Table 11 lists dwellings from 75 m² upward." : ""));
+                (residential || mixed ? " Table 11 lists dwellings from 75 m² upward." : "") +
+                (mixed ? " Shop carpet area up to 100 m² is exempt; dwellings are added to the shop spaces." : ""));
         });
         use.SelectionChanged += (_, _) =>
         {
@@ -217,8 +222,9 @@ internal sealed class HospetZoningWindow : Window
                 AutomationProperties.SetName(basis, label);
             }
             basis.Text = "";
-            largeUnits.Text = "";
-            largeUnits.Visibility = selected.Parking == HospetParkingUse.Multifamily ? Visibility.Visible : Visibility.Collapsed;
+            largeUnits.Text = homes.Text = "";
+            homes.Visibility = selected.Parking == HospetParkingUse.Mixed ? Visibility.Visible : Visibility.Collapsed;
+            largeUnits.Visibility = selected.Parking is HospetParkingUse.Multifamily or HospetParkingUse.Mixed ? Visibility.Visible : Visibility.Collapsed;
             Grid.SetColumnSpan(basis, largeUnits.Visibility == Visibility.Visible ? 1 : 2);
             InvalidateSite();
         };
@@ -245,6 +251,7 @@ internal sealed class HospetZoningWindow : Window
         });
         basis.TextChanged += (_, _) => InvalidateSite();
         largeUnits.TextChanged += (_, _) => InvalidateSite();
+        homes.TextChanged += (_, _) => InvalidateSite();
         var calculateAll = new Button { Content = "Calculate all", HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center, Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         StyleControl(calculateAll);
@@ -408,7 +415,7 @@ internal sealed class HospetZoningWindow : Window
         ProjectZoningSettings ReadSettings() => new ProjectZoningSettings(SelectedUse().Label, Optional(height),
             RoadInputs(), tie.SelectedItem as HospetSide?, garage.IsChecked == true,
             SelectedUse().Parking.HasValue ? Optional(basis, true) : null,
-            SelectedUse().Parking == HospetParkingUse.Multifamily ? Optional(largeUnits, true) : null).Validated();
+            SelectedUse().Parking is HospetParkingUse.Multifamily or HospetParkingUse.Mixed ? Optional(largeUnits, true) : null).Validated();
 
         static decimal? Optional(TextBox field, bool allowZero = false) =>
             string.IsNullOrWhiteSpace(field.Text) ? null : Read(field, allowZero);
@@ -484,7 +491,8 @@ internal sealed class HospetZoningWindow : Window
             if (tie.SelectedItem is HospetSide front) inputs.Add(("Selected primary front", front.ToString()));
             if (garage.IsChecked == true) inputs.Add(("Right-side car garage", "Yes"));
             if (SelectedUse().ParkingBasis is string parkingBasis) inputs.Add((parkingBasis, basis.Text));
-            if (SelectedUse().Parking == HospetParkingUse.Multifamily)
+            if (SelectedUse().Parking == HospetParkingUse.Mixed) inputs.Add(("Dwellings of 75–150 m² carpet area", homes.Text));
+            if (SelectedUse().Parking is HospetParkingUse.Multifamily or HospetParkingUse.Mixed)
                 inputs.Add(("Dwellings over 150 m² carpet area", largeUnits.Text));
             inputs.Add(("Rule source", SourceText));
             calculatedReport = new ReportDocument("Hospet zoning calculation", "Preliminary assessment", inputs, tables);

@@ -1,7 +1,7 @@
 namespace Esti.Domain;
 
 public enum RegionalPlanningArea { Belagavi, HubballiDharwad }
-public enum RegionalBuildingUse { House, Retail, Office, Restaurant, Apartments }
+public enum RegionalBuildingUse { House, Retail, Office, Restaurant, Apartments, Mixed }
 
 public sealed record RegionalZoningResult(decimal Far, decimal Coverage, BengaluruSetbacks Setbacks,
     decimal? CarSpaces, decimal CarBayArea, string Reference, decimal PremiumFar = 0);
@@ -35,13 +35,16 @@ public static class RegionalZoning
     public static IReadOnlyList<RegionalBuildingUse> Uses(RegionalPlanningArea city, bool commercialZone, decimal area, decimal road)
     {
         if (area <= 0 || road <= 0) return [];
+        // Residential zones also list Mixed on a public road of at least 9 m. The tables do not say that commercial use is
+        // permitted in these zones, so the calculator asks the applicant to confirm it with the authority.
         if (!commercialZone) return city == RegionalPlanningArea.Belagavi || road >= 9
-            ? [RegionalBuildingUse.House, RegionalBuildingUse.Apartments] : [RegionalBuildingUse.House];
+            ? [RegionalBuildingUse.House, RegionalBuildingUse.Apartments, .. road >= 9 ? [RegionalBuildingUse.Mixed] : Array.Empty<RegionalBuildingUse>()]
+            : [RegionalBuildingUse.House];
         // Restrict the standard commercial workflow to public roads at least 9 m wide.
         if (road < 9) return [];
         return city == RegionalPlanningArea.Belagavi || road >= 12 && area >= 300
-            ? [RegionalBuildingUse.Retail, RegionalBuildingUse.Office, RegionalBuildingUse.Restaurant]
-            : [RegionalBuildingUse.Retail, RegionalBuildingUse.Restaurant];
+            ? [RegionalBuildingUse.Retail, RegionalBuildingUse.Office, RegionalBuildingUse.Restaurant, RegionalBuildingUse.Mixed]
+            : [RegionalBuildingUse.Retail, RegionalBuildingUse.Restaurant, RegionalBuildingUse.Mixed];
     }
 
     public static RegionalZoningResult Calculate(RegionalPlanningArea city, RegionalBuildingUse use, bool primaryArea,
@@ -51,24 +54,32 @@ public static class RegionalZoning
         if (Math.Min(Math.Min(area, road), Math.Min(depth, width)) <= 0 || height <= 0 || line < 0)
             throw new ArgumentException("Enter positive dimensions, area, height and public road width.");
         var residential = use is RegionalBuildingUse.House or RegionalBuildingUse.Apartments;
-        if (!Uses(city, !residential, area, road).Contains(use))
+        if (!Uses(city, !residential, area, road).Contains(use) &&
+            !(use == RegionalBuildingUse.Mixed && Uses(city, false, area, road).Contains(use)))
             throw new ArgumentException("The proposal requires separate plot and road-width review.");
         if (!residential && parkingFloorArea is not > 0)
             throw new ArgumentException("Enter the floor area assessed for parking.");
         if (city == RegionalPlanningArea.Belagavi)
         {
-            var roadBand = road switch { <= 6 => 0, <= 9 => 1, <= 12 => 2, <= 15 => 3, _ => 4 };
+            // Table 4 bands are half-open: "within 6 m", "6 m & above within 9 m", "9 m & above within 12 m", and so on.
+            var roadBand = road switch { < 6 => 0, < 9 => 1, < 12 => 2, < 15 => 3, _ => 4 };
             var areaBand = roadBand < 2 ? area switch { <= 150 => 0, <= 300 => 1, _ => 2 } :
                 area switch { <= 150 => 0, <= 300 => 1, <= 450 => 2, <= 750 => 3, _ => 4 };
+            // Mixed development takes the larger of the residential and commercial setback on every side.
+            var mixed = use == RegionalBuildingUse.Mixed;
             var table = residential ? BelgaumResidential : BelgaumCommercial;
-            var d = table[BelgaumBand(depth)];
-            var w = table[BelgaumBand(width)];
+            (decimal Front, decimal Rear, decimal Left, decimal Right) Row(int band) => mixed
+                ? (Math.Max(BelgaumResidential[band].Front, BelgaumCommercial[band].Front), Math.Max(BelgaumResidential[band].Rear, BelgaumCommercial[band].Rear),
+                    Math.Max(BelgaumResidential[band].Left, BelgaumCommercial[band].Left), Math.Max(BelgaumResidential[band].Right, BelgaumCommercial[band].Right))
+                : table[band];
+            var d = Row(BelgaumBand(depth));
+            var w = Row(BelgaumBand(width));
             var setbacks = new BengaluruSetbacks(Math.Max(d.Front, line), d.Rear, w.Left, w.Right);
             if (height > 15) setbacks = HeightSetbacks(height, line, BelagaviHeightBands);
             var rate = use == RegionalBuildingUse.Restaurant ? 50 : 75;
             decimal? parking = use == RegionalBuildingUse.Apartments ? ApartmentSpaces(apartmentSmall, apartmentRegular, 0) :
                 parkingFloorArea is not decimal amount || residential ? null :
-                amount <= 100 ? 0 : decimal.Ceiling(amount / rate - .5m);
+                (amount <= 100 ? 0 : decimal.Ceiling(amount / rate - .5m)) + (mixed ? DwellingSpaces(apartmentSmall, apartmentRegular, 0) : 0);
             return new(BelgaumFar[roadBand, areaBand] + (primaryArea ? 0 : .25m), 75, setbacks, parking,
                 (parking ?? 0) * 18, $"Belgaum Master Plan 2021 Revision II · Tables {(height > 15 ? 3 : 2)}, 4 and 11");
         }
@@ -94,7 +105,8 @@ public static class RegionalZoning
             throw new ArgumentException("The apartment proposal exceeds the height permitted for its plot and road band in Table 11-1(A).");
         decimal? spaces = use == RegionalBuildingUse.Apartments ? ApartmentSpaces(apartmentSmall, apartmentRegular, apartmentAdditional) :
             parkingFloorArea is not decimal floor || residential ? null :
-            decimal.Ceiling(floor / (use == RegionalBuildingUse.Retail ? 75 : 50));
+            decimal.Ceiling(floor / (use == RegionalBuildingUse.Retail ? 75 : 50)) +
+                (use == RegionalBuildingUse.Mixed ? DwellingSpaces(apartmentSmall, apartmentRegular, apartmentAdditional) : 0);
         var apartments = use == RegionalBuildingUse.Apartments;
         var specialApartmentBand = apartments && height <= 15;
         var hubballiSetbacks = height >= 15 && !specialApartmentBand ? HeightSetbacks(height, line, HubballiHeightBands) :
@@ -105,6 +117,10 @@ public static class RegionalZoning
             (spaces ?? 0) * 13.75m, $"Hubballi–Dharwad Master Plan 2031 Revision II · Tables {(specialApartmentBand ? "11-1(A)" : height > 12 ? "10-3 (as amended)" : "10-1")}, 11-1, 11-3 and 11-10",
             plotBand == 2 && accessBand == 2 ? .25m : 0m);
     }
+
+    /// <summary>Spaces for the dwellings in a mixed development; none when no dwellings are entered.</summary>
+    private static decimal DwellingSpaces(decimal small, decimal regular, decimal additional) =>
+        small + regular + additional == 0 ? 0 : ApartmentSpaces(small, regular, additional);
 
     private static decimal ApartmentSpaces(decimal small, decimal regular, decimal additional)
     {

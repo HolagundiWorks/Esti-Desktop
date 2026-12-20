@@ -26,7 +26,7 @@ internal sealed class KarnatakaZoningWindow : Window
             "Private office", "Public or semi-public office", "Restaurant", "Hotel or lodge", "Star hotel (up to 3 stars)",
             "Star hotel (above 3 stars)", "Middle or high school", "College or higher education", "Private hospital",
             "Public hospital", "Nursing home / polyclinic", "Assembly hall", "Community hall", "Marriage hall / Kalyana Mantapa",
-            "Stadium or exhibition centre", "Warehouse", "Industrial"];
+            "Stadium or exhibition centre", "Warehouse", "Industrial", "Mixed development (commercial with dwellings)"];
         var outside = new CheckBox { Content = "Confirmed outside a declared Local Planning Area" };
         var parcel = Field("Village / survey number (optional)");
         var use = Choice("Building use", labels);
