@@ -25,7 +25,9 @@ A scratch console project outside the repository (PDFsharp 6.2.4, IBM Plex Sans 
 
 - The file contains `/StructTreeRoot`, `/MarkInfo` with `/Marked true`, `/Lang`, `/Title`, and structure elements `Document`, `H1`, `Table`, three `TR`, two `TH` and four `TD`.
 - The page rendered with IBM Plex Sans and the rupee symbol (₹) in the heading cells and the data cells. The file was 18 KB.
-- Not yet checked: a PDF/UA validator (veraPDF needs Java, which is not installed here), a screen-reader read-through, the 500-row benchmark, multi-page tables with repeated header rows, and the bold weight (the spike mapped bold to IBM Plex Sans SemiBold).
+- Second spike (500 rows, 7 columns, IBM Plex Sans): 9 portrait pages, 216 ms to build and 137 ms to save, 473 KB. Every page repeats the header row inside its own `Table`, `THead` and `TBody` (9 tables, 63 `TH`, 3,500 `TD`, 509 `TR`), and the document keeps `/Lang` and `/Marked true`. Page 2 rendered with the repeated header and the rupee symbol. Text in the spike overlapped because I used fixed column positions, not because of the library, so the port must measure and clip text as the current writers do.
+- Overriding `System.Security.Cryptography.Pkcs` to the latest release made `dotnet list package --vulnerable --include-transitive` report no vulnerable packages, so acceptance check 6 passes.
+- Not yet checked: a PDF/UA validator (veraPDF needs Java, which is not installed here), a screen-reader read-through, and the bold weight (the spike mapped bold to IBM Plex Sans SemiBold). Each page is a separate table, so a screen reader announces nine tables, not one; the structure API has no way to continue a table across pages.
 - PDFsharp 6.2.4 pulls `System.Security.Cryptography.Pkcs` 8.0.1, which NuGet flags with a moderate and a high advisory (NU1902, NU1903). Adoption must override it to a patched version, or the dependency scan gate fails.
 - Text layout, wrapping and pagination are manual in PDFsharp, as they are today with SkiaSharp, so the rewrite is a port of the existing layout code, not a new layout engine.
 
