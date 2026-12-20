@@ -26,11 +26,12 @@ internal sealed class BengaluruZoningWindow : Window
         var location = Field("Ward, locality or survey number (optional)");
         var zone = Choice("Mapped RMP land use", ["Residential (Main)", "Residential (Mixed)", "Commercial (Central)", "Commercial (Business)"]);
         var ring = Choice("RMP planning ring", ["Ring I", "Ring II", "Ring III"]);
-        var plot = Field("Net plot area (m²)");
+        var plot = Field("Plot area before road cut (m²)");
         var road = Field("Existing public road width (m)");
         var front = Choice("Front boundary", Enum.GetNames<HospetSide>());
-        var ns = Field("North–south dimension (m)");
-        var ew = Field("East–west dimension (m)");
+        var ns = Field("North–south dimension before road cut (m)");
+        var ew = Field("East–west dimension before road cut (m)");
+        var widening = new RoadWideningInputs("Front", "front");
         var side = Choice("Single side setback", ["Left", "Right"]);
         var height = Field("Height above parking stilt (m)");
         if (bylo is not null) height.Text = "10";
@@ -61,7 +62,7 @@ internal sealed class BengaluruZoningWindow : Window
         var form = new StackPanel { Spacing = WorkspaceSpacing.Gutter, Children =
         {
             Section("Site inputs", Pair(corporation, location), Pair(zone, ring), plot,
-                Pair(ns, ew), ToolWindows.Divider(), ToolWindows.Heading("Road frontage"), Pair(front, road), complex, use, screening),
+                Pair(ns, ew), ToolWindows.Divider(), ToolWindows.Heading("Road frontage"), Pair(front, road), RoadWideningInputs.Group([widening]), complex, use, screening),
             Section("Building proposal", Pair(height, stilt), side, buildingLine, Pair(floorArea, footprint),
                 parkingArea, Pair(small, regular), otherDwellings, legacy,
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related, Children = { calculate, export } }, status)
@@ -80,6 +81,7 @@ internal sealed class BengaluruZoningWindow : Window
 
         foreach (var field in new[] { plot, road, ns, ew }) field.TextChanged += (_, _) => Refresh();
         foreach (var picker in new[] { corporation, zone, ring, front }) picker.SelectionChanged += (_, _) => Refresh();
+        widening.Changed += () => Refresh();
         complex.Checked += (_, _) => Refresh();
         complex.Unchecked += (_, _) => Refresh();
         use.SelectionChanged += (_, _) =>
@@ -134,7 +136,7 @@ internal sealed class BengaluruZoningWindow : Window
         draft ??= bylo?.Draft;
         bind ??= bylo?.Bind;
         if (bind is not null)
-            ProjectZoningForm.Bind(draft, bind, use, Refresh,
+            ProjectZoningForm.Bind(draft, bind, use, Refresh, [
                 ("corporation", corporation, false), ("location", location, false), ("zone", zone, false),
                 ("ring", ring, false), ("plotArea", plot, true), ("roadWidth", road, true),
                 ("front", front, false), ("northSouth", ns, true), ("eastWest", ew, true),
@@ -142,7 +144,7 @@ internal sealed class BengaluruZoningWindow : Window
                 ("heightAboveStilt", height, true), ("stiltHeight", stilt, true), ("buildingLine", buildingLine, true),
                 ("floorArea", floorArea, true), ("footprint", footprint, true), ("parkingArea", parkingArea, true),
                 ("smallDwellings", small, true), ("regularDwellings", regular, true),
-                ("otherDwellings", otherDwellings, false), ("legacyComparison", legacy, false));
+                ("otherDwellings", otherDwellings, false), ("legacyComparison", legacy, false), .. widening.Fields]);
         return new ScrollViewer { Content = root };
 
         BengaluruUse? SelectedUse() => use.SelectedIndex >= 0 && use.SelectedIndex < choices.Count ? choices[use.SelectedIndex] : null;
@@ -185,11 +187,13 @@ internal sealed class BengaluruZoningWindow : Window
         void Calculate()
         {
             if (SelectedUse() is not { } selected) return;
-            var area = Required(plot);
             var roadWidth = Required(road);
+            var boundary = (HospetSide)front.SelectedIndex;
+            var net = RoadWideningInputs.Net(bylo, Required(ns), Required(ew), boundary, widening.Cut(roadWidth), Required(plot));
+            var area = net.Area;
             var mappedZone = (BengaluruZone)zone.SelectedIndex;
             var planningRing = (BengaluruRing)ring.SelectedIndex;
-            var (width, depth) = HospetZoning.SiteDimensions(Required(ns), Required(ew), (HospetSide)front.SelectedIndex);
+            var (width, depth) = HospetZoning.SiteDimensions(net.NorthSouth, net.EastWest, boundary);
             if (side.Visibility == Visibility.Visible && side.SelectedIndex < 0)
                 throw new ArgumentException("Select the side that will carry the required setback.");
             var aboveStilt = Required(height);
@@ -287,6 +291,7 @@ internal sealed class BengaluruZoningWindow : Window
                 ("Height above stilt", Metres(aboveStilt)), ("Parking stilt height", Metres(stiltHeight)),
                 ("Sources", "RMP 2015 and January / October 2026 Gazettes")
             };
+            inputs.AddRange(widening.Report());
             if (projectDetails is { } project)
                 inputs.InsertRange(0, [("Project", project.Name), ("Project number", project.Number)]);
             if (line > 0) inputs.Add(("Confirmed building line", Metres(line)));

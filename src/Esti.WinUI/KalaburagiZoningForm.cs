@@ -24,13 +24,14 @@ internal static class KalaburagiZoningForm
         var use = Choice("Building use", names);
         var mappedUse = Field("Mapped use and approval reference (optional)");
         var reference = Field("Locality or survey number (optional)");
-        var ns = Field("North–south dimension (m)");
-        var ew = Field("East–west dimension (m)");
+        var ns = Field("North–south dimension before road cut (m)");
+        var ew = Field("East–west dimension before road cut (m)");
         var height = Field("Total building height (m)");
         height.Text = "10";
         var front = Choice("Primary front if widest roads tie", Enum.GetNames<HospetSide>());
         var widths = sides.Select(side => Field($"{side} existing road width (m)")).ToArray();
         var lines = sides.Select(side => Field($"{side} building line from plot boundary (m)")).ToArray();
+        var widening = sides.Select(side => new RoadWideningInputs(side.ToString(), side.ToString())).ToArray();
         string[] streetOptions = ["Manual or unlisted road", .. KalaburagiRoadLines.DraftTable17.Select(item => item.Stretch)];
         var stretches = sides.Select(side => Choice($"{side} Table 17 road stretch", streetOptions)).ToArray();
         var offsets = sides.Select(side => Field($"{side} surveyed centreline offset (m)")).ToArray();
@@ -53,7 +54,7 @@ internal static class KalaburagiZoningForm
         var inputs = Card("Site inputs", reference, use, mappedUse, Pair(ns, ew), height, exception,
             ToolWindows.Divider(), ToolWindows.Heading("Road frontages"),
             Wrapped("Leave road widths blank where there is no road. Enter a confirmed line from the boundary, or select its draft Table 17 road stretch and surveyed centreline offset."),
-            Pair(widths[0], lines[0]), Pair(widths[1], lines[1]), Pair(widths[2], lines[2]), Pair(widths[3], lines[3]), front,
+            Pair(widths[0], lines[0]), Pair(widths[1], lines[1]), Pair(widths[2], lines[2]), Pair(widths[3], lines[3]), front, RoadWideningInputs.Group(widening),
             new Expander { Header = "Draft Table 17 building lines", Content = lookup, HorizontalAlignment = HorizontalAlignment.Stretch },
             ToolWindows.Divider(), Pair(parking, large),
             new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related, Children = { calculate, export } }, message);
@@ -81,6 +82,7 @@ internal static class KalaburagiZoningForm
             parking.Text = large.Text = "";
             Invalidate();
         };
+        foreach (var entry in widening) entry.Changed += Invalidate;
         calculate.Click += (_, _) =>
         {
             try { Calculate(); }
@@ -118,7 +120,7 @@ internal static class KalaburagiZoningForm
             {
                 ($"{side}.width", widths[(int)side], true), ($"{side}.line", lines[(int)side], true),
                 ($"{side}.stretch", stretches[(int)side], false), ($"{side}.offset", offsets[(int)side], true)
-            })]);
+            }), .. widening.SelectMany(input => input.Fields)]);
         Invalidate();
         return new ScrollViewer { Content = body };
 
@@ -151,8 +153,8 @@ internal static class KalaburagiZoningForm
                 if (width.HasValue) roads.Add(new(side, width.Value, line ?? 0));
                 else if (line.HasValue) throw new ArgumentException($"Enter the {side} road width before setting its building line.");
             }
-            var n = Number(ns) ?? 0;
-            var e = Number(ew) ?? 0;
+            var cuts = widening.Select((input, i) => input.Cut(Number(widths[i]))).ToArray();
+            var (n, e, _) = RoadWidening.Net(Number(ns) ?? 0, Number(ew) ?? 0, cuts[0], cuts[1], cuts[2], cuts[3]);
             var h = Number(height) ?? 0;
             var selected = uses[use.SelectedIndex];
             var p = parking.Visibility == Visibility.Visible ? Number(parking) : null;
@@ -195,6 +197,7 @@ internal static class KalaburagiZoningForm
             foreach (var road in roads)
                 cover.Add(($"{road.Side} frontage", $"{Distance(road.Width)} existing width · {Distance(road.BuildingLine)} line from boundary"));
             cover.AddRange(lineEvidence);
+            cover.AddRange(widening.SelectMany(input => input.Report()));
             if (p.HasValue) cover.Add(((string)parking.Header, p.Value.ToString(CultureInfo.CurrentCulture)));
             if (a.HasValue) cover.Add(((string)large.Header, a.Value.ToString(CultureInfo.CurrentCulture)));
             report = new ReportDocument(title, "Draft 2041 screening · Confirm approved rules with KUDA", cover, results.Show(rows));

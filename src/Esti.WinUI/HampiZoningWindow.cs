@@ -37,14 +37,15 @@ internal sealed class HampiZoningWindow : Window
             "Heritage precinct, river buffer or eco-sensitive area", "Parcel status unconfirmed"
         });
         var survey = Field("Survey or parcel number (optional)");
-        var plot = Field("Net site area (m²)");
+        var plot = Field("Site area before road cut (m²)");
         var distance = Field("Distance from existing built-up envelope (m)");
         var monument = Field("Protected monument height (m)");
         var clearance = new CheckBox { Content = "Archaeology clearance confirmed" };
         var building = Choice("Eligible building type");
         var front = Choice("Front boundary", Enum.GetNames<HospetSide>());
-        var ns = Field("North–south dimension (m)");
-        var ew = Field("East–west dimension (m)");
+        var ns = Field("North–south dimension before road cut (m)");
+        var ew = Field("East–west dimension before road cut (m)");
+        var widening = new RoadWideningInputs("Front", "front");
         var road = Field("Existing public road width (m)");
         var roadClass = Choice("Road classification (Table 15)", new[]
         {
@@ -78,7 +79,7 @@ internal sealed class HampiZoningWindow : Window
         var location = Section("Parcel and eligibility", village, area, Pair(survey, land), control,
             distance, monument, clearance, plot, building, eligibility);
         var site = Section("Site inputs", Pair(ns, ew), Pair(height, floors),
-            ToolWindows.Divider(), ToolWindows.Heading("Road frontage"), Pair(front, road), roadClass, offset, garage, complex,
+            ToolWindows.Divider(), ToolWindows.Heading("Road frontage"), Pair(front, road), RoadWideningInputs.Group([widening]), roadClass, offset, garage, complex,
             ToolWindows.Divider(), parking, homes, large, coveredArea, solar.Panel, new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related, Children = { calculate, export }
@@ -125,6 +126,7 @@ internal sealed class HampiZoningWindow : Window
         };
         foreach (var field in new[] { survey, ns, ew, road, offset, height, floors, parking, large, homes })
             field.TextChanged += (_, _) => Invalidate();
+        widening.Changed += Invalidate;
         front.SelectionChanged += (_, _) => Invalidate();
         roadClass.SelectionChanged += (_, _) =>
         {
@@ -173,7 +175,7 @@ internal sealed class HampiZoningWindow : Window
                 ("roadWidth", road, true), ("roadClass", roadClass, false), ("offset", offset, true),
                 ("garage", garage, false), ("complex", complex, false), ("parking", parking, true),
                 ("largeDwellings", large, true), ("proposedHeight", height, true), ("proposedFloors", floors, true),
-                ("coveredArea", coveredArea, true), .. solar.Fields]);
+                ("coveredArea", coveredArea, true), .. solar.Fields, .. widening.Fields]);
         return new ScrollViewer { Content = root };
 
         HampiArea? SelectedArea() => village.SelectedItem is string selected && area.SelectedIndex >= 0
@@ -223,9 +225,11 @@ internal sealed class HampiZoningWindow : Window
                 if (complex.IsChecked == true)
                     throw new ArgumentException("This parcel requires a separate access, corner, road-widening or layout review by HWHAMA.");
                 if (front.SelectedIndex < 0) throw new ArgumentException("Select the front boundary.");
-                var plotArea = Required(plot);
                 var roadWidth = Required(road);
-                var (width, depth) = HospetZoning.SiteDimensions(Required(ns), Required(ew), (HospetSide)front.SelectedIndex);
+                var boundary = (HospetSide)front.SelectedIndex;
+                var net = RoadWideningInputs.Net(bylo, Required(ns), Required(ew), boundary, widening.Cut(roadWidth), Required(plot));
+                var plotArea = net.Area;
+                var (width, depth) = HospetZoning.SiteDimensions(net.NorthSouth, net.EastWest, boundary);
                 var (far, coverage, maxHeight, maxFloors, roadThreshold) = HampiZoning.Limits(use, selectedArea, plotArea, roadWidth,
                     control.SelectedIndex == (int)HampiControl.RegulatedMonument ? Required(monument) : null);
                 var setbacks = HampiZoning.Setbacks(use, depth, width, garage.IsChecked == true);
@@ -292,6 +296,7 @@ internal sealed class HampiZoningWindow : Window
                     ("Front boundary", (string)front.SelectedItem), ("Existing road", Metres(roadWidth)),
                     ("Road class", (string)roadClass.SelectedItem), ("Source", Source)
                 };
+                inputs.AddRange(widening.Report());
                 if (projectDetails is { } project)
                     inputs.InsertRange(0, [("Project", project.Name), ("Project number", project.Number)]);
                 if (garage.IsChecked == true) inputs.Add(("Car garage on right", "Yes"));

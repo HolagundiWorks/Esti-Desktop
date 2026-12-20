@@ -65,14 +65,15 @@ public sealed class MixedDevelopmentTests
     }
 
     [Fact]
-    public void RegionalMixedIsAlsoOfferedInResidentialZonesOnA9MetreRoad()
+    public void BengaluruMixedFollowsTheCommercialRowWithTheHigherFrontSetback()
     {
-        foreach (var city in Enum.GetValues<RegionalPlanningArea>())
+        foreach (var (depth, width) in new[] { (8m, 7m), (12m, 10m), (18m, 14m) })
         {
-            Assert.Contains(RegionalBuildingUse.Mixed, RegionalZoning.Uses(city, false, 300, 9));
-            Assert.DoesNotContain(RegionalBuildingUse.Mixed, RegionalZoning.Uses(city, false, 300, 7.5m));
-            var result = RegionalZoning.Calculate(city, RegionalBuildingUse.Mixed, true, 300, 20, 15, 12, 10, 0, 250);
-            Assert.True(result.Far > 0);
+            var home = BengaluruZoning.LegacyTable4(BengaluruUse.House, depth, width, 9)!;
+            var shop = BengaluruZoning.LegacyTable4(BengaluruUse.Retail, depth, width, 9)!;
+            var mixed = BengaluruZoning.LegacyTable4(BengaluruUse.Mixed, depth, width, 9)!;
+            Assert.Equal(Math.Max(home.Front, shop.Front), mixed.Front);
+            Assert.Equal((shop.Rear, shop.Left, shop.Right), (mixed.Rear, mixed.Left, mixed.Right));
         }
     }
 

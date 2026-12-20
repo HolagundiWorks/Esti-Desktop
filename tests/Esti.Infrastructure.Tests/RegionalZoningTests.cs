@@ -53,21 +53,41 @@ public sealed class RegionalZoningTests
     [Theory]
     [InlineData(RegionalPlanningArea.Belagavi)]
     [InlineData(RegionalPlanningArea.HubballiDharwad)]
-    public void MixedDevelopmentIsOfferedOnlyFromNineMetres(RegionalPlanningArea city)
+    public void MixedDevelopmentIsOfferedInTheCommercialZoneOnlyFromNineMetres(RegionalPlanningArea city)
     {
         Assert.Contains(RegionalBuildingUse.Mixed, RegionalZoning.Uses(city, true, 600, 12));
         Assert.DoesNotContain(RegionalBuildingUse.Mixed, RegionalZoning.Uses(city, true, 600, 7));
-        Assert.Contains(RegionalBuildingUse.Mixed, RegionalZoning.Uses(city, false, 600, 12));
-        Assert.DoesNotContain(RegionalBuildingUse.Mixed, RegionalZoning.Uses(city, false, 600, 7));
     }
 
     [Fact]
-    public void BelagaviMixedDevelopmentTakesTheLargerSetbackAndParksBothParts()
+    public void HubballiOffersMixedInResidentialMixedOnlyOnTheTable11_2Roads()
+    {
+        var hubballi = RegionalPlanningArea.HubballiDharwad;
+        Assert.Contains(RegionalBuildingUse.Mixed, RegionalZoning.Uses(hubballi, false, 240, 15));
+        Assert.DoesNotContain(RegionalBuildingUse.Mixed, RegionalZoning.Uses(hubballi, false, 240, 14.9m));
+        Assert.Contains(RegionalBuildingUse.Mixed, RegionalZoning.Uses(hubballi, false, 241, 18));
+        Assert.DoesNotContain(RegionalBuildingUse.Mixed, RegionalZoning.Uses(hubballi, false, 241, 17.9m));
+        Assert.Contains(RegionalBuildingUse.Mixed, RegionalZoning.Uses(hubballi, false, 1000, 18));
+        Assert.DoesNotContain(RegionalBuildingUse.Mixed, RegionalZoning.Uses(hubballi, false, 1001, 24));
+        // Zone B is not Residential (Mixed).
+        Assert.DoesNotContain(RegionalBuildingUse.Mixed, RegionalZoning.Uses(hubballi, false, 300, 18, primaryArea: false));
+        Assert.True(RegionalZoning.Calculate(hubballi, RegionalBuildingUse.Mixed, true, 300, 20, 15, 18, 10, 0, 250).Far > 0);
+    }
+
+    [Fact]
+    public void BelagaviResidentialZoneOffersNoMixedDevelopment()
+    {
+        Assert.DoesNotContain(RegionalBuildingUse.Mixed, RegionalZoning.Uses(RegionalPlanningArea.Belagavi, false, 600, 24));
+        Assert.Contains(RegionalBuildingUse.Mixed, RegionalZoning.Uses(RegionalPlanningArea.Belagavi, true, 600, 24));
+    }
+
+    [Fact]
+    public void BelagaviMixedDevelopmentFollowsTheGroundFloorCommercialRowsAndParksBothParts()
     {
         var retail = RegionalZoning.Calculate(RegionalPlanningArea.Belagavi, RegionalBuildingUse.Retail, true, 600, 22, 22, 12, 9, 0, 250);
         var mixed = RegionalZoning.Calculate(RegionalPlanningArea.Belagavi, RegionalBuildingUse.Mixed, true, 600, 22, 22, 12, 9, 0, 250, 4, 1);
         Assert.Equal(new BengaluruSetbacks(2.25m, 2, 1.75m, 2.75m), retail.Setbacks);
-        Assert.Equal(new BengaluruSetbacks(2.5m, 2, 2, 3), mixed.Setbacks);
+        Assert.Equal(retail.Setbacks, mixed.Setbacks);
         Assert.Equal(retail.Far, mixed.Far);
         Assert.Equal(3m, retail.CarSpaces);
         Assert.Equal(6m, mixed.CarSpaces);

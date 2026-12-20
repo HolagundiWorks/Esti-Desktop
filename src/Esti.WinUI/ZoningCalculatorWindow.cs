@@ -22,7 +22,15 @@ internal sealed class ZoningCalculatorWindow : Window
             ("belagavi", "Belagavi", context => RegionalZoningWindow.CreateContent(owner, RegionalPlanningArea.Belagavi, bylo: context)),
             ("hubballi-dharwad", "Hubballi–Dharwad", context => RegionalZoningWindow.CreateContent(owner, RegionalPlanningArea.HubballiDharwad, bylo: context)),
             ("kalaburagi", "Kalaburagi · Draft 2041", context => KalaburagiZoningForm.Create(owner, context)),
-            ("karnataka", "Karnataka General · Outside Local Planning Areas", context => KarnatakaZoningWindow.CreateContent(owner, context))
+            ("karnataka", "Karnataka General · Outside Local Planning Areas", context => KarnatakaZoningWindow.CreateContent(owner, context)),
+            ("mysuru", "Mysuru–Nanjangud", context => CityDwellingWindow.Create(owner, CityDwellingProfile.Mysuru, context)),
+            ("mangaluru", "Mangaluru", context => CityDwellingWindow.Create(owner, CityDwellingProfile.Mangaluru, context)),
+            ("tumakuru", "Tumakuru", context => CityDwellingWindow.Create(owner, CityDwellingProfile.Tumakuru, context)),
+            ("bidar", "Bidar", context => CityDwellingWindow.Create(owner, CityDwellingProfile.Bidar, context)),
+            ("karwar", "Karwar", context => CityDwellingWindow.Create(owner, CityDwellingProfile.Karwar, context)),
+            ("gadag-betageri", "Gadag–Betageri", context => CityDwellingWindow.Create(owner, CityDwellingProfile.GadagBetageri, context)),
+            ("ballari", "Ballari", context => CityDwellingWindow.Create(owner, CityDwellingProfile.Ballari, context)),
+            ("vijayapura", "Vijayapura", context => CityDwellingWindow.Create(owner, CityDwellingProfile.Vijayapura, context))
         ];
 
         var selector = RegionalZoningWindow.Choice("Planning authority", authorities.Select(authority => authority.Name).ToArray());

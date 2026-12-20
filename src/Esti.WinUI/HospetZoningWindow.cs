@@ -94,8 +94,8 @@ internal sealed class HospetZoningWindow : Window
         var exportStatus = Regular(ToolWindows.Caption(""));
         AutomationProperties.SetLiveSetting(exportStatus, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         var exporting = false;
-        var northSouth = Field("North–south (m)");
-        var eastWest = Field("East–west (m)");
+        var northSouth = Field("North–south before road cut (m)");
+        var eastWest = Field("East–west before road cut (m)");
         var height = Field("Building height (m)");
         if (bylo is not null) height.Text = "10";
         var garage = new CheckBox { Content = "Car garage on the right side of the primary front" };
@@ -137,6 +137,9 @@ internal sealed class HospetZoningWindow : Window
             HorizontalAlignment = HorizontalAlignment.Stretch, Content = surveyedDistances };
         StyleControl(surveyed);
         site.Children.Add(surveyed);
+        var widening = sideInputs.Select(input => new RoadWideningInputs(input.Side.ToString(), input.Side.ToString())).ToArray();
+        if (property is null) site.Children.Add(RoadWideningInputs.Group(widening));
+        foreach (var entry in widening) entry.Changed += () => InvalidateSite();
         site.Children.Add(garage);
         var basis = Field(BuildingUses[0].ParkingBasis!);
         var largeUnits = Field("Dwellings over 150 m² carpet area");
@@ -377,7 +380,7 @@ internal sealed class HospetZoningWindow : Window
                         ($"{input.Side}.line", input.Line, false), ($"{input.Side}.centre", input.Centre, true),
                         ($"{input.Side}.name", input.Name, false)
                     }),
-                    ("front", tie, false), ("parking", basis, true), ("large", largeUnits, true), .. solar.Fields]);
+                    ("front", tie, false), ("parking", basis, true), ("large", largeUnits, true), .. solar.Fields, .. widening.SelectMany(input => input.Fields)]);
         return layout;
 
         static string Format(decimal? value) => value?.ToString(CultureInfo.CurrentCulture) ?? "";
@@ -392,16 +395,23 @@ internal sealed class HospetZoningWindow : Window
 
         static string Measure(decimal? value, string unit) => value is null ? "—" : $"{Format(value)} {unit}";
 
-        decimal PlotArea() => property is null ? Read(northSouth) * Read(eastWest) :
+        decimal PlotArea() => property is null ? NetSite().Area :
             property.AreaForRegulation() ??
             throw new ArgumentException("Enter the site area or both site dimensions in Project details → Property and survey.");
 
         (decimal NorthSouth, decimal EastWest) Axes()
         {
-            if (property is null) return (Read(northSouth), Read(eastWest));
+            if (property is null) { var net = NetSite(); return (net.NorthSouth, net.EastWest); }
             var (ns, ew) = property.SurveyAxes();
             return ns.HasValue && ew.HasValue ? (ns.Value, ew.Value) :
                 throw new ArgumentException("Enter the site depth and width in Project details → Property and survey.");
+        }
+
+        (decimal NorthSouth, decimal EastWest, decimal Area) NetSite()
+        {
+            var cuts = widening.Select((entry, i) => entry.Cut(sideInputs[i].Width.SelectedIndex > 0
+                ? RoadWidth(sideInputs[i].Width, sideInputs[i].Custom, true) : null)).ToArray();
+            return RoadWidening.Net(Read(northSouth), Read(eastWest), cuts[0], cuts[1], cuts[2], cuts[3]);
         }
 
         static string DescribeRoad(HospetRoad road) => string.IsNullOrWhiteSpace(road.Name)
@@ -494,6 +504,7 @@ internal sealed class HospetZoningWindow : Window
             if (SelectedUse().Parking == HospetParkingUse.Mixed) inputs.Add(("Dwellings of 75–150 m² carpet area", homes.Text));
             if (SelectedUse().Parking is HospetParkingUse.Multifamily or HospetParkingUse.Mixed)
                 inputs.Add(("Dwellings over 150 m² carpet area", largeUnits.Text));
+            if (property is null) inputs.AddRange(widening.SelectMany(input => input.Report()));
             inputs.Add(("Rule source", SourceText));
             calculatedReport = new ReportDocument("Hospet zoning calculation", "Preliminary assessment", inputs, tables);
             exportStatus.Text = "";

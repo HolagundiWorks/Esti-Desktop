@@ -112,11 +112,11 @@ public static class BengaluruZoning
         if (totalHeight > 9.5m) return null;
         if (use == BengaluruUse.Mixed)
         {
-            // The larger of the residential and commercial rows on every side.
+            // Shops on the ground floor: the commercial row applies to the whole building (Building Bye-Laws 2003, 9.6.4),
+            // except that the front setback is the higher of the zone's and the use's (9.6.2).
             var home = LegacyTable4(BengaluruUse.House, depth, width, totalHeight)!;
             var shop = LegacyTable4(BengaluruUse.Retail, depth, width, totalHeight)!;
-            return new(Math.Max(home.Front, shop.Front), Math.Max(home.Rear, shop.Rear),
-                Math.Max(home.Left, shop.Left), Math.Max(home.Right, shop.Right));
+            return shop with { Front = Math.Max(home.Front, shop.Front) };
         }
         var residential = use is BengaluruUse.House or BengaluruUse.Apartment;
         var d = Band(depth);

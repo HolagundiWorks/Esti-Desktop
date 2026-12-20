@@ -25,11 +25,12 @@ internal sealed class RegionalZoningWindow : Window
         var zone = Choice("Mapped land use", ["Residential", "Commercial"]);
         var usage = Choice("Building type", []);
         var reference = Field("Locality or survey number (optional)");
-        var area = Field("Net plot area (m²)");
+        var area = Field("Plot area before road cut (m²)");
         var road = Field("Existing public road width (m)");
         var front = Choice("Front boundary", Enum.GetNames<HospetSide>());
-        var ns = Field("North–south dimension (m)");
-        var ew = Field("East–west dimension (m)");
+        var ns = Field("North–south dimension before road cut (m)");
+        var ew = Field("East–west dimension before road cut (m)");
+        var widening = new RoadWideningInputs("Front", "front");
         var height = Field("Proposed building height (m)");
         if (bylo is not null) height.Text = "10";
         var line = Field("Confirmed building line from plot boundary (m, optional)");
@@ -49,7 +50,7 @@ internal sealed class RegionalZoningWindow : Window
         ReportDocument? report = null;
         IReadOnlyList<RegionalBuildingUse> allowed = [];
         var inputs = Card("Site inputs", reference, Pair(density, zone), usage, Pair(ns, ew), Pair(area, height),
-            ToolWindows.Divider(), ToolWindows.Heading("Road frontage"), Pair(front, road), line, complex,
+            ToolWindows.Divider(), ToolWindows.Heading("Road frontage"), Pair(front, road), RoadWideningInputs.Group([widening]), line, complex,
             ToolWindows.Divider(), parking, Pair(small, regular), large, new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related, Children = { calculate, export }
@@ -101,16 +102,17 @@ internal sealed class RegionalZoningWindow : Window
             }
             finally { export.IsEnabled = report is not null; }
         };
+        widening.Changed += () => Refresh();
         Refresh();
         draft ??= bylo?.Draft;
         bind ??= bylo?.Bind;
         if (bind is not null)
-            ProjectZoningForm.Bind(draft, bind, usage, Refresh,
+            ProjectZoningForm.Bind(draft, bind, usage, Refresh, [
                 ("reference", reference, false), ("density", density, false), ("zone", zone, false),
                 ("area", area, true), ("roadWidth", road, true), ("front", front, false),
                 ("northSouth", ns, true), ("eastWest", ew, true), ("complex", complex, false),
                 ("building", usage, false), ("height", height, true), ("buildingLine", line, true), ("parkingArea", parking, true),
-                ("apartmentsSmall", small, true), ("apartmentsRegular", regular, true), ("apartmentsLarge", large, true));
+                ("apartmentsSmall", small, true), ("apartmentsRegular", regular, true), ("apartmentsLarge", large, true), .. widening.Fields]);
         return new ScrollViewer { Content = body };
 
         RegionalBuildingUse? Use() => usage.SelectedIndex >= 0 && usage.SelectedIndex < allowed.Count ? allowed[usage.SelectedIndex] : null;
@@ -119,7 +121,7 @@ internal sealed class RegionalZoningWindow : Window
         {
             var previous = Use();
             IReadOnlyList<RegionalBuildingUse> choices = density.SelectedIndex < 0 || zone.SelectedIndex < 0 || complex.IsChecked == true
-                ? [] : RegionalZoning.Uses(city, zone.SelectedIndex == 1, Parse(area) ?? 0, Parse(road) ?? 0);
+                ? [] : RegionalZoning.Uses(city, zone.SelectedIndex == 1, Parse(area) ?? (Parse(ns) ?? 0) * (Parse(ew) ?? 0), Parse(road) ?? 0, density.SelectedIndex == 0);
             if (!allowed.SequenceEqual(choices))
             {
                 allowed = choices;
@@ -147,9 +149,11 @@ internal sealed class RegionalZoningWindow : Window
         {
             if (Use() is not { } selected) return;
             if (front.SelectedIndex < 0) throw new ArgumentException("Select the front boundary.");
-            var (width, depth) = HospetZoning.SiteDimensions(Required(ns), Required(ew), (HospetSide)front.SelectedIndex);
-            var plotArea = Required(area);
+            var boundary = (HospetSide)front.SelectedIndex;
             var roadWidth = Required(road);
+            var net = RoadWideningInputs.Net(bylo, Required(ns), Required(ew), boundary, widening.Cut(roadWidth), Required(area));
+            var (width, depth) = HospetZoning.SiteDimensions(net.NorthSouth, net.EastWest, boundary);
+            var plotArea = net.Area;
             var lineDistance = string.IsNullOrWhiteSpace(line.Text) ? 0 : Required(line, true);
             var apartments = selected is RegionalBuildingUse.Apartments or RegionalBuildingUse.Mixed;
             decimal Count(TextBox field) => string.IsNullOrWhiteSpace(field.Text) ? 0 : Required(field, true);
@@ -174,13 +178,18 @@ internal sealed class RegionalZoningWindow : Window
             if (lineDistance > 0) rows.Add(("Confirmed building line from boundary", Metres(lineDistance)));
             if (Required(height) > (belagavi ? 15 : 12))
                 rows.Add(("Height review", "Confirm access, fire requirements and other height controls with the authority."));
+            if (selected == RegionalBuildingUse.Mixed && zone.SelectedIndex != 1)
+                rows.Add(("Commercial use in Residential (Mixed)", "Commercial use may not exceed 30% of the total built-up area · Master Plan clause 11.2."));
+            if (selected == RegionalBuildingUse.Mixed)
+                rows.Add(("Ground-floor rule", "Shops on the ground floor: the commercial rules apply to the whole building. If the ground floor is residential, assess the building as a dwelling or apartments."));
             rows.Add(("Minimum corridor", selected switch
             {
                 RegionalBuildingUse.House when belagavi => "1.00 m · Table 13",
                 RegionalBuildingUse.Apartments when belagavi => "1.00 m · Table 13",
                 RegionalBuildingUse.Apartments => "1.50 m for the common stair corridor · Table 10-6",
                 RegionalBuildingUse.House => "Table 10-6 lists no corridor width for an internal dwelling stair. Verify applicable access rules.",
-                RegionalBuildingUse.Retail or RegionalBuildingUse.Office or RegionalBuildingUse.Mixed => belagavi ? "2.00 m · Table 13" : "1.50 m · Table 10-6",
+                RegionalBuildingUse.Retail or RegionalBuildingUse.Office => belagavi ? "2.00 m · Table 13" : "1.50 m · Table 10-6",
+                RegionalBuildingUse.Mixed => belagavi ? "2.00 m for commercial areas, 1.00 m for dwellings · Table 13" : "1.50 m · Table 10-6 (use the stair corridor width for the dwellings)",
                 _ => "Confirm the applicable restaurant or assembly classification."
             }));
             if (result.CarSpaces is decimal spaces)
@@ -199,11 +208,12 @@ internal sealed class RegionalZoningWindow : Window
             {
                 ("Locality or survey reference", reference.Text), ("Mapped area", (string)density.SelectedItem),
                 ("Mapped land use", (string)zone.SelectedItem), ("Building type", UseName(selected)),
-                ("Net plot area", Square(plotArea)), ("Existing public road", Metres(roadWidth)),
+                ("Net plot area (after road cut)", Square(plotArea)), ("Existing public road", Metres(roadWidth)),
                 ("Dimensions", $"{Metres(depth)} depth × {Metres(width)} width"),
                 ("Front boundary", (string)front.SelectedItem), ("Proposed height", Metres(Required(height))),
                 ("Confirmed building line", Metres(lineDistance)), ("Source", result.Reference)
             };
+            entries.AddRange(widening.Report());
             if (projectDetails is { } project)
                 entries.InsertRange(0, [("Project", project.Name), ("Project number", project.Number)]);
             if (apartments)

@@ -84,14 +84,11 @@ public static class KalaburagiZoning
                 ? "Development-plan FAR requires separate review at this plot area."
                 : "Confirm FAR for public or institutional use on a road narrower than 9 m.");
             else if (band < siteBand) findings.Add("FAR reduced to the existing road-width band under the Table 4 notes.");
-            if (use == KalaburagiUse.Mixed && far is decimal shopFar)
+            if (use == KalaburagiUse.Mixed)
             {
-                // Commercial with dwellings takes the lower of the commercial and residential FAR.
-                var homeRoad = main.Width <= 9 ? 0 : main.Width <= 12 ? 1 : 2;
-                var homeSite = area <= 250 ? 0 : area <= 1000 ? 1 : area <= 5000 ? 2 : -1;
-                if (homeSite >= 0) far = Math.Min(shopFar, 2 + Math.Min(homeSite, homeRoad) * .5m);
-                farSource = "Draft Tables 4(a) and 4(b)";
-                findings.Add("Mixed development: add the dwelling parking from the Apartments rule to the commercial spaces shown. Confirm the combined use with the authority.");
+                // Shops on the ground floor: the commercial rules apply to the whole building
+                // (Kalaburagi Master Plan 2041 zonal regulations, land-use application clause (b)).
+                findings.Add("Mixed development: the ground-floor commercial use governs the whole building. Add the dwelling parking from the Apartments rule to the commercial spaces shown.");
             }
             if (height == 15) throw new ArgumentException("Draft Tables 2 and 3 omit exactly 15.00 m. Confirm the setback band with the authority.");
             if (height > 15)

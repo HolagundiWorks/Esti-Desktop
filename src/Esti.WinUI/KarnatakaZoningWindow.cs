@@ -30,8 +30,8 @@ internal sealed class KarnatakaZoningWindow : Window
         var outside = new CheckBox { Content = "Confirmed outside a declared Local Planning Area" };
         var parcel = Field("Village / survey number (optional)");
         var use = Choice("Building use", labels);
-        var ns = Field("North–south dimension (m)");
-        var ew = Field("East–west dimension (m)");
+        var ns = Field("North–south dimension before road cut (m)");
+        var ew = Field("East–west dimension before road cut (m)");
         var height = Field("Building height including stilt (m)");
         height.Text = "10";
         var confirmedFar = Field("Confirmed FAR (optional)");
@@ -42,6 +42,7 @@ internal sealed class KarnatakaZoningWindow : Window
         var sides = Enum.GetValues<HospetSide>();
         var widths = sides.Select(side => Field($"{side} road width (m)")).ToArray();
         var lines = sides.Select(side => Field($"{side} building line (m)")).ToArray();
+        var widening = sides.Select(side => new RoadWideningInputs(side.ToString(), side.ToString())).ToArray();
         var parking = Field("Parking input");
         var additional = Field("Additional parking input");
         var special = new CheckBox { Content = "Special-control, gramatana or other exception site" };
@@ -64,7 +65,7 @@ internal sealed class KarnatakaZoningWindow : Window
         var inputs = Card("Site inputs", outside, special, parcel, use, Pair(ns, ew), height,
             ToolWindows.Divider(), ToolWindows.Heading("Road frontages"),
             Wrapped("Leave road widths blank where there is no road. Enter prescribed building lines measured from the plot boundary."),
-            Pair(widths[0], lines[0]), Pair(widths[1], lines[1]), Pair(widths[2], lines[2]), Pair(widths[3], lines[3]), front, swapSides,
+            Pair(widths[0], lines[0]), Pair(widths[1], lines[1]), Pair(widths[2], lines[2]), Pair(widths[3], lines[3]), front, RoadWideningInputs.Group(widening), swapSides,
             new Expander { Header = "Authority-confirmed FAR and coverage", HorizontalAlignment = HorizontalAlignment.Stretch,
                 Content = new StackPanel { Spacing = WorkspaceSpacing.Related, Children = { Pair(confirmedFar, confirmedCoverage), limitsSource } } },
             new Expander { Header = "Open courtyard · Table 7", HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -94,6 +95,7 @@ internal sealed class KarnatakaZoningWindow : Window
         swapSides.Checked += (_, _) => Invalidate();
         swapSides.Unchecked += (_, _) => Invalidate();
         use.SelectionChanged += (_, _) => Invalidate();
+        foreach (var entry in widening) entry.Changed += Invalidate;
         calculate.Click += (_, _) =>
         {
             try { Calculate(); }
@@ -134,7 +136,7 @@ internal sealed class KarnatakaZoningWindow : Window
             .. sides.SelectMany(side => new (string, Control, bool)[]
             {
                 ($"{side}.width", widths[(int)side], true), ($"{side}.line", lines[(int)side], true)
-            })]);
+            }), .. widening.SelectMany(input => input.Fields)]);
         Invalidate();
         return new ScrollViewer { Content = page };
 
@@ -163,8 +165,8 @@ internal sealed class KarnatakaZoningWindow : Window
                 if (width.HasValue) roads.Add(new(side, width.Value, line ?? 0));
                 else if (line.HasValue) throw new ArgumentException($"Enter the road width for the {side.ToString().ToLowerInvariant()} building line.");
             }
-            var n = Number(ns) ?? 0;
-            var e = Number(ew) ?? 0;
+            var cuts = widening.Select((input, i) => input.Cut(Number(widths[i]))).ToArray();
+            var (n, e, _) = RoadWidening.Net(Number(ns) ?? 0, Number(ew) ?? 0, cuts[0], cuts[1], cuts[2], cuts[3]);
             var h = Number(height) ?? 0;
             var preferred = front.SelectedIndex < 0 ? (HospetSide?)null : sides[front.SelectedIndex];
             var p = parking.Visibility == Visibility.Visible ? Number(parking) : null;
@@ -236,6 +238,7 @@ internal sealed class KarnatakaZoningWindow : Window
             ];
             foreach (var road in roads)
                 cover.Add(($"{road.Side} road", $"{Distance(road.Width)} wide · building line {Distance(road.BuildingLine)} from boundary"));
+            cover.AddRange(widening.SelectMany(input => input.Report()));
             if (p.HasValue) cover.Add(((string)parking.Header, p.Value.ToString(CultureInfo.CurrentCulture)));
             if (a.HasValue) cover.Add(((string)additional.Header, a.Value.ToString(CultureInfo.CurrentCulture)));
             if (localFar.HasValue) cover.Add(("Confirmed FAR", $"{localFar:F2}"));

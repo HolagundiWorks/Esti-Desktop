@@ -32,14 +32,21 @@ public static class RegionalZoning
     internal static readonly (decimal Height, decimal Setback)[] HubballiHeightBands =
         [(18, 6), (21, 7), (24, 8), (27, 9), (30, 10), (35, 11), (40, 12), (45, 13), (50, 14)];
 
-    public static IReadOnlyList<RegionalBuildingUse> Uses(RegionalPlanningArea city, bool commercialZone, decimal area, decimal road)
+    public static IReadOnlyList<RegionalBuildingUse> Uses(RegionalPlanningArea city, bool commercialZone, decimal area, decimal road,
+        bool primaryArea = true)
     {
         if (area <= 0 || road <= 0) return [];
-        // Residential zones also list Mixed on a public road of at least 9 m. The tables do not say that commercial use is
-        // permitted in these zones, so the calculator asks the applicant to confirm it with the authority.
-        if (!commercialZone) return city == RegionalPlanningArea.Belagavi || road >= 9
-            ? [RegionalBuildingUse.House, RegionalBuildingUse.Apartments, .. road >= 9 ? [RegionalBuildingUse.Mixed] : Array.Empty<RegionalBuildingUse>()]
-            : [RegionalBuildingUse.House];
+        // Belagavi's residential zone permits only neighbourhood shops up to 20 m², so it offers no mixed development.
+        // Hubballi–Dharwad allows commercial ancillary use in Residential (Mixed), which is Zone A, on a 15 m road for a plot
+        // up to 240 m² and an 18 m road for a plot above 240 m² up to 1000 m² (Master Plan Revision II, clause 11.2, Table 11-2).
+        if (!commercialZone)
+        {
+            var ancillary = city == RegionalPlanningArea.HubballiDharwad && primaryArea &&
+                (area <= 240 ? road >= 15 : area <= 1000 && road >= 18);
+            return city == RegionalPlanningArea.Belagavi || road >= 9
+                ? [RegionalBuildingUse.House, RegionalBuildingUse.Apartments, .. ancillary ? [RegionalBuildingUse.Mixed] : Array.Empty<RegionalBuildingUse>()]
+                : [RegionalBuildingUse.House];
+        }
         // Restrict the standard commercial workflow to public roads at least 9 m wide.
         if (road < 9) return [];
         return city == RegionalPlanningArea.Belagavi || road >= 12 && area >= 300
@@ -54,8 +61,8 @@ public static class RegionalZoning
         if (Math.Min(Math.Min(area, road), Math.Min(depth, width)) <= 0 || height <= 0 || line < 0)
             throw new ArgumentException("Enter positive dimensions, area, height and public road width.");
         var residential = use is RegionalBuildingUse.House or RegionalBuildingUse.Apartments;
-        if (!Uses(city, !residential, area, road).Contains(use) &&
-            !(use == RegionalBuildingUse.Mixed && Uses(city, false, area, road).Contains(use)))
+        // Calculate does not know the mapped zone: the screen offers Mixed in a residential zone only where Uses() allows it.
+        if (!Uses(city, !residential, area, road, primaryArea).Contains(use))
             throw new ArgumentException("The proposal requires separate plot and road-width review.");
         if (!residential && parkingFloorArea is not > 0)
             throw new ArgumentException("Enter the floor area assessed for parking.");
@@ -65,15 +72,12 @@ public static class RegionalZoning
             var roadBand = road switch { < 6 => 0, < 9 => 1, < 12 => 2, < 15 => 3, _ => 4 };
             var areaBand = roadBand < 2 ? area switch { <= 150 => 0, <= 300 => 1, _ => 2 } :
                 area switch { <= 150 => 0, <= 300 => 1, <= 450 => 2, <= 750 => 3, _ => 4 };
-            // Mixed development takes the larger of the residential and commercial setback on every side.
+            // Mixed development has shops on the ground floor, so the commercial rows apply to the whole building
+            // (Belgaum Master Plan Part VII, clause 1(b)).
             var mixed = use == RegionalBuildingUse.Mixed;
             var table = residential ? BelgaumResidential : BelgaumCommercial;
-            (decimal Front, decimal Rear, decimal Left, decimal Right) Row(int band) => mixed
-                ? (Math.Max(BelgaumResidential[band].Front, BelgaumCommercial[band].Front), Math.Max(BelgaumResidential[band].Rear, BelgaumCommercial[band].Rear),
-                    Math.Max(BelgaumResidential[band].Left, BelgaumCommercial[band].Left), Math.Max(BelgaumResidential[band].Right, BelgaumCommercial[band].Right))
-                : table[band];
-            var d = Row(BelgaumBand(depth));
-            var w = Row(BelgaumBand(width));
+            var d = table[BelgaumBand(depth)];
+            var w = table[BelgaumBand(width)];
             var setbacks = new BengaluruSetbacks(Math.Max(d.Front, line), d.Rear, w.Left, w.Right);
             if (height > 15) setbacks = HeightSetbacks(height, line, BelagaviHeightBands);
             var rate = use == RegionalBuildingUse.Restaurant ? 50 : 75;

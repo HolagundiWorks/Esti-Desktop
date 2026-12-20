@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Updates the Karnataka zoning rules to the latest BYLO set: mixed development (commercial with dwellings) in every authority, road-width and road-line checks for Hospet, Belagavi and Hubballi–Dharwad road bands that are half-open, surveyed net plot area for Kalaburagi and Karnataka General, eight city dwelling profiles, road widening and side naming. The WinUI zoning forms offer mixed development; the city dwelling profiles and road-cut inputs are not yet on the forms.
+- Updates the Karnataka zoning rules to the latest BYLO set: mixed development (commercial with dwellings) in every authority, road-width and road-line checks for Hospet, Belagavi and Hubballi–Dharwad road bands that are half-open, surveyed net plot area for Kalaburagi and Karnataka General, eight city dwelling profiles, road widening and side naming. The WinUI zoning forms offer mixed development and road-cut inputs (proposed road width or surveyed cut), and BYLO Calc lists the eight city dwelling authorities.
 
 - Adds **Drawings and takeoff** to the WinUI measurement book: register, PDF calibration, DXF units, length, area and count takeoff linked to work items.
 - Adds assembly editing to the WinUI measurement book.
