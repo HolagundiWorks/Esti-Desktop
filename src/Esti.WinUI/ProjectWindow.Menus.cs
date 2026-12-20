@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 
 namespace Esti.WinUI;
 
@@ -21,7 +22,7 @@ public sealed partial class ProjectWindow
             () => HasWorkbook || SaveEditor is not null));
         file.Items.Add(new MenuFlyoutSeparator());
         file.Items.Add(Entry("Projects list", null, () => Go("projects")));
-        file.Items.Add(Entry("Settings", null, () => Go("settings")));
+        file.Items.Add(Entry("Settings", "Ctrl+,", () => Go("settings")));
         file.Items.Add(new MenuFlyoutSeparator());
         file.Items.Add(Entry("Exit", "Alt+F4", Close));
 
@@ -66,6 +67,10 @@ public sealed partial class ProjectWindow
         help.Items.Add(more);
         help.Items.Add(new MenuFlyoutSeparator());
         help.Items.Add(Entry("Support and about", null, () => Go("support")));
+
+        var settingsKey = new KeyboardAccelerator { Key = (Windows.System.VirtualKey)188, Modifiers = Windows.System.VirtualKeyModifiers.Control };
+        settingsKey.Invoked += (_, args) => { if (dialogOpen) return; args.Handled = true; Go("settings"); };
+        ShellRoot.KeyboardAccelerators.Add(settingsKey);
 
         foreach (var menu in new[] { file, projectMenu, officeMenu, reference, help }) ShellMenu.Items.Add(menu);
         RefreshMenus();

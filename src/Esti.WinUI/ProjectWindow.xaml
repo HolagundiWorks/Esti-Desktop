@@ -26,11 +26,11 @@
             <KeyboardAccelerator Modifiers="Control" Key="W" Invoked="CloseProjectShortcut" />
         </Grid.KeyboardAccelerators>
         <TitleBar x:Name="ShellTitleBar" Title="ESTI" Visibility="Collapsed"
-                  IsPaneToggleButtonVisible="True" PaneToggleRequested="ToggleNavigationPane" />
+                  IsPaneToggleButtonVisible="False" PaneToggleRequested="ToggleNavigationPane" />
         <MenuBar x:Name="ShellMenu" Grid.Row="1" AutomationProperties.Name="Application menu" />
         <NavigationView x:Name="Sidebar" Grid.Row="2" PaneDisplayMode="Auto"
-                        IsSettingsVisible="True" IsBackButtonVisible="Collapsed"
-                        IsPaneToggleButtonVisible="True"
+                        IsPaneVisible="False" IsSettingsVisible="False" IsBackButtonVisible="Collapsed"
+                        IsPaneToggleButtonVisible="False"
                         CompactModeThresholdWidth="640" ExpandedModeThresholdWidth="880"
                         OpenPaneLength="200" CompactPaneLength="40" SelectionChanged="SelectSection"
                         Background="{ThemeResource EstiBackground}" AutomationProperties.Name="Project navigation">
