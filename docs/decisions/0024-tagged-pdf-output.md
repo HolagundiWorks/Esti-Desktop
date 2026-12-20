@@ -1,6 +1,6 @@
 # ADR 0024 Tagged PDF output
 
-Proposed. Not adopted. No dependency has been added.
+Proposed. Not adopted. No dependency has been added to the repository.
 
 ## Context
 
@@ -15,21 +15,32 @@ Licence and capability notes come from vendor pages and search results gathered 
 | Option | Tagging | Licence | Cost to ESTI |
 | --- | --- | --- | --- |
 | A. Keep SkiaSharp and publish Excel and CSV as the accessible route | None | Already in use | No code. The PDF stays untagged and the accessibility gate stays open for PDF. |
-| B. [PDFsharp](https://docs.pdfsharp.net/PDFsharp/Topics/PDF-Features/Accessibility.html) 6.x | PDF/UA support documented; third-party reviews say it matured in the 6.2 line | MIT per the [project licence page](https://pdfsharp.net/Licensing.ashx) | Rewrite both PDF writers: layout, fonts (IBM Plex embedding), tables, pagination. Pure managed code. |
+| B. [PDFsharp](https://docs.pdfsharp.net/PDFsharp/Topics/PDF-Features/Accessibility.html), pinned to 6.2.x | `UAManager` and `StructureBuilder` write a structure tree, document language, headings and tables (see Spike result) | MIT in 6.2.0 and 6.2.4 (read from their NuGet metadata). **6.5.0 and later are AGPL-3.0-only or commercial and add an `empira.License` dependency**, so the MIT statement on the project licence page and repository does not hold for current releases. | Rewrite both PDF writers: layout, fonts, tables, pagination. Pure managed code. Pinning to 6.2.x forgoes later fixes. |
 | C. [QuestPDF](https://questpdf.com/concepts/accessibility.html) | PDF/UA-1 tagging in the library | Free below a revenue threshold, otherwise paid ([NuGet listing](https://www.nuget.org/packages/questpdf)). Not an open-source licence. | Rewrite both writers in its layout model. A licence condition would travel with every ESTI release. |
 | D. [iText Core](https://itextpdf.com/solutions/universal-accessibility-pdfua) | Tagged PDF and PDF/UA | AGPLv3 or a privately priced commercial licence | Rewrite both writers. AGPL obligations or a purchase. |
 
+## Spike result (2026-12-20)
+
+A scratch console project outside the repository (PDFsharp 6.2.4, IBM Plex Sans from `Esti.UI.Carbon/Fonts`) wrote a one-page landscape report with a heading and a table:
+
+- The file contains `/StructTreeRoot`, `/MarkInfo` with `/Marked true`, `/Lang`, `/Title`, and structure elements `Document`, `H1`, `Table`, three `TR`, two `TH` and four `TD`.
+- The page rendered with IBM Plex Sans and the rupee symbol (₹) in the heading cells and the data cells. The file was 18 KB.
+- Not yet checked: a PDF/UA validator (veraPDF needs Java, which is not installed here), a screen-reader read-through, the 500-row benchmark, multi-page tables with repeated header rows, and the bold weight (the spike mapped bold to IBM Plex Sans SemiBold).
+- PDFsharp 6.2.4 pulls `System.Security.Cryptography.Pkcs` 8.0.1, which NuGet flags with a moderate and a high advisory (NU1902, NU1903). Adoption must override it to a patched version, or the dependency scan gate fails.
+- Text layout, wrapping and pagination are manual in PDFsharp, as they are today with SkiaSharp, so the rewrite is a port of the existing layout code, not a new layout engine.
+
 ## Proposed decision
 
-Spike option B first. Decide to adopt it only if all of these hold:
+Finish the spike on option B (6.2.x only) before deciding. Adopt it only if all of these hold:
 
 1. A synthetic report PDF passes a PDF/UA checker (for example veraPDF or the PDF Accessibility Checker) with no failures for headings, tables, language, title and reading order.
 2. Narrator or another screen reader reads the title, headings, the cover details, and each table with header cells and row order.
 3. The embedded font subset keeps IBM Plex Sans and the rupee symbol (₹) rendering correctly.
 4. Output size and export time for the 500-row benchmark estimate stay within the existing quality-release limits.
 5. The package, its transitive packages and any native files have licences that allow redistribution in the installer, and the SBOM and notices list them.
+6. The vulnerable `System.Security.Cryptography.Pkcs` transitive reference is overridden and `dotnet list package --vulnerable` is clean.
 
-If the spike fails, record that and choose option A, documenting that PDF reports are not tagged and pointing users to the Excel and CSV exports. Reject C and D unless the owner accepts their licence terms.
+If the spike fails, record that and choose option A, documenting that PDF reports are not tagged and pointing users to the Excel and CSV exports. Reject C and D unless the owner accepts their licence terms. Do not move PDFsharp to 6.5 or later without accepting its AGPL or commercial terms.
 
 ## Consequences if B is adopted
 
