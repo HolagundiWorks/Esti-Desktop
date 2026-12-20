@@ -30,7 +30,7 @@ public sealed partial class ProjectWindow
         var enabled = (profile.ElementSetup?.Families ?? []).Where(family => family.Enabled).Select(family => family.FamilyId)
             .Concat(elements.Select(element => element.FamilyId)).ToHashSet(StringComparer.Ordinal);
         var families = catalogue.Families.Where(family => enabled.Contains(family.Id)).ToArray();
-        var familyPicker = new ComboBox { Header = "Element family", ItemsSource = families,
+        var familyPicker = new ComboBox { Header = "Element family", MinWidth = 220, ItemsSource = families,
             DisplayMemberPath = nameof(ElementFamily.Name),
             SelectedItem = families.FirstOrDefault(family => family.Id == measuredFamilyId) ?? families.FirstOrDefault() };
         page.Children.Add(familyPicker);

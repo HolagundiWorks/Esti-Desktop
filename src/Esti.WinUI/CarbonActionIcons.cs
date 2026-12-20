@@ -90,7 +90,14 @@ internal static class CarbonActionIcons
             Templates.Add(key, template);
         }
         var shape = (Microsoft.UI.Xaml.Shapes.Path)template.LoadContent();
-        shape.SetBinding(Shape.FillProperty, new Binding { Path = new(nameof(TextBlock.Foreground)), Source = foregroundSource });
+        // Follow the inherited foreground so the glyph stays visible after theme and enabled-state changes.
+        var (element, property) = foregroundSource is Control control
+            ? ((FrameworkElement)control, Control.ForegroundProperty) : ((FrameworkElement)foregroundSource, TextBlock.ForegroundProperty);
+        void Sync() => shape.Fill = foregroundSource is Control c ? c.Foreground : ((TextBlock)foregroundSource).Foreground;
+        Sync();
+        element.RegisterPropertyChangedCallback(property, (_, _) => Sync());
+        element.Loaded += (_, _) => Sync();
+        element.ActualThemeChanged += (_, _) => Sync();
         var icon = new Viewbox { Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center,
             Child = new Canvas { Width = size, Height = size, Children = { shape } } };
         AutomationProperties.SetAccessibilityView(icon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);

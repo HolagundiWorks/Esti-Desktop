@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Inputs, dropdowns, list rows and buttons are more compact. Fixed light-theme defects: selected radio buttons, checked boxes, toggles and sliders now use Carbon blue instead of the system accent colour, and button icons no longer disappear on light backgrounds. Fixed road-frontage side labels wrapping in the zoning pages and gave the element family picker a minimum width.
+
 - Tighter, more compact interface: Compact density is now the default, spacing steps and the type scale are smaller (body 13, title 18, section 15), and tabs, breadcrumbs and bands use less height. Density remains selectable in Settings.
 
 - Office and Reference pages now show their sub-items as tabs (Company settings, Clients, Contractors; Zoning, Branded materials, Branded works, Resource library, RateCard with its category tabs). The menu entries still open the same pages.

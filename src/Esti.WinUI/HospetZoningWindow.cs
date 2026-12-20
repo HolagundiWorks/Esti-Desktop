@@ -586,7 +586,7 @@ internal sealed class HospetZoningWindow : Window
     {
         side.VerticalAlignment = VerticalAlignment.Center;
         return Columns([side, width, classification],
-            [new GridLength(WorkspaceSpacing.Major), new GridLength(88), new GridLength(1, GridUnitType.Star)]);
+            [new GridLength(48), new GridLength(88), new GridLength(1, GridUnitType.Star)]);
     }
 
     private static Grid Columns(FrameworkElement[] fields, GridLength[] widths)
