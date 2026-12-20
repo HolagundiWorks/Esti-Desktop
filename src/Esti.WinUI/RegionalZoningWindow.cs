@@ -151,7 +151,7 @@ internal sealed class RegionalZoningWindow : Window
             if (front.SelectedIndex < 0) throw new ArgumentException("Select the front boundary.");
             var boundary = (HospetSide)front.SelectedIndex;
             var roadWidth = Required(road);
-            var net = RoadWideningInputs.Net(bylo, Required(ns), Required(ew), boundary, widening.Cut(roadWidth), Required(area));
+            var net = RoadWideningInputs.Single(Required(ns), Required(ew), boundary, widening.Cut(roadWidth), Required(area));
             var (width, depth) = HospetZoning.SiteDimensions(net.NorthSouth, net.EastWest, boundary);
             var plotArea = net.Area;
             var lineDistance = string.IsNullOrWhiteSpace(line.Text) ? 0 : Required(line, true);

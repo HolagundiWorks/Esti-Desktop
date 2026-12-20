@@ -189,7 +189,7 @@ internal sealed class BengaluruZoningWindow : Window
             if (SelectedUse() is not { } selected) return;
             var roadWidth = Required(road);
             var boundary = (HospetSide)front.SelectedIndex;
-            var net = RoadWideningInputs.Net(bylo, Required(ns), Required(ew), boundary, widening.Cut(roadWidth), Required(plot));
+            var net = RoadWideningInputs.Single(Required(ns), Required(ew), boundary, widening.Cut(roadWidth), Required(plot));
             var area = net.Area;
             var mappedZone = (BengaluruZone)zone.SelectedIndex;
             var planningRing = (BengaluruRing)ring.SelectedIndex;

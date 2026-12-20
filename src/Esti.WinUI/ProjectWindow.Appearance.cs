@@ -2,7 +2,6 @@ using System.Data.Common;
 using Microsoft.UI.System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Windows.UI.ViewManagement;
 using Appearance = Esti.Infrastructure.SqliteProjectHistory.Appearance;

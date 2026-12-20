@@ -1,5 +1,4 @@
 using Esti.Domain;
-using Esti.Infrastructure;
 using Esti.Infrastructure.Reports;
 using Xunit;
 

@@ -227,7 +227,7 @@ internal sealed class HampiZoningWindow : Window
                 if (front.SelectedIndex < 0) throw new ArgumentException("Select the front boundary.");
                 var roadWidth = Required(road);
                 var boundary = (HospetSide)front.SelectedIndex;
-                var net = RoadWideningInputs.Net(bylo, Required(ns), Required(ew), boundary, widening.Cut(roadWidth), Required(plot));
+                var net = RoadWideningInputs.Single(Required(ns), Required(ew), boundary, widening.Cut(roadWidth), Required(plot));
                 var plotArea = net.Area;
                 var (width, depth) = HospetZoning.SiteDimensions(net.NorthSouth, net.EastWest, boundary);
                 var (far, coverage, maxHeight, maxFloors, roadThreshold) = HampiZoning.Limits(use, selectedArea, plotArea, roadWidth,

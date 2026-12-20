@@ -49,23 +49,13 @@ internal sealed class RoadWideningInputs
         RoadWidening.Net(ns, ew, side == HospetSide.North ? cut : 0, side == HospetSide.East ? cut : 0,
             side == HospetSide.South ? cut : 0, side == HospetSide.West ? cut : 0, recordedArea);
 
-    /// <summary>The net site after every road side's widening strip. Without a project it is the single front cut.</summary>
-    internal static (decimal NorthSouth, decimal EastWest, decimal Area) Net(ByloFormContext? bylo, decimal ns, decimal ew,
-        HospetSide side, decimal frontCut, decimal? recordedArea = null)
-    {
-        return Single(ns, ew, side, frontCut, recordedArea);
-    }
-
-    internal static (string Label, string Value)? AdditionalFrontage(ByloFormContext? bylo, HospetSide front) => null;
-
-    internal static Expander Group(IEnumerable<RoadWideningInputs> roads, bool centralized = false)
+    internal static Expander Group(IEnumerable<RoadWideningInputs> roads)
     {
         var panel = new StackPanel { Spacing = WorkspaceSpacing.Related };
         panel.Children.Add(ToolWindows.Caption("Enter the proposed width and the cut is calculated as half the added width on each side of the road centreline. Enter a surveyed cut only to override it."));
         foreach (var road in roads) panel.Children.Add(road.Panel);
         return new() { Header = "Proposed roads and surveyed cuts", Content = panel,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Visibility = centralized ? Visibility.Collapsed : Visibility.Visible };
+            HorizontalAlignment = HorizontalAlignment.Stretch };
     }
 
     internal static FrameworkElement Height(TextBox height, bool includesStilt = false)

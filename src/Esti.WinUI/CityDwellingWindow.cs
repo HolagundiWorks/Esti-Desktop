@@ -99,7 +99,7 @@ internal static class CityDwellingWindow
                 var cut = widening.Cut(road, widening.Proposed);
                 var preCutArea = Read(depth) * Read(width);
                 var side = (HospetSide)boundary.SelectedIndex;
-                var net = RoadWideningInputs.Net(context, Read(depth), Read(width), side, cut);
+                var net = RoadWideningInputs.Single(Read(depth), Read(width), side, cut);
                 var (w, d) = HospetZoning.SiteDimensions(net.NorthSouth, net.EastWest, side);
                 var value = CityDwellingZoning.Calculate(profile, d, w, Read(height), Read(existing), proposedWidth,
                     usesParkingBasis ? Read(floor) : 0, string.IsNullOrWhiteSpace(line.Text) ? 0 : Read(line, true),
@@ -123,7 +123,6 @@ internal static class CityDwellingWindow
                     ("Assessment scope", "Preliminary master-plan baseline. Verify local amendments and site controls with the authority.")
                 ];
                 if (farArea != netArea) rows.Add(("Original plot area used for FAR", Area(farArea)));
-                if (RoadWideningInputs.AdditionalFrontage(context, side) is { } additional) rows.Add(additional);
                 if (value.MaxFloors is string floors) rows.Add(("Maximum floors", floors));
                 if (value.RoadCentreline is decimal centreline)
                     rows.Add(("Table 3 building line from road centreline", Metres(centreline)));

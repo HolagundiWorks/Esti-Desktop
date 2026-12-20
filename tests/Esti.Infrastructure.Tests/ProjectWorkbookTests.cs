@@ -1,6 +1,5 @@
 using Esti.Domain;
 using Esti.Application;
-using Esti.Infrastructure;
 using Microsoft.Data.Sqlite;
 using Xunit;
 

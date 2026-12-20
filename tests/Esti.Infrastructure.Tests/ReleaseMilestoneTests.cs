@@ -1,7 +1,6 @@
 using System.IO.Compression;
 using System.Text;
 using Esti.Domain;
-using Esti.Infrastructure;
 using Xunit;
 
 namespace Esti.Infrastructure.Tests;

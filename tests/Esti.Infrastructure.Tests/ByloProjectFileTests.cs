@@ -1,4 +1,3 @@
-using Esti.Domain;
 using Xunit;
 
 namespace Esti.Infrastructure.Tests;
