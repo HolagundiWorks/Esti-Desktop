@@ -14,7 +14,7 @@ public sealed partial class ProjectWindow
     private readonly UISettings systemColors = new();
     private ThemeSettings? contrast;
     private Appearance appearance = Appearance.System;
-    private Density density = Density.Standard;
+    private Density density = Density.Compact;
     private readonly CarbonDesktop carbonDesktop = new();
     private static readonly string[] ThemeNames = ["System", "Gray 10", "Gray 100", "White", "Gray 90"];
 

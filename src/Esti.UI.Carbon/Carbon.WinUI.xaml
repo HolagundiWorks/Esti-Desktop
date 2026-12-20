@@ -104,8 +104,8 @@
     <FontFamily x:Key="EstiFont">ms-appx:///Assets/IBMPlexSans-Regular.ttf#IBM Plex Sans</FontFamily>
     <FontFamily x:Key="EstiCondensedFont">ms-appx:///Assets/IBMPlexSansCondensed-Regular.ttf#IBM Plex Sans Condensed</FontFamily>
     <StaticResource x:Key="ContentControlThemeFontFamily" ResourceKey="EstiFont" />
-    <x:Double x:Key="EstiBodySize">14</x:Double>
+    <x:Double x:Key="EstiBodySize">13</x:Double>
     <x:Double x:Key="EstiLabelSize">12</x:Double>
-    <x:Double x:Key="EstiTitleSize">20</x:Double>
-    <x:Double x:Key="EstiSectionSize">16</x:Double>
+    <x:Double x:Key="EstiTitleSize">18</x:Double>
+    <x:Double x:Key="EstiSectionSize">15</x:Double>
 </ResourceDictionary>

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Tighter, more compact interface: Compact density is now the default, spacing steps and the type scale are smaller (body 13, title 18, section 15), and tabs, breadcrumbs and bands use less height. Density remains selectable in Settings.
+
 - Office and Reference pages now show their sub-items as tabs (Company settings, Clients, Contractors; Zoning, Branded materials, Branded works, Resource library, RateCard with its category tabs). The menu entries still open the same pages.
 
 - Removed the side panel. Navigation is through the menu bar and project tabs; Ctrl+, opens Settings.

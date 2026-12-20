@@ -75,10 +75,10 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel>
-                    <BreadcrumbBar x:Name="WorkspaceBreadcrumbs" Margin="12,4,12,0"
+                    <BreadcrumbBar x:Name="WorkspaceBreadcrumbs" Margin="8,2,8,0"
                                    Visibility="Collapsed" ItemClicked="OpenBreadcrumb"
                                    AutomationProperties.Name="Workspace breadcrumbs" />
-                    <TabView x:Name="ProjectTabs" Margin="12,4,12,0" Visibility="Collapsed"
+                    <TabView x:Name="ProjectTabs" Margin="8,2,8,0" Visibility="Collapsed"
                              IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
                              TabWidthMode="SizeToContent" SelectionChanged="SelectProjectTab"
                              AutomationProperties.Name="Project workspaces">
@@ -89,7 +89,7 @@
                         <TabViewItem Header="Estimates" Tag="estimates" IsClosable="False" />
                         <TabViewItem Header="Contracts and billing" Tag="agreement" IsClosable="False" />
                     </TabView>
-                    <TabView x:Name="DesignTabs" Margin="12,2,12,0" Visibility="Collapsed"
+                    <TabView x:Name="DesignTabs" Margin="8,0,8,0" Visibility="Collapsed"
                              IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
                              TabWidthMode="SizeToContent" SelectionChanged="SelectProjectTab"
                              AutomationProperties.Name="Design and specifications">
@@ -99,14 +99,14 @@
                         <TabViewItem Header="Measured elements" Tag="measured-elements" IsClosable="False" />
                         <TabViewItem Header="Room finishes" Tag="room-finishes" IsClosable="False" />
                     </TabView>
-                    <TabView x:Name="ContractTabs" Margin="12,2,12,0" Visibility="Collapsed"
+                    <TabView x:Name="ContractTabs" Margin="8,0,8,0" Visibility="Collapsed"
                              IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
                              TabWidthMode="SizeToContent" SelectionChanged="SelectProjectTab"
                              AutomationProperties.Name="Contracts and billing">
                         <TabViewItem Header="Agreement schedule" Tag="agreement" IsClosable="False" />
                         <TabViewItem Header="RA bills" Tag="billing" IsClosable="False" />
                     </TabView>
-                    <TabView x:Name="EstimateTabs" Margin="12,2,12,0" Visibility="Collapsed"
+                    <TabView x:Name="EstimateTabs" Margin="8,0,8,0" Visibility="Collapsed"
                              IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
                              TabWidthMode="SizeToContent" SelectionChanged="SelectEstimateTab"
                              AutomationProperties.Name="Open estimate">
@@ -114,7 +114,7 @@
                         <TabViewItem Header="Measurements" Tag="draft" IsClosable="False" />
                         <TabViewItem Header="Pricing and issue" Tag="price" IsClosable="False" />
                     </TabView>
-                    <TabView x:Name="OfficeTabs" Margin="12,4,12,0" Visibility="Collapsed"
+                    <TabView x:Name="OfficeTabs" Margin="8,2,8,0" Visibility="Collapsed"
                              IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
                              TabWidthMode="SizeToContent" SelectionChanged="SelectTopTab"
                              AutomationProperties.Name="Office">
@@ -122,7 +122,7 @@
                         <TabViewItem Header="Clients" Tag="Clients" IsClosable="False" />
                         <TabViewItem Header="Contractors" Tag="Contractors" IsClosable="False" />
                     </TabView>
-                    <TabView x:Name="ReferenceTabs" Margin="12,4,12,0" Visibility="Collapsed"
+                    <TabView x:Name="ReferenceTabs" Margin="8,2,8,0" Visibility="Collapsed"
                              IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
                              TabWidthMode="SizeToContent" SelectionChanged="SelectTopTab"
                              AutomationProperties.Name="Reference">
@@ -132,7 +132,7 @@
                         <TabViewItem Header="Resource library" Tag="library" IsClosable="False" />
                         <TabViewItem Header="RateCard" Tag="rates" IsClosable="False" />
                     </TabView>
-                    <TabView x:Name="RateTabs" Margin="12,2,12,0" Visibility="Collapsed"
+                    <TabView x:Name="RateTabs" Margin="8,0,8,0" Visibility="Collapsed"
                              IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
                              TabWidthMode="SizeToContent" SelectionChanged="SelectTopTab"
                              AutomationProperties.Name="RateCard categories">
@@ -146,7 +146,7 @@
                 <ContentControl x:Name="Workspace" Grid.Row="1"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                 AutomationProperties.LandmarkType="Main" AutomationProperties.Name="Workspace" />
-                <Border x:Name="FormCommandBand" Grid.Row="2" Visibility="Collapsed" Padding="12,4"
+                <Border x:Name="FormCommandBand" Grid.Row="2" Visibility="Collapsed" Padding="8,2"
                         Style="{StaticResource WorkspaceShellBand}">
                     <ContentControl x:Name="FormCommands" IsTabStop="False" HorizontalContentAlignment="Stretch"
                                     AutomationProperties.Name="Form commands" />

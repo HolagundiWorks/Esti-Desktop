@@ -76,7 +76,8 @@ public sealed class SqliteProjectHistory(string databasePath) : IProjectHistory
         {
             "Compact" => Density.Compact,
             "Comfortable" => Density.Comfortable,
-            _ => Density.Standard
+            "Standard" => Density.Standard,
+            _ => Density.Compact
         };
     }
 

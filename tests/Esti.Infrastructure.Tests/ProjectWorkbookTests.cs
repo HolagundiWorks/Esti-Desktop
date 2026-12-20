@@ -86,6 +86,8 @@ public sealed class ProjectWorkbookTests : IDisposable
         Assert.Equal(SqliteProjectHistory.Appearance.Light, preferences.ReadAppearance());
         reopened.SetAppearance(SqliteProjectHistory.Appearance.System);
         Assert.Equal(SqliteProjectHistory.Appearance.System, preferences.ReadAppearance());
+        Assert.Equal(SqliteProjectHistory.Density.Compact, preferences.ReadDensity());
+        reopened.SetDensity(SqliteProjectHistory.Density.Standard);
         Assert.Equal(SqliteProjectHistory.Density.Standard, preferences.ReadDensity());
         foreach (var theme in new[] { SqliteProjectHistory.Appearance.White, SqliteProjectHistory.Appearance.Gray90 })
         {
