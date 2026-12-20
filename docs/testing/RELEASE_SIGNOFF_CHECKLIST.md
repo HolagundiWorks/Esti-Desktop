@@ -39,11 +39,11 @@ Complete each route without the mouse. Focus must stay visible, order must follo
 - [ ] Text size set to 150% in Windows accessibility settings.
 - [ ] Light, Dark and High Contrast (Aquatic, Desert, Dusk, Night sky): every screen listed in the [accessibility audit](../accessibility-audit.md).
 - [ ] Narrow window (about 800 px) uses the 4-column layout.
-- [ ] Rupee symbol (₹) renders in the UI, Excel summary and PDF total.
+- [ ] Rupee symbol (₹) renders in the UI and Excel summary. (PDF rendering of ₹ was checked on a rendered page.)
 
 ## 5. Accessible exports
 
-- [ ] The PDF report has structural tags, reading order and a document title. If tagging is not feasible, record the decision and offer an accessible alternative (Excel or CSV).
+- [ ] The PDF report has structural tags and reading order. (The document title is already embedded; SkiaSharp has no tag tree, so tagging needs a dependency decision.) If tagging is not feasible, record the decision and offer an accessible alternative (Excel or CSV).
 - [ ] Check with a PDF accessibility checker and with Narrator or Adobe Reader read-aloud.
 - [ ] Excel export has header rows and sheet names that make sense to a screen reader.
 

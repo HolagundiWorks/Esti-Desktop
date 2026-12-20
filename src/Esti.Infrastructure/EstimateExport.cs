@@ -192,7 +192,7 @@ public static class EstimateExport
     private static void Pdf(Stream stream, string title, string issue, IReadOnlyList<string> headers, List<string[]> rows,
         string[][] abstractRows, string? total, string currency, string[][] cover, string[] detailHeaders, string[][] details)
     {
-        using var document = SKDocument.CreatePdf(stream) ?? throw new IOException("Could not create the PDF.");
+        using var document = SKDocument.CreatePdf(stream, new SKDocumentPdfMetadata { Title = title, Subject = issue, Creator = "ESTI", Producer = "ESTI", Creation = DateTime.UtcNow }) ?? throw new IOException("Could not create the PDF.");
         using var type = SKTypeface.FromFamilyName("Segoe UI");
         using var font = new SKFont(type, 10);
         using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black };

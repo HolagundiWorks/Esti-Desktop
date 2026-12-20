@@ -119,6 +119,8 @@ public sealed class RaBillTests : IDisposable
             var pdf = Path.Combine(directory, $"{report.Tables[0].Title}.pdf");
             Reports.ReportWriter.Write(pdf, report);
             Assert.StartsWith("%PDF-", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(pdf), 0, 5));
+            // The document title is embedded for assistive technology and the window caption of PDF readers.
+            Assert.Contains("/Title", System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(pdf)));
         }
 
         var excel = Path.Combine(directory, "bill.xlsx");
