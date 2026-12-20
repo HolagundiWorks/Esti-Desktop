@@ -43,6 +43,7 @@ public sealed partial class ProjectWindow : Window
     public ProjectWindow()
     {
         InitializeComponent();
+        BuildMenus();
         Title = "ESTI · WinUI 3 preview";
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
@@ -209,11 +210,8 @@ public sealed partial class ProjectWindow : Window
 
     private object? SidebarItem(string? section) => section switch
     {
-        "projects" => ProjectsLink, "materials" => BrandedMaterialsLink,
-        "branded-works" => BrandedWorksLink, "library" => LibraryLink,
-        "Company settings" => CompanyLink, "Clients" => ClientsLink, "Contractors" => ContractorsLink,
-        "rates" => RateCategoryItem, "rate-card-unavailable" => RatesLink, "settings" => Sidebar.SettingsItem,
-        "zoning" => ZoningLink, "support" => SupportLink, _ => HasWorkbook && ProjectTab(section) is not null ? ProjectLink : null
+        "projects" => ProjectsLink, "settings" => Sidebar.SettingsItem, "support" => SupportLink,
+        _ => HasWorkbook && ProjectTab(section) is not null ? ProjectLink : null
     };
 
     private BreadcrumbStep[] ProjectBreadcrumbs()

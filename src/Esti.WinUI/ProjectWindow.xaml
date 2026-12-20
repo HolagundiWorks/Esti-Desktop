@@ -13,6 +13,7 @@
         </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.KeyboardAccelerators>
@@ -26,7 +27,8 @@
         </Grid.KeyboardAccelerators>
         <TitleBar x:Name="ShellTitleBar" Title="ESTI" Visibility="Collapsed"
                   IsPaneToggleButtonVisible="True" PaneToggleRequested="ToggleNavigationPane" />
-        <NavigationView x:Name="Sidebar" Grid.Row="1" PaneDisplayMode="Auto"
+        <MenuBar x:Name="ShellMenu" Grid.Row="1" AutomationProperties.Name="Application menu" />
+        <NavigationView x:Name="Sidebar" Grid.Row="2" PaneDisplayMode="Auto"
                         IsSettingsVisible="True" IsBackButtonVisible="Collapsed"
                         IsPaneToggleButtonVisible="True"
                         CompactModeThresholdWidth="640" ExpandedModeThresholdWidth="880"
@@ -50,59 +52,6 @@
                     <NavigationViewItem.Icon>
                         <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8A5;" />
                     </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItemHeader Content="Office" />
-                <NavigationViewItem x:Name="CompanyLink" Content="Company settings" Tag="Company settings">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE731;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="ClientsLink" Content="Clients" Tag="Clients">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE716;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="ContractorsLink" Content="Contractors" Tag="Contractors">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE77B;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItemHeader Content="Resources" />
-                <NavigationViewItem x:Name="ZoningLink" Content="Zoning" Tag="zoning" Icon="Map" />
-                <NavigationViewItem x:Name="BrandedMaterialsLink" Content="Branded materials" Tag="materials" Icon="Library" />
-                <NavigationViewItem x:Name="BrandedWorksLink" Content="Branded works" Tag="branded-works" Icon="Library" />
-                <NavigationViewItem x:Name="LibraryLink" Content="Resource library" Tag="library" Icon="Library" />
-                <NavigationViewItem x:Name="RatesLink" Content="RateCard" Tag="rates">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE82D;" />
-                    </NavigationViewItem.Icon>
-                    <NavigationViewItem.MenuItems>
-                        <NavigationViewItem x:Name="MaterialsCategory" Content="Materials" Tag="rates:Materials">
-                            <NavigationViewItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE7B8;" />
-                            </NavigationViewItem.Icon>
-                        </NavigationViewItem>
-                        <NavigationViewItem x:Name="WorksCategory" Content="Work items" Tag="rates:Works">
-                            <NavigationViewItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8FD;" />
-                            </NavigationViewItem.Icon>
-                        </NavigationViewItem>
-                        <NavigationViewItem x:Name="NotesCategory" Content="Notes" Tag="rates:Notes">
-                            <NavigationViewItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE70B;" />
-                            </NavigationViewItem.Icon>
-                        </NavigationViewItem>
-                        <NavigationViewItem x:Name="LabourCategory" Content="Labour" Tag="rates:Labour">
-                            <NavigationViewItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE13D;" />
-                            </NavigationViewItem.Icon>
-                        </NavigationViewItem>
-                        <NavigationViewItem x:Name="HireCategory" Content="Hire charges" Tag="rates:Hire charges">
-                            <NavigationViewItem.Icon>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE804;" />
-                            </NavigationViewItem.Icon>
-                        </NavigationViewItem>
-                    </NavigationViewItem.MenuItems>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>

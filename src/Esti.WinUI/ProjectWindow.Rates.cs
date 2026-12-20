@@ -154,12 +154,6 @@ public sealed partial class ProjectWindow
         return box;
     }
 
-    private NavigationViewItem RateCategoryItem => rateCategory switch
-    {
-        "Materials" => MaterialsCategory, "Notes" => NotesCategory, "Labour" => LabourCategory,
-        "Hire charges" => HireCategory, _ => WorksCategory
-    };
-
     private Task ChooseRateCategory(string category)
     {
         rateCategory = category;
@@ -182,7 +176,7 @@ public sealed partial class ProjectWindow
         var query = rateSearch.Text.Trim();
         var notes = rateCategory == "Notes";
         ConfigureRateColumns();
-        MarkRateCategory();
+        RateChapters.IsEnabled = rateCategory is "Works" or "Notes";
         rateWizard!.IsEnabled = version.Frozen is null;
         rateExport!.IsEnabled = version.Frozen is null || rates.HasVersion(version.Frozen.BaseVersion);
         rateMatches = loadedRateRows.Where(row => row.Category == category &&
@@ -194,18 +188,6 @@ public sealed partial class ProjectWindow
         rateEmpty!.Visibility = rateMatches.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         ratePage = 0;
         RenderRatePage();
-    }
-
-    private void MarkRateCategory()
-    {
-        RateChapters.IsEnabled = rateCategory is "Works" or "Notes";
-        // Defer until NavigationView finishes its own selection change, or it can override the category selection.
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            if (activeSection != "rates") return;
-            RatesLink.IsExpanded = true;
-            Sidebar.SelectedItem = RateCategoryItem;
-        });
     }
 
     private void RenderRatePage()

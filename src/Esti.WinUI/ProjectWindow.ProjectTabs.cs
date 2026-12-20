@@ -35,6 +35,7 @@ public sealed partial class ProjectWindow
 
     private void SyncProjectTabs(bool? enabled = null)
     {
+        RefreshMenus();
         if (enabled is { } show) projectTabsEnabled = show;
         var parent = HasWorkbook && projectTabsEnabled ? ProjectTab(activeSection) : null;
         syncingProjectTabs = true;

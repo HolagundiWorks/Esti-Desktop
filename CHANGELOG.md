@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a menu bar (File, Project, Office, Reference, Help). Office and Resources moved out of the sidebar into their menus; the Help menu opens the offline how-to topics.
+
 - PDF reports and estimate exports now embed the document title, subject and creator. Structural tagging needs a PDF library with a tag tree; SkiaSharp does not expose one.
 
 - Updates the Karnataka zoning rules to the latest BYLO set: mixed development (commercial with dwellings) in every authority, road-width and road-line checks for Hospet, Belagavi and Hubballi–Dharwad road bands that are half-open, surveyed net plot area for Kalaburagi and Karnataka General, eight city dwelling profiles, road widening and side naming. The WinUI zoning forms offer mixed development and road-cut inputs (proposed road width or surveyed cut), and BYLO Calc lists the eight city dwelling authorities.
