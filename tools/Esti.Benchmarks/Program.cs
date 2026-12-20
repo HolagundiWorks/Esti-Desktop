@@ -127,6 +127,9 @@ static int CreateReleaseFixture(string path)
 /// <summary>Writes a portable app data folder holding one large estimate, for timing the UI against it.</summary>
 static int SeedApp(string app, Options options)
 {
+    var unitIndex = Array.IndexOf(Environment.GetCommandLineArgs(), "--unit");
+    var unit = unitIndex >= 0 ? Environment.GetCommandLineArgs()[unitIndex + 1] : "m³";
+    var template = unit == "m²" ? "wall" : "column";
     var data = Path.Combine(app, "Data");
     var projects = Path.Combine(app, "Bench projects");
     Directory.CreateDirectory(data);
@@ -134,7 +137,7 @@ static int SeedApp(string app, Options options)
     File.WriteAllText(Path.Combine(app, "ESTI.portable"), "");
     var card = new RateCard(Path.Combine(AppContext.BaseDirectory, "Esti_SOR_CSV"), Path.Combine(data, "RateCards"));
     var pins = card.Rows(RateCard.BundledVersion).Where(row => row.Category == "Works" && row.DisplayWorkItem
-        && row.Get("unit") is "m³" or "m3" && row.Get("rate_inr").Length > 0).Take(40)
+        && (row.Get("unit") == unit || unit == "m³" && row.Get("unit") == "m3") && row.Get("rate_inr").Length > 0).Take(40)
         .Select(row => RateCard.EstimateWork(row, RateCard.BundledVersion)).ToArray();
     var store = new SqliteProjectWorkbook();
     var path = Path.Combine(projects, "Benchmark project.esti");
@@ -146,7 +149,7 @@ static int SeedApp(string app, Options options)
     store.SaveDraft(path, project.Id, estimate.Id, draft with { Items = Enumerable.Range(0, options.Items).Select(index =>
     {
         var pin = pins[index % pins.Length];
-        return new DraftItem($"i{index}", "Civil", $"Chapter {index % 12}", $"Item {index}", "column", pin.Id, pin.Version,
+        return new DraftItem($"i{index}", "Civil", $"Chapter {index % 12}", $"Item {index}", template, pin.Id, pin.Version,
             Enumerable.Range(0, options.Rows).Select(row => new MeasurementRow($"r{row}", $"Row {row}", false, "1", "2.5", "0.45", "3.15", "", "")).ToArray());
     }).ToArray() });
     new SqliteProjectHistory(Path.Combine(data, "preferences.sqlite")).Record(new Esti.Application.RecentProject(path, project.Id, project.Details.Name));
