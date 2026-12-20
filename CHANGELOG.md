@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Adds **Drawings and takeoff** to the WinUI measurement book: register, PDF calibration, DXF units, length, area and count takeoff linked to work items.
 - Adds assembly editing to the WinUI measurement book.
 - Prices are in Indian rupees only and show the rupee symbol (₹); the currency field is gone from the pricing editor and the SOR import. See ADR 0023.
 - Adds a **Resource library** page to the WinUI Resources navigation for publishing definitions and versions and importing SOR CSV schedules.

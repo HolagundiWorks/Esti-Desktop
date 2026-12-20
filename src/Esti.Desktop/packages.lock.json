@@ -187,7 +187,7 @@
       "esti.application": {
         "type": "Project",
         "dependencies": {
-          "Esti.Domain": "[1.0.0, )"
+          "Esti.Domain": "[1.0.2-beta.8, )"
         }
       },
       "esti.domain": {
@@ -198,8 +198,10 @@
         "dependencies": {
           "ClosedXML": "[0.105.1, )",
           "Dapper": "[2.1.100, )",
-          "Esti.Application": "[1.0.0, )",
+          "Esti.Application": "[1.0.2-beta.8, )",
           "Microsoft.Data.Sqlite": "[10.0.15, )",
+          "PDFtoImage": "[5.4.0, )",
+          "PdfPig": "[0.1.16, )",
           "SkiaSharp": "[4.150.1, )"
         }
       },

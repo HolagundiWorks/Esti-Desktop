@@ -176,6 +176,7 @@ public sealed partial class ProjectWindow
         {
             if (versionPicker.SelectedItem is string choice) rateVersion = choice;
         };
+        page.Children.Add(Action("Drawings and takeoff", () => { ShowDrawings(estimate); return Task.CompletedTask; }));
         if (draft.Items.Count > 0) page.Children.Add(book.View);
         if (draft.Items.Count == 0) page.Children.Add(Label("No work items yet. Add a custom item below."));
         if (focusWorkItem && book.FirstInput(selected) is { } first) FocusWhenLoaded(first);

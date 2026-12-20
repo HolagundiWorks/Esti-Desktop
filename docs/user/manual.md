@@ -311,6 +311,8 @@ Excel reports use one sheet per table, with number formats, a frozen header and 
 
 In **Measurements**, under an area or volume item choose **Add assembly** or **Edit assembly**. The wall template provides a starting graph. Edit the input values and dependencies, select an output node and preview the result. Name each node's inputs by node ID; **Preview** lists every calculated value. **Apply assembly** produces one measurement row and keeps its ID when the graph changes. Use **Export template** and **Import template** to share a versioned assembly.
 
+**Drawings and takeoff.** On **Measurements** choose **Drawings and takeoff**. Open **Import a drawing**, enter a number and title, and import a PDF or DXF; importing an existing number creates its next revision. For a PDF page, enter a known length in metres, choose **Calibrate page** and click its two ends. For a DXF, confirm the drawing units. Choose Length, Area or Count, then click points or select a vector path, use **Preview quantity**, pick a work item measured in the same unit, and choose **Link to work item** to add a measurement row that keeps the drawing evidence.
+
 ## Review issues and exchange projects
 
 Open an approved revision in **Pricing and issue** and use **Review approved revision** to view approval history, compare two frozen issues or import tender rates. Tender CSV starts with `ItemId,Rate`. Copy item IDs from the approved BOQ, use the issue currency and pricing unit, and enter plain decimal rates. The review flags missing and unmatched entries. **Export review** saves the result as JSON.

@@ -4,6 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="ClosedXML" />
+    <PackageReference Include="PDFtoImage" />
+    <PackageReference Include="PdfPig" />
     <PackageReference Include="SkiaSharp" />
     <ProjectReference Include="../Esti.Application/Esti.Application.csproj" />
   </ItemGroup>
