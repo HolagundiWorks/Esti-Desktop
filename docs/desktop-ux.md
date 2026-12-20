@@ -8,7 +8,7 @@ The preview uses the stock WinUI TitleBar on Windows configurations that support
 
 The Projects page offers New project, Open project and Open as read-only, a shortcut back to the open project with Close project, the recent-project list, and a Restore group with Restore backup and Restore project package. Project details shows Edit project details, Save project as and Close project, and a Backup and exchange group with Create backup, Export project package and the pinned-resource export and import. Read-only workbooks hide the commands that write. Each editor has its own save button. Ctrl+S uses the same validation and save operation as the current project details, estimate, measurement, rate analysis, or agreement editor.
 
-The title bar shows the ESTI title, with the File, Project, Office, Reference and Help menus below it. There is no side panel: the menus and the project tabs provide navigation, and **Ctrl+,** opens Settings. F6 moves focus into the workspace.
+The title bar shows the ESTI title, with the File, Project, Office, Reference and Help menus below it. There is no side panel: the menus and the project tabs provide navigation, and **Ctrl+,** opens Settings. F6 moves focus into the workspace. Office and Reference pages show their sections as tabs, and RateCard shows its categories as a second row of tabs.
 
 Nested workspaces show a breadcrumb trail above the workspace. Select an ancestor to return to it. The app asks whether to discard unsaved edits before leaving an editor.
 

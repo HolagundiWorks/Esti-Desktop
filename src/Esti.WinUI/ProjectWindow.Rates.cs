@@ -157,7 +157,7 @@ public sealed partial class ProjectWindow
     private Task ChooseRateCategory(string category)
     {
         rateCategory = category;
-        if (activeSection == "rates") RenderRates();
+        if (activeSection == "rates") { RenderRates(); SyncProjectTabs(); }
         else ShowRateCard();
         return Task.CompletedTask;
     }

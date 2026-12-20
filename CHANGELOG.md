@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Office and Reference pages now show their sub-items as tabs (Company settings, Clients, Contractors; Zoning, Branded materials, Branded works, Resource library, RateCard with its category tabs). The menu entries still open the same pages.
+
 - Removed the side panel. Navigation is through the menu bar and project tabs; Ctrl+, opens Settings.
 
 - Zoning reference now includes Kalaburagi and Karnataka General. Added the coverlet coverage collector (ADR 0025).

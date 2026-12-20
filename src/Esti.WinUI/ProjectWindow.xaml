@@ -114,6 +114,34 @@
                         <TabViewItem Header="Measurements" Tag="draft" IsClosable="False" />
                         <TabViewItem Header="Pricing and issue" Tag="price" IsClosable="False" />
                     </TabView>
+                    <TabView x:Name="OfficeTabs" Margin="12,4,12,0" Visibility="Collapsed"
+                             IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
+                             TabWidthMode="SizeToContent" SelectionChanged="SelectTopTab"
+                             AutomationProperties.Name="Office">
+                        <TabViewItem Header="Company settings" Tag="Company settings" IsClosable="False" />
+                        <TabViewItem Header="Clients" Tag="Clients" IsClosable="False" />
+                        <TabViewItem Header="Contractors" Tag="Contractors" IsClosable="False" />
+                    </TabView>
+                    <TabView x:Name="ReferenceTabs" Margin="12,4,12,0" Visibility="Collapsed"
+                             IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
+                             TabWidthMode="SizeToContent" SelectionChanged="SelectTopTab"
+                             AutomationProperties.Name="Reference">
+                        <TabViewItem Header="Zoning" Tag="zoning" IsClosable="False" />
+                        <TabViewItem Header="Branded materials" Tag="materials" IsClosable="False" />
+                        <TabViewItem Header="Branded works" Tag="branded-works" IsClosable="False" />
+                        <TabViewItem Header="Resource library" Tag="library" IsClosable="False" />
+                        <TabViewItem Header="RateCard" Tag="rates" IsClosable="False" />
+                    </TabView>
+                    <TabView x:Name="RateTabs" Margin="12,2,12,0" Visibility="Collapsed"
+                             IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
+                             TabWidthMode="SizeToContent" SelectionChanged="SelectTopTab"
+                             AutomationProperties.Name="RateCard categories">
+                        <TabViewItem Header="Materials" Tag="rates:Materials" IsClosable="False" />
+                        <TabViewItem Header="Work items" Tag="rates:Works" IsClosable="False" />
+                        <TabViewItem Header="Notes" Tag="rates:Notes" IsClosable="False" />
+                        <TabViewItem Header="Labour" Tag="rates:Labour" IsClosable="False" />
+                        <TabViewItem Header="Hire charges" Tag="rates:Hire charges" IsClosable="False" />
+                    </TabView>
                 </StackPanel>
                 <ContentControl x:Name="Workspace" Grid.Row="1"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"

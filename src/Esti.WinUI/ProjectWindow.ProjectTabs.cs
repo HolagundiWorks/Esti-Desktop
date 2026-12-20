@@ -45,6 +45,14 @@ public sealed partial class ProjectWindow
             Select(DesignTabs, parent == "levels" ? activeSection == "specifications" ? "elements" : activeSection : null);
             Select(ContractTabs, parent == "agreement" ? activeSection == "bill" ? "billing" : activeSection : null);
             Select(EstimateTabs, parent == "estimates" ? EstimateTab : null);
+            Select(OfficeTabs, activeSection is "Company settings" or "Clients" or "Contractors" ? activeSection : null);
+            var reference = activeSection switch
+            {
+                "zoning" => "zoning", "materials" => "materials", "branded-works" => "branded-works", "library" => "library",
+                "rates" or "rate-card-unavailable" => "rates", _ => null
+            };
+            Select(ReferenceTabs, reference);
+            Select(RateTabs, activeSection == "rates" ? $"rates:{rateCategory}" : null);
         }
         finally { syncingProjectTabs = false; }
 
@@ -68,6 +76,13 @@ public sealed partial class ProjectWindow
             else if (section == "draft") ShowDraft(estimate);
             else ShowPrice(estimate);
         });
+    }
+
+    private async void SelectTopTab(object sender, SelectionChangedEventArgs args)
+    {
+        if (syncingProjectTabs || sender is not TabView tabs || tabs.SelectedItem is not TabViewItem { Tag: string section }) return;
+        if (busy) { SyncProjectTabs(); return; }
+        await NavigateToSection(section);
     }
 
     private async void SelectProjectTab(object sender, SelectionChangedEventArgs args)
