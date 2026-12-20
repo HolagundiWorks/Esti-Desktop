@@ -17,4 +17,15 @@ Direct NuGet dependencies are declared in `Directory.Packages.props`. Resolved d
 | Microsoft.NET.Test.Sdk | MIT |
 | xunit, xunit.runner.visualstudio | Apache-2.0 |
 
+Resolved transitive and native components, with the licence each NuGet package declares (checked 2026-12-20 against the locked graph):
+
+| Component | Declared licence |
+| --- | --- |
+| SQLitePCLRaw (bundle, core, provider, native e_sqlite3 library) | Apache-2.0. The SQLite engine it wraps is public domain. |
+| PDFium native libraries from `bblanchon.PDFium.*` (used by PDFtoImage) | Apache-2.0 package licence. The bundled upstream PDFium licence files ship with the package. |
+| HarfBuzzSharp and HarfBuzzSharp.NativeAssets.Win32 | MIT |
+| SixLabors.Fonts 1.0.0 (used by ClosedXML) | Apache-2.0 |
+| Microsoft Windows App SDK component packages, Microsoft.Web.WebView2, Microsoft.Windows.AI.MachineLearning, Windows SDK build tools | Microsoft licence terms bundled in each package. The installer copies each package licence file into `licenses/`. |
+| All other resolved packages (Microsoft.Extensions.*, System.*, ClosedXML helpers) | MIT |
+
 The installer build generates an SBOM from the locked dependency graph. Complete transitive and native redistribution review remains a public release gate.

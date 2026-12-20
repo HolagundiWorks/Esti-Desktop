@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refreshed the win-x64 package lock files so locked-mode restore passes with PDFtoImage and PdfPig; added the installer LegalCopyright key and a resolved-component licence table to the notices.
+
 - Decided to keep untagged PDF reports (ADR 0024). The manual now points to the Excel and CSV exports as the accessible formats.
 
 - Added a menu bar (File, Project, Office, Reference, Help). Office and Resources moved out of the sidebar into their menus; the Help menu opens the offline how-to topics.

@@ -168,6 +168,30 @@ public sealed class IssueAndTakeoffTests : IDisposable
         new(id,1,id,unit,catalogue,"Fixture","Synthetic","Synthetic","") { Currency="INR",Rate=rate };
 
     [Fact]
+    public void ExcelEstimateSheetsHaveNamesAndCompleteHeaderRows()
+    {
+        var rate = Resource("screen", "Fixture", "sqft", "100");
+        var item = Item("area") with { ResourceId = rate.Id, ResourceVersion = rate.Version,
+            Rows = [new("r", "Screen", false, "1", "6", "", "", "", "")] };
+        var path = Path.Combine(directory, "headers.xlsx");
+        EstimateExport.Write(path, "Estimate", "APPROVED", EstimatePricing.Calculate(new(0, [item]), [rate]), true);
+        using var workbook = new XLWorkbook(path);
+        Assert.NotEmpty(workbook.Worksheets);
+        foreach (var sheet in workbook.Worksheets)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(sheet.Name));
+            var header = sheet.RowsUsed().Skip(1).FirstOrDefault(row => row.CellsUsed().Count() >= 3)
+                ?? throw new Xunit.Sdk.XunitException($"Sheet {sheet.Name} has no header row.");
+            var width = sheet.LastColumnUsed()!.ColumnNumber();
+            for (var column = 1; column <= width; column++)
+            {
+                var cell = header.Cell(column);
+                Assert.False(cell.IsEmpty() || cell.DataType != XLDataType.Text, $"{sheet.Name} header column {column} is empty or not text.");
+            }
+        }
+    }
+
+    [Fact]
     public void ExcelEstimateShowsConvertedBillingQuantityBesideTheRate()
     {
         var rate = Resource("screen", "Fixture", "sqft", "100");

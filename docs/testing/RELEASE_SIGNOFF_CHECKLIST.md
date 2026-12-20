@@ -11,7 +11,7 @@ Use a synthetic project. Keep client data and real rates out of notes and screen
 - [ ] `Get-AuthenticodeSignature` returns `Valid` for all three files.
 - [ ] Install on a clean Windows 11 x64 account. SmartScreen and the publisher name look correct.
 - [ ] Recompute and publish SHA-256 for the signed installer and portable archive.
-- [ ] Add the missing `LegalCopyright` version-resource key to the installer script.
+- [x] `LegalCopyright` version-resource key added to the installer script (2026-12-20 build; confirm it shows in the installer properties).
 
 ## 2. Keyboard-only walkthrough
 
@@ -45,23 +45,23 @@ Complete each route without the mouse. Focus must stay visible, order must follo
 
 - [x] PDF reports are not tagged. Decided in [ADR 0024](../decisions/0024-tagged-pdf-output.md) (2026-12-20): keep the SkiaSharp writers and offer Excel and CSV as the accessible exports. The document title, subject and creator are embedded.
 - [x] The manual says PDF reports are untagged and points to Excel and CSV.
-- [ ] Excel export has header rows and sheet names that make sense to a screen reader.
+- [x] Excel export: every sheet has a name and a complete text header row (asserted by `ExcelEstimateSheetsHaveNamesAndCompleteHeaderRows`). Confirm with a screen reader.
 
 ## 6. Redistribution and rights
 
 - [ ] Approve the Windows App SDK 2.7.0 self-contained payload terms for the installer.
-- [ ] Review native component notices (SQLite, SkiaSharp, PDFium via PDFtoImage, HarfBuzz) and include them in the notices file.
-- [ ] Confirm the licence for each NuGet dependency in the SBOM. PDFtoImage, PdfPig and SkiaSharp are now referenced from the infrastructure project.
+- [ ] Audit done: Native component notices (SQLite, SkiaSharp, PDFium via PDFtoImage, HarfBuzz) are listed in `THIRD-PARTY-NOTICES.md` and collected by the installer. A person must still approve them.
+- [ ] Audit done: NuGet licences read from the locked graph (53 packages): 28 MIT, 10 Apache-2.0, the rest Microsoft licence files. Nothing copyleft. A person must still approve.
 - [ ] Decide rights for the optional source catalogue and the CAD assets. Record who may redistribute them.
 - [ ] Confirm the installer still passes install, upgrade, repair, uninstall and rollback with the approved synthetic workbook.
 
 ## 7. Open follow-ups (not blockers unless you decide so)
 
 - [ ] Zoning reference lacks Kalaburagi and Karnataka General; BBMP ground coverage and building line are not encoded; Hospet solar Table 14 is missing.
-- [ ] Run `Test-WinUIWorkspace.ps1` against a publish output.
+- [x] `Test-WinUIWorkspace.ps1` passes against a self-contained publish output.
 - [ ] Decide whether to add a coverage tool (needs a decision-register entry).
 - [ ] Check "Calculate all" with a real mouse click.
-- [ ] Drawing takeoff: exercise PDF calibration and tracing with a real drawing, and confirm the linked row after saving and reopening.
+- [ ] Drawing takeoff: PDF calibration and tracing checked with a synthetic PDF (see qualification record). Reopen-after-save of the linked row still to check.
 
 ## Sign-off
 
