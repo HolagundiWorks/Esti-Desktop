@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Standard input widths in the shared grid, so numbers and dates no longer stretch across a wide window. Project zoning and Scope of work open read-only with an Edit command and a Cancel and Save bar while editing.
+
 - Inputs, dropdowns, list rows and buttons are more compact. Fixed light-theme defects: selected radio buttons, checked boxes, toggles and sliders now use Carbon blue instead of the system accent colour, and button icons no longer disappear on light backgrounds. Fixed road-frontage side labels wrapping in the zoning pages and gave the element family picker a minimum width.
 
 - Tighter, more compact interface: Compact density is now the default, spacing steps and the type scale are smaller (body 13, title 18, section 15), and tabs, breadcrumbs and bands use less height. Density remains selectable in Settings.

@@ -699,7 +699,7 @@ public sealed partial class ProjectWindow : Window
     {
         var column = new Grid { ColumnDefinitions =
         {
-            new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 680 },
+            new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = Math.Min(FieldWidth.Readable, FieldWidth.For(field)) },
             new ColumnDefinition { Width = new GridLength(0, GridUnitType.Auto) }
         } };
         column.Children.Add(field);

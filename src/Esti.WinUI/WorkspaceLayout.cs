@@ -68,6 +68,7 @@ internal sealed class WorkspaceGrid(WorkspaceComposition composition, double row
                 rowHeight = 0;
             }
             var cellWidth = span == columns ? width : span * columnWidth + (span - 1) * WorkspaceSpacing.Gutter;
+            if (double.IsFinite(cellWidth)) cellWidth = Math.Min(cellWidth, FieldWidth.For(child));
             var x = position == 0 ? 0 : position * (columnWidth + WorkspaceSpacing.Gutter);
             if (arrange) child.Arrange(new Rect(x, y, cellWidth, child.DesiredSize.Height));
             else child.Measure(new Size(cellWidth, double.PositiveInfinity));
@@ -77,5 +78,46 @@ internal sealed class WorkspaceGrid(WorkspaceComposition composition, double row
             index++;
         }
         return new Size(double.IsFinite(width) ? width : contentWidth, y + rowHeight);
+    }
+}
+
+// Standard input widths. A field fills its grid cell only up to the width its content needs, so numbers and dates do
+// not stretch across a wide window. Controls that set their own Width or MaxWidth keep it.
+internal static class FieldWidth
+{
+    public const double Short = 160;
+    public const double Standard = 320;
+    public const double Wide = 480;
+    public const double Readable = 680;
+
+    private static readonly string[] ShortWords =
+        ["number", "no.", "code", "date", "rate", "amount", "area", "height", "depth", "width", "length", "level", "nos",
+         "quantity", "qty", "year", "pin", "phone", "gstin", "pan", "percent", "%", "(m)", "(m²)", "(m³)", "(mm)", "(kg)", "(₹)"];
+
+    public static double For(UIElement element)
+    {
+        if (element is not FrameworkElement field) return double.PositiveInfinity;
+        if (!double.IsNaN(field.Width) || !double.IsInfinity(field.MaxWidth)) return double.PositiveInfinity;
+        return field switch
+        {
+            TextBox { AcceptsReturn: true } => Readable,
+            TextBox box => FitLabel(Classify(box.Header as string), box.Header as string),
+            ComboBox combo => FitLabel(Standard, combo.Header as string),
+            NumberBox number => FitLabel(Short, number.Header as string),
+            CalendarDatePicker or DatePicker or TimePicker => Short,
+            PasswordBox => Standard,
+            _ => double.PositiveInfinity
+        };
+    }
+
+    // A label should not wrap inside a narrow field, so a field is at least as wide as its label, up to the standard width.
+    private static double FitLabel(double width, string? header) =>
+        string.IsNullOrWhiteSpace(header) ? width : Math.Max(width, Math.Min(Standard, header.Length * 7.5 + 8));
+
+    private static double Classify(string? header)
+    {
+        if (string.IsNullOrWhiteSpace(header)) return Wide;
+        var text = header.ToLowerInvariant();
+        return ShortWords.Any(text.Contains) ? Short : Wide;
     }
 }

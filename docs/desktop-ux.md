@@ -90,3 +90,9 @@ Plan for a menu, primary navigation, document tabs, contextual toolbar, optional
 Scope commands to the active document and preserve normal text editing. The measurement grid needs virtual rows and columns, visible frozen headers, resize, grouping, range selection, a formula bar, TSV clipboard support, fill-down and actionable cell-level validation. Computed cells display their provenance and have a readable reason for being read-only. Verify keyboard-only completion, focus visibility and restoration, UI Automation names and roles, high contrast, text scaling and DPI behavior. Use text or accessible status announcements alongside color.
 
 The shipped shell exposes project details, an Estimates tab and backup commands. The larger workspaces and component states above are implementation targets.
+
+## Field widths, view and edit, and command placement
+
+Inputs use standard widths inside the shared grid: 160 DIP for numbers, dates and codes, 320 for choices and standard text, 480 for names and other single-line text, and the readable form width of 680 for multi-line text. A field is never narrower than its label (up to 320), so labels do not wrap. A control that sets its own width keeps it.
+
+A saved record that is edited in place opens read-only. Its Edit command is the first command under the page heading. Choosing it unlocks the inputs and shows the persistent bottom-right action bar with Cancel before the save commands and the primary save last. Cancel reloads the saved values after the unsaved-edit check, and saving returns the page to read-only. Project details, Office records, Building and levels, Scope of work and Project zoning follow this pattern. Creation commands stay at the top of the page, and the action bar is hidden while a page is read-only.

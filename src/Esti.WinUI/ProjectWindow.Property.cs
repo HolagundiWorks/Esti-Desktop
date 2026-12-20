@@ -98,6 +98,16 @@ public sealed partial class ProjectWindow
             _ => HospetZoningWindow.CreateContent(AppWindow.Id, projectDetails: current.Details,
                 bindEditor: (read, changed, accept) => Bind(p => p with { Zoning = read() }, changed, accept))
         };
+        var edit = UseViewMode(view, "Edit project zoning", () => { ShowProjectZoning(); return Task.CompletedTask; });
+        if (edit is not null)
+        {
+            authority.Margin = new Microsoft.UI.Xaml.Thickness(WorkspaceSpacing.Padding, 0, WorkspaceSpacing.Padding, 0);
+            var header = new StackPanel { Spacing = WorkspaceSpacing.Related, Margin = new Microsoft.UI.Xaml.Thickness(0, 0, 0, WorkspaceSpacing.Related) };
+            layout.Children.Remove(authority);
+            header.Children.Add(authority);
+            header.Children.Add(new StackPanel { Margin = new Microsoft.UI.Xaml.Thickness(WorkspaceSpacing.Padding, 0, 0, 0), Children = { edit } });
+            layout.Children.Add(header);
+        }
         Grid.SetRow(view, 1);
         layout.Children.Add(view);
         Workspace.Content = layout;
@@ -111,6 +121,7 @@ public sealed partial class ProjectWindow
                 var profile = apply(project!.Details.Profile);
                 project = workbook.Save(path, project with { Details = project.Details with { Profile = profile } });
                 accept();
+                ShowProjectZoning();
                 ReportStatus("Project zoning saved.");
                 return Task.CompletedTask;
             };
