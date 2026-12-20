@@ -1,6 +1,6 @@
 # ADR 0024 Tagged PDF output
 
-Proposed. Not adopted. No dependency has been added to the repository.
+Accepted (2026-12-20): option A. Keep the current SkiaSharp PDF writers and add no dependency. PDF reports carry a title, subject and creator but no structure tree, and the Excel and CSV exports are the accessible formats.
 
 ## Context
 
@@ -31,7 +31,11 @@ A scratch console project outside the repository (PDFsharp 6.2.4, IBM Plex Sans 
 - PDFsharp 6.2.4 pulls `System.Security.Cryptography.Pkcs` 8.0.1, which NuGet flags with a moderate and a high advisory (NU1902, NU1903). Adoption must override it to a patched version, or the dependency scan gate fails.
 - Text layout, wrapping and pagination are manual in PDFsharp, as they are today with SkiaSharp, so the rewrite is a port of the existing layout code, not a new layout engine.
 
-## Proposed decision
+## Decision
+
+The owner chose option A. The spike below stays as evidence if the choice is revisited.
+
+## Conditions for revisiting option B
 
 Finish the spike on option B (6.2.x only) before deciding. Adopt it only if all of these hold:
 
@@ -42,9 +46,14 @@ Finish the spike on option B (6.2.x only) before deciding. Adopt it only if all 
 5. The package, its transitive packages and any native files have licences that allow redistribution in the installer, and the SBOM and notices list them.
 6. The vulnerable `System.Security.Cryptography.Pkcs` transitive reference is overridden and `dotnet list package --vulnerable` is clean.
 
-If the spike fails, record that and choose option A, documenting that PDF reports are not tagged and pointing users to the Excel and CSV exports. Reject C and D unless the owner accepts their licence terms. Do not move PDFsharp to 6.5 or later without accepting its AGPL or commercial terms.
+Reject C and D unless the owner accepts their licence terms. Do not move PDFsharp to 6.5 or later without accepting its AGPL or commercial terms.
 
-## Consequences if B is adopted
+## Consequences of option A
+
+- PDF reports are not tagged, so they do not meet PDF/UA. Say so in the manual and the sign-off checklist, and point users to the Excel and CSV exports.
+- No change to the writers, the dependency audit or the notices file.
+
+## Consequences if B were adopted later
 
 - Both writers move to one shared tagged writer so reports and estimate exports stay consistent.
 - Existing PDF layout tests change from "starts with %PDF" to structure assertions.

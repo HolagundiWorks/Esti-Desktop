@@ -43,8 +43,8 @@ Complete each route without the mouse. Focus must stay visible, order must follo
 
 ## 5. Accessible exports
 
-- [ ] The PDF report has structural tags and reading order. (The document title is already embedded; SkiaSharp has no tag tree, so tagging needs a dependency decision.) If tagging is not feasible, record the decision and offer an accessible alternative (Excel or CSV).
-- [ ] Check with a PDF accessibility checker and with Narrator or Adobe Reader read-aloud.
+- [x] PDF reports are not tagged. Decided in [ADR 0024](../decisions/0024-tagged-pdf-output.md) (2026-12-20): keep the SkiaSharp writers and offer Excel and CSV as the accessible exports. The document title, subject and creator are embedded.
+- [x] The manual says PDF reports are untagged and points to Excel and CSV.
 - [ ] Excel export has header rows and sheet names that make sense to a screen reader.
 
 ## 6. Redistribution and rights

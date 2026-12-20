@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Decided to keep untagged PDF reports (ADR 0024). The manual now points to the Excel and CSV exports as the accessible formats.
+
 - Added a menu bar (File, Project, Office, Reference, Help). Office and Resources moved out of the sidebar into their menus; the Help menu opens the offline how-to topics.
 
 - PDF reports and estimate exports now embed the document title, subject and creator. Structural tagging needs a PDF library with a tag tree; SkiaSharp does not expose one.

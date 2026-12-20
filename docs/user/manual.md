@@ -296,6 +296,8 @@ Estimates, RA bills and agreement schedules export to Excel (.xlsx) and PDF. Eac
 
 - **Estimate:** bill of quantities grouped by package and chapter, with rate, amount and total when priced. Then the abstract and the measurement book, with Nos, length, breadth, height or depth, and quantity, deductions shown as Less, and a net per item.
 - **RA bill:** from the bill page, **Export to Excel…** or **Export to PDF…**. The abstract shows previous, this-bill and up-to-date quantities and amounts with totals, followed by the bill's measurements. A draft exports what is on screen and is marked DRAFT.
+
+**Accessibility of exports:** PDF reports are not tagged for screen readers. For an accessible copy, use the Excel or CSV export of the same estimate or bill.
 - **Agreement schedule:** from the Agreement page. It lists each work's code, full specification, unit, SOR rate and agreed rate. A draft is marked DRAFT.
 
 Excel reports use one sheet per table, with number formats, a frozen header and landscape fit-to-width printing. Text such as `=1+2` stays text and never becomes a formula. PDFs are A4 landscape, with the table header repeated on each page and page numbers. After saving, ESTI offers to open the file.
