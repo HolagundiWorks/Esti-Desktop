@@ -223,6 +223,36 @@ public sealed partial class ProjectWindow
             existing?.ApprovedSegmentsMetres is { } saved ? string.Join("; ", saved.Select(value => Format(value))) : "");
         var spacing = AddText(detail, "Approved spacing zones (optional, length@spacing in metres, separated by semicolons)",
             existing?.ApprovedSpacingZones is { } savedZones ? string.Join("; ", savedZones.Select(zone => $"{Format(zone.LengthMetres)}@{Format(zone.SpacingMetres)}")) : "");
+        // IS helpers fill fields the approved detailing has not supplied. They never overwrite a value without a click.
+        var helpers = WorkspaceSection("IS rules (proposed, D-13)");
+        page.Children.Add(helpers);
+        var lapFields = FormFields(helpers);
+        var concreteGrade = new ComboBox { Header = "Concrete grade (M)", ItemsSource = IsReinforcementDetailing.ConcreteGrades, SelectedItem = 25 };
+        var lapCondition = new ComboBox { Header = "Lap condition", ItemsSource = Enum.GetValues<LapCondition>(), SelectedIndex = 0 };
+        var lapCount = AddText(lapFields, "Laps per bar", "1");
+        lapFields.Children.Insert(0, concreteGrade);
+        lapFields.Children.Insert(1, lapCondition);
+        SteelGrade? SteelByName()
+        {
+            static string Key(string name) => name.Split('(')[0].Replace(" ", "").ToUpperInvariant();
+            return IsReinforcementDetailing.SteelGrades.FirstOrDefault(item => Key(item.Name) == Key(grade.Text));
+        }
+        helpers.Children.Add(Actions(
+            Action("Fill unit mass from IS 1786", () =>
+            {
+                mass.Text = Math.Round(IsReinforcementDetailing.UnitMass(ReadDecimal(diameter)), 3).ToString(CultureInfo.CurrentCulture);
+                return Task.CompletedTask;
+            }),
+            Action("Add IS lap allowance to cutting length", () =>
+            {
+                var steel = SteelByName() ?? throw new ArgumentException("Enter a steel grade the IS rules know, such as Fe 500 or Fe 415.");
+                if (!int.TryParse(lapCount.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var laps) || laps is < 1 or > 10)
+                    throw new ArgumentException("Enter 1 to 10 laps per bar.");
+                var lap = IsReinforcementDetailing.LapLength(ReadDecimal(diameter), steel, (int)concreteGrade.SelectedItem, (LapCondition)lapCondition.SelectedItem);
+                length.Text = (ReadDecimal(length) + laps * Math.Round(lap) / 1000m).ToString(CultureInfo.CurrentCulture);
+                ReportStatus($"Added {laps} × {Math.Round(lap)} mm of lap to the cutting length.");
+                return Task.CompletedTask;
+            })));
         var dirty = false;
         foreach (var field in new[] { reference, mark, grade, shape, diameter, length, segments, adjustment, count, mass, spacing })
             field.TextChanged += (_, _) => dirty = true;

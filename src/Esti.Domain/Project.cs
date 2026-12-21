@@ -66,6 +66,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public IReadOnlyList<string>? CadTakeoffImports { get; init; }
     /// <summary>Drawing identities of the CAD takeoffs already imported, so a changed file is recognised as a revision.</summary>
     public IReadOnlyList<string>? CadTakeoffDrawings { get; init; }
+    /// <summary>BIS standards (numbers from <see cref="IsMaterialStandards"/>) the project's material specifications adopt.</summary>
+    public IReadOnlyList<string>? AdoptedStandards { get; init; }
     public DateTimeOffset? SpecificationsFrozenAt { get; init; }
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
     public ProjectPartyDetails? ContractorDirectoryDetails { get; init; }
@@ -95,6 +97,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             RoomFinishes = RoomFinish.Validate(RoomFinishes, BuildingSetup),
             CadTakeoffImports = CadTakeoffImports,
             CadTakeoffDrawings = CadTakeoffDrawings,
+            AdoptedStandards = ValidateStandards(AdoptedStandards),
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),
@@ -102,6 +105,15 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             PreparedByDetails = PreparedByDetails,
             CheckedByDetails = CheckedByDetails
         };
+
+    private static IReadOnlyList<string>? ValidateStandards(IReadOnlyList<string>? numbers)
+    {
+        if (numbers is null) return null;
+        if (numbers.Count > IsMaterialStandards.All.Count || numbers.Distinct(StringComparer.Ordinal).Count() != numbers.Count ||
+            numbers.Any(number => IsMaterialStandards.All.All(item => item.Number != number)))
+            throw new ArgumentException("Choose each adopted standard once, from the IS standards list.");
+        return numbers;
+    }
 
     private IReadOnlyList<MeasuredElement>? ValidateMeasuredElements()
     {

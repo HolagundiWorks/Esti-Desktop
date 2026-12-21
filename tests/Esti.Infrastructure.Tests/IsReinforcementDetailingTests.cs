@@ -1,4 +1,5 @@
 using Esti.Domain;
+using Esti.Infrastructure;
 using Xunit;
 
 namespace Esti.Infrastructure.Tests;
@@ -85,5 +86,57 @@ public sealed class IsMaterialStandardsTests
         Assert.Contains(IsMaterialStandards.Find("reinforcement", "deformed"), item => item.Number == "IS 1786:2008");
         Assert.Empty(IsMaterialStandards.Find("Cement", "deformed"));
         Assert.Equal(IsMaterialStandards.All.Count, IsMaterialStandards.Find(null, "").Count);
+    }
+}
+
+public sealed class AdoptedStandardsTests
+{
+    private static ProjectProfile Profile(params string[] numbers) => new() { AdoptedStandards = numbers };
+
+    [Fact]
+    public void AdoptedStandardsMustBeListedAndUnique()
+    {
+        Assert.Equal(["IS 269:2015", "IS 1786:2008"], Profile("IS 269:2015", "IS 1786:2008").Trimmed().AdoptedStandards);
+        Assert.Throws<ArgumentException>(() => Profile("IS 999999:2000").Trimmed());
+        Assert.Throws<ArgumentException>(() => Profile("IS 269:2015", "IS 269:2015").Trimmed());
+        Assert.Null(new ProjectProfile().Trimmed().AdoptedStandards);
+    }
+
+    [Fact]
+    public void AdoptedStandardsSurviveSavingTheProject()
+    {
+        var root = Directory.CreateTempSubdirectory("esti-standards-");
+        try
+        {
+            var store = new SqliteProjectWorkbook();
+            var path = Path.Combine(root.FullName, "p.esti");
+            var created = store.Create(path, new("P", "Fixture", "", ""));
+            store.Save(path, created with { Details = created.Details with { Profile = Profile("IS 456:2000") } });
+            Assert.Equal(["IS 456:2000"], store.Open(path).Details.Profile.AdoptedStandards);
+        }
+        finally { root.Delete(recursive: true); }
+    }
+}
+
+public sealed class AdoptedStandardsReportTests
+{
+    private static string Csv(ProjectProfile profile)
+    {
+        var details = new ProjectDetails("P-1", "Synthetic", "Site", "Client") { Profile = profile };
+        var context = new EstimateExport.ReportContext(details, new("Estimate", EstimateType.Detailed, ""), new DraftEstimate(0, []));
+        var path = Path.Combine(Path.GetTempPath(), $"esti-cover-{Guid.NewGuid():N}.csv");
+        try
+        {
+            EstimateExport.Write(path, "Estimate", "DRAFT", EstimatePricing.Calculate(new(0, []), []), false, context);
+            return File.ReadAllText(path);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void TheExportCoverListsTheAdoptedStandardsAndOmitsThemWhenThereAreNone()
+    {
+        Assert.Contains("IS 269:2015; IS 1786:2008", Csv(new ProjectProfile { AdoptedStandards = ["IS 269:2015", "IS 1786:2008"] }));
+        Assert.DoesNotContain("Standards adopted", Csv(new ProjectProfile()));
     }
 }

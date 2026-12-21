@@ -146,6 +146,7 @@ public static class EstimateExport
             ["Client reference",p.ClientReference], ["Preparing office",p.Company], ["Office address",p.CompanyAddress],
             ["Prepared by",p.Engineer], ["Designation",p.Designation], ["Registration",p.Registration],
             ["Checked by",p.CheckedBy], ["Checker designation",p.CheckedByDetails?.Role() ?? ""],
+            ["Standards adopted",string.Join("; ",p.AdoptedStandards ?? [])],
             ["Estimate purpose",context.Estimate.Purpose], ["Approved by",context.ApprovedBy ?? ""],
             // The estimate's own SOR editions; older projects without pinned editions fall back to the project text.
             ["Rate basis",priced ? (string.IsNullOrWhiteSpace(context.RateBasis) ? p.RateBasis : context.RateBasis) : ""]

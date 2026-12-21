@@ -37,9 +37,45 @@ public sealed partial class ProjectWindow
             detail.Text = list.SelectedItem is IsStandardRow row ? $"{row.Standard.Number}\n{row.Standard.Title}\nGrades and classes: {row.Standard.Classes}\nGroup: {row.Standard.Category}" : "";
         category.SelectionChanged += (_, _) => Refresh();
         search.TextChanged += (_, _) => Refresh();
+        var adoption = new StackPanel { Spacing = WorkspaceSpacing.Related };
+        page.Children.Add(adoption);
         page.Children.Add(count);
         page.Children.Add(list);
         page.Children.Add(detail);
+        if (project is { } owner && projectPath is { } path)
+        {
+            var adopted = Label("");
+            void ShowAdopted() => adopted.Text = (owner.Details.Profile.AdoptedStandards ?? []).Count == 0
+                ? "No standards adopted for this project."
+                : "Adopted by this project: " + string.Join("; ", owner.Details.Profile.AdoptedStandards!);
+            void Change(Func<IReadOnlyList<string>, IReadOnlyList<string>> update)
+            {
+                var profile = owner.Details.Profile;
+                var next = update(profile.AdoptedStandards ?? []);
+                project = owner = workbook.Save(path, owner with { Details = owner.Details with
+                    { Profile = profile with { AdoptedStandards = next.Count == 0 ? null : next } } });
+                ShowAdopted();
+            }
+            var adopt = Action("Adopt for this project", () =>
+            {
+                if (list.SelectedItem is not IsStandardRow row) throw new ArgumentException("Select a standard first.");
+                Change(current => current.Contains(row.Standard.Number) ? current : [.. current, row.Standard.Number]);
+                ReportStatus($"{row.Standard.Number} adopted. It appears on the cover of estimate reports.");
+                return Task.CompletedTask;
+            }, true);
+            var release = Action("Remove from this project", () =>
+            {
+                if (list.SelectedItem is not IsStandardRow row) throw new ArgumentException("Select a standard first.");
+                Change(current => current.Where(number => number != row.Standard.Number).ToArray());
+                ReportStatus($"{row.Standard.Number} removed.");
+                return Task.CompletedTask;
+            });
+            adopt.IsEnabled = release.IsEnabled = false;
+            list.SelectionChanged += (_, _) => adopt.IsEnabled = release.IsEnabled = !readOnly && list.SelectedItem is IsStandardRow;
+            ShowAdopted();
+            adoption.Children.Add(adopted);
+            adoption.Children.Add(Actions(adopt, release));
+        }
         Refresh();
     }
 }
