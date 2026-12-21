@@ -64,6 +64,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public IReadOnlyList<WallOpeningType>? WallOpeningTypes { get; init; }
     public IReadOnlyList<RoomFinish>? RoomFinishes { get; init; }
     public IReadOnlyList<string>? CadTakeoffImports { get; init; }
+    /// <summary>Drawing identities of the CAD takeoffs already imported, so a changed file is recognised as a revision.</summary>
+    public IReadOnlyList<string>? CadTakeoffDrawings { get; init; }
     public DateTimeOffset? SpecificationsFrozenAt { get; init; }
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
     public ProjectPartyDetails? ContractorDirectoryDetails { get; init; }
@@ -92,6 +94,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             WallOpeningTypes = WallOpeningTypes,
             RoomFinishes = RoomFinish.Validate(RoomFinishes, BuildingSetup),
             CadTakeoffImports = CadTakeoffImports,
+            CadTakeoffDrawings = CadTakeoffDrawings,
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),

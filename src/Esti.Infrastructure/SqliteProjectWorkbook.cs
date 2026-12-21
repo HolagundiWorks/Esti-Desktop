@@ -251,7 +251,13 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
                 if (imports.Contains(cadTakeoff.ContentHash, StringComparer.OrdinalIgnoreCase))
                     throw new InvalidOperationException("This CAD takeoff file was already imported into the project.");
                 if (imports.Count >= 10_000) throw new InvalidOperationException("The project has reached its CAD import limit.");
-                SaveProfile(connection, transaction, profile with { CadTakeoffImports = imports.Append(cadTakeoff.ContentHash).ToArray() });
+                var drawings = profile.CadTakeoffDrawings ?? [];
+                var drawing = cadTakeoff.DrawingId.ToString("D");
+                SaveProfile(connection, transaction, profile with
+                {
+                    CadTakeoffImports = imports.Append(cadTakeoff.ContentHash).ToArray(),
+                    CadTakeoffDrawings = drawings.Contains(drawing, StringComparer.OrdinalIgnoreCase) ? drawings : drawings.Append(drawing).ToArray()
+                });
                 connection.Execute("UPDATE project SET version = version + 1 WHERE singleton = 1", transaction: transaction);
             }
             else

@@ -1,6 +1,6 @@
 # CAD takeoff implementation plan
 
-[TOQ-CAD-KIT](https://github.com/HolagundiWorks/TOQ-CAD-KIT) owns the CAD geometry, instance marks and draft quantities. ESTI bundles the CAD plugin as a companion and owns workbook estimating, rates and approvals.
+The Esti CAD Kit (cad-kit/, forked from TOQ-CAD-KIT; see [ADR 0026](decisions/0026-esti-cad-kit-drawing-input.md)) owns the CAD geometry, instance marks and draft quantities. ESTI bundles the CAD plugin as a companion and owns workbook estimating, rates and approvals.
 
 | Slice | Workflow | Acceptance |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 
 ## Use the pilot
 
-1. Set explicit units in model space and define floors in `MSCHED`. Select **TakeOff → ESTI Takeoff** or run `HCWESTI`.
+1. Set explicit units in model space and define floors in `MSCHED`. Select **TakeOff → ESTI Takeoff** or run `ESTITAKEOFF`.
 2. Use **Grid** for each guide set. Use **Wall** or **Beam** to select a guide and snap to start and end points. Select the existing office brick thickness or enter a project-specific thickness and code. Enter the clear wall height or beam section size.
 3. Open **Schedule → Openings** and choose **Pick from CAD** or **Enter manually**. For manual entries, offsets start at the endpoint drawn first for the host wall.
 4. Use **Column**, **Concrete**, **Room** and **Steel**. Open **Schedule** to find the RCC member mark before entering its steel. Save the DWG to retain marks and records. Choose **Export** for the unpriced CSV.
@@ -29,4 +29,4 @@ Confirm contract editions and amendments before adopting an Indian standards pro
 
 ## Package
 
-Pass the host-specific ZIP from the CAD kit build as `-CadKitBundle` to the ESTI builder. For example, use `-CadKitBundle ./hcwCAD-KIT-AutoCAD-1.0.0-bundle.zip` with the existing portable or installer parameters. The ZIP is in `CAD-KIT` in the installed or extracted ESTI folder. Follow the CAD kit’s host installation instructions to activate it.
+Pass the host-specific ZIP from the CAD kit build as `-CadKitBundle` to the ESTI builder. For example, use `-CadKitBundle ./Esti-CAD-Kit-AutoCAD-1.0.0-bundle.zip` with the existing portable or installer parameters. The ZIP is in `CAD-KIT` in the installed or extracted ESTI folder. Follow the CAD kit’s host installation instructions to activate it.

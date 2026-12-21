@@ -18,6 +18,10 @@ The [WinUI 3 preview](#winui-3-preview) and [WPF release baseline](#wpf-release-
 - In an editable measurement grid, **Tab** follows the native field order. **Enter** in a text or number cell moves to the same column in the next editable row. At the end of a populated item, Enter opens a blank row for continued entry. **Save measurements** stays visible at the bottom right while you scroll. Use **F6** to focus the command or **Ctrl+S** to save from the grid.
 
 
+### Esti CAD Kit takeoff
+
+All drawing quantities come from the Esti CAD Kit, the AutoCAD, BricsCAD and ZWCAD plug-in in the CAD-KIT folder of the install. ESTI itself does not open PDF or DXF drawings. In the drawing, set the units, define floors in MSCHED and run **ESTITAKEOFF** to mark walls, beams, columns, slabs, openings, rooms and steel, then export the unpriced draft BOQ as a CSV. In ESTI choose **Estimates → Import Esti CAD Kit takeoff…**. The review lists every row with its mark, floor, unit, quantity and basis, and tells you if a floor matches no project level, if the file was already imported, or if the drawing changed since an earlier import. **Create CAD takeoff draft** makes an unpriced estimate; open it in the measurement book to map each item to a pinned SOR work before pricing. An element link saved by an earlier version of ESTI shows under **Measured elements → Saved drawing link**, where it can be cleared without losing the measured value.
+
 ### WinUI menus, files and support
 
 - **File** holds New project (Ctrl+N), Open project… (Ctrl+O), Open project read-only…, Save (Ctrl+S), Duplicate project… (Ctrl+Shift+S, creates and opens an independent copy), Close project (Ctrl+W), the Projects list, Settings (Ctrl+,) and Exit. **Project** lists the project pages from Dashboard to RA bills and is available only with a project open. **Office** holds Company settings, Clients and Contractors. **Reference** holds Zoning, Branded materials, Branded works, the Resource library and the RateCard categories. **Help** opens the offline topics.
@@ -325,6 +329,8 @@ Excel reports use one sheet per table, with number formats, a frozen header and 
 
 ## Link measurements from drawings
 
+This section describes the legacy WPF host. WinUI no longer imports PDF or DXF drawings; see [Esti CAD Kit takeoff](#esti-cad-kit-takeoff).
+
 1. Open **Measurements**, select an item and choose **Drawings and takeoff**. Enter a drawing number and title and import a PDF or ASCII DXF. Importing the same number creates a new embedded version.
 2. For DXF, confirm the unit and select a layer or vector entity. For PDF, select a page, enter a known distance in metres, choose **Calibrate 2 points** and click both ends of that distance. Select an extracted vector path or trace along the page image.
 3. Choose **Length**, **Area** or **Count**, then **Preview** and **Link to item**. Use a matching measurement template. Select a linked row and reopen the drawing window to review its stored evidence. To update a superseded link, measure the new version and confirm replacement.
@@ -333,7 +339,7 @@ Excel reports use one sheet per table, with number formats, a frozen header and 
 
 In **Measurements**, under an area or volume item choose **Add assembly** or **Edit assembly**. The wall template provides a starting graph. Edit the input values and dependencies, select an output node and preview the result. Name each node's inputs by node ID; **Preview** lists every calculated value. **Apply assembly** produces one measurement row and keeps its ID when the graph changes. Use **Export template** and **Import template** to share a versioned assembly.
 
-**Drawings and takeoff.** On **Measurements** choose **Drawings and takeoff**. Open **Import a drawing**, enter a number and title, and import a PDF or DXF; importing an existing number creates its next revision. For a PDF page, enter a known length in metres, choose **Calibrate page** and click its two ends. For a DXF, confirm the drawing units. Choose Length, Area or Count, then click points or select a vector path, use **Preview quantity**, pick a work item measured in the same unit, and choose **Link to work item** to add a measurement row that keeps the drawing evidence.
+**Drawings and takeoff (WPF only).** On **Measurements** choose **Drawings and takeoff**. Open **Import a drawing**, enter a number and title, and import a PDF or DXF; importing an existing number creates its next revision. For a PDF page, enter a known length in metres, choose **Calibrate page** and click its two ends. For a DXF, confirm the drawing units. Choose Length, Area or Count, then click points or select a vector path, use **Preview quantity**, pick a work item measured in the same unit, and choose **Link to work item** to add a measurement row that keeps the drawing evidence.
 
 ## Review issues and exchange projects
 

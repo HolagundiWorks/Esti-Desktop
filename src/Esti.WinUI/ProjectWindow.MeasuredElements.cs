@@ -133,7 +133,7 @@ public sealed partial class ProjectWindow
                     if (list.SelectedItem is QuantityRow row) EditMeasuredElement(row.Element.Kind, row.Element);
                     return Task.CompletedTask;
                 }),
-                Action("Link saved drawing length or count", () =>
+                Action("Saved drawing link", () =>
                 {
                     if (list.SelectedItem is QuantityRow row) ShowElementDrawingLink(row.Element);
                     return Task.CompletedTask;

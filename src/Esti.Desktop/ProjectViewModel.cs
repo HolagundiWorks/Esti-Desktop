@@ -206,6 +206,7 @@ public sealed partial class ProjectViewModel : ObservableObject
             WallOpeningTypes = project?.Details.Profile.WallOpeningTypes,
             RoomFinishes = project?.Details.Profile.RoomFinishes,
             CadTakeoffImports = project?.Details.Profile.CadTakeoffImports,
+            CadTakeoffDrawings = project?.Details.Profile.CadTakeoffDrawings,
             SpecificationsFrozenAt = project?.Details.Profile.SpecificationsFrozenAt,
             ClientDirectoryDetails = project?.Details.Client == ProjectClient
                 ? project.Details.Profile.ClientDirectoryDetails is { } client

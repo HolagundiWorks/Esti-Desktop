@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Drawing input: ESTI no longer imports PDF or DXF drawings. The Esti CAD Kit (forked from TOQ-CAD-KIT into `cad-kit/`, command `ESTITAKEOFF`) is the only drawing input. The CAD import review compares floors with project levels, refuses an already imported file and flags a changed drawing as a revision.
 - Assembly editor: removing an assembly now shows how the item's measured quantity changes before it is confirmed.
 - Measured elements: link a calibrated drawing count to an element, checked against its evidence and carried to the estimate draft.
 - Measured elements: import many elements from a worksheet CSV with row-by-row checks, all-or-nothing, and a blank worksheet to start from.

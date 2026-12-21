@@ -51,7 +51,7 @@ public sealed partial class ProjectWindow
         UpdateActions();
         if (!readOnly)
         {
-            page.Children.Add(add);
+            page.Children.Add(Actions(add, Action("Import Esti CAD Kit takeoff…", ImportCadTakeoff)));
             var alternate = new Expander { Header = "Other estimate routes",
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             alternate.Content = Actions(manual,
@@ -59,7 +59,7 @@ public sealed partial class ProjectWindow
                 {
                     EditEstimate(null, EstimateStart.FrozenSpecifications);
                     return Task.CompletedTask;
-                }), Action("Import CAD takeoff CSV", ImportCadTakeoff));
+                }));
             page.Children.Add(alternate);
         }
         var register = WorkspaceSection("Estimate register");
@@ -208,7 +208,6 @@ public sealed partial class ProjectWindow
         {
             if (versionPicker.SelectedItem is string choice) rateVersion = choice;
         };
-        page.Children.Add(Action("Drawings and takeoff", () => { ShowDrawings(estimate); return Task.CompletedTask; }));
         if (draft.Items.Count > 0) page.Children.Add(book.View);
         if (draft.Items.Count == 0) page.Children.Add(Label("No work items yet. Add a custom item below."));
         if (focusWorkItem && book.FirstInput(selected) is { } first) FocusWhenLoaded(first);

@@ -32,8 +32,8 @@ $cadComponents = @()
 $cadHosts = @{}
 foreach ($bundle in $CadKitBundle) {
     $file = Get-Item -LiteralPath $bundle
-    if ($file.PSIsContainer -or $file.Name -notmatch '^hcwCAD-KIT-(AutoCAD|BricsCAD|ZWCAD)-([0-9]+\.[0-9]+\.[0-9]+)-bundle\.zip$') {
-        throw "Use a host-specific hcwCAD-KIT bundle ZIP from the CAD kit build."
+    if ($file.PSIsContainer -or $file.Name -notmatch '^Esti-CAD-Kit-(AutoCAD|BricsCAD|ZWCAD)-([0-9]+\.[0-9]+\.[0-9]+)-bundle\.zip$') {
+        throw "Use a host-specific Esti CAD Kit bundle ZIP from the CAD kit build."
     }
     $cadHost = $Matches[1]
     $cadVersion = $Matches[2]
@@ -41,7 +41,7 @@ foreach ($bundle in $CadKitBundle) {
     $cadHosts[$cadHost] = $file.Name
     $archive = [IO.Compression.ZipFile]::OpenRead($file.FullName)
     try {
-        foreach ($entry in "PackageContents.xml", "Contents/hcwCAD-KIT.dll", "LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/Apache-2.0.txt") {
+        foreach ($entry in "PackageContents.xml", "Contents/Esti-CAD-Kit.dll", "LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/Apache-2.0.txt") {
             $found = @($archive.Entries | Where-Object { $_.FullName.Replace('\', '/') -ceq $entry })
             if ($found.Count -ne 1 -or $found[0].Length -eq 0) { throw "$($file.Name) has a missing or invalid $entry." }
         }
@@ -50,7 +50,7 @@ foreach ($bundle in $CadKitBundle) {
     New-Item -Path $destination -ItemType Directory -Force | Out-Null
     Copy-Item -LiteralPath $file.FullName -Destination $destination
     $hash = (Get-FileHash -LiteralPath (Join-Path $destination $file.Name) -Algorithm SHA256).Hash.ToLowerInvariant()
-    $cadComponents += @{ type = "application"; name = "hcwCAD-KIT ($cadHost)"; version = $cadVersion
+    $cadComponents += @{ type = "application"; name = "Esti CAD Kit ($cadHost)"; version = $cadVersion
         hashes = @(@{ alg = "SHA-256"; content = $hash })
         licenses = @(@{ expression = "MIT AND Apache-2.0" }) }
 }

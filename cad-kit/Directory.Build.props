@@ -1,0 +1,7 @@
+<Project>
+  <!-- The CAD kit builds on its own: it targets host-specific frameworks and is not part of the ESTI solution. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <RestoreLockedMode>false</RestoreLockedMode>
+  </PropertyGroup>
+</Project>
