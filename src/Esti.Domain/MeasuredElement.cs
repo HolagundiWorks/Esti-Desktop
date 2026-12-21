@@ -12,6 +12,10 @@ public enum MeasuredElementKind
 public sealed record MeasuredElementType(string Id, string Name, MeasuredElementKind Kind, decimal Breadth,
     decimal? Depth, decimal? FootingLength)
 {
+    /// <summary>The Esti CAD Kit row that sets <see cref="Length"/>. The length must equal the row quantity in metres.</summary>
+    public CadRowEvidence? CadLength { get; init; }
+    /// <summary>The Esti CAD Kit row that sets <see cref="Count"/>. The count must equal the row quantity.</summary>
+    public CadRowEvidence? CadCount { get; init; }
     public ElementSpecificationSelection? SpecificationOverride { get; init; }
 
     public MeasuredElementType Validated()
@@ -43,6 +47,10 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
     public DrawingEvidence? LengthEvidence { get; init; }
     /// <summary>A calibrated drawing count that sets <see cref="Count"/>. The count must equal the evidence quantity.</summary>
     public DrawingEvidence? CountEvidence { get; init; }
+    /// <summary>The Esti CAD Kit row that sets <see cref="Length"/>. The length must equal the row quantity in metres.</summary>
+    public CadRowEvidence? CadLength { get; init; }
+    /// <summary>The Esti CAD Kit row that sets <see cref="Count"/>. The count must equal the row quantity.</summary>
+    public CadRowEvidence? CadCount { get; init; }
     public ElementSpecificationSelection? SpecificationOverride { get; init; }
 
     public void ValidateOpeningSchedule()
@@ -105,6 +113,10 @@ public static class MeasuredElementQuantities
         if (element.CountEvidence is { } countEvidence && (countEvidence.Mode != "Count" || countEvidence.Unit != "each" ||
             countEvidence.Quantity() != element.Count))
             throw new ArgumentException("The element count must match its calibrated drawing count.");
+        if (element.CadLength is { } cadLength && (element.LengthEvidence is not null || cadLength.Validated(CadRowEvidence.LengthUnit).Quantity != element.Length))
+            throw new ArgumentException("The measured length must match its Esti CAD Kit row and cannot also carry a drawing link.");
+        if (element.CadCount is { } cadCount && (element.CountEvidence is not null || cadCount.Validated(CadRowEvidence.CountUnit).Quantity != element.Count))
+            throw new ArgumentException("The element count must match its Esti CAD Kit row and cannot also carry a drawing link.");
         if (element.WallOpenings is not null && (element.Kind != MeasuredElementKind.MasonryWall || element.OpeningArea != 0))
             throw new ArgumentException("Use the positioned opening schedule or one aggregate opening area.");
 

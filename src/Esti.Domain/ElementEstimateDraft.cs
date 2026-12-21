@@ -9,6 +9,9 @@ public sealed record ElementDraftDecision(string ActivityId, decimal? ContractQu
 
 public static class ElementEstimateDraft
 {
+    private static string CadNote(MeasuredElement element) =>
+        string.Concat(new[] { element.CadLength, element.CadCount }.OfType<CadRowEvidence>().Select(row => $" · {row.Describe()}"));
+
     private sealed record Dimensions(string Description, long Count, decimal A, decimal? B = null, decimal? C = null, bool Deduct = false);
 
     public static bool HasMeasuredScope(ProjectProfile profile)
@@ -37,7 +40,7 @@ public static class ElementEstimateDraft
             var geometry = MeasuredElementQuantities.Calculate(element, profile.BuildingSetup, profile.ElementSetup, profile.MeasuredElementTypes);
             Add(element.BuildingId, element.BaseLevelId, geometry.ActivityId, element.Name, geometry.Net, geometry.Unit, geometry.Specification?.SourceId,
                 $"{geometry.MeasurementSource} · {geometry.Formula} (v{geometry.FormulaVersion}) · " +
-                $"Gross {Metric(geometry.Gross)}; deductions {Metric(geometry.Deductions)} {geometry.Unit}", element.LengthEvidence ?? element.CountEvidence,
+                $"Gross {Metric(geometry.Gross)}; deductions {Metric(geometry.Deductions)} {geometry.Unit}{CadNote(element)}", element.LengthEvidence ?? element.CountEvidence,
                 geometry.Specification?.Scope, Inputs(element, geometry));
             foreach (var finish in WallFinishQuantities.Calculate(element, geometry))
                 Add(element.BuildingId, element.BaseLevelId, finish.ActivityId, $"{element.Name} · Face {finish.Finish.Face} · {finish.Finish.Layer}", finish.Net, "m²",

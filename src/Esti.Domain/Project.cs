@@ -118,10 +118,14 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
         if (MeasuredElements is null) return null;
         if (MeasuredElements.Count > 10_000) throw new ArgumentException("A project may have up to 10,000 measured elements.");
         var ids = new HashSet<string>(StringComparer.Ordinal);
+        var cadRows = new HashSet<string>(StringComparer.Ordinal);
         foreach (var element in MeasuredElements)
         {
             if (element is null || string.IsNullOrWhiteSpace(element.Id) || !ids.Add(element.Id))
                 throw new ArgumentException("Each measured element must have a unique ID.");
+            foreach (var row in new[] { element.CadLength, element.CadCount }.OfType<CadRowEvidence>())
+                if (!cadRows.Add(row.Key + "|" + row.Unit))
+                    throw new ArgumentException($"CAD row {row.Mark} is already linked to another element.");
             if (element.CustomScopeItemId is { } customId &&
                 ElementSetup?.CustomItems?.Any(item => item.Id == customId && item.Geometry == element.Kind) != true)
                 throw new ArgumentException("The measurement must match its custom scope item.");
