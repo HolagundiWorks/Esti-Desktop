@@ -1,10 +1,27 @@
 namespace Esti.Domain;
 
+/// <summary>One stretch of a member and the approved centre-to-centre spacing of a bar along it.</summary>
+public sealed record SpacingZone(decimal LengthMetres, decimal SpacingMetres);
+
 public sealed record ReinforcementBar(string Id, string Mark, string Grade, decimal DiameterMillimetres,
     string ShapeReference, decimal CuttingLengthMetres, int CountPerMember, decimal UnitMassKgPerMetre)
 {
     public IReadOnlyList<decimal>? ApprovedSegmentsMetres { get; init; }
     public decimal? ApprovedLengthAdjustmentMetres { get; init; }
+    /// <summary>Approved spacing zones along one member. When present, they must give <see cref="CountPerMember"/>.</summary>
+    public IReadOnlyList<SpacingZone>? ApprovedSpacingZones { get; init; }
+
+    /// <summary>
+    /// Bars along zones that each run at their own spacing: every zone takes its length divided by its spacing, rounded up, and one
+    /// closing bar is added for the member. This counting rule is a proposal until the decision register resolves it.
+    /// </summary>
+    public static int SpacingCount(IReadOnlyList<SpacingZone> zones)
+    {
+        if (zones.Count is < 1 or > 16 || zones.Any(zone => zone.LengthMetres <= 0 || zone.SpacingMetres <= 0))
+            throw new ArgumentException("Enter between 1 and 16 spacing zones with positive lengths and spacings.");
+        var count = zones.Sum(zone => decimal.Ceiling(zone.LengthMetres / zone.SpacingMetres)) + 1;
+        return count > 100_000 ? throw new ArgumentException("The spacing zones give too many bars for one member.") : (int)count;
+    }
 
     public static decimal SegmentCuttingLength(IReadOnlyList<decimal> segments, decimal adjustment)
     {
@@ -48,7 +65,9 @@ public sealed record ReinforcementSet(string ApprovedReference, IReadOnlyList<Re
                     ReinforcementBar.SegmentCuttingLength(segments, adjustment) != bar.CuttingLengthMetres)
                     throw new ArgumentException($"The approved segments and adjustment must reconcile to the cutting length for {bar.Mark}.");
             }
-            else if (bar.ApprovedLengthAdjustmentMetres is not null)
+            if (bar.ApprovedSpacingZones is { } zones && ReinforcementBar.SpacingCount(zones) != bar.CountPerMember)
+                throw new ArgumentException($"The approved spacing zones must give the bars per member for {bar.Mark}.");
+            if (bar.ApprovedSegmentsMetres is null && bar.ApprovedLengthAdjustmentMetres is not null)
                 throw new ArgumentException($"Enter approved segments before applying an adjustment to {bar.Mark}.");
         }
         return this;

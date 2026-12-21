@@ -237,6 +237,8 @@ Use **Element specification** on a measured item to set a type or instance overr
 
 In **Design and specifications → Room finishes**, record measured floor and ceiling areas and explicit exclusions. In the wall opening editor, save rough dimensions as a named type to reuse them on other openings. Enable **Stairs and ramps** to measure landings, groups of identical treads, and groups of identical risers in addition to the waist slab.
 
+For stirrups and distribution bars, **Approved spacing zones** takes zones as `length@spacing` in metres, for example `1.2@0.1; 1.6@0.15; 1.2@0.1`. Leave **Bars per member** empty to derive it, or enter it and ESTI checks that it matches. Each zone counts its length divided by its spacing, rounded up, and one closing bar is added for the member. This counting rule is a proposal (decision D-12), so check the count against your approved bar schedule.
+
 In a reinforcement schedule, enter approved segment lengths and a signed adjustment only when the approved detail supplies both. For early planning, a sourced preliminary allowance can be recorded separately and must be cleared before adding an approved schedule.
 
 To reuse standard dimensions, enter an optional type name before saving a manual measurement. Choose that type when adding another element of the same kind. Enable **Vertical RCC** for rectangular columns or **Horizontal RCC** for rectangular beams. Use the approved clear length, section and count from the detail and record its reference.

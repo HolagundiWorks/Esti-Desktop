@@ -1,4 +1,5 @@
 using Esti.Domain;
+using Esti.Infrastructure;
 using Xunit;
 
 namespace Esti.Infrastructure.Tests;
@@ -22,6 +23,37 @@ public sealed class ReinforcementTakeoffTests
         var allowance = new PreliminarySteelAllowance(80m, "Synthetic feasibility memo");
         allowance.Validate(Beam with { Reinforcement = null });
         Assert.Throws<ArgumentException>(() => allowance.Validate(Beam));
+    }
+
+    [Fact]
+    public void SpacingZonesGiveTheBarCountAndMustMatchTheSchedule()
+    {
+        SpacingZone[] zones = [new(1.2m, .1m), new(1.6m, .15m), new(1.2m, .1m)];
+        Assert.Equal(36, ReinforcementBar.SpacingCount(zones));
+        var stirrup = Bar with { CountPerMember = 36, ApprovedSpacingZones = zones };
+        var result = Assert.Single(ReinforcementTakeoff.Calculate(Beam with { Count = 2, Reinforcement = Schedule with { Bars = [stirrup] } }));
+        Assert.Equal(72L, result.TotalCount);
+        Assert.Throws<ArgumentException>(() => (Schedule with { Bars = [stirrup with { CountPerMember = 35 }] }).Validated());
+        Assert.Throws<ArgumentException>(() => ReinforcementBar.SpacingCount([new(1m, 0m)]));
+        Assert.Throws<ArgumentException>(() => ReinforcementBar.SpacingCount([]));
+    }
+
+    [Fact]
+    public void SpacingZonesSurviveSavingTheProject()
+    {
+        var stirrup = Bar with { CountPerMember = 36, ApprovedSpacingZones = [new(1.2m, .1m), new(1.6m, .15m), new(1.2m, .1m)] };
+        var beam = Beam with { Reinforcement = Schedule with { Bars = [stirrup] } };
+        var root = Directory.CreateTempSubdirectory("esti-zones-");
+        try
+        {
+            var store = new SqliteProjectWorkbook();
+            var path = Path.Combine(root.FullName, "p.esti");
+            var created = store.Create(path, new("P", "Fixture", "", ""));
+            store.Save(path, created with { Details = created.Details with { Profile = created.Details.Profile with { MeasuredElements = [beam] } } });
+            var saved = Assert.Single(store.Open(path).Details.Profile.MeasuredElements!).Reinforcement!.Bars[0];
+            Assert.Equal(stirrup.ApprovedSpacingZones, saved.ApprovedSpacingZones);
+        }
+        finally { root.Delete(recursive: true); }
     }
 
     [Fact]

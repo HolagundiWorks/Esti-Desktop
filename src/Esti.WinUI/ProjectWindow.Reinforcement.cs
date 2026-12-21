@@ -46,6 +46,7 @@ public sealed partial class ProjectWindow
             detail.Text = $"Shape reference: {bar.ShapeReference}\n" +
                 $"{bar.CountPerMember} per member × {element.Count} members × {bar.CuttingLengthMetres} m × " +
                 $"{bar.UnitMassKgPerMetre} kg/m = {quantity.TotalMassKg} kg\n" +
+                (bar.ApprovedSpacingZones is { } zones ? "Spacing zones: " + string.Join("; ", zones.Select(zone => $"{zone.LengthMetres}@{zone.SpacingMetres}")) + "\n" : "") +
                 $"Total cutting length: {quantity.TotalLengthMetres} m\nActivity: {quantity.ActivityId}";
         };
         page.Children.Add(list);
@@ -155,13 +156,23 @@ public sealed partial class ProjectWindow
         var mass = AddText(dimensions, "Approved unit mass (kg/m)", Format(existing?.UnitMassKgPerMetre));
         var segments = AddText(detail, "Approved segments in metres (optional, separated by semicolons)",
             existing?.ApprovedSegmentsMetres is { } saved ? string.Join("; ", saved.Select(value => Format(value))) : "");
+        var spacing = AddText(detail, "Approved spacing zones (optional, length@spacing in metres, separated by semicolons)",
+            existing?.ApprovedSpacingZones is { } savedZones ? string.Join("; ", savedZones.Select(zone => $"{Format(zone.LengthMetres)}@{Format(zone.SpacingMetres)}")) : "");
         var dirty = false;
-        foreach (var field in new[] { reference, mark, grade, shape, diameter, length, segments, adjustment, count, mass })
+        foreach (var field in new[] { reference, mark, grade, shape, diameter, length, segments, adjustment, count, mass, spacing })
             field.TextChanged += (_, _) => dirty = true;
         hasPendingEdit = () => dirty;
         SaveEditor = () =>
         {
-            if (!int.TryParse(count.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var barsPerMember))
+            var zones = string.IsNullOrWhiteSpace(spacing.Text) ? null : spacing.Text.Split(';').Select(part =>
+            {
+                var pair = part.Split('@');
+                if (pair.Length != 2) throw new ArgumentException("Enter each spacing zone as length@spacing, for example 1.2@0.1.");
+                return new SpacingZone(ReadDecimalValue(pair[0], "the zone length"), ReadDecimalValue(pair[1], "the zone spacing"));
+            }).ToArray();
+            var barsPerMember = 0;
+            if (zones is not null && string.IsNullOrWhiteSpace(count.Text)) barsPerMember = ReinforcementBar.SpacingCount(zones);
+            else if (!int.TryParse(count.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out barsPerMember))
                 throw new ArgumentException("Enter a whole number of bars per member.");
             var approvedSegments = string.IsNullOrWhiteSpace(segments.Text) ? null : segments.Text.Split(';')
                 .Select(value => ReadDecimalValue(value, "approved segments")).ToArray();
@@ -172,7 +183,7 @@ public sealed partial class ProjectWindow
                 : ReadDecimal(length);
             var bar = new ReinforcementBar(existing?.Id ?? Guid.NewGuid().ToString("N"), mark.Text.Trim(), grade.Text.Trim(),
                 ReadDecimal(diameter), shape.Text.Trim(), cuttingLength, barsPerMember, ReadDecimal(mass))
-                { ApprovedSegmentsMetres = approvedSegments, ApprovedLengthAdjustmentMetres = approvedAdjustment };
+                { ApprovedSegmentsMetres = approvedSegments, ApprovedLengthAdjustmentMetres = approvedAdjustment, ApprovedSpacingZones = zones };
             var previous = current?.Bars ?? [];
             var bars = existing is null ? previous.Append(bar).ToArray()
                 : previous.Select(item => item.Id == bar.Id ? bar : item).ToArray();
