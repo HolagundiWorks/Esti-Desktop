@@ -4,6 +4,8 @@ The [WinUI 3 preview](#winui-3-preview) and [WPF release baseline](#wpf-release-
 
 ## WinUI 3 preview
 
+- The **Dashboard** opens with a **Project workflow** checklist: project details, planning and zoning, building and levels, scope of work, specifications, measurements, estimate, agreement schedule and RA bills. Each stage shows Done, Next or To do from the saved project data, and its Open or Review button goes to the page that completes it. The first incomplete stage is Next.
+
 - With a project open, use **Dashboard** for saved building-element and measurement counts, the number of estimates, contractor schedules with a frozen version, and draft and final RA bill status. The certified work amount sums the amounts from final bills. Open the relevant workspace or register from each section.
 
 - The **Projects** page creates, opens and restores workbooks. Open a workbook, then use the **Project** menu or the project tabs to move between its pages. Within **Project details**, use **Overview** for project identity and description, **Property and survey** for the site address, identifiers and dimensions, **Client and contractor** for the parties, **Office and engineers** for preparation and review, and **Files and backups** for workbook operations. Cards sit side by side in a wide window and stack in a narrow window.

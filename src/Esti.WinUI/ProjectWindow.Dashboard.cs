@@ -1,5 +1,8 @@
 using System.Globalization;
+using Esti.Application;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Automation;
 
 namespace Esti.WinUI;
 
@@ -19,6 +22,9 @@ public sealed partial class ProjectWindow
         var page = Show("dashboard", "Dashboard", ProjectBreadcrumbs());
         page.Children.Add(Label(saved.Project.Details.Name));
         if (readOnly) page.Children.Add(Label("Read-only workbook"));
+
+        page.Children.Add(WorkflowPanel(ProjectWorkflow.Stages(new WorkflowFacts(saved.Project.Details, saved.Estimates.Count,
+            agreements.Count(agreement => agreement.FrozenVersions().Any()), finalBills.Length))));
 
         var design = WorkspaceSection("Design and measurements");
         design.Children.Add(SummaryRow("Building elements", Number(profile.ElementSetup?.Families.Count(item => item.Enabled) ?? 0)));
@@ -40,6 +46,42 @@ public sealed partial class ProjectWindow
 
         page.Children.Add(Compose(WorkspaceComposition.Paired, design, estimating));
         page.Children.Add(contract);
+    }
+
+    // The estimating workflow in order. The first incomplete stage is the next action and carries the primary command.
+    private StackPanel WorkflowPanel(IReadOnlyList<WorkflowStage> stages)
+    {
+        var section = WorkspaceSection("Project workflow");
+        var done = stages.Count(stage => stage.State == WorkflowState.Done);
+        section.Children.Add(Label($"{done} of {stages.Count} stages complete."));
+        var grid = new Grid { RowSpacing = WorkspaceSpacing.Micro, ColumnSpacing = WorkspaceSpacing.Gutter };
+        grid.ColumnDefinitions.Add(new() { Width = new GridLength(72) });
+        grid.ColumnDefinitions.Add(new() { Width = new GridLength(200) });
+        grid.ColumnDefinitions.Add(new() { Width = new GridLength(520) });
+        grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        for (var row = 0; row < stages.Count; row++)
+        {
+            var stage = stages[row];
+            grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
+            var state = Label(stage.State switch { WorkflowState.Done => "Done", WorkflowState.Next => "Next", _ => "To do" });
+            if (stage.State == WorkflowState.Next) state.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+            var title = Label($"{row + 1}. {stage.Title}");
+            var detail = Label(stage.Detail);
+            var open = CreateCommandButton(stage.State == WorkflowState.Done ? "Review" : "Open", stage.State == WorkflowState.Next);
+            AutomationProperties.SetName(open, $"Open {stage.Title}");
+            var target = stage.Section;
+            open.Click += async (_, _) => await NavigateToSection(target);
+            open.VerticalAlignment = VerticalAlignment.Center;
+            foreach (var (cell, column) in new (UIElement, int)[] { (state, 0), (title, 1), (detail, 2), (open, 3) })
+            {
+                Grid.SetRow((FrameworkElement)cell, row);
+                Grid.SetColumn((FrameworkElement)cell, column);
+                grid.Children.Add(cell);
+                if (cell is TextBlock text) text.VerticalAlignment = VerticalAlignment.Center;
+            }
+        }
+        section.Children.Add(grid);
+        return section;
     }
 
     private Button OpenArea(string label, System.Action open) => Action(label, () =>

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Dashboard shows the project workflow as an ordered checklist with the next action, derived from saved project data and linked to each page.
+
 - Standard input widths in the shared grid, so numbers and dates no longer stretch across a wide window. Project zoning and Scope of work open read-only with an Edit command and a Cancel and Save bar while editing.
 
 - Inputs, dropdowns, list rows and buttons are more compact. Fixed light-theme defects: selected radio buttons, checked boxes, toggles and sliders now use Carbon blue instead of the system accent colour, and button icons no longer disappear on light backgrounds. Fixed road-frontage side labels wrapping in the zoning pages and gave the element family picker a minimum width.
