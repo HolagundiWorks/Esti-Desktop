@@ -30,7 +30,7 @@ The standalone **Zoning Calculators** beta.13 installer combines all six profile
 
 Beta.14 groups authority results and PDFs using Hospet's layout as the reference. It adds corridor reporting for BBMP, Belagavi and Hubballi–Dharwad and records each profile's limits in the manual. Verified all six forms, BBMP and regional corridor results, Karnataka building-line results, BBMP and Karnataka PDF exports, installer repair and uninstall, and 49 zoning regression tests.
 
-Hospet is available in **Project zoning**, in the sidebar calculator for miscellaneous sites, and as a standalone app. ESTI saves survey data, road inputs and zoning settings in each project workbook. The WinUI preview was verified by saving and reopening a test project, recalculating with its surveyed area and opening the independent calculator. All 64 targeted workbook and zoning tests passed. See [Project property and zoning](user/manual.md#project-property-and-zoning).
+Hospet is available in **Project zoning**, under **Reference → Zoning** for miscellaneous sites, and as a standalone app. ESTI saves survey data, road inputs and zoning settings in each project workbook. The WinUI preview was verified by saving and reopening a test project, recalculating with its surveyed area and opening the independent calculator. All 64 targeted workbook and zoning tests passed. See [Project property and zoning](user/manual.md#project-property-and-zoning).
 
 Hampi adds a standalone and in-app preliminary screening workflow for mapped parcels, with village selection, use filtering, worked development limits and PDF export. See [Hampi Zoning Calculator](user/manual.md#hampi-zoning-calculator).
 

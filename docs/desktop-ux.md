@@ -48,7 +48,7 @@ On Windows 11 build 26300, UI Automation opened a synthetic estimate in the publ
 
 The WinUI shell uses tonal surfaces and native keyboard focus outlines. Tabular cells retain square edges for alignment.
 
-The project sidebar and menu commands use 16-DIP Segoe Fluent line icons with Windows theme colors and accessible text labels.
+The project tabs and menu commands use 16-DIP Segoe Fluent line icons with Windows theme colors and accessible text labels.
 
 ## Shell and components
 
