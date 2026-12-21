@@ -67,6 +67,8 @@ In the WinUI measurement book, copy rows from a spreadsheet and choose **Paste r
 
 **Undo** and **Redo** in the measurement book's bottom bar step back and forward through saved changes. Each one saves the earlier or later measurements as a new draft version, so approved revisions are never rewritten. History is kept per estimate while ESTI is open. It is cleared if the draft was changed elsewhere, and it stops at an approved revision. Edits not yet saved are covered by the discard prompt.
 
+**Import worksheet CSV** on Measured elements adds many elements at once from a spreadsheet saved as CSV. **Save blank worksheet** writes a file with the columns ESTI reads: Name, Kind, Building, Level, Top level, Length, Breadth, Thickness, Count, Opening area, Source and Specification. Name, Kind, Level, Length and Breadth are required. Kind is a measured-element kind such as Masonry wall or Rectangular slab. Building may be blank when the project has one. Numbers use a point as the decimal separator. ESTI checks every row with the same calculation as the element editor and lists each problem with its line. Nothing is added unless every row passes, and a row that repeats an existing element name, kind and level is rejected.
+
 ### SOR reference
 
 Use **SOR reference** in the bottom bar to show or hide the read-only guide. Select a rate version, browse by chapter, or search by code or text. Select a work item to see its specification, unit, rate and source. Hiding the guide preserves the version, search and selection. To add work to a project, use the catalogue picker under **Design and specifications**.

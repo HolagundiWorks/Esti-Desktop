@@ -23,6 +23,8 @@ public sealed partial class ProjectWindow
                 ShowMeasurementTable();
                 return Task.CompletedTask;
             }));
+        if (!readOnly && profile.BuildingSetup is not null)
+            page.Children.Add(Actions(Action("Import worksheet CSV", ImportElementWorksheet), Action("Save blank worksheet", SaveWorksheetTemplate)));
         if (!readOnly && ElementEstimateDraft.HasMeasuredScope(profile))
             page.Children.Add(Action("New building-item estimate", () => { EditEstimate(null); return Task.CompletedTask; }, true));
         var elements = profile.MeasuredElements ?? [];
