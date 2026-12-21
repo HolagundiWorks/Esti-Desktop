@@ -121,7 +121,7 @@ public sealed partial class ProjectWindow
             Action(fromElements ? "Review measured scope" : estimate is null ? "Create estimate" : "Save estimate", SaveEditor, true));
     }
 
-    private void ShowDraft(Estimate estimate, string? selected = null, bool focusWorkItem = false)
+    private void ShowDraft(Estimate estimate, string? selected = null, bool focusWorkItem = false, DraftEstimate? restore = null)
     {
         var path = projectPath!;
         var owner = project!;
@@ -131,19 +131,43 @@ public sealed partial class ProjectWindow
             estimateTabContext: estimate);
         var editable = !readOnly && !draft.Approved;
         var history = DraftHistory(estimate.Id);
+        MeasurementBook? book = null;
         history.Sync(draft.Version);
         // Saves the table and records what it replaced, so Undo can restore it. Edits that change nothing keep the history.
         DraftEstimate SaveTracked(DraftEstimate next)
         {
-            var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, next);
-            if (MeasurementBook.SameItems(saved.Items, draft.Items)) history.Rebase(saved.Version);
-            else history.Record(draft, saved.Version);
-            return saved;
+            discardedEdits.Remove(estimate.Id);
+            return SaveDraftTracked(estimate, draft, next);
+        }
+        // Undo with unsaved edits on screen discards them and keeps them for Redo; otherwise it steps back through saved changes.
+        async Task Undo()
+        {
+            if (book!.Changed())
+            {
+                discardedEdits[estimate.Id] = book.Read();
+                ShowDraft(estimate, selected);
+                ReportStatus("Discarded the unsaved edits. Redo brings them back.");
+                return;
+            }
+            if (!history.CanUndo) { ReportStatus("Nothing to undo."); return; }
+            await Replay(true);
+        }
+        async Task Redo()
+        {
+            if (discardedEdits.Remove(estimate.Id, out var kept))
+            {
+                ShowDraft(estimate, selected, restore: kept);
+                ReportStatus("Brought back the unsaved edits.");
+                return;
+            }
+            if (!history.CanRedo) { ReportStatus("Nothing to redo."); return; }
+            await Replay(false);
         }
         // Undo and Redo save the earlier or later items as a new draft version, so approved history is never rewritten.
         async Task Replay(bool undo)
         {
             if (!await CanLeave()) return;
+            discardedEdits.Remove(estimate.Id);
             var latest = workbook.ReadDraft(path, owner.Id, estimate.Id);
             if (history.Sync(latest.Version)) { ShowDraft(estimate, selected); ReportStatus("The measurements changed elsewhere, so undo history was cleared."); return; }
             var target = undo ? history.PeekUndo() : history.PeekRedo();
@@ -159,21 +183,20 @@ public sealed partial class ProjectWindow
         var rateVersion = draft.PricingPolicy.RateVersion is { Length: > 0 } chosen ? chosen
             : used.FirstOrDefault(versions.Contains) ?? versions.LastOrDefault() ?? "";
         var initialRateVersion = rateVersion;
-        MeasurementBook? book = null;
         DraftEstimate Current() => book!.Read() with { PricingPolicy = draft.PricingPolicy with { RateVersion = rateVersion } };
         book = MeasurementBook.ForEstimate(draft, resources, editable, (itemId, rowId) => _ = Run(() =>
         {
             // Save the table first so the row editor starts from what is on screen.
-            var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, Current());
+            var saved = SaveTracked(Current());
             var item = saved.Items.First(entry => entry.Id == itemId);
             EditMeasurement(estimate, saved, item, item.Rows.FirstOrDefault(row => row.Id == rowId));
             return Task.CompletedTask;
         }), itemId => _ = Run(() =>
         {
-            var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, Current());
+            var saved = SaveTracked(Current());
             EditAssembly(estimate, saved, saved.Items.First(entry => entry.Id == itemId));
             return Task.CompletedTask;
-        }));
+        }), shown: restore);
         if (editable)
         {
             SaveEditor = () =>
@@ -185,12 +208,11 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             };
             hasPendingEdit = () => book.Changed() || rateVersion != initialRateVersion;
-            var undoButton = Action("Undo", () => Replay(true));
-            var redoButton = Action("Redo", () => Replay(false));
-            undoButton.IsEnabled = history.CanUndo;
-            redoButton.IsEnabled = history.CanRedo;
-            ToolTipService.SetToolTip(undoButton, "Restore the measurements as they were before the last save (Ctrl+Z outside a text box)");
-            ToolTipService.SetToolTip(redoButton, "Restore the change you undid (Ctrl+Y outside a text box)");
+            var undoButton = Action("Undo", Undo);
+            var redoButton = Action("Redo", Redo);
+            redoButton.IsEnabled = history.CanRedo || discardedEdits.ContainsKey(estimate.Id);
+            ToolTipService.SetToolTip(undoButton, "Discard unsaved edits, or restore the measurements as they were before the last save (Ctrl+Z outside a text box)");
+            ToolTipService.SetToolTip(redoButton, "Bring back the edits you discarded, or the saved change you undid (Ctrl+Y outside a text box)");
             undoButton.KeyboardAccelerators.Add(new KeyboardAccelerator { Key = Windows.System.VirtualKey.Z, Modifiers = Windows.System.VirtualKeyModifiers.Control });
             redoButton.KeyboardAccelerators.Add(new KeyboardAccelerator { Key = Windows.System.VirtualKey.Y, Modifiers = Windows.System.VirtualKeyModifiers.Control });
             SetFormActions(undoButton, redoButton, Action("Save measurements", SaveEditor, true));
@@ -238,6 +260,18 @@ public sealed partial class ProjectWindow
     }
 
     private readonly Dictionary<string, EditHistory<DraftEstimate>> draftHistories = [];
+    // Unsaved table edits that Undo discarded, kept per estimate until Redo, a save or a saved-change undo replaces them.
+    private readonly Dictionary<string, DraftEstimate> discardedEdits = [];
+
+    /// <summary>Saves a draft and records the state it replaced so Undo can restore it. A save that changes no items keeps the history.</summary>
+    private DraftEstimate SaveDraftTracked(Estimate estimate, DraftEstimate before, DraftEstimate next)
+    {
+        var history = DraftHistory(estimate.Id);
+        var saved = workbook.SaveDraft(projectPath!, project!.Id, estimate.Id, next);
+        if (MeasurementBook.SameItems(saved.Items, before.Items)) history.Rebase(saved.Version);
+        else history.Record(before, saved.Version);
+        return saved;
+    }
 
     private EditHistory<DraftEstimate> DraftHistory(string estimateId) =>
         draftHistories.TryGetValue(estimateId, out var history) ? history : draftHistories[estimateId] = new EditHistory<DraftEstimate>();
@@ -274,7 +308,7 @@ public sealed partial class ProjectWindow
             var value = Read();
             var updated = item with { Rows = existing is null ? item.Rows.Append(value).ToArray()
                 : item.Rows.Select(row => row.Id == value.Id ? value : row).ToArray() };
-            workbook.SaveDraft(path, owner.Id, estimate.Id, draft with { Items = draft.Items.Select(row => row.Id == item.Id ? updated : row).ToArray() });
+            SaveDraftTracked(estimate, draft, draft with { Items = draft.Items.Select(row => row.Id == item.Id ? updated : row).ToArray() });
             ShowDraft(estimate, item.Id, focusWorkItem: true);
             var result = MeasurementCalculator.Calculate(updated).Rows[value.Id];
             ReportStatus(result.Diagnostic is { } diagnostic
@@ -529,7 +563,7 @@ public sealed partial class ProjectWindow
                 Items = draft.Items.Select(work => work.Id == item.Id ? work with { Pricing = settings } : work).ToArray()
             };
             EstimatePricing.Calculate(change, resources);
-            workbook.SaveDraft(file, owner.Id, estimate.Id, change);
+            SaveDraftTracked(estimate, draft, change);
             ShowPrice(estimate);
             ReportStatus("Rate analysis saved.");
             return Task.CompletedTask;

@@ -194,7 +194,7 @@ public sealed partial class ProjectWindow
 
         void Save(DraftItem updated, string status)
         {
-            workbook.SaveDraft(path, owner.Id, estimate.Id,
+            SaveDraftTracked(estimate, draft,
                 draft with { Items = draft.Items.Select(entry => entry.Id == item.Id ? updated : entry).ToArray() });
             ShowDraft(estimate, item.Id, focusWorkItem: true);
             ReportStatus(status);

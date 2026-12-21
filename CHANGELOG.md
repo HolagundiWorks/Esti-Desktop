@@ -7,6 +7,7 @@
 - Measured elements: link a calibrated drawing count to an element, checked against its evidence and carried to the estimate draft.
 - Measured elements: import many elements from a worksheet CSV with row-by-row checks, all-or-nothing, and a blank worksheet to start from.
 - Measurement book: Undo and Redo of saved changes (Ctrl+Z and Ctrl+Y outside text boxes), saved as new draft versions.
+- Measurement book: Undo discards unsaved table edits and Redo brings them back; saves from the row editor, assembly editor and rate analysis join the undo history.
 - Agreement schedule: add the SOR works of an approved estimate also when the project uses selected specifications, and compare the approved estimate with the agreed rates, with unmatched and unpriced items listed before billing.
 
 - The Dashboard shows the project workflow as an ordered checklist with the next action, derived from saved project data and linked to each page.

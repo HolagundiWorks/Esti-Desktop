@@ -42,7 +42,8 @@ public sealed partial class ProjectWindow
         /// <param name="openDetails">Opens the formula and notes editor for an item id and row id; null hides it.</param>
         public MeasurementBook(DraftEstimate draft, bool editable, Func<DraftItem, (string Code, string Specification)> describe,
             Func<DraftEstimate, IReadOnlyDictionary<string, BookPrice>> price, Action<string, string>? openDetails,
-            string quantityHeader = "Measured quantity", bool emptyIsZero = false, Action<string>? openAssembly = null)
+            string quantityHeader = "Measured quantity", bool emptyIsZero = false, Action<string>? openAssembly = null,
+            DraftEstimate? shown = null)
         {
             this.openDetails = openDetails;
             this.openAssembly = openAssembly;
@@ -54,7 +55,7 @@ public sealed partial class ProjectWindow
             this.emptyIsZero = emptyIsZero;
             // Large estimates open with item summaries only; each item's rows are built when it is expanded.
             var expandAll = draft.Items.Count <= ExpandAllLimit;
-            foreach (var (item, index) in draft.Items.Select((item, index) => (item, index + 1)))
+            foreach (var (item, index) in (shown ?? draft).Items.Select((item, index) => (item, index + 1)))
                 items.Add(new ItemBlock(this, item, index, expandAll));
             pricing = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
             pricing.Interval = TimeSpan.FromMilliseconds(200);
@@ -79,7 +80,7 @@ public sealed partial class ProjectWindow
 
         /// <summary>The estimate view: SOR text from pinned works, prices from <see cref="EstimatePricing"/>.</summary>
         public static MeasurementBook ForEstimate(DraftEstimate draft, IReadOnlyList<WorkDefinition> resources, bool editable,
-            Action<string, string> openDetails, Action<string>? openAssembly = null) => new(draft, editable,
+            Action<string, string> openDetails, Action<string>? openAssembly = null, DraftEstimate? shown = null) => new(draft, editable,
             item =>
             {
                 var resource = item.ResourceId is null ? null
@@ -97,7 +98,7 @@ public sealed partial class ProjectWindow
                 {
                     return new Dictionary<string, BookPrice>();
                 }
-            }, openDetails, openAssembly: openAssembly);
+            }, openDetails, openAssembly: openAssembly, shown: shown);
 
         /// <summary>
         /// All items in one horizontally scrollable panel. One scroller sizes the whole book once; a scroller per item
