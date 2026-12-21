@@ -81,7 +81,71 @@ public sealed partial class ProjectWindow
             if (element.Reinforcement is null)
                 page.Children.Add(Action("Preliminary steel allowance", () => { EditSteelAllowance(element); return Task.CompletedTask; }));
         }
+        page.Children.Add(Action("IS detailing rules", () => { ShowIsDetailing(element); return Task.CompletedTask; }));
         page.Children.Add(Action("Back to measured elements", () => { ShowMeasuredElements(); return Task.CompletedTask; }));
+    }
+
+    private void ShowIsDetailing(MeasuredElement element)
+    {
+        var page = Show("measured-elements", $"{element.Name} · IS detailing rules", MeasuredElementBreadcrumbs());
+        page.Children.Add(Label(IsReinforcementDetailing.RuleSet + ". These values are a starting point: approved detailing always overrides them."));
+        var inputs = FormFields(page);
+        var diameter = new ComboBox { Header = "Bar diameter (mm)", ItemsSource = IsReinforcementDetailing.StandardDiameters, SelectedItem = 8m };
+        var steel = new ComboBox { Header = "Steel grade", ItemsSource = IsReinforcementDetailing.SteelGrades, DisplayMemberPath = nameof(SteelGrade.Name), SelectedIndex = 2 };
+        var concrete = new ComboBox { Header = "Concrete grade (M)", ItemsSource = IsReinforcementDetailing.ConcreteGrades, SelectedItem = 25 };
+        inputs.Children.Add(diameter);
+        inputs.Children.Add(steel);
+        inputs.Children.Add(concrete);
+        var width = AddText(inputs, "Member width (mm)", (element.BreadthOrThickness * 1000m).ToString("0.##", CultureInfo.CurrentCulture));
+        var depth = AddText(inputs, "Member depth (mm)", element.FootingThickness is { } value ? (value * 1000m).ToString("0.##", CultureInfo.CurrentCulture) : "");
+        var cover = AddText(inputs, "Clear cover (mm)", "25");
+        var result = Label("");
+        page.Children.Add(result);
+        SteelGrade Grade() => (SteelGrade)steel.SelectedItem;
+        decimal Diameter() => (decimal)diameter.SelectedItem;
+        decimal? Stirrup()
+        {
+            if (!decimal.TryParse(width.Text, NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out var w) ||
+                !decimal.TryParse(depth.Text, NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out var d) ||
+                !decimal.TryParse(cover.Text, NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out var c)) return null;
+            return IsReinforcementDetailing.StirrupCuttingLength(w, d, c, Diameter());
+        }
+        void Refresh()
+        {
+            try
+            {
+                var dia = Diameter();
+                var grade = Grade();
+                var m = (int)concrete.SelectedItem;
+                var lines = new List<string>
+                {
+                    $"Unit mass: {IsReinforcementDetailing.UnitMass(dia):0.000} kg/m",
+                    $"Development length (tension): {IsReinforcementDetailing.DevelopmentLength(dia, grade, m):0} mm · (compression): {IsReinforcementDetailing.DevelopmentLength(dia, grade, m, true):0} mm",
+                    dia <= 36m ? $"Lap length: flexural tension {IsReinforcementDetailing.LapLength(dia, grade, m, LapCondition.FlexuralTension):0} mm · direct tension {IsReinforcementDetailing.LapLength(dia, grade, m, LapCondition.DirectTension):0} mm · compression {IsReinforcementDetailing.LapLength(dia, grade, m, LapCondition.Compression):0} mm"
+                        : "Bars larger than 36 mm are welded or coupled, not lapped.",
+                    $"Bend deductions: 45° {IsReinforcementDetailing.BendDeduction(dia, 45):0} · 90° {IsReinforcementDetailing.BendDeduction(dia, 90):0} · 135° {IsReinforcementDetailing.BendDeduction(dia, 135):0} · 180° {IsReinforcementDetailing.BendDeduction(dia, 180):0} mm",
+                    $"Standard 180° hook: {IsReinforcementDetailing.StandardHook(dia):0} mm · stirrup hook extension: {IsReinforcementDetailing.StirrupHookExtension(dia):0} mm"
+                };
+                if (Stirrup() is { } stirrup) lines.Add($"Closed stirrup cutting length: {stirrup:0} mm");
+                result.Text = string.Join("\n", lines);
+            }
+            catch (ArgumentException error) { result.Text = error.Message; }
+        }
+        foreach (var box in new[] { width, depth, cover }) box.TextChanged += (_, _) => Refresh();
+        diameter.SelectionChanged += (_, _) => Refresh();
+        steel.SelectionChanged += (_, _) => Refresh();
+        concrete.SelectionChanged += (_, _) => Refresh();
+        Refresh();
+        page.Children.Add(Actions(
+            Action("Back to reinforcement schedule", () => { ShowReinforcement(element); return Task.CompletedTask; }),
+            Action("Use as stirrup bar mark", () =>
+            {
+                var length = Stirrup() ?? throw new ArgumentException("Enter the member width, depth and clear cover in millimetres.");
+                var template = new ReinforcementBar("", "", Grade().Name, Diameter(), "Closed stirrup, 135° hooks (IS 2502)",
+                    Math.Round(length / 1000m, 3), 1, Math.Round(IsReinforcementDetailing.UnitMass(Diameter()), 3));
+                EditReinforcementBar(element, null, template);
+                return Task.CompletedTask;
+            }, true)));
     }
 
     private async Task ImportReinforcement(MeasuredElement element)
@@ -133,8 +197,9 @@ public sealed partial class ProjectWindow
         }, true), commit, Action("Cancel", () => { ShowReinforcement(element); return Task.CompletedTask; })));
     }
 
-    private void EditReinforcementBar(MeasuredElement element, ReinforcementBar? existing)
+    private void EditReinforcementBar(MeasuredElement element, ReinforcementBar? existing, ReinforcementBar? template = null)
     {
+        var seed = existing ?? template;
         if (readOnly || project is not { } owner || projectPath is not { } path) return;
         var current = element.Reinforcement;
         var page = Show("measured-elements", existing is null ? "Add bar mark" : "Edit bar mark", MeasuredElementBreadcrumbs());
@@ -147,13 +212,13 @@ public sealed partial class ProjectWindow
         reference.IsReadOnly = current is not null;
         var barFields = FormFields(identity);
         var mark = AddText(barFields, "Bar mark", existing?.Mark ?? "");
-        var grade = AddText(barFields, "Steel grade", existing?.Grade ?? "");
-        var shape = AddText(barFields, "Shape reference", existing?.ShapeReference ?? "");
-        var diameter = AddText(barFields, "Diameter (mm)", Format(existing?.DiameterMillimetres));
-        var length = AddText(dimensions, "Approved cutting length (m)", Format(existing?.CuttingLengthMetres));
+        var grade = AddText(barFields, "Steel grade", seed?.Grade ?? "");
+        var shape = AddText(barFields, "Shape reference", seed?.ShapeReference ?? "");
+        var diameter = AddText(barFields, "Diameter (mm)", Format(seed?.DiameterMillimetres));
+        var length = AddText(dimensions, "Approved cutting length (m)", Format(seed?.CuttingLengthMetres));
         var adjustment = AddText(dimensions, "Approved signed length adjustment (m)", Format(existing?.ApprovedLengthAdjustmentMetres));
-        var count = AddText(dimensions, "Bars per member", existing?.CountPerMember.ToString(CultureInfo.CurrentCulture) ?? "");
-        var mass = AddText(dimensions, "Approved unit mass (kg/m)", Format(existing?.UnitMassKgPerMetre));
+        var count = AddText(dimensions, "Bars per member", (existing ?? template)?.CountPerMember.ToString(CultureInfo.CurrentCulture) ?? "");
+        var mass = AddText(dimensions, "Approved unit mass (kg/m)", Format(seed?.UnitMassKgPerMetre));
         var segments = AddText(detail, "Approved segments in metres (optional, separated by semicolons)",
             existing?.ApprovedSegmentsMetres is { } saved ? string.Join("; ", saved.Select(value => Format(value))) : "");
         var spacing = AddText(detail, "Approved spacing zones (optional, length@spacing in metres, separated by semicolons)",

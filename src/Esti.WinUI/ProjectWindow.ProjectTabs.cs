@@ -48,7 +48,7 @@ public sealed partial class ProjectWindow
             Select(OfficeTabs, activeSection is "Company settings" or "Clients" or "Contractors" ? activeSection : null);
             var reference = activeSection switch
             {
-                "zoning" => "zoning", "materials" => "materials", "branded-works" => "branded-works", "library" => "library",
+                "zoning" => "zoning", "materials" => "materials", "branded-works" => "branded-works", "library" => "library", "is-standards" => "is-standards",
                 "rates" or "rate-card-unavailable" => "rates", _ => null
             };
             Select(ReferenceTabs, reference);

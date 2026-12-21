@@ -130,6 +130,7 @@
                         <TabViewItem Header="Branded materials" Tag="materials" IsClosable="False" />
                         <TabViewItem Header="Branded works" Tag="branded-works" IsClosable="False" />
                         <TabViewItem Header="Resource library" Tag="library" IsClosable="False" />
+                        <TabViewItem Header="IS standards" Tag="is-standards" IsClosable="False" />
                         <TabViewItem Header="RateCard" Tag="rates" IsClosable="False" />
                     </TabView>
                     <TabView x:Name="RateTabs" Margin="8,0,8,0" Visibility="Collapsed"

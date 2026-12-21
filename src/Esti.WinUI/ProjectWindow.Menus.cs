@@ -49,6 +49,7 @@ public sealed partial class ProjectWindow
         reference.Items.Add(Entry("Branded materials", null, () => Go("materials")));
         reference.Items.Add(Entry("Branded works", null, () => Go("branded-works")));
         reference.Items.Add(Entry("Resource library", null, () => Go("library")));
+        reference.Items.Add(Entry("IS standards", null, () => Go("is-standards")));
         reference.Items.Add(new MenuFlyoutSeparator());
         var rateCard = new MenuFlyoutSubItem { Text = "RateCard" };
         foreach (var (title, category) in new[] { ("Materials", "Materials"), ("Work items", "Works"), ("Notes", "Notes"),

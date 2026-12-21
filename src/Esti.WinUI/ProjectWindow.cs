@@ -276,6 +276,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "materials") ShowBrandedCatalogue(work: false);
             else if (section == "branded-works") ShowBrandedCatalogue(work: true);
             else if (section == "library") ShowResourceLibrary();
+            else if (section == "is-standards") ShowIsStandards();
             else if (section == "agreement" && project is not null) ShowAgreement();
             else if (section == "billing" && project is not null) ShowBilling();
             else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
