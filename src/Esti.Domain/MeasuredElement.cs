@@ -41,6 +41,8 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
     public IReadOnlyList<WallFinish>? Finishes { get; init; }
     public decimal? ApprovedUnitMass { get; init; }
     public DrawingEvidence? LengthEvidence { get; init; }
+    /// <summary>A calibrated drawing count that sets <see cref="Count"/>. The count must equal the evidence quantity.</summary>
+    public DrawingEvidence? CountEvidence { get; init; }
     public ElementSpecificationSelection? SpecificationOverride { get; init; }
 
     public void ValidateOpeningSchedule()
@@ -100,6 +102,9 @@ public static class MeasuredElementQuantities
         if (element.LengthEvidence is { } evidence && (evidence.Mode != "Length" || evidence.Unit != "m" ||
             evidence.Quantity() != element.Length))
             throw new ArgumentException("The measured length must match its calibrated drawing evidence.");
+        if (element.CountEvidence is { } countEvidence && (countEvidence.Mode != "Count" || countEvidence.Unit != "each" ||
+            countEvidence.Quantity() != element.Count))
+            throw new ArgumentException("The element count must match its calibrated drawing count.");
         if (element.WallOpenings is not null && (element.Kind != MeasuredElementKind.MasonryWall || element.OpeningArea != 0))
             throw new ArgumentException("Use the positioned opening schedule or one aggregate opening area.");
 

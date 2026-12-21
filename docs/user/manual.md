@@ -214,7 +214,7 @@ Choose **New building-item estimate** from **Estimates** or **Measured elements*
 
 During **Review measured scope**, apply a documented quantity override or choose the covering activity for work included in a composite rate. Covered work keeps its measurement and contributes zero separately billed amount once the covering line is priced. The contract reference is retained with the generated item.
 
-Use **Element specification** on a measured item to set a type or instance override. Use **Link saved drawing length** to reuse a calibrated length already recorded in a workbook takeoff row. If a newer drawing revision is imported, review and relink before creating a new draft or approving the linked work.
+Use **Element specification** on a measured item to set a type or instance override. Use **Link saved drawing length or count** to reuse a calibrated length or a calibrated count (a Count takeoff in each) already recorded in a workbook takeoff row. A linked count sets how many identical members the element covers and is locked to the drawing until you clear the link. A masonry wall has no count. If a newer drawing revision is imported, review and relink before creating a new draft or approving the linked work.
 
 In **Design and specifications → Room finishes**, record measured floor and ceiling areas and explicit exclusions. In the wall opening editor, save rough dimensions as a named type to reuse them on other openings. Enable **Stairs and ramps** to measure landings, groups of identical treads, and groups of identical risers in addition to the waist slab.
 

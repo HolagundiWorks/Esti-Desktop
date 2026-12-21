@@ -133,7 +133,7 @@ public sealed partial class ProjectWindow
                     if (list.SelectedItem is QuantityRow row) EditMeasuredElement(row.Element.Kind, row.Element);
                     return Task.CompletedTask;
                 }),
-                Action("Link saved drawing length", () =>
+                Action("Link saved drawing length or count", () =>
                 {
                     if (list.SelectedItem is QuantityRow row) ShowElementDrawingLink(row.Element);
                     return Task.CompletedTask;
@@ -332,8 +332,10 @@ public sealed partial class ProjectWindow
         var breadth = fabricated ? null : AddText(fields, wall ? "Wall thickness (m)" : slab ? "Plan breadth (m)" : footing || foundationVolume || panel ? "Breadth (m)" : "Section breadth (m)", Text(existing?.BreadthOrThickness));
         var thickness = wall || panel || fabricated ? null : AddText(fields, footing ? "Footing thickness (m)" : slab ? "Slab thickness (m)" : foundationVolume ? "Measured depth (m)" : "Section depth (m)", Text(existing?.FootingThickness));
         var mass = fabricated ? AddText(fields, "Approved unit mass (kg/m)", Text(existing?.ApprovedUnitMass)) : null;
+        if (existing?.CountEvidence is not null) evidence.Children.Add(Label("Count follows its saved drawing link."));
         var count = wall ? null : AddText(fields, footing ? "Identical footings" : foundationVolume ? "Identical occurrences" : "Identical members",
             existing?.Count.ToString(CultureInfo.CurrentCulture) ?? "1");
+        if (count is not null && existing?.CountEvidence is not null) count.IsReadOnly = true;
         var openings = wall && existing?.WallOpenings is null
             ? AddText(fields, "Verified total opening area (m²)", Text(existing?.OpeningArea)) : null;
         var source = AddText(evidence, "Measurement source or drawing reference", existing?.MeasurementSource ?? "");
@@ -388,7 +390,7 @@ public sealed partial class ProjectWindow
                 openings is null ? 0 : Number(openings), source.Text.Trim())
                 { TypeId = type?.Id, CustomScopeItemId = custom?.Id, AreaPlane = Plane(), Reinforcement = existing?.Reinforcement, WallOpenings = existing?.WallOpenings,
                     Finishes = existing?.Finishes, ApprovedUnitMass = mass is null ? null : Number(mass),
-                    SteelAllowance = existing?.SteelAllowance, LengthEvidence = existing?.LengthEvidence,
+                    SteelAllowance = existing?.SteelAllowance, LengthEvidence = existing?.LengthEvidence, CountEvidence = existing?.CountEvidence,
                     SpecificationOverride = existing?.SpecificationOverride ?? (specificationPicker?.SelectedItem as ElementSpecChoice)?.Selection };
             var quantity = MeasuredElementQuantities.Calculate(item, profile.BuildingSetup, profile.ElementSetup, types);
             if (existing is null && !specifications.Any(specification => specification.SourceId == quantity.Specification?.SourceId))

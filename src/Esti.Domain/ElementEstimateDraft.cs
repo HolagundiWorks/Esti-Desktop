@@ -37,12 +37,12 @@ public static class ElementEstimateDraft
             var geometry = MeasuredElementQuantities.Calculate(element, profile.BuildingSetup, profile.ElementSetup, profile.MeasuredElementTypes);
             Add(element.BuildingId, element.BaseLevelId, geometry.ActivityId, element.Name, geometry.Net, geometry.Unit, geometry.Specification?.SourceId,
                 $"{geometry.MeasurementSource} · {geometry.Formula} (v{geometry.FormulaVersion}) · " +
-                $"Gross {Metric(geometry.Gross)}; deductions {Metric(geometry.Deductions)} {geometry.Unit}", element.LengthEvidence,
+                $"Gross {Metric(geometry.Gross)}; deductions {Metric(geometry.Deductions)} {geometry.Unit}", element.LengthEvidence ?? element.CountEvidence,
                 geometry.Specification?.Scope, Inputs(element, geometry));
             foreach (var finish in WallFinishQuantities.Calculate(element, geometry))
                 Add(element.BuildingId, element.BaseLevelId, finish.ActivityId, $"{element.Name} · Face {finish.Finish.Face} · {finish.Finish.Layer}", finish.Net, "m²",
                     finish.Finish.SpecificationSourceId, $"{finish.Finish.MeasurementSource} · {finish.Finish.Basis} · " +
-                    $"Gross {Metric(finish.Gross)}; deductions {Metric(finish.Deductions)} m²", element.LengthEvidence);
+                    $"Gross {Metric(finish.Gross)}; deductions {Metric(finish.Deductions)} m²", element.LengthEvidence ?? element.CountEvidence);
             foreach (var bar in ReinforcementTakeoff.Calculate(element))
                 Add(element.BuildingId, element.BaseLevelId, bar.ActivityId, $"{element.Name} · Bar {bar.Bar.Mark}", bar.TotalMassKg, "kg", null,
                     $"{bar.ApprovedReference} · {bar.TotalCount} × {Metric(bar.Bar.CuttingLengthMetres)} m × {Metric(bar.Bar.UnitMassKgPerMetre)} kg/m",
