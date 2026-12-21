@@ -1,9 +1,11 @@
 using System.Globalization;
+using Esti.Application;
 using Esti.Domain;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 
 namespace Esti.WinUI;
 
@@ -128,6 +130,28 @@ public sealed partial class ProjectWindow
         var page = Show("draft", $"{estimate.Details.Name} · Measurements", EstimateBreadcrumbs(), "Measurements",
             estimateTabContext: estimate);
         var editable = !readOnly && !draft.Approved;
+        var history = DraftHistory(estimate.Id);
+        history.Sync(draft.Version);
+        // Saves the table and records what it replaced, so Undo can restore it. Edits that change nothing keep the history.
+        DraftEstimate SaveTracked(DraftEstimate next)
+        {
+            var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, next);
+            if (MeasurementBook.SameItems(saved.Items, draft.Items)) history.Rebase(saved.Version);
+            else history.Record(draft, saved.Version);
+            return saved;
+        }
+        // Undo and Redo save the earlier or later items as a new draft version, so approved history is never rewritten.
+        async Task Replay(bool undo)
+        {
+            if (!await CanLeave()) return;
+            var latest = workbook.ReadDraft(path, owner.Id, estimate.Id);
+            if (history.Sync(latest.Version)) { ShowDraft(estimate, selected); ReportStatus("The measurements changed elsewhere, so undo history was cleared."); return; }
+            var target = undo ? history.PeekUndo() : history.PeekRedo();
+            var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, latest with { Items = target.Items });
+            if (undo) history.CommitUndo(latest, saved.Version); else history.CommitRedo(latest, saved.Version);
+            ShowDraft(estimate, selected);
+            ReportStatus(undo ? "Undid the last saved change." : "Redid the change.");
+        }
         // The estimate's SOR rate version: chosen explicitly, else the edition its works already use, else the latest.
         var versions = rates.Versions().Where(RateCard.IsMainVersion).ToArray();
         var used = draft.Items.Select(item => resources.FirstOrDefault(entry => entry.Id == item.ResourceId
@@ -154,14 +178,22 @@ public sealed partial class ProjectWindow
         {
             SaveEditor = () =>
             {
-                var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, Current());
+                var saved = SaveTracked(Current());
                 ShowDraft(estimate, selected);
                 var issues = saved.Items.Sum(item => MeasurementCalculator.Calculate(item).Rows.Values.Count(row => row.Diagnostic is not null));
                 ReportStatus(issues == 0 ? "Measurements saved." : $"Measurements saved. {issues} row(s) need attention.");
                 return Task.CompletedTask;
             };
             hasPendingEdit = () => book.Changed() || rateVersion != initialRateVersion;
-            SetFormActions(Action("Save measurements", SaveEditor, true));
+            var undoButton = Action("Undo", () => Replay(true));
+            var redoButton = Action("Redo", () => Replay(false));
+            undoButton.IsEnabled = history.CanUndo;
+            redoButton.IsEnabled = history.CanRedo;
+            ToolTipService.SetToolTip(undoButton, "Restore the measurements as they were before the last save (Ctrl+Z outside a text box)");
+            ToolTipService.SetToolTip(redoButton, "Restore the change you undid (Ctrl+Y outside a text box)");
+            undoButton.KeyboardAccelerators.Add(new KeyboardAccelerator { Key = Windows.System.VirtualKey.Z, Modifiers = Windows.System.VirtualKeyModifiers.Control });
+            redoButton.KeyboardAccelerators.Add(new KeyboardAccelerator { Key = Windows.System.VirtualKey.Y, Modifiers = Windows.System.VirtualKeyModifiers.Control });
+            SetFormActions(undoButton, redoButton, Action("Save measurements", SaveEditor, true));
         }
         var versionPicker = new ComboBox { Header = "SOR rate version", ItemsSource = versions, SelectedItem = rateVersion,
             IsEnabled = editable, MinWidth = 200 };
@@ -199,12 +231,17 @@ public sealed partial class ProjectWindow
                     specification.Text.Trim(), kind.Key, null, null, []);
                 // Keep unsaved measurement edits when adding an item.
                 var current = Current();
-                workbook.SaveDraft(path, owner.Id, estimate.Id, current with { Items = current.Items.Append(item).ToArray() });
+                SaveTracked(current with { Items = current.Items.Append(item).ToArray() });
                 ShowDraft(estimate, item.Id, focusWorkItem: true);
                 return Task.CompletedTask;
             }, true));
         }
     }
+
+    private readonly Dictionary<string, EditHistory<DraftEstimate>> draftHistories = [];
+
+    private EditHistory<DraftEstimate> DraftHistory(string estimateId) =>
+        draftHistories.TryGetValue(estimateId, out var history) ? history : draftHistories[estimateId] = new EditHistory<DraftEstimate>();
 
     private void EditMeasurement(Estimate estimate, DraftEstimate draft, DraftItem item, MeasurementRow? existing)
     {

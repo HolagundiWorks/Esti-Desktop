@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Measurement book: Undo and Redo of saved changes (Ctrl+Z and Ctrl+Y outside text boxes), saved as new draft versions.
 - Agreement schedule: add the SOR works of an approved estimate also when the project uses selected specifications, and compare the approved estimate with the agreed rates, with unmatched and unpriced items listed before billing.
 
 - The Dashboard shows the project workflow as an ordered checklist with the next action, derived from saved project data and linked to each page.

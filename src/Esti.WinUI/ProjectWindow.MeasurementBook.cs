@@ -164,6 +164,8 @@ public sealed partial class ProjectWindow
 
         public bool Changed() => !Read().Items.SequenceEqual(draft.Items, ItemComparer.Instance);
 
+        public static bool SameItems(IReadOnlyList<DraftItem> left, IReadOnlyList<DraftItem> right) => left.SequenceEqual(right, ItemComparer.Instance);
+
         /// <summary>Raised after any edit has been recalculated.</summary>
         public event Action? Updated;
 

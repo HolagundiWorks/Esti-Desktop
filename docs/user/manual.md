@@ -65,6 +65,8 @@ Save the project first. In **Estimates**, choose **New estimate** and enter the 
 
 In the WinUI measurement book, copy rows from a spreadsheet and choose **Paste rows** under an item. Columns are Item, Deduct (Yes or No), Nos, Length, Breadth and Height; a blank Nos means 1, and a dimension the item does not use is rejected. Pasted rows appear with their quantities for review and are saved with **Save estimate**. Press Ctrl+D in a cell to copy the cell above it.
 
+**Undo** and **Redo** in the measurement book's bottom bar step back and forward through saved changes. Each one saves the earlier or later measurements as a new draft version, so approved revisions are never rewritten. History is kept per estimate while ESTI is open. It is cleared if the draft was changed elsewhere, and it stops at an approved revision. Edits not yet saved are covered by the discard prompt.
+
 ### SOR reference
 
 Use **SOR reference** in the bottom bar to show or hide the read-only guide. Select a rate version, browse by chapter, or search by code or text. Select a work item to see its specification, unit, rate and source. Hiding the guide preserves the version, search and selection. To add work to a project, use the catalogue picker under **Design and specifications**.
