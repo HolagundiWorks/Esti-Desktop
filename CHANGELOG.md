@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Measured elements can link their length or count to a row of an Esti CAD Kit CSV (**Drawing links**). The row's mark, drawing and geometry hash travel into the estimate draft notes.`n- Drawing input: ESTI no longer imports PDF or DXF drawings. The Esti CAD Kit (forked from TOQ-CAD-KIT into `cad-kit/`, command `ESTITAKEOFF`) is the only drawing input. The CAD import review compares floors with project levels, refuses an already imported file and flags a changed drawing as a revision.
-- Assembly editor: removing an assembly now shows how the item's measured quantity changes before it is confirmed.
+- Panel and area elements can take the area of one member from an Esti CAD Kit m² row (**Link CAD area to element**); the quantity is the CAD area times Nos. an assembly now shows how the item's measured quantity changes before it is confirmed.
 - Measured elements: link a calibrated drawing count to an element, checked against its evidence and carried to the estimate draft.
 - Measured elements: import many elements from a worksheet CSV with row-by-row checks, all-or-nothing, and a blank worksheet to start from.
 - Measurement book: Undo and Redo of saved changes (Ctrl+Z and Ctrl+Y outside text boxes), saved as new draft versions.

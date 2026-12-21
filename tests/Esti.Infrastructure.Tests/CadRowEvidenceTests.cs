@@ -81,4 +81,36 @@ public sealed class CadRowEvidenceTests
         }
         finally { root.Delete(recursive: true); }
     }
-}
+
+    private static MeasuredElement Panel(CadRowEvidence? area, int count = 2, MeasuredElementKind kind = MeasuredElementKind.AreaWall) =>
+        new("w", "w", kind, "house", "base", null, 3m, 2m, null, count, 0, "Fixture") { AreaPlane = AreaPlane.LengthHeight, CadArea = area };
+
+    [Fact]
+    public void ACadAreaReplacesLengthTimesBreadthAndIsMultipliedByCount()
+    {
+        var plain = MeasuredElementQuantities.Calculate(Panel(null), Setup, null);
+        Assert.Equal(12m, plain.Net);
+        var linked = MeasuredElementQuantities.Calculate(Panel(Row("B1-WL-001", "m2", 7.25m)), Setup, null);
+        Assert.Equal(14.5m, linked.Net);
+        Assert.Equal("m²", linked.Unit);
+        Assert.Equal("Esti CAD Kit area × count", linked.Formula);
+    }
+
+    [Fact]
+    public void ACadAreaNeedsAnAreaElementAndAnAreaRowAndNoLengthLink()
+    {
+        Assert.Throws<ArgumentException>(() => MeasuredElementQuantities.Calculate(Panel(Row("M", "m", 7m)), Setup, null));
+        Assert.Throws<ArgumentException>(() => MeasuredElementQuantities.Calculate(Panel(Row("M", "m2", 0m)), Setup, null));
+        Assert.Throws<ArgumentException>(() => MeasuredElementQuantities.Calculate(
+            Panel(Row("M", "m2", 7m)) with { CadLength = Row("L", "m", 3m) }, Setup, null));
+        Assert.Throws<ArgumentException>(() => MeasuredElementQuantities.Calculate(
+            Column("c", 1, null) with { CadArea = Row("M", "m2", 7m) }, Setup, null));
+    }
+
+    [Fact]
+    public void OneCadAreaRowCannotFeedTwoElements()
+    {
+        var row = Row("B1-WL-001", "m2", 7m);
+        var profile = Profile(Panel(row) with { Id = "a" }, Panel(row) with { Id = "b" });
+        Assert.Throws<ArgumentException>(() => profile.Trimmed());
+    }}

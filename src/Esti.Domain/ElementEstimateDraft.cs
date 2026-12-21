@@ -10,7 +10,7 @@ public sealed record ElementDraftDecision(string ActivityId, decimal? ContractQu
 public static class ElementEstimateDraft
 {
     private static string CadNote(MeasuredElement element) =>
-        string.Concat(new[] { element.CadLength, element.CadCount }.OfType<CadRowEvidence>().Select(row => $" · {row.Describe()}"));
+        string.Concat(new[] { element.CadLength, element.CadArea, element.CadCount }.OfType<CadRowEvidence>().Select(row => $" · {row.Describe()}"));
 
     private sealed record Dimensions(string Description, long Count, decimal A, decimal? B = null, decimal? C = null, bool Deduct = false);
 

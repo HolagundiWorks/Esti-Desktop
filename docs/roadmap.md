@@ -202,7 +202,7 @@ The WinUI family checklist pins the starter catalogue version and records applic
 | 5 | Reveals, layered room finishes and independently reviewed automatic contractual deductions. |
 | 6 | Complex panels and multi-component fabrication assemblies. |
 | 7 | Automatic composite-rule selection, revision-wide reconciliation and additional reports. |
-| 8 | Other drawing dimensions (lengths and counts link to Esti CAD Kit rows; areas are not) and automatic revision reconciliation. CSV worksheet import of measured elements is in place (2026-12-21). Saved calibrated drawing lengths can be linked to elements, and newer drawing revisions block draft creation until relinking. |
+| 8 | Other drawing dimensions (lengths, counts and the area of panel and area elements link to Esti CAD Kit rows) and automatic revision reconciliation. CSV worksheet import of measured elements is in place (2026-12-21). Saved calibrated drawing lengths can be linked to elements, and newer drawing revisions block draft creation until relinking. |
 | 9 | Published compatibility and accessibility acceptance, signed release, native cutover and independent verification of rule packs. |
 
 | Slice | Release gate |

@@ -123,7 +123,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
         {
             if (element is null || string.IsNullOrWhiteSpace(element.Id) || !ids.Add(element.Id))
                 throw new ArgumentException("Each measured element must have a unique ID.");
-            foreach (var row in new[] { element.CadLength, element.CadCount }.OfType<CadRowEvidence>())
+            foreach (var row in new[] { element.CadLength, element.CadArea, element.CadCount }.OfType<CadRowEvidence>())
                 if (!cadRows.Add(row.Key + "|" + row.Unit))
                     throw new ArgumentException($"CAD row {row.Mark} is already linked to another element.");
             if (element.CustomScopeItemId is { } customId &&

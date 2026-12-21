@@ -51,6 +51,11 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
     public CadRowEvidence? CadLength { get; init; }
     /// <summary>The Esti CAD Kit row that sets <see cref="Count"/>. The count must equal the row quantity.</summary>
     public CadRowEvidence? CadCount { get; init; }
+    /// <summary>
+    /// The Esti CAD Kit area row (m²) that gives the area of one member of an area element. Length and breadth are then not used by the
+    /// calculation, so the row cannot be combined with a length link.
+    /// </summary>
+    public CadRowEvidence? CadArea { get; init; }
     public ElementSpecificationSelection? SpecificationOverride { get; init; }
 
     public void ValidateOpeningSchedule()
@@ -117,6 +122,12 @@ public static class MeasuredElementQuantities
             throw new ArgumentException("The measured length must match its Esti CAD Kit row and cannot also carry a drawing link.");
         if (element.CadCount is { } cadCount && (element.CountEvidence is not null || cadCount.Validated(CadRowEvidence.CountUnit).Quantity != element.Count))
             throw new ArgumentException("The element count must match its Esti CAD Kit row and cannot also carry a drawing link.");
+        if (element.CadArea is { } cadArea)
+        {
+            if (!MeasuredElement.SupportsAreaPlane(element.Kind) || element.CadLength is not null || element.LengthEvidence is not null)
+                throw new ArgumentException("A CAD area applies only to a panel or area element without a length link.");
+            _ = cadArea.Validated(CadRowEvidence.AreaUnit);
+        }
         if (element.WallOpenings is not null && (element.Kind != MeasuredElementKind.MasonryWall || element.OpeningArea != 0))
             throw new ArgumentException("Use the positioned opening schedule or one aggregate opening area.");
 
@@ -232,6 +243,22 @@ public static class MeasuredElementQuantities
 
     private static ElementQuantity CalculateLinearOrPanel(MeasuredElement element, EffectiveFamilySpecification? specification)
     {
+        if (element.CadArea is { } cad && element.OpeningArea == 0 && element.FootingThickness is null && element.TopLevelId is null)
+        {
+            var area = cad.Quantity * element.Count;
+            var areaActivity = element.Kind switch
+            {
+                MeasuredElementKind.GlazingPanel => "glazing-panel-area",
+                MeasuredElementKind.StairTreads => "stair-tread-area",
+                MeasuredElementKind.StairRisers => "stair-riser-area",
+                MeasuredElementKind.FoundationFormwork => "foundation-formwork",
+                MeasuredElementKind.AreaWall => "wall-area",
+                _ => "acp-panel-area"
+            };
+            return new($"{element.Id}:{(element.CustomScopeItemId is null ? areaActivity : "custom-area")}", element.Id,
+                ElementQuantity.CurrentFormulaVersion, area, 0, area, "m²", "Esti CAD Kit area × count", element.MeasurementSource, specification,
+                [new("area", "CAD area", "m²", cad.Quantity), new("count", "Count", "each", element.Count)]);
+        }
         if (element.FootingThickness is not null || element.TopLevelId is not null || element.OpeningArea != 0)
             throw new ArgumentException("Measure each clear member or panel independently.");
         var fabricated = element.Kind == MeasuredElementKind.FabricatedMember;

@@ -56,8 +56,10 @@ public sealed partial class ProjectWindow
         var lengths = new ComboBox { Header = "CAD length (m)", DisplayMemberPath = nameof(CadChoice.Label), MinWidth = 360, IsEnabled = false };
         var counts = new ComboBox { Header = "CAD count (nr)", DisplayMemberPath = nameof(CadChoice.Label), MinWidth = 360, IsEnabled = false,
             Visibility = element.Kind == MeasuredElementKind.MasonryWall ? Visibility.Collapsed : Visibility.Visible };
-        var source = Label(element.CadLength is null && element.CadCount is null ? "No Esti CAD Kit row is linked."
-            : string.Join(" ", new[] { element.CadLength, element.CadCount }.OfType<CadRowEvidence>().Select(row => row.Describe())));
+        var areas = new ComboBox { Header = "CAD area (m²) per member", DisplayMemberPath = nameof(CadChoice.Label), MinWidth = 360, IsEnabled = false,
+            Visibility = MeasuredElement.SupportsAreaPlane(element.Kind) ? Visibility.Visible : Visibility.Collapsed };
+        var source = Label(element.CadLength is null && element.CadCount is null && element.CadArea is null ? "No Esti CAD Kit row is linked."
+            : string.Join(" ", new[] { element.CadLength, element.CadArea, element.CadCount }.OfType<CadRowEvidence>().Select(row => row.Describe())));
         page.Children.Add(SectionHeading("Esti CAD Kit"));
         page.Children.Add(source);
         page.Children.Add(Actions(Action("Choose CAD takeoff CSV…", async () =>
@@ -75,6 +77,9 @@ public sealed partial class ProjectWindow
                 .Select(row => new CadChoice(Evidence(batch, row, CadRowEvidence.LengthUnit), Label(row, element.CadLength))).ToArray();
             counts.ItemsSource = batch.Rows.Where(row => row.Unit == CadRowEvidence.CountUnit)
                 .Select(row => new CadChoice(Evidence(batch, row, CadRowEvidence.CountUnit), Label(row, element.CadCount))).ToArray();
+            areas.ItemsSource = batch.Rows.Where(row => row.Unit == CadRowEvidence.AreaUnit)
+                .Select(row => new CadChoice(Evidence(batch, row, CadRowEvidence.AreaUnit), Label(row, element.CadArea))).ToArray();
+            areas.IsEnabled = ((object[])areas.ItemsSource).Length > 0;
             lengths.IsEnabled = ((object[])lengths.ItemsSource).Length > 0;
             counts.IsEnabled = ((object[])counts.ItemsSource).Length > 0;
             ReportStatus($"{batch.Rows.Count} CAD rows read. Choose the row for this element.");
@@ -87,6 +92,17 @@ public sealed partial class ProjectWindow
             ReportStatus("CAD length linked.");
             return Task.CompletedTask;
         }, true)));
+        if (areas.Visibility == Visibility.Visible)
+        {
+            page.Children.Add(areas);
+            page.Children.Add(Actions(Action("Link CAD area to element", () =>
+            {
+                if (areas.SelectedItem is not CadChoice choice) throw new ArgumentException("Choose a CAD area row.");
+                save(element with { CadArea = choice.Evidence });
+                ReportStatus("CAD area linked. The area of each member comes from the CAD row; length and breadth are not used.");
+                return Task.CompletedTask;
+            })));
+        }
         if (counts.Visibility == Visibility.Visible)
         {
             page.Children.Add(counts);
@@ -103,6 +119,13 @@ public sealed partial class ProjectWindow
             {
                 save(element with { CadLength = null });
                 ReportStatus("CAD length link cleared. The saved length is retained.");
+                return Task.CompletedTask;
+            }));
+        if (element.CadArea is not null)
+            page.Children.Add(Action("Clear CAD area link", () =>
+            {
+                save(element with { CadArea = null });
+                ReportStatus("CAD area link cleared. Length and breadth apply again.");
                 return Task.CompletedTask;
             }));
         if (element.CadCount is not null)

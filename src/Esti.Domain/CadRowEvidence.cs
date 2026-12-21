@@ -9,6 +9,7 @@ public sealed record CadRowEvidence(string DrawingId, string Mark, string Unit, 
 {
     public const string LengthUnit = "m";
     public const string CountUnit = "nr";
+    public const string AreaUnit = "m2";
 
     public string Key => $"{DrawingId}|{Mark.Trim()}".ToUpperInvariant();
 
