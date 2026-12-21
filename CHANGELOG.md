@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Agreement schedule: add the SOR works of an approved estimate also when the project uses selected specifications, and compare the approved estimate with the agreed rates, with unmatched and unpriced items listed before billing.
+
 - The Dashboard shows the project workflow as an ordered checklist with the next action, derived from saved project data and linked to each page.
 
 - Standard input widths in the shared grid, so numbers and dates no longer stretch across a wide window. Project zoning and Scope of work open read-only with an Edit command and a Cancel and Save bar while editing.

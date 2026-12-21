@@ -1,4 +1,5 @@
 using System.Globalization;
+using Esti.Application;
 using Esti.Domain;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
@@ -59,6 +60,12 @@ public sealed partial class ProjectWindow
         var lines = (record?.Works ?? []).ToList();
         var inputs = new Dictionary<string, TextBox>();
         var schedule = new StackPanel { Spacing = 12 };
+        var comparisonRows = new StackPanel { Spacing = WorkspaceSpacing.Micro };
+        var comparisonCaption = Label("");
+        var comparisonSources = LoadApprovedSources();
+        var comparisonPicker = new ComboBox { Header = "Approved estimate", ItemsSource = comparisonSources, DisplayMemberPath = "Label",
+            SelectedIndex = comparisonSources.Length > 0 ? 0 : -1, MinWidth = 320 };
+        comparisonPicker.SelectionChanged += (_, _) => DrawComparison();
         WorkChoice[] available = [];
         ComboBox? match = null;
         ComboBox? chapter = null;
@@ -94,6 +101,8 @@ public sealed partial class ProjectWindow
         if (editable && scoped)
         {
             page.Children.Add(Label("This contractor schedule uses the project's selected specifications."));
+            if (rates.HasVersion(baseVersion)) available = LoadWork(baseVersion);
+            AddFromEstimate();
             if (record is null) lines.AddRange(ProjectWorks());
             page.Children.Add(Action("Add missing project specifications", () =>
             {
@@ -144,6 +153,7 @@ public sealed partial class ProjectWindow
             return Esti.Infrastructure.Reports.ProjectReports.Agreement(owner.Details, current);
         }, () => $"{owner.Details.Name} - Agreement {record?.FrozenVersion ?? contractor}")));
         page.Children.Add(schedule);
+        page.Children.Add(ComparisonSection());
         if (editable && !scoped) page.Children.Add(new Expander { Header = "Find SOR work", Content = finder, IsExpanded = lines.Count == 0,
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch });
         DrawLines();
@@ -233,6 +243,7 @@ public sealed partial class ProjectWindow
             if (lines.Count == 0)
             {
                 schedule.Children.Add(Label(editable ? "No work items yet. Add them from an approved estimate or find them below." : "No work items in this agreement."));
+                DrawComparison();
                 return;
             }
             GridLength[] widths = [new(44), new(84), new(1, GridUnitType.Star), new(64), new(110), new(140), new(editable ? 52 : 0)];
@@ -265,7 +276,7 @@ public sealed partial class ProjectWindow
                 if (editable)
                 {
                     var input = new TextBox { Text = FormatRate(work.OverrideRate), PlaceholderText = MeasurementBook.Money(work.BaseRate),
-                        TextAlignment = TextAlignment.Right, MinWidth = 0 };
+                        TextAlignment = TextAlignment.Right, MinWidth = 0, VerticalAlignment = VerticalAlignment.Center };
                     AutomationProperties.SetName(input, $"Agreed rate for {work.Code} (₹)");
                     inputs[work.SourceId] = input;
                     row.Children.Add(MeasurementBook.Cell(input, 5));
@@ -289,19 +300,72 @@ public sealed partial class ProjectWindow
                 VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
             scroller.SizeChanged += (_, args) => table.Width = Math.Max(760, args.NewSize.Width);
             schedule.Children.Add(scroller);
+            DrawComparison();
+        }
+
+        EstimateSource[] LoadApprovedSources() => workbook.ListEstimates(path, owner.Id)
+            .Select(estimate => (estimate, issue: workbook.ReadApprovals(path, owner.Id, estimate.Id).FirstOrDefault()))
+            .Where(pair => pair.issue is not null)
+            .Select(pair => new EstimateSource($"{pair.estimate.Details.Name} · approved revision {pair.issue!.Revision}", pair.issue))
+            .ToArray();
+
+        // What the approved estimate priced against what this agreement would cost for the same quantities.
+        StackPanel ComparisonSection()
+        {
+            var section = new StackPanel { Spacing = WorkspaceSpacing.Related };
+            section.Children.Add(SectionHeading("Compare with the approved estimate"));
+            section.Children.Add(WorkspaceDivider());
+            if (comparisonSources.Length == 0)
+            {
+                section.Children.Add(Label("Approve an estimate in Pricing and issue to compare its quantities and rates with this agreement."));
+                return section;
+            }
+            // An editable agreement shares the picker in "Add from an approved estimate" above, so only a caption shows here.
+            section.Children.Add(editable ? comparisonCaption : comparisonPicker);
+            section.Children.Add(comparisonRows);
+            return section;
+        }
+
+        void DrawComparison()
+        {
+            comparisonRows.Children.Clear();
+            if (comparisonPicker.SelectedItem is not EstimateSource source) return;
+            comparisonCaption.Text = $"Compared with {source.Label}.";
+            // Use the rates as typed, so the comparison follows unsaved overrides on a draft.
+            var current = lines.Select(item =>
+            {
+                if (!inputs.TryGetValue(item.SourceId, out var input)) return item;
+                try { return item with { OverrideRate = ParseOverride(input.Text, item.Code) }; }
+                catch (ArgumentException) { return item; }
+            }).ToArray();
+            var comparison = AgreementComparer.Compare(source.Issue, new AgreementSchedule(contractor, baseVersion, record?.Revision ?? 0, current));
+            var compared = comparison.Count(ComparisonStatus.Compared);
+            comparisonRows.Children.Add(Label($"{compared} of {source.Issue.Pricing.Lines.Count} estimate lines compared. " +
+                $"Amounts in ₹. Estimate {MeasurementBook.Money(comparison.EstimateTotal)} · Agreement {MeasurementBook.Money(comparison.AgreedTotal)} · " +
+                (comparison.Difference == 0 ? "No difference." : $"{(comparison.Difference < 0 ? "Saving" : "Excess")} {MeasurementBook.Money(Math.Abs(comparison.Difference))}.")));
+            var attention = comparison.Lines.Where(line => line.Status != ComparisonStatus.Compared).ToArray();
+            if (attention.Length == 0)
+            {
+                comparisonRows.Children.Add(Label("Every estimate work is in this agreement with a rate."));
+                return;
+            }
+            comparisonRows.Children.Add(Label($"{attention.Length} item(s) need attention before billing:"));
+            foreach (var line in attention)
+                comparisonRows.Children.Add(Label($"{line.Code} · {line.Description} — " + line.Status switch
+                {
+                    ComparisonStatus.NotInAgreement => "priced in the estimate but not in this agreement. Use Add its SOR works.",
+                    ComparisonStatus.NotInEstimate => "in the agreement but not priced in the estimate.",
+                    ComparisonStatus.NoAgreedRate => "has no agreed or SOR rate, or its estimate amount is incomplete.",
+                    _ => "a custom estimate item, which has no SOR row and cannot be agreed here."
+                }));
         }
 
         // Fill the agreement from an approved estimate: each SOR work it prices becomes an agreement item at the
         // agreement's base version. Custom items and works missing from that version are reported, not added.
         void AddFromEstimate()
         {
-            var approved = workbook.ListEstimates(path, owner.Id)
-                .Select(estimate => (estimate, issue: workbook.ReadApprovals(path, owner.Id, estimate.Id).FirstOrDefault()))
-                .Where(pair => pair.issue is not null)
-                .Select(pair => new EstimateSource($"{pair.estimate.Details.Name} · approved revision {pair.issue!.Revision}", pair.issue))
-                .ToArray();
-            var picker = new ComboBox { Header = "Approved estimate", ItemsSource = approved, DisplayMemberPath = "Label",
-                SelectedIndex = approved.Length > 0 ? 0 : -1, MinWidth = 320 };
+            var approved = comparisonSources;
+            var picker = comparisonPicker;
             var add = Action("Add its SOR works", () =>
             {
                 if (picker.SelectedItem is not EstimateSource source) throw new ArgumentException("Approve an estimate first.");
@@ -311,9 +375,8 @@ public sealed partial class ProjectWindow
                 int added = 0, skipped = 0;
                 foreach (var item in source.Issue.Draft.Items)
                 {
-                    var resource = source.Issue.Resources.FirstOrDefault(entry => entry.Id == item.ResourceId && entry.Version == item.ResourceVersion);
                     // Pinned SOR works record their catalogue row as "<source> · <row id>".
-                    var rowId = resource?.Source.Split(" · ").LastOrDefault();
+                    var rowId = AgreementComparer.RowId(source.Issue, item);
                     if (rowId is null || !rows.TryGetValue(rowId, out var row)) { skipped++; continue; }
                     if (!included.Add(row.Id)) continue;
                     lines.Add(new AgreementWork(row.Id, row.Code, row.Description, row.Get("unit"), row.SourceReference, row.Parents, SourceRate(row), null));
