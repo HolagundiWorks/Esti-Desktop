@@ -1,4 +1,5 @@
 using System.Globalization;
+using Esti.Application;
 using Esti.Domain;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
@@ -174,6 +175,7 @@ public sealed partial class ProjectWindow
             buttons.Add(Action("Remove assembly", async () =>
             {
                 var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Remove the assembly and its generated measurement row?",
+                    Content = new TextBlock { Text = AssemblyImpact.OfRemoving(item).Describe(), TextWrapping = TextWrapping.Wrap },
                     PrimaryButtonText = "Remove", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
                 if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
                 Save(item with { Assembly = null, Rows = item.Rows.Where(row => !row.AssemblyOutput).ToArray() }, "Assembly removed.");

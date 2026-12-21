@@ -105,6 +105,34 @@ public sealed class IssueAndTakeoffTests : IDisposable
     }
 
     [Fact]
+    public void ADrawingWhoseStoredBytesNoLongerMatchItsHashBlocksApproval()
+    {
+        var db = new SqliteProjectWorkbook();
+        var file = Path.Combine(directory, "tamper.esti");
+        var project = db.Create(file, new("", "Project", "", ""));
+        var estimate = db.CreateEstimate(file, project.Id, new("Civil", EstimateType.Civil, ""));
+        var source = Path.Combine(directory, "tamper.dxf");
+        File.WriteAllText(source, Dxf);
+        var drawing = db.AddDrawing(file, project.Id, "A02", "Original", source);
+        var geometry = Assert.Single(DxfTakeoff.Read(db.ReadDrawing(file, drawing.Id)).Paths);
+        var evidence = new DrawingEvidence(drawing.Id, drawing.Hash, 1, "Length", "m", 1, geometry.Points, geometry.Id);
+        var item = Item("length") with { Rows = [Item("length").Rows[0] with { Evidence = evidence }], Pricing = new(100, "Contract", 1, [], []) };
+        var saved = db.SaveDraft(file, project.Id, estimate.Id, db.ReadDraft(file, project.Id, estimate.Id) with { Items = [item] });
+
+        var settings = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = file, Pooling = false };
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection(settings.ToString()))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE drawing SET bytes = x'00112233'";
+            command.ExecuteNonQuery();
+        }
+
+        var error = Assert.Throws<InvalidDataException>(() => db.Approve(file, project.Id, estimate.Id, saved.Version, "QS"));
+        Assert.Contains("damaged", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void CalibrationAndAreaUseOneStableScale()
     {
         var points = new[] {new DrawingPoint(0,0),new(100,0),new(100,50),new(0,50)};

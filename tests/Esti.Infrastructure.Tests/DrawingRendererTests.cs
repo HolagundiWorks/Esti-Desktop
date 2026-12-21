@@ -25,6 +25,76 @@ public sealed class DrawingRendererTests
         return stream.ToArray();
     }
 
+    /// <summary>The same 200 × 100 point rectangle on a page whose /Page dictionary gets extra entries (rotation, crop box).</summary>
+    private static byte[] PdfWith(string entries)
+    {
+        var text = System.Text.Encoding.Latin1.GetString(Pdf(1));
+        var marker = text.IndexOf("/Type /Page\n", StringComparison.Ordinal);
+        if (marker < 0) marker = text.IndexOf("/Type /Page ", StringComparison.Ordinal);
+        Assert.True(marker >= 0, "The generated PDF has a page dictionary to extend.");
+        return System.Text.Encoding.Latin1.GetBytes(text.Insert(marker, entries + " "));
+    }
+
+    /// <summary>Dark-pixel bounding box of the rendered page: the rectangle as it appears in the picture.</summary>
+    private static (int Left, int Top, int Right, int Bottom) Ink(byte[] png)
+    {
+        using var bitmap = SKBitmap.Decode(png);
+        int left = int.MaxValue, top = int.MaxValue, right = -1, bottom = -1;
+        for (var y = 0; y < bitmap.Height; y++)
+            for (var x = 0; x < bitmap.Width; x++)
+                if (bitmap.GetPixel(x, y).Red < 128)
+                {
+                    left = Math.Min(left, x); right = Math.Max(right, x); top = Math.Min(top, y); bottom = Math.Max(bottom, y);
+                }
+        return (left, top, right, bottom);
+    }
+
+    // The long side of the rectangle is 2.00 m and the short side 1.00 m. Calibrating on the long side must give 2.00 m²
+    // for the whole outline, however the page is rotated or cropped.
+    private static void AssertCalibratedAreaIsTwoSquareMetres(byte[] pdf, bool expectPortrait)
+    {
+        var page = DrawingRenderer.RenderPdf(pdf, 0);
+        Assert.Equal(expectPortrait, page.Height > page.Width);
+        var box = Ink(page.Png);
+        var width = box.Right - box.Left;
+        var height = box.Bottom - box.Top;
+        Assert.Equal(expectPortrait, height > width);
+        var a = new Esti.Domain.DrawingPoint(box.Left, box.Top);
+        var b = height > width ? new Esti.Domain.DrawingPoint(box.Left, box.Bottom) : new Esti.Domain.DrawingPoint(box.Right, box.Top);
+        var scale = Esti.Domain.DrawingEvidence.Calibrate(a, b, 2m);
+        var outline = new[] { a, new(box.Right, box.Top), new(box.Right, box.Bottom), new(box.Left, box.Bottom) };
+        var area = new Esti.Domain.DrawingEvidence("d", "h", 1, "Area", "m²", scale, outline).Quantity();
+        Assert.InRange(area, 1.96m, 2.04m);
+    }
+
+    [Fact]
+    public void CalibratedAreaAgreesOnAnUnrotatedPage() => AssertCalibratedAreaIsTwoSquareMetres(Pdf(1), expectPortrait: false);
+
+    [Fact]
+    public void CalibratedAreaAgreesThroughPageRotation()
+    {
+        AssertCalibratedAreaIsTwoSquareMetres(PdfWith("/Rotate 90"), expectPortrait: true);
+        AssertCalibratedAreaIsTwoSquareMetres(PdfWith("/Rotate 180"), expectPortrait: false);
+    }
+
+    [Fact]
+    public void CalibratedAreaAgreesThroughACropBox()
+    {
+        var cropped = PdfWith("/CropBox [20 20 380 280]");
+        // 360 × 260 points rather than 400 × 300, so the picture proves the crop was applied.
+        var page = DrawingRenderer.RenderPdf(cropped, 0);
+        Assert.InRange(page.Height, 1000, 1020);
+        Assert.InRange(DrawingRenderer.RenderPdf(Pdf(1), 0).Height, 1040, 1060);
+        AssertCalibratedAreaIsTwoSquareMetres(cropped, expectPortrait: false);
+    }
+
+    [Fact]
+    public void VectorPathsAreWithheldWhenThePageIsRotatedOrCroppedSoTheyCannotBeMisplaced()
+    {
+        Assert.Empty(DrawingRenderer.RenderPdf(PdfWith("/Rotate 90"), 0).Paths);
+        Assert.Empty(DrawingRenderer.RenderPdf(PdfWith("/CropBox [20 20 380 280]"), 0).Paths);
+    }
+
     [Fact]
     public void RendersPdfPagesToPngWithTheirPageCount()
     {
