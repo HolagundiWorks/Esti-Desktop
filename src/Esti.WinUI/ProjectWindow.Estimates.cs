@@ -235,6 +235,11 @@ public sealed partial class ProjectWindow
             if (editable && (book.Changed() || rateVersion != initialRateVersion)) SaveTracked(Current());
             ShowDrawings(estimate);
             return Task.CompletedTask;
+        }), Action("Linked quantities", () =>
+        {
+            if (editable && (book.Changed() || rateVersion != initialRateVersion)) SaveTracked(Current());
+            ShowLinkedQuantities(estimate);
+            return Task.CompletedTask;
         })));
         if (editable) page.Children.Add(versionPicker);
         else if (rateVersion.Length > 0) page.Children.Add(Label($"SOR rate version · {rateVersion}"));

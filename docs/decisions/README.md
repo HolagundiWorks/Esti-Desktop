@@ -29,6 +29,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 
 - [ADR 0020 Local entity numbering](0020-local-entity-numbering.md) records formats, allocation and offline limits.
 
+- [ADR 0042 Linked quantities](0042-linked-quantities.md) makes plaster and paint follow the measured wall.
 - [ADR 0041 CAD Kit tools in the DXF takeoff](0041-cad-kit-tools-in-dxf-takeoff.md) puts the kit's take-off tools on the drawing screen.
 - [ADR 0001 Native offline baseline and standalone workbooks](0001-native-offline-and-workbooks.md)
 - [ADR 0002 Local preferences and project history](0002-local-project-history.md)
@@ -62,6 +63,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 | D-14 | Opening reveal measurement rule | Before reveal quantities are used under a contract | Reveal area is depth × (2 × rough height + rough width), plus one width when the sill is included, on rough opening sizes. Confirm the basis (rough or finished size) and any small-opening deduction and reveal-addition rules against the governing method of measurement (for example IS 1200) with independent fixtures. Implemented as a proposal. |
 | D-15 | Floor outline measurement rule | Before floor outline quantities are used under a contract | Concrete is net outline area × thickness, soffit formwork is net area and edge formwork is outline plus cut-out edges × thickness. No beam, column or wall deduction and no small-opening rule is applied. Confirm against the governing method of measurement. Implemented as a proposal. |
 | D-16 | Tender evaluation rule | Before a ranking is used to award work | Price scored on tender quantities, lowest complete bid gets the full price weight and others pro rata; unpriced bids unranked; criteria marked out of 100. Confirm against the procurement rules that apply. Implemented as a proposal ([ADR 0028](0028-offline-tendering.md)). |
+| D-17 | Opening deduction for linked plaster and paint | Before linked quantities are used under a contract | Choices follow IS 1200 (Part 12) 1976 clause 3.8; confirm the edition in force and the rule for painting (Part 13). |
 | D-07 | Extended UnderReview state, override authority and audit requirements | P6.1 | Confirm role semantics, transition behavior and audit content. Local approval is covered in ADR 0006. |
 | D-09 | Candidate dependencies and versions | Before each adoption | Test interoperable output, build reproducibility, maintenance, platform support and transitive/native redistribution. |
 | D-11 | Public support matrix and performance thresholds | Public release | Repeat local checks on the supported Windows configurations and validate workload and accessibility limits. |

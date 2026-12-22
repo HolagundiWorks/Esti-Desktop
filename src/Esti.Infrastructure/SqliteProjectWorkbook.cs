@@ -345,6 +345,7 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
         var current = ReadDraftState(db, transaction, estimateId, draft);
         if (current.Approved || current.RevisionNumber != draft.RevisionNumber)
             throw new InvalidOperationException("This revision is approved or has changed. Open the current draft.");
+        draft = draft with { Items = LinkedQuantities.Apply(draft.Items) };
         ValidateEvidence(db, transaction, draft);
         if (draft.Items.Select(item => item.Id).Distinct().Count() != draft.Items.Count)
             throw new ArgumentException("Draft item identifiers must be unique.");

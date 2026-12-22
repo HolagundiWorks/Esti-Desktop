@@ -20,6 +20,8 @@ public sealed record DraftItem(string Id, string Package, string Chapter, string
     public string? ElementActivityId { get; init; }
     public CompositeRateCoverage? CoveredBy { get; init; }
     public DrawingEvidence? SourceDrawing { get; init; }
+    /// <summary>Set when this item's rows follow another item. See <see cref="LinkedQuantities"/>.</summary>
+    public ItemLink? Link { get; init; }
 }
 
 public sealed record CompositeRateCoverage(string CoveringItemId, string Reference);
@@ -30,6 +32,8 @@ public sealed record MeasurementRow(string Id, string Description, bool Deduct, 
     public string Reference => "$" + Id;
     public DrawingEvidence? Evidence { get; init; }
     public bool AssemblyOutput { get; init; }
+    /// <summary>The source row this row is rebuilt from on every save.</summary>
+    public string? LinkedFrom { get; init; }
 }
 
 public sealed record MeasurementTemplate(string Key, string Label, string Unit, params MeasurementField[] Fields)
