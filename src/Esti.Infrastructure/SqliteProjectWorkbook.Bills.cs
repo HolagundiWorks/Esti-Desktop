@@ -123,10 +123,12 @@ public sealed partial class SqliteProjectWorkbook
             .Select(payload => JsonSerializer.Deserialize<AgreementSchedule>(payload) ?? throw new InvalidDataException("Invalid agreement schedule."))
             .ToArray();
 
+    // The bill's frozen agreement, with the contractor's approved additional work.
     private static AgreementSchedule AgreementFor(SqliteConnection connection, SqliteTransaction transaction, RaBill bill) =>
-        ReadSchedules(connection, transaction).SelectMany(item => item.FrozenVersions())
-            .SingleOrDefault(item => item.FrozenVersion == bill.AgreementVersion)
-        ?? throw new InvalidDataException($"Agreement version {bill.AgreementVersion} is missing from this project.");
+        AdditionalWork.Apply(ReadSchedules(connection, transaction).SelectMany(item => item.FrozenVersions())
+                .SingleOrDefault(item => item.FrozenVersion == bill.AgreementVersion)
+            ?? throw new InvalidDataException($"Agreement version {bill.AgreementVersion} is missing from this project."),
+            ReadProject(connection, transaction).Details.Profile.AdditionalWorks);
 
     private static RaBill RequireDraft(SqliteConnection connection, SqliteTransaction transaction, RaBill bill)
     {

@@ -264,7 +264,7 @@ public sealed partial class ProjectWindow
     {
         var section = new StackPanel { Spacing = WorkspaceSpacing.Related };
         section.Children.Add(SectionHeading("Additional items"));
-        section.Children.Add(Label("Work outside the agreement. Each is billed at its own rate, and later bills carry it on."));
+        section.Children.Add(Label("Approved additional work is listed with the items to measure. Raise or check it under Additional work."));
         void Store(IReadOnlyList<AdditionalItem> additions, IReadOnlyList<BillItem> items, string done)
         {
             var saved = workbook.SaveBill(path, projectId, draft() with { Additions = additions, Items = items });
@@ -285,22 +285,7 @@ public sealed partial class ProjectWindow
             }));
             section.Children.Add(line);
         }
-        var fields = FormFields(section);
-        var code = AddText(fields, "Item code", "");
-        var description = AddText(fields, "Description", "");
-        var unit = AddText(fields, "Unit", "");
-        var rate = AddText(fields, "Rate (₹)", "");
-        var reference = AddText(fields, "Instruction or approval reference", "");
-        section.Children.Add(Action("Add additional item", () =>
-        {
-            if (code.Text.Trim().Length == 0 || description.Text.Trim().Length == 0 || unit.Text.Trim().Length == 0)
-                throw new ArgumentException("Enter the item code, description and unit.");
-            var price = ParseOverride(rate.Text, code.Text.Trim()) ?? throw new ArgumentException("Enter the rate.");
-            var current = draft();
-            Store([.. current.Additions, new(Guid.NewGuid().ToString("D"), code.Text.Trim(), description.Text.Trim(), unit.Text.Trim(),
-                price, reference.Text.Trim())], current.Items, $"{code.Text.Trim()} added. Measure it under Measurements.");
-            return Task.CompletedTask;
-        }));
+        section.Children.Add(Actions(Action("Open additional work", async () => { if (await CanLeave()) ShowAdditionalWork(); })));
         return section;
     }
 

@@ -63,7 +63,7 @@ public sealed partial class ProjectWindow
                     ("Project dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
                     ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
                     ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-                    ("Estimates", "estimates"), ("Tenders and bids", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
+                    ("Estimates", "estimates"), ("Tenders and bids", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")
                 })
                 {
                     if (section is "levels" or "estimates" or "tenders") Separator();
@@ -109,7 +109,7 @@ public sealed partial class ProjectWindow
         ["Dashboard"] = "dashboard", ["Project details"] = "information", ["Project zoning"] = "map",
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
-        ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Transmittals"] = "document", ["Contract and rates"] = "license",
+        ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
         ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Items and warehouses"] = "catalog",
         ["My rate lists"] = "money", ["ESTI-Builder guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
@@ -184,6 +184,7 @@ public sealed partial class ProjectWindow
             "specifications" => "elements",
             "estimate-edit" or "draft" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
             "bill" => "billing",
+            "additional-work-edit" => "additional-work",
             "transmittal-edit" => "transmittals",
             "bid" => "tenders",
             "task-edit" => "schedule",

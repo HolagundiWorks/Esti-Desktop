@@ -100,8 +100,8 @@ public static class BillPricing
                 ? MoneyRounding.Round(measured * rate) : (decimal?)null;
             lines.Add(new BillLine(work.SourceId, work.Code, work.Specification, work.Unit, work.Rate,
                 previousQuantity, quantity, previousAmount, amount, status)
-                { AgreedQuantity = work.Quantity, Additional = !agreedItems.Contains(work.SourceId),
-                    Reference = references.GetValueOrDefault(work.SourceId, "") });
+                { AgreedQuantity = work.Quantity, Additional = work.Additional || !agreedItems.Contains(work.SourceId),
+                    Reference = work.Additional ? work.Reference : references.GetValueOrDefault(work.SourceId, "") });
         }
         foreach (var group in earlier.Where(group => works.All(work => work.SourceId != group.Key)))
         {

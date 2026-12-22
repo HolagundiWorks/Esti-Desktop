@@ -66,11 +66,22 @@ A project opens on its **Project dashboard**, which lists the steps and marks th
 
 An agreement schedule carries an **Agreed quantity** for each item. It is filled from an approved estimate or a winning bid, and can be typed. A bill's **Abstract** shows the quantity measured beyond it as **Additional**.
 
-For work outside the agreement, open the draft bill and, under **Bill details → Additional items**, enter the code, description, unit, rate and the instruction or approval reference, then measure it under **Measurements**. Later bills carry the item on.
+Work outside the agreement is billed only once approved; see [Additional work](#additional-work). Approved items appear with the items to measure in the bill.
 
 The exported bill is a running bill for work done, with the measurement record, for the contractor to attach to their own bill. It has no taxes, deductions or payment tracking; those belong to the accounts department.
 
 **Needs attention** on the company and project dashboards lists bids due, late tasks, items near or beyond the agreed quantity, additional items without a reference and draft bills.
+
+## Additional work
+
+**Project → Additional work** records work added to, or omitted from, a contractor's frozen agreement.
+
+1. In ESTI-Builder, choose **New request**, add each item (pick an agreement item for more or less of it, or enter a new one; a negative quantity omits work), **Submit**, then **Export request** and send the `.estiwork` file.
+2. In ESTI, **Import request**. Select each item to change the accepted quantity or a new item's rate, add a remark or refuse it, then enter **Checked by** and **Complete check**.
+3. Record who at the client decided, the date and the letter, then **Client approved** or **Client rejected**.
+4. **Export decision** and send it back. In ESTI-Builder, **Import decision**.
+
+Only approved work reaches a running bill. It adds to the agreed quantity, or appears as an additional item with its approval reference. Both offices need the same project code.
 
 ## Rate types
 

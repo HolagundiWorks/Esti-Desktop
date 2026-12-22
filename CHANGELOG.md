@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Additional work** approval: the contractor raises and submits a request, the office checks it and records the client's decision, and only approved work can be billed. A `.estiwork` file carries it between ESTI-Builder and ESTI.
 - Work items have a rate type: **Complete** (as a PWD SOR item, with transport, scaffolding, curing and other incidentals), **With material** or **Labour only**. Market items hold a rate for each.
 - Electrical and plumbing labour is billed per point or per item fixed, as labour-only market rates.
 - Estimates can be made for nine trades (civil; flooring and cladding; painting and polishing; carpentry and woodwork; false ceiling; aluminium, uPVC, glass and ACP; electrical; plumbing and sanitary; furniture and furnishings) from main items and sub items, and an existing estimate can be split into them.

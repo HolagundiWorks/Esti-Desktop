@@ -26,6 +26,10 @@ A project made from a tender has its own steps: price, submit, record the result
 
 Running bills list additional quantities and additional items separately, for you to attach to your own bill. See [Running bills](manual.md#running-bills).
 
+## Additional work
+
+Raise work outside your agreement under **Project → Additional work** and send it to the engineer's office. See [Additional work](manual.md#additional-work).
+
 ## Codes and versions
 
 The **project code** is the one ESTI gave the project, so you and the issuer mean the same job. **Our code** is yours: set it on a project (**Project details**) and the tender and project lists sort by it. File names and printed documents carry the project code and a version: tender revision (R1), bid version (V1, V2 …), bill number and transmittal number.

@@ -267,7 +267,7 @@ public sealed partial class ProjectWindow
                     ("Project dashboard", "dashboard"), ("Project details", "details"), ("Tenders and bids", "tenders"), ("Project zoning", "project-zoning"),
                     ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
                     ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-                    ("Estimates", "estimates"), ("Schedule", "schedule"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
+                    ("Estimates", "estimates"), ("Schedule", "schedule"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")
                 })
                     items.Add(Page(title, section, () => HasWorkbook));
                 break;
