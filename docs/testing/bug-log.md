@@ -97,3 +97,15 @@ column is now drawn smaller. **Checked** with the demo estimate.
 **Reproduce.** **Transmittals**, select a saved one, **Edit transmittal**: **Sent to or received from** was empty, so the party had to
 be typed again. **Cause.** The text of an editable list box was set before the box had loaded. **Fix.** The value is set as the
 selected item. **Checked** on screen.
+
+## Open question
+
+**Q-1 · Rounding differs between estimates, bills and tenders.** Estimate amounts round a half to the nearest even paisa by
+default; RA bills and bid totals round a half up; a tender also rounds quantities to three places. So 12.5 m at ₹10.01 is
+₹125.12 on the estimate and ₹125.13 on the bill, and on very large rates a tender total can differ visibly from the estimate
+at the same rates. This is calculation policy, so it is unchanged until decided.
+
+## Not yet hunted
+
+Zoning calculators, CAD Kit takeoff and linking, reinforcement schedules, rate analysis, the rate creator, editing inside an
+RA bill, imports of CSV and package files, and the Gray 10 (light) theme.

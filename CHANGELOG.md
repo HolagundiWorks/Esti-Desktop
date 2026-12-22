@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed popup messages cut off, an empty party when editing a transmittal, ESTI-Builder not starting with a damaged bid register, and help text showing Markdown symbols.
 - Fixed a crash when a popup closed, including the progress popup of a slow export.
 - Fixed cut-off large amounts, a crushed bidder column and a hidden side-panel item.
 - ESTI and ESTI-Builder share the project code; ESTI-Builder adds your own code. Tenders, bids, bills, agreements, estimates and transmittals carry the code and a version.
