@@ -4,7 +4,7 @@
     <Grid x:Name="ShellRoot" Background="{ThemeResource EstiBackground}" KeyboardAcceleratorPlacementMode="Hidden">
         <Grid.Resources>
             <Style x:Key="DetailCardStyle" TargetType="Border">
-                <Setter Property="Background" Value="{ThemeResource EstiLayer}" />
+                <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
                 <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />

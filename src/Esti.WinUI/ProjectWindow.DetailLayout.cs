@@ -23,7 +23,7 @@ public sealed partial class ProjectWindow
         };
         page = new StackPanel
         {
-            Spacing = WorkspaceSpacing.Related,
+            Spacing = WorkspaceSpacing.Padding,
             Padding = new Thickness(WorkspaceSpacing.Padding),
             Children = { header }
         };
@@ -44,13 +44,19 @@ public sealed partial class ProjectWindow
     private StackPanel DetailCard(string heading, out Border card)
     {
         var body = WorkspaceSection(heading);
+        // The bordered card supplies the surface and padding here.
+        body.Style = null;
         card = new Border { Child = body, Padding = new Thickness(WorkspaceSpacing.Padding),
             Style = (Style)ShellRoot.Resources["DetailCardStyle"] };
         return body;
     }
 
     private static StackPanel WorkspaceSection(string heading) =>
-        new() { Spacing = WorkspaceSpacing.Related, Children = { SectionHeading(heading), WorkspaceDivider() } };
+        new()
+        {
+            Spacing = WorkspaceSpacing.Related, Tag = CardTag, Style = (Style)CarbonDesktop.Resources["WorkspaceTile"],
+            Children = { SectionHeading(heading), WorkspaceDivider() }
+        };
 
     private static Border WorkspaceDivider() => new() { Style = (Style)CarbonDesktop.Resources["WorkspaceDivider"] };
 

@@ -20,6 +20,8 @@ public sealed partial class ProjectWindow
     private StackPanel ContractorRateSection(OfficeContact contact)
     {
         var section = WorkspaceSection("Rate list");
+        // Sits inside the selected contractor card, so it takes no surface of its own.
+        section.Style = null;
         if (contact.Id.Length == 0)
         {
             section.Children.Add(Label("Edit and save this contractor once before adding rates."));

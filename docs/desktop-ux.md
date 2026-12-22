@@ -91,6 +91,18 @@ Scope commands to the active document and preserve normal text editing. The meas
 
 The shipped shell exposes project details, an Estimates tab and backup commands. The larger workspaces and component states above are implementation targets.
 
+## Page layout and button places
+
+A button has one of three places, plus the dialog that asked for it:
+
+| Place | Holds |
+| --- | --- |
+| Top bar, beside the page heading | Actions on the page: New, Edit, Back. The primary is rightmost. At most three; further ones go into "More actions". |
+| Bottom bar | Actions that finish a form: Cancel, then Save or the other primary. |
+| Card or dialog | Actions on that content only. |
+
+Page content sits in Carbon tiles (`WorkspaceTile`, the background colour on the page layer, 16 DIP padding). Build sections with `WorkspaceSection` or `Card`. `LayoutPage` runs after each page is built: it moves loose page-level buttons to the top bar, puts other loose content into cards, and keeps a Cancel pair in the bottom bar. The measurement book is not carded, so it keeps its width.
+
 ## Buttons
 
 Buttons follow Carbon's [button](https://carbondesignsystem.com/components/button/usage/) and [forms](https://carbondesignsystem.com/patterns/forms-pattern/) guidance. Create them with `Action`, which picks the kind from the role; `CarbonButtons` holds the rules.
@@ -103,7 +115,7 @@ Buttons follow Carbon's [button](https://carbondesignsystem.com/components/butto
 | Ghost (text) | Actions in tables and measurement sheets, Undo and Redo |
 | Danger ghost (red text) | Remove, Delete, Discard, Unlink |
 
-Labels are left-aligned with 16 DIP padding and any icon at the trailing edge. A group of two or three is 16 DIP apart and equally wide. Page rows put the primary first; the bottom-right form bar puts Cancel first and the primary last. Exceptions: native `ContentDialog` buttons keep the Windows order and sizing, and rows of four or more keep natural widths.
+Labels are left-aligned with 16 DIP padding and any icon at the trailing edge. A group of two or three is 16 DIP apart and equally wide. Rows inside a card put the primary first; the top and bottom bars put it last, at the right. Exceptions: native `ContentDialog` buttons keep the Windows order and sizing, and rows of four or more keep natural widths.
 
 ## Field widths, view and edit, and command placement
 

@@ -199,6 +199,8 @@ public sealed partial class ProjectWindow : Window
         FormCommands.Content = null;
         FormCommandBand.Visibility = Visibility.Collapsed;
         Workspace.Content = WorkspacePage(heading, out var page);
+        // Runs after the page has finished adding its content.
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High, () => LayoutPage(page));
         ProjectIdentity.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
         ProjectTitle.Text = project?.Details.Name ?? "";
         ProjectNumber.Text = project?.Details.Number ?? "";

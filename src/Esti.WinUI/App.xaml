@@ -49,6 +49,11 @@
             <Style x:Key="EstiDangerGhostButton" TargetType="Button" BasedOn="{StaticResource EstiGhostButton}">
                 <Setter Property="Foreground" Value="{ThemeResource EstiDangerForeground}" />
             </Style>
+            <!-- Carbon tile: content sits on the layer colour with 16 epx padding. -->
+            <Style x:Key="WorkspaceTile" TargetType="StackPanel">
+                <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
+                <Setter Property="Padding" Value="16" />
+            </Style>
             <Style x:Key="WorkspaceDivider" TargetType="Border">
                 <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />
                 <Setter Property="BorderThickness" Value="0,0,0,1" />
