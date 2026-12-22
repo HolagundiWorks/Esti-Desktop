@@ -24,3 +24,8 @@ connector application made this hard to set up and follow.
 
 The office runs the setup script and manages database users. A self-hosted database needs Docker, its own secrets and its own
 backups. No live co-editing. Neon and other providers would need their own connector.
+
+## Verification
+
+`scripts/Check-ConnectorRoles.sql` checks the roles and the check-in rules inside a database. All 22 checks passed on a hosted
+Supabase test project in December 2026. The applications have not yet been exercised against a real database.
