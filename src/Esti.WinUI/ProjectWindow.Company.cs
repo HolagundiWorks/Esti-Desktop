@@ -72,6 +72,10 @@ public sealed partial class ProjectWindow
             if (CompanyWorkspace.IsCompany(folder)) throw new InvalidDataException("That folder already holds a company. Choose Open company…");
             WorkspaceFor(folder).Create();
         }
+        // A protected company is signed in to before it replaces the open one.
+        CompanyUser? user = null;
+        if (new CompanyAccounts(folder).Required && (user = await SignIn(folder, "Cancel")) is null) return;
+        signedInUser = user;
         project = null;
         projectPath = null;
         readOnly = false;

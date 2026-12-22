@@ -70,6 +70,7 @@ public sealed partial class ProjectWindow : Window
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
         OpenStartingCompany();
         ShowHome();
+        RequireSignInAtStart();
         InitializeAppearance();
     }
 
@@ -276,6 +277,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "rates") ShowRateCard();
             else if (section == "market-rates") ShowMarketRates();
             else if (section == "settings") ShowAppearance();
+            else if (section == "users") ShowUsers();
             else if (section == "home") ShowHome();
             else if (section == "company-tenders") ShowCompanyTenders();
             else if (section == "company-documents") ShowCompanyDocuments();
@@ -331,6 +333,7 @@ public sealed partial class ProjectWindow : Window
 
     internal async void OpenFromShell(string file)
     {
+        await signedIn.Task;
         await Run(() =>
         {
             Open(file, false);

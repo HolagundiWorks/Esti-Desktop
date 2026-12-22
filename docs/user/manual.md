@@ -105,6 +105,12 @@ To divide an estimate you already have, select it and choose **Split by trade**,
 
 In a draft estimate or agreement, open **Add from market rates**. Rates quoted per sq ft or running ft are converted to m² and m; points are counted. The starting figures are indicative web guides, not a published schedule.
 
+## Sign-in
+
+A company opens without a password until you turn sign-in on under **Company → Users and sign-in** by creating an administrator. Administrators add and remove users; **Lock** closes the company until someone signs in again.
+
+Sign-in does not encrypt the files: anyone who can read the company folder can still read them, so also protect the Windows account and disk. If every password is lost, someone with access to the folder can delete `users.json` to turn sign-in off.
+
 ## Companies and projects
 
 A company is a folder. ESTI starts with the one it has always used and reopens the company you used last. **New company…** sets one up in a folder you choose; **Open company…** switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.
