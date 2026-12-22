@@ -308,8 +308,8 @@ public sealed partial class ProjectWindow : Window
     }
 
     /// <summary>A suggested name Windows accepts: project codes and party names may hold any character.</summary>
-    private static string FileName(string name) => new string(name.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? - : c)
-        .Take(120).ToArray()).Trim().TrimEnd(.);
+    private static string FileName(string name) => new string(name.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)
+        .Take(120).ToArray()).Trim().TrimEnd('.');
 
     private async Task<string?> PickSave(string extension, string label, string suggested)
     {
