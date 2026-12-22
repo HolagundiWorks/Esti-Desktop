@@ -66,7 +66,7 @@ public sealed partial class ProjectWindow
         if (picked is null) return;
         var folder = picked.Path;
         if (!create && !CompanyWorkspace.IsCompany(folder))
-            throw new InvalidDataException("That folder holds no company. Choose New company… to set one up there.");
+            throw new InvalidDataException("That folder holds no company. Set one up there with New company… in Esti Admin.");
         if (create)
         {
             if (CompanyWorkspace.IsCompany(folder)) throw new InvalidDataException("That folder already holds a company. Choose Open company…");

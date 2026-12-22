@@ -486,7 +486,7 @@ public sealed partial class ProjectWindow : Window
         // Engineers come from Company settings. Their designation, discipline, registration and credentials are copied in.
         var engineer = AddChoice(preparerFields, "Prepared by", details.Profile.Engineer, profile.Engineers);
         var checker = AddChoice(checkerFields, "Checked by", details.Profile.CheckedBy, profile.Engineers);
-        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers in the company profile to choose them here."));
+        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers to the company profile in Esti Admin to choose them here."));
         ProjectPerson? Person(ComboBox box, string previousName, ProjectPerson? previous)
         {
             var chosen = (string?)box.SelectedItem ?? "";
