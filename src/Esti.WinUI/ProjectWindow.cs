@@ -307,9 +307,13 @@ public sealed partial class ProjectWindow : Window
         return (await picker.PickSingleFileAsync())?.Path;
     }
 
+    /// <summary>A suggested name Windows accepts: project codes and party names may hold any character.</summary>
+    private static string FileName(string name) => new string(name.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? - : c)
+        .Take(120).ToArray()).Trim().TrimEnd(.);
+
     private async Task<string?> PickSave(string extension, string label, string suggested)
     {
-        var picker = new FileSavePicker(AppWindow.Id) { SuggestedFileName = suggested, DefaultFileExtension = extension };
+        var picker = new FileSavePicker(AppWindow.Id) { SuggestedFileName = FileName(suggested), DefaultFileExtension = extension };
         picker.FileTypeChoices.Add(label, new List<string> { extension });
         return (await picker.PickSaveFileAsync())?.Path;
     }

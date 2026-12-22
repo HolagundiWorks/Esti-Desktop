@@ -11,6 +11,8 @@ loses data, **S2** gives a wrong result or blocks a task, **S3** is cosmetic or 
 | B-004 | S3 | Unversioned bids shown as V0 | Fixed |
 | B-005 | S3 | Last side-panel item hidden | Fixed |
 | B-006 | S2 | ESTI-Builder missing a page | Fixed |
+| B-007 | S1 | Damaged bid register stops ESTI-Builder starting | Fixed |
+| B-008 | S3 | Suggested file names Windows rejects | Fixed |
 
 ## B-001 · Crash when a popup closes (S1)
 
@@ -53,3 +55,14 @@ The page was missing from its Projects menu. Added.
 ## Known limitations
 
 - A version of ESTI older than transmittals drops them if it saves project details ([ADR 0030](../decisions/0030-esti-builder-and-transmittals.md)).
+
+## B-007 · A damaged data file stops ESTI-Builder from starting (S1)
+
+**Reproduce.** Put any invalid text in `bid-register.json` in the data folder and start ESTI-Builder: it closed at once.
+**Cause.** The start page read the register without handling a bad file. **Fix.** The page reports the file by name and the
+app keeps running. The office directory and contractor rate files now name themselves in the same way instead of showing a
+parser message. A damaged file is never overwritten. **Checked** on screen and by `DamagedDataFileTests`.
+
+## B-008 · Suggested export names could be rejected by Windows (S3)
+
+A project code or name holding `/ \ : * ? " < > |` went into the suggested file name. Those characters become `-`.

@@ -64,7 +64,16 @@ public sealed partial class ProjectWindow
     {
         var page = Show("bid-register", "Bid register");
         page.Children.Add(Actions(Action("Open tender or bid…", OpenTenderOrBid, true)));
-        var entries = BidRegister.Read().OrderBy(entry => entry.Status is "Won" or "Lost")
+        IReadOnlyList<BidRegisterEntry> stored;
+        try { stored = BidRegister.Read(); }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            // This is the start page, so a register that cannot be read must not stop the app.
+            App.Log.Error("bid-register", error);
+            page.Children.Add(EmptyState("documentation", error.Message));
+            return;
+        }
+        var entries = stored.OrderBy(entry => entry.Status is "Won" or "Lost")
             .ThenBy(entry => entry.OwnCode.Length == 0).ThenBy(entry => entry.OwnCode, StringComparer.OrdinalIgnoreCase)
             .ThenBy(entry => entry.DueDate.Length == 0).ThenBy(entry => entry.DueDate, StringComparer.Ordinal).ToArray();
         if (entries.Length == 0)

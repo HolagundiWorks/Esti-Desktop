@@ -115,7 +115,7 @@ public sealed class OfficeDirectory(string? path = null)
     public OfficeProfile Read()
     {
         if (path is null || !File.Exists(path)) return OfficeProfile.Empty;
-        var profile = JsonSerializer.Deserialize<OfficeProfile>(File.ReadAllText(path));
+        OfficeProfile? profile = JsonData.Read<OfficeProfile>(path, "office directory");
         if (profile is not null && profile.EngineerProfiles is null) profile = profile with { EngineerProfiles = [] };
         if (profile?.Company?.Name is null ||
             profile.Engineers is null || profile.Engineers.Any(string.IsNullOrWhiteSpace) ||

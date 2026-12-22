@@ -17,9 +17,13 @@ public sealed record BidRegisterEntry(string TenderId, string Project, string Es
 /// <summary>The builder's list of tenders, one entry per tender. It points at tender and bid files and holds no rates.</summary>
 public sealed class BidRegisterStore(string path)
 {
-    public IReadOnlyList<BidRegisterEntry> Read() => !File.Exists(path) ? []
-        : JsonSerializer.Deserialize<BidRegisterEntry[]>(File.ReadAllText(path))
-            ?? throw new InvalidDataException("The bid register file is invalid.");
+    public IReadOnlyList<BidRegisterEntry> Read()
+    {
+        if (!File.Exists(path)) return [];
+        var entries = JsonData.Read<BidRegisterEntry[]>(path, "bid register");
+        return entries.All(entry => entry is { TenderId: not null, Status: not null, DueDate: not null, OwnCode: not null })
+            ? entries : throw new InvalidDataException($"The bid register file is damaged and was left as it is: {path}");
+    }
 
     /// <summary>
     /// Adds or replaces the tender's entry. A null status keeps the recorded one, so reopening a submitted or decided bid

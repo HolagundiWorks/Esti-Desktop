@@ -12,8 +12,7 @@ public sealed class ContractorRateStore(string path)
     private static readonly string[] Header = ["Code", "Description", "Unit", "RateINR", "ItemId"];
 
     private Dictionary<string, ContractorRateVersion[]> Load() => !File.Exists(path) ? []
-        : JsonSerializer.Deserialize<Dictionary<string, ContractorRateVersion[]>>(File.ReadAllText(path))
-            ?? throw new InvalidDataException("The contractor rate file is invalid.");
+        : JsonData.Read<Dictionary<string, ContractorRateVersion[]>>(path, "contractor rate");
 
     /// <summary>The contractor's versions, oldest first.</summary>
     public IReadOnlyList<ContractorRateVersion> Versions(string contractorId) =>

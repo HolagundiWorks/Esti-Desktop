@@ -208,3 +208,31 @@ public sealed class DocumentCodeTests
         finally { Directory.Delete(folder, true); }
     }
 }
+
+public sealed class DamagedDataFileTests
+{
+    [Theory]
+    [InlineData("{ damaged")]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("[null]")]
+    public void ADamagedFileIsReportedByNameAndLeftAsItIs(string content)
+    {
+        var folder = Directory.CreateTempSubdirectory("esti-damaged-").FullName;
+        try
+        {
+            var path = Path.Combine(folder, "data.json");
+            File.WriteAllText(path, content);
+            Action[] reads =
+            [
+                () => new BidRegisterStore(path).Read(),
+                () => new ContractorRateStore(path).Versions("self"),
+                () => new OfficeDirectory(path).Read()
+            ];
+            foreach (var read in reads)
+                Assert.Contains(path, Assert.Throws<InvalidDataException>(read).Message);
+            Assert.Equal(content, File.ReadAllText(path));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+}
