@@ -229,6 +229,13 @@ public sealed partial class ProjectWindow
         }
         var versionPicker = new ComboBox { Header = "SOR rate version", ItemsSource = versions, SelectedItem = rateVersion,
             IsEnabled = editable, MinWidth = 200 };
+        page.Children.Add(Actions(Action("DXF takeoff", () =>
+        {
+            // Save the table first so that takeoff rows are added to what is on screen.
+            if (editable && (book.Changed() || rateVersion != initialRateVersion)) SaveTracked(Current());
+            ShowDrawings(estimate);
+            return Task.CompletedTask;
+        })));
         if (editable) page.Children.Add(versionPicker);
         else if (rateVersion.Length > 0) page.Children.Add(Label($"SOR rate version · {rateVersion}"));
         var mixed = used.Where(edition => RateCard.IsMainVersion(edition) && edition != rateVersion).ToArray();

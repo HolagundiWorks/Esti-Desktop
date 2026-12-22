@@ -248,10 +248,6 @@ bill; which rates, if any, the phone shows; and photos. Calculations must give t
 The [data and drawing rules](../AGENTS.md#data-and-drawing-rules) apply to both: no site photos or attached documents, outside data
 from CSV only, and drawings in DXF only. Existing features that do not yet follow them:
 
-- The WinUI app cannot load a DXF for takeoff; drawing import was removed
-  ([ADR 0026](decisions/0026-esti-cad-kit-drawing-input.md)). The DXF reader is still in the code base.
-- The app links and opens a DWG drawing for the CAD Kit ([ADR 0027](decisions/0027-linked-cad-drawing-push.md)). It should only
-  receive what the CAD Kit sends.
 - Connector document exchange accepts any PDF or Excel file, not only files made by ESTI.
 - The legacy WPF app still imports PDF drawings.
 ## Evidence

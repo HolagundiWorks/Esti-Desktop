@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Diagnostics;
 using Esti.Domain;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
@@ -10,11 +9,10 @@ namespace Esti.WinUI;
 public sealed partial class ProjectWindow
 {
     private object? estimateRegisterPage;
-    private readonly HashSet<string> openedDrawings = new(StringComparer.OrdinalIgnoreCase);
 
     private CadDrawingLink? CadLink => project?.Details.Profile.CadDrawing;
 
-    /// <summary>The push file the CAD kit left next to the linked drawing, when it has changes not yet applied.</summary>
+    /// <summary>The linked CAD Kit push file, when it has changes not yet applied.</summary>
     private Application.CadTakeoffBatch? PendingCadPush(out string? problem)
     {
         problem = null;
@@ -26,7 +24,7 @@ public sealed partial class ProjectWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            problem = $"The pushed drawing file could not be read. {error.Message}";
+            problem = $"The CAD Kit push file could not be read. {error.Message}";
             return null;
         }
     }
@@ -37,7 +35,7 @@ public sealed partial class ProjectWindow
         try
         {
             if (estimateRegisterPage is not null && ReferenceEquals(Workspace.Content, estimateRegisterPage)) ShowEstimates();
-            ReportStatus("The CAD drawing pushed changes. Review them in Estimates.");
+            ReportStatus("The CAD Kit pushed changes. Review them in Estimates.");
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or DbException or InvalidDataException)
         {
@@ -45,25 +43,10 @@ public sealed partial class ProjectWindow
         }
     }
 
-    private void OpenDrawing(CadDrawingLink link)
+    /// <summary>Called once a project is open: reports changes waiting from the CAD Kit.</summary>
+    private void ReportPendingCadPush()
     {
-        if (!File.Exists(link.DrawingPath))
-            throw new FileNotFoundException($"The linked drawing was not found: {link.DrawingPath}");
-        Process.Start(new ProcessStartInfo(link.DrawingPath) { UseShellExecute = true });
-        openedDrawings.Add(link.DrawingPath);
-    }
-
-    /// <summary>Called once a project is open: starts the linked drawing and reports waiting changes.</summary>
-    private void OpenLinkedDrawing()
-    {
-        if (CadLink is not { } link) return;
-        if (PendingCadPush(out _) is not null) Status.Text += " · The CAD drawing pushed changes. Review them in Estimates.";
-        if (readOnly || !link.OpenWithProject || openedDrawings.Contains(link.DrawingPath)) return;
-        try { OpenDrawing(link); }
-        catch (Exception error) when (error is IOException or System.ComponentModel.Win32Exception)
-        {
-            Status.Text += $" · The CAD drawing did not open. {error.Message}";
-        }
+        if (PendingCadPush(out _) is not null) Status.Text += " · The CAD Kit pushed changes. Review them in Estimates.";
     }
 
     private void SaveCadLink(CadDrawingLink? link)
@@ -75,45 +58,35 @@ public sealed partial class ProjectWindow
 
     private StackPanel CadDrawingSection()
     {
-        var section = WorkspaceSection("CAD drawing");
+        var section = WorkspaceSection("CAD Kit takeoff");
         var link = CadLink;
         async Task Link()
         {
-            var file = await PickOpen(".dwg");
+            var file = await PickOpen(".csv");
             if (file is null) return;
-            SaveCadLink(new CadDrawingLink(file, link?.OpenWithProject ?? true));
+            SaveCadLink(new CadDrawingLink(file));
             ShowEstimates();
-            ReportStatus("Drawing linked. In CAD, run ESTIPUSH to send its takeoff here.");
+            ReportStatus("Push file linked. Changes pushed from CAD are offered for review.");
         }
         if (link is null)
         {
-            section.Children.Add(Label("No drawing is linked. Link the DWG you measure with the Esti CAD Kit."));
-            if (!readOnly) section.Children.Add(Actions(Action("Link CAD drawing…", Link)));
+            section.Children.Add(Label("No push file is linked. In CAD, run ESTIPUSH, then link the .esti-push.csv file it writes."));
+            if (!readOnly) section.Children.Add(Actions(Action("Link push file…", Link)));
             return section;
         }
-        section.Children.Add(Label(link.DrawingPath));
+        section.Children.Add(Label(link.PushFile));
         var batch = PendingCadPush(out var problem);
-        section.Children.Add(Label(problem ?? (batch is not null ? "The drawing pushed changes that are not applied yet."
+        section.Children.Add(Label(problem ?? (batch is not null ? "The CAD Kit pushed changes that are not applied yet."
             : link.AppliedHash is null ? "Nothing pushed yet. In CAD, run ESTIPUSH." : "Up to date with the last push.")));
-        var open = Action("Open drawing", () => { OpenDrawing(link); return Task.CompletedTask; });
-        if (readOnly) { section.Children.Add(Actions(open)); return section; }
-        var auto = new CheckBox { Content = "Open this drawing with the project", IsChecked = link.OpenWithProject };
-        auto.Click += async (_, _) => await Run(() =>
-        {
-            SaveCadLink(link with { OpenWithProject = auto.IsChecked == true });
-            ShowEstimates();
-            return Task.CompletedTask;
-        });
-        section.Children.Add(auto);
+        if (readOnly) return section;
         var buttons = new List<Button>
         {
-            open,
-            Action("Change drawing…", Link),
-            Action("Unlink drawing", () =>
+            Action("Change push file…", Link),
+            Action("Unlink", () =>
             {
                 SaveCadLink(null);
                 ShowEstimates();
-                ReportStatus("Drawing unlinked. Its estimate is kept.");
+                ReportStatus("Push file unlinked. Its estimate is kept.");
                 return Task.CompletedTask;
             })
         };

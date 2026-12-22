@@ -523,7 +523,8 @@ public sealed partial class ProjectWindow
                     Root.Children.Add(Cell(count, 3));
                     for (var slot = 0; slot < 3; slot++) Root.Children.Add(Cell(dimensions[slot], 4 + slot));
                     Root.Children.Add(Cell(quantity, 7, right: true));
-                    if (Editable)
+                    // A drawing takeoff row cannot be retyped, but it can be removed.
+                    if (Editable || owner.book.editable && row?.Evidence is not null)
                     {
                         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Micro };
                         Button Icon(string name, RoutedEventHandler click, bool remove = false)
@@ -535,7 +536,7 @@ public sealed partial class ProjectWindow
                             button.Click += click;
                             return button;
                         }
-                        if (owner.book.openDetails is { } open)
+                        if (Editable && owner.book.openDetails is { } open)
                             actions.Children.Add(Icon("Formula and notes", (_, _) =>
                             {
                                 if (Read() is { } current) open(owner.Item.Id, current.Id);

@@ -16,6 +16,8 @@ public sealed class CadPushTests
             var link = new CadDrawingLink(dwg);
             Assert.Equal(Path.Combine(root.FullName, "plan.esti-push.csv"), link.PushFile);
             Assert.Throws<ArgumentException>(() => new CadDrawingLink("plan.dwg").Validated());
+            var pushed = new CadDrawingLink(link.PushFile);
+            Assert.Equal(link.PushFile, pushed.Validated().PushFile);
 
             Application.CadTakeoffBatch Push(params (string Mark, string Quantity, char Hash)[] rows)
             {

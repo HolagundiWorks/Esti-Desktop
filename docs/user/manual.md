@@ -20,9 +20,20 @@ The [WinUI 3 preview](#winui-3-preview) and [WPF release baseline](#wpf-release-
 
 ### Esti CAD Kit takeoff
 
-**Link a drawing.** On **Estimates**, under **CAD drawing**, choose **Link CAD drawing…** and pick the DWG. **Open drawing** starts it, and it also opens with the project while **Open this drawing with the project** is ticked. In CAD, run **Push to ESTI** (`ESTIPUSH`) and save the drawing. Back in ESTI, choose **Review pushed changes**, check the added, changed and removed marks and choose **Apply changes**. ESTI keeps one estimate for the drawing: your work items, rates and typed rows stay, and quantities follow the drawing. An approved estimate is not changed; a new one is created.
+**Link the push file.** In CAD, run **Push to ESTI** (`ESTIPUSH`). In ESTI, on **Estimates**, under **CAD Kit takeoff**, choose **Link push file…** and pick the `.esti-push.csv` file written beside the drawing. ESTI does not open the drawing. After each push, choose **Review pushed changes**, check the added, changed and removed marks and choose **Apply changes**. ESTI keeps one estimate for the drawing: your work items, rates and typed rows stay, and quantities follow the drawing. An approved estimate is not changed; a new one is created.
 
-All drawing quantities come from the Esti CAD Kit, the AutoCAD, BricsCAD and ZWCAD plug-in in the CAD-KIT folder of the install. ESTI itself does not open PDF or DXF drawings. In the drawing, set the units, define floors in MSCHED and run **ESTITAKEOFF** to mark walls, beams, columns, slabs, openings, rooms, floor outlines and steel, then export the unpriced draft BOQ as a CSV. The **Floor** option takes a slab outline and its cut-outs and gives slab concrete, soffit formwork, edge formwork and any floor or ceiling finish you name, from that one outline. Leave a finish code blank when rooms already carry it, so it is not counted twice. In ESTI choose **Estimates → Import Esti CAD Kit takeoff…**. The review lists every row with its mark, floor, unit, quantity and basis, and tells you if a floor matches no project level, if the file was already imported, or if the drawing changed since an earlier import. **Create CAD takeoff draft** makes an unpriced estimate; open it in the measurement book to map each item to a pinned SOR work before pricing. To take an element's length or count from the drawing, select it in **Measured elements**, choose **Drawing links**, then **Choose CAD takeoff CSV…** and pick the row for the element. **Link CAD length to element** sets the length in metres; **Link CAD count to element** sets the count. The quantity must stay equal to the CAD row, a row can feed only one element, and a row whose geometry changed since linking is flagged when you pick a later CSV. The estimate draft records the mark, drawing and geometry hash in its row notes. **Clear CAD length link** and **Clear CAD count link** keep the saved value. The same page clears links saved by an earlier version of ESTI from a PDF or DXF.
+DWG drawings are measured with the Esti CAD Kit, the AutoCAD, BricsCAD and ZWCAD plug-in in the CAD-KIT folder of the install. In the drawing, set the units, define floors in MSCHED and run **ESTITAKEOFF** to mark walls, beams, columns, slabs, openings, rooms, floor outlines and steel, then export the unpriced draft BOQ as a CSV. The **Floor** option takes a slab outline and its cut-outs and gives slab concrete, soffit formwork, edge formwork and any floor or ceiling finish you name, from that one outline. Leave a finish code blank when rooms already carry it, so it is not counted twice. In ESTI choose **Estimates → Import Esti CAD Kit takeoff…**. The review lists every row with its mark, floor, unit, quantity and basis, and tells you if a floor matches no project level, if the file was already imported, or if the drawing changed since an earlier import. **Create CAD takeoff draft** makes an unpriced estimate; open it in the measurement book to map each item to a pinned SOR work before pricing. To take an element's length or count from the drawing, select it in **Measured elements**, choose **Drawing links**, then **Choose CAD takeoff CSV…** and pick the row for the element. **Link CAD length to element** sets the length in metres; **Link CAD count to element** sets the count. The quantity must stay equal to the CAD row, a row can feed only one element, and a row whose geometry changed since linking is flagged when you pick a later CSV. The estimate draft records the mark, drawing and geometry hash in its row notes. **Clear CAD length link** and **Clear CAD count link** keep the saved value. The same page clears links saved by an earlier version of ESTI from a PDF or DXF.
+
+### DXF takeoff
+
+1. Open an estimate's **Measurements** and choose **DXF takeoff**.
+2. Choose **Load DXF…**. Loading a file of the same name makes its next revision. Only DXF saved as text (ASCII) is read.
+3. Choose the **Drawing units**.
+4. Select shapes on the drawing or in the list; **Layer** narrows both to one layer. **Select all shown** takes every shape listed.
+5. Under **Measure**, choose **Length**, **Area** (closed shapes only) or **Count**.
+6. Choose a work item measured in the same unit and **Add to measurements**. Length and area add one row for each shape; count adds one row for the selection.
+
+A takeoff row cannot be retyped. To correct it, remove it and take it again. PDF drawings are not supported.
 
 ### WinUI menus, files and support
 
@@ -461,7 +472,7 @@ Select a transmittal to export its covering note as PDF or Excel.
 
 ## Link measurements from drawings
 
-This section describes the legacy WPF host. WinUI no longer imports PDF or DXF drawings; see [Esti CAD Kit takeoff](#esti-cad-kit-takeoff).
+This section describes the legacy WPF host. In ESTI use [DXF takeoff](#dxf-takeoff) or the [Esti CAD Kit](#esti-cad-kit-takeoff).
 
 1. Open **Measurements**, select an item and choose **Drawings and takeoff**. Enter a drawing number and title and import a PDF or ASCII DXF. Importing the same number creates a new embedded version.
 2. For DXF, confirm the unit and select a layer or vector entity. For PDF, select a page, enter a known distance in metres, choose **Calibrate 2 points** and click both ends of that distance. Select an extracted vector path or trace along the page image.

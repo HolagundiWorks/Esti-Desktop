@@ -368,7 +368,7 @@ public sealed partial class ProjectWindow : Window
         ShowDashboard();
         Status.Text = $"Opened{(readOnly ? " read-only" : "")} · {file}";
         if (checkpointFailed) Status.Text += " · Recovery copy failed. Use Create backup.";
-        OpenLinkedDrawing();
+        ReportPendingCadPush();
         if (project.Details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase))
             RecordCommittedNumber(NumberedEntity.Project, project.Details.Number, project.Id);
         history.Record(new RecentProject(file, project.Id, project.Details.Name), recent?.Path);
