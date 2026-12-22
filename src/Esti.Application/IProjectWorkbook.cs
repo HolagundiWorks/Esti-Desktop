@@ -17,6 +17,8 @@ public interface IProjectWorkbook
     Estimate CreateEstimateFromSpecifications(string path, Project project, EstimateDetails details);
     Estimate CreateEstimateFromElements(string path, Project project, EstimateDetails details,
         IReadOnlyList<ElementDraftDecision>? decisions = null);
+    CadPushChanges PreviewCadPush(string path, Project project, CadTakeoffBatch batch);
+    Estimate ApplyCadPush(string path, Project project, CadTakeoffBatch batch);
     Estimate CreateEstimateFromCadTakeoff(string path, Project project, EstimateDetails details, CadTakeoffBatch batch);
     Estimate SaveEstimate(string path, Estimate estimate);
     DraftEstimate ReadDraft(string path, string projectId, string estimateId);

@@ -64,6 +64,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public IReadOnlyList<WallOpeningType>? WallOpeningTypes { get; init; }
     public IReadOnlyList<RoomFinish>? RoomFinishes { get; init; }
     public IReadOnlyList<string>? CadTakeoffImports { get; init; }
+    public CadDrawingLink? CadDrawing { get; init; }
     /// <summary>Drawing identities of the CAD takeoffs already imported, so a changed file is recognised as a revision.</summary>
     public IReadOnlyList<string>? CadTakeoffDrawings { get; init; }
     /// <summary>BIS standards (numbers from <see cref="IsMaterialStandards"/>) the project's material specifications adopt.</summary>
@@ -96,6 +97,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             WallOpeningTypes = WallOpeningTypes,
             RoomFinishes = RoomFinish.Validate(RoomFinishes, BuildingSetup),
             CadTakeoffImports = CadTakeoffImports,
+            CadDrawing = CadDrawing?.Validated(),
             CadTakeoffDrawings = CadTakeoffDrawings,
             AdoptedStandards = ValidateStandards(AdoptedStandards),
             SpecificationsFrozenAt = SpecificationsFrozenAt,

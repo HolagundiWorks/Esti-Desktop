@@ -66,6 +66,8 @@ public sealed partial class ProjectWindow
         register.Children.Add(entries.Length == 0 ? Label("No estimates in this workbook.") : list);
         if (entries.Length > 0) register.Children.Add(readOnly ? Actions(open, price) : Actions(open, price, edit));
         page.Children.Add(register);
+        page.Children.Add(CadDrawingSection());
+        estimateRegisterPage = Workspace.Content;
     }
 
     private void EditEstimate(Estimate? estimate, EstimateStart start = EstimateStart.BuildingItems)

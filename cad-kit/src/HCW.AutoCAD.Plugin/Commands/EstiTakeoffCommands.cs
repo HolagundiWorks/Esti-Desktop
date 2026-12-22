@@ -36,7 +36,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             }
             try
             {
-                string action = Choice("ESTI takeoff", "Grid Wall Beam Column Opening Room Floor Concrete Steel Schedule Export Remove");
+                string action = Choice("ESTI takeoff", "Grid Wall Beam Column Opening Room Floor Concrete Steel Schedule Export Push Remove");
                 if (action == "Schedule")
                 {
                     using (var tr = Db.TransactionManager.StartTransaction())
@@ -46,53 +46,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                         action = form.OpeningAction ?? "";
                     }
                 }
-                if (action == "") return;
-                using (var tr = Db.TransactionManager.StartTransaction())
-                {
-                    var all = Load(tr);
-                    if (action == "Grid") Grid(tr);
-                    else if (action == "Export") Export(tr, all);
-                    else if (action == "Remove") Remove(tr, all);
-                    else
-                    {
-                        var entry = new TakeoffEntry();
-                        Point3d? label;
-                        switch (action)
-                        {
-                            case "Opening":
-                            case "Pick":
-                            case "Manual":
-                                label = Opening(tr, all, entry, action == "Opening" ? Choice("Opening measurement", "Pick Manual") : action);
-                                break;
-                            case "Steel": label = Steel(tr, all, entry); break;
-                            default:
-                                entry.Floor = Floor(tr);
-                                if (entry.Floor == "") return;
-                                switch (action)
-                                {
-                                    case "Wall":
-                                    case "Beam": label = Linear(tr, all, entry, action == "Beam"); break;
-                                    case "Column": label = Column(tr, all, entry); break;
-                                    case "Floor": label = FloorOutline(tr, all, entry); break;
-                                    default: label = PlanArea(tr, all, entry, action == "Room"); break;
-                                }
-                                break;
-                        }
-                        if (entry.Kind == "") return;
-                        entry.Mark = EstiTakeoff.Next(entry, all);
-                        if (label.HasValue)
-                        {
-                            string text = entry.Mark;
-                            if (entry.Kind == "RM") text += " / " + entry.Mark + "-FL / " + entry.Mark + "-CLG";
-                            var tag = new DBText { Position = label.Value, TextString = text, Height = Scale * 0.125 };
-                            Add(tr, tag, Tags, 7);
-                            entry.Label = tag.Handle.ToString();
-                        }
-                        Save(tr, entry);
-                        Ed.WriteMessage("\nRecorded " + entry.Mark + ".");
-                    }
-                    tr.Commit();
-                }
+                Run(action);
             }
             catch (ArgumentException ex) { Ed.WriteMessage("\nESTI takeoff: " + ex.Message); }
             catch (FormatException ex) { Ed.WriteMessage("\nESTI takeoff: " + ex.Message); }
@@ -100,6 +54,70 @@ namespace HCW.AutoCAD.Plugin.Commands
             catch (UnauthorizedAccessException ex) { Ed.WriteMessage("\nESTI takeoff: " + ex.Message); }
             catch (OverflowException) { Ed.WriteMessage("\nESTI takeoff: a measurement or quantity is outside the supported range."); }
             catch (Autodesk.AutoCAD.Runtime.Exception ex) { Ed.WriteMessage("\nESTI takeoff: " + ex.Message); }
+        }
+
+        /// <summary>Sends the takeoff to the ESTI project linked to this drawing.</summary>
+        [CommandMethod("ESTIPUSH")]
+        public void Push()
+        {
+            try { Run("Push"); }
+            catch (ArgumentException ex) { Ed.WriteMessage("\nESTI push: " + ex.Message); }
+            catch (FormatException ex) { Ed.WriteMessage("\nESTI push: " + ex.Message); }
+            catch (IOException ex) { Ed.WriteMessage("\nESTI push: " + ex.Message); }
+            catch (UnauthorizedAccessException ex) { Ed.WriteMessage("\nESTI push: " + ex.Message); }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex) { Ed.WriteMessage("\nESTI push: " + ex.Message); }
+        }
+
+        private static void Run(string action)
+        {
+            if (action == "") return;
+            using (var tr = Db.TransactionManager.StartTransaction())
+            {
+                var all = Load(tr);
+                if (action == "Grid") Grid(tr);
+                else if (action == "Export") Export(tr, all);
+                else if (action == "Push") Export(tr, all, push: true);
+                else if (action == "Remove") Remove(tr, all);
+                else
+                {
+                    var entry = new TakeoffEntry();
+                    Point3d? label;
+                    switch (action)
+                    {
+                        case "Opening":
+                        case "Pick":
+                        case "Manual":
+                            label = Opening(tr, all, entry, action == "Opening" ? Choice("Opening measurement", "Pick Manual") : action);
+                            break;
+                        case "Steel": label = Steel(tr, all, entry); break;
+                        default:
+                            entry.Floor = Floor(tr);
+                            if (entry.Floor == "") return;
+                            switch (action)
+                            {
+                                case "Wall":
+                                case "Beam": label = Linear(tr, all, entry, action == "Beam"); break;
+                                case "Column": label = Column(tr, all, entry); break;
+                                case "Floor": label = FloorOutline(tr, all, entry); break;
+                                default: label = PlanArea(tr, all, entry, action == "Room"); break;
+                            }
+                            break;
+                    }
+                    if (entry.Kind == "") return;
+                    entry.Mark = EstiTakeoff.Next(entry, all);
+                    if (label.HasValue)
+                    {
+                        string text = entry.Mark;
+                        if (entry.Kind == "RM") text += " / " + entry.Mark + "-FL / " + entry.Mark + "-CLG";
+                        var tag = new DBText { Position = label.Value, TextString = text, Height = Scale * 0.125 };
+                        Add(tr, tag, Tags, 7);
+                        entry.Label = tag.Handle.ToString();
+                    }
+                    Save(tr, entry);
+                    Ed.WriteMessage("\nRecorded " + entry.Mark + ".");
+                }
+                tr.Commit();
+            }
         }
 
         private static List<TakeoffEntry> Load(Transaction tr) => DrawingStore.Keys(tr, Db, Store)
@@ -585,17 +603,23 @@ namespace HCW.AutoCAD.Plugin.Commands
             Save(tr, entry);
         }
 
-        private static void Export(Transaction tr, List<TakeoffEntry> all)
+        // Push writes beside the drawing, where ESTI looks for the linked drawing's changes.
+        private static void Export(Transaction tr, List<TakeoffEntry> all, bool push = false)
         {
             var active = all.Where(x => !x.Retired).OrderBy(x => x.Mark, StringComparer.Ordinal).ToList();
             if (active.Count == 0) throw new ArgumentException("Record some takeoff quantities first.");
             if (!File.Exists(Db.Filename) || !Guid.TryParse(Db.FingerprintGuid, out var drawingId) || drawingId == Guid.Empty)
                 throw new ArgumentException("Save the DWG before exporting takeoff quantities.");
             foreach (var entry in active) CheckCurrent(tr, entry);
-            var options = new PromptSaveFileOptions("Save ESTI draft BOQ") { Filter = "BOQ CSV (*.csv)|*.csv" };
-            var result = Ed.GetFileNameForSave(options);
-            if (result.Status != PromptStatus.OK) return;
-            string path = Path.GetFullPath(result.StringResult);
+            string path;
+            if (push) path = Path.ChangeExtension(Db.Filename, null) + ".esti-push.csv";
+            else
+            {
+                var options = new PromptSaveFileOptions("Save ESTI draft BOQ") { Filter = "BOQ CSV (*.csv)|*.csv" };
+                var result = Ed.GetFileNameForSave(options);
+                if (result.Status != PromptStatus.OK) return;
+                path = Path.GetFullPath(result.StringResult);
+            }
             if (!string.Equals(Path.GetExtension(path), ".csv", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Choose a .csv export path.");
             var lines = new[] { EstiTakeoff.Header }.Concat(EstiTakeoff.Rows(active, drawingId));
@@ -606,7 +630,8 @@ namespace HCW.AutoCAD.Plugin.Commands
                 if (File.Exists(path)) File.Replace(temp, path, null); else File.Move(temp, path);
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }
-            Ed.WriteMessage("\nDraft BOQ saved to " + path + ". Review project measurement rules before issue.");
+            Ed.WriteMessage(push ? "\nPushed " + active.Count + " takeoff marks to ESTI. Save the drawing, then review the changes in ESTI."
+                : "\nDraft BOQ saved to " + path + ". Review project measurement rules before issue.");
         }
     }
 }

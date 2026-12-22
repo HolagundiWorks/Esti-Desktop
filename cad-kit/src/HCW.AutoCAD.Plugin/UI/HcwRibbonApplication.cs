@@ -312,6 +312,7 @@ namespace HCW.AutoCAD.Plugin.UI
             var src = NewSource("TakeOff");
             AddLarge(src, "TOSTART", "Start", "flag", "Read the drawing units and create the take-off layers");
             AddLarge(src, "ESTITAKEOFF", "ESTI\nTakeoff", "grid", "Draw takeoff grids and numbered members, review openings and export a draft BOQ");
+            AddLarge(src, "ESTIPUSH", "Push to\nESTI", "grid", "Send this drawing's takeoff to the ESTI project it is linked to");
             AddSmallGroup(src,
                 ("MLIN", "Linear", "ruler", "Length of lines on MEASURE-LINEAR, less openings on MEASURE-DEDUCT"),
                 ("MBRK", "Brickwork", "box", "Full brick and half brick, grouped by equal length"),

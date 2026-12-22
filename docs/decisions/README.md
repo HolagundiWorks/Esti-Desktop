@@ -6,6 +6,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 
 - [ADR 0022 BYLO project files](0022-bylo-project-files.md) records the standalone project format and export lifecycle.
 - [ADR 0023 Rupee-only pricing](0023-rupee-only-pricing.md) fixes the currency at INR and shows the rupee symbol.
+- [ADR 0027 linked CAD drawing and push](0027-linked-cad-drawing-push.md) links a drawing to a project and applies pushed takeoff after review.
 - [ADR 0026 Esti CAD Kit drawing input](0026-esti-cad-kit-drawing-input.md) makes the Esti CAD Kit the only drawing input and removes PDF and DXF import from WinUI.
 - [ADR 0024 Tagged PDF output](0024-tagged-pdf-output.md) records the choice to keep untagged PDF reports and use Excel and CSV as the accessible exports.
 - [ADR 0025 Test coverage tool](0025-test-coverage-tool.md) adopts the coverlet collector for local and CI coverage figures, with no percentage gate yet.

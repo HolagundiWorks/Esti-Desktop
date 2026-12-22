@@ -44,6 +44,7 @@ public sealed partial class ProjectWindow : Window
     {
         InitializeComponent();
         BuildMenus();
+        Activated += CheckCadPush;
         Title = "ESTI · WinUI 3 preview";
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
@@ -436,6 +437,7 @@ public sealed partial class ProjectWindow : Window
         ShowDetails(project.Details, false);
         Status.Text = $"Opened{(readOnly ? " read-only" : "")} · {file}";
         if (checkpointFailed) Status.Text += " · Recovery copy failed. Use Create backup.";
+        OpenLinkedDrawing();
         if (project.Details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase))
             RecordCommittedNumber(NumberedEntity.Project, project.Details.Number, project.Id);
         history.Record(new RecentProject(file, project.Id, project.Details.Name), recent?.Path);
