@@ -15,9 +15,7 @@ public sealed partial class ProjectWindow
 
     private void BuildMenus()
     {
-        // The server opens no projects, so the project shortcuts do nothing there.
-        if (IsService) ShellRoot.KeyboardAccelerators.Clear();
-        foreach (var title in IsService ? new[] { "Company" } : IsBuilder ? new[] { "Company", "Project", "Stores", "Rates", "Help" }
+        foreach (var title in IsBuilder ? new[] { "Company", "Project", "Stores", "Rates", "Help" }
             : ["Company", "Project", "Reference", "Help"])
             ShellMenu.Items.Add(new SelectorBarItem { Text = title, Tag = title });
 
@@ -34,8 +32,6 @@ public sealed partial class ProjectWindow
         menuCommands.Clear();
         var items = Sidebar.MenuItems;
         void Separator() => items.Add(new NavigationViewItemSeparator());
-        if (IsServer) { BuildServerMenu(items); return; }
-        if (IsConnector) { BuildConnectorMenu(items); return; }
         if (IsBuilder) { BuildBuilderMenu(menu, items); return; }
         switch (menu)
         {
@@ -50,7 +46,7 @@ public sealed partial class ProjectWindow
                 items.Add(Page("Company profile", "Company settings"));
                 foreach (var title in new[] { "Clients", "Contractors" }) items.Add(Page(title, title));
                 items.Add(Page("Users and sign-in", "users"));
-                items.Add(Page("Office projects", "office-projects"));
+                items.Add(Page("Connector", "online"));
                 items.Add(Command("Lock", null, async () => await Run(Lock)));
                 Separator();
                 items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
@@ -116,7 +112,7 @@ public sealed partial class ProjectWindow
         ["Dashboard"] = "dashboard", ["Project details"] = "information", ["Project zoning"] = "map",
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
-        ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Server"] = "partnership", ["Online link"] = "partnership", ["Documents"] = "document", ["Office projects"] = "folder--open", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
+        ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Connector"] = "partnership", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
         ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Items and warehouses"] = "catalog",
         ["My rate lists"] = "money", ["ESTI-Builder guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
@@ -179,7 +175,7 @@ public sealed partial class ProjectWindow
         var menu = section switch
         {
             "home" or "projects" or "company-tenders" or "company-documents" or "company-schedule" or "Company settings" or "Clients" or "Contractors"
-                or "settings" or "users" or "office-server" or "office-projects" or "online" or "remote-projects" => "Company",
+                or "settings" or "users" or "online" => "Company",
             "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "market-rates" or "rate-card-unavailable" => "Reference",
             "support" => "Help",
             _ when section.StartsWith("stores-", StringComparison.Ordinal) => "Stores",

@@ -16,4 +16,4 @@ A company folder holds client data that not everyone using the computer should o
 ## Consequences
 
 This controls who may use a company in ESTI. It does not encrypt project files, and someone who can write to the folder can
-remove `company.db`. Removing that file is also the way back in if every password is lost; it loses the users, check-outs and activity, not the projects. Encryption needs a separate decision.
+remove `company.db`. Removing that file is also the way back in if every password is lost; it loses the users, not the projects. Encryption needs a separate decision.

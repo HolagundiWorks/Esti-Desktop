@@ -109,40 +109,32 @@ In a draft estimate or agreement, open **Add from market rates**. Rates quoted p
 
 A company opens without a password until you turn sign-in on under **Company → Users and sign-in** by creating an administrator. Administrators add and remove users; **Lock** closes the company until someone signs in again.
 
-Sign-in does not encrypt the files: anyone who can read the company folder can still read them, so also protect the Windows account and disk. If every password is lost, someone with access to the folder can delete `company.db`. That turns sign-in off and clears check-outs and activity; projects are not affected.
+Sign-in does not encrypt the files: anyone who can read the company folder can still read them, so also protect the Windows account and disk. If every password is lost, someone with access to the folder can delete `company.db`. That turns sign-in off; projects are not affected.
 
-## Sending documents online
+## Connector
 
-In **ESTI DB Manager → Online link** you can pass tender packages, bids, additional work files and PDF or Excel documents to and from contractors through your own Supabase project.
+The **Company → Connector** page in ESTI and ESTI-Builder links the application to a [Supabase](https://supabase.com) database, to share projects with your staff and pass documents between the office and contractors. Both applications work without it.
 
-1. Create a Supabase project. Turn off new user sign-ups, then add a user for your office and one for each contractor.
-2. In the DB Manager, enter your office email on **Online link**, choose **Save setup script…** and run that file in the project's SQL editor.
-3. Enter the project web address, publishable key, email and password, and choose **Connect**. Never enter the secret key.
-4. Give each contractor the web address, publishable key and their own password. They install **ESTI Connector** and use **Documents**.
+### Choose where the database runs
 
-**Choose and send…** uploads one file; **Save…** downloads one, which you then open as usual. A contractor sees only their own documents. Documents stay online until the office removes them.
+- **Online:** a Supabase project. It works from anywhere. A free project pauses when unused for a week.
+- **In your office:** [Supabase self-hosted with Docker](https://supabase.com/docs/guides/self-hosting/docker) on one PC. Replace every default password and key first. Do not use the `supabase start` development stack for office data. Others reach it at an address such as `http://office-pc:8000`; without HTTPS, passwords cross your network unencrypted. People outside the network need a VPN or an online database.
 
-## Working away from the office
+### Set it up once
 
-Staff outside the office network use **ESTI Connector** beside ESTI.
+1. Turn off new user sign-ups, then add a user for yourself and for each staff member and contractor.
+2. On **Connector**, enter your email, choose **Save setup script…** and run that file in the SQL editor.
+3. Enter the web address, publishable key, email and password, and choose **Connect**. Never enter the secret key.
+4. Under **Staff**, add the email of each staff member. Do not add contractors.
+5. Give each person the web address, publishable key and their own password.
 
-1. Set up the online link above, adding an online user for each remote person.
-2. In the DB Manager, add the same person under **Users and sign-in**, with their online email as the user name.
-3. On **Online link**, connect and choose **Start answering**. Keep the DB Manager running; you connect and start again after reopening it.
-4. The remote person enters the online details under **Documents** in ESTI Connector, chooses **Connect**, then on **Office projects** chooses **Get projects**, **Check out** and **Open in ESTI**. They close the project in ESTI before **Check in**.
+### Share projects
 
-Requests take some seconds. A project over 20 MB cannot be sent this way. The project file is online only while it is being passed on.
+**Share a project…** puts a copy of a project file in the database. From then on **Check out** a project to work on it and **Check in** to send it back; **Open my copy** reopens it. Only the holder can change it. The office can **Release** a project whose holder cannot check it in. The database keeps earlier versions in the `esti_project_history` table. A project file can be up to 20 MB.
 
-## Working with several PCs
+### Send documents
 
-Install **ESTI DB Manager** on one office PC and keep it running. It holds the company, its users and its projects.
-
-1. In the DB Manager, create the company's users under **Users and sign-in**, then on **Server** choose **Add project…** for each project the office shares.
-2. Choose **Start server**. Note the server address, port and server code. If Windows asks, allow it on private networks only.
-3. In each ESTI app, open **Company → Office projects**, enter those three with your user name and password, and choose **Connect**.
-4. **Check out** a project to work on it, and **Check in** to send it back. While you hold it, nobody else can change it.
-
-An administrator can **Release** a project whose holder cannot check it in; their changes are then not sent. The DB Manager keeps the previous file of every check-in in `Office backups`. Projects do not reach the server until someone adds them there.
+**Choose and send…** uploads one tender package, bid, additional work file, PDF or Excel file; **Save…** downloads one, which you then open as usual. A contractor sees only their own documents. Documents stay until the office removes them.
 
 ## Companies and projects
 

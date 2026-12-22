@@ -59,9 +59,8 @@ public sealed partial class ProjectWindow
                 _ => Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode
             };
         var highContrast = contrast?.HighContrast == true;
-        // The DB Manager is named in words; the logo is ESTI's.
-        BrandImage.Visibility = highContrast || IsService ? Visibility.Collapsed : Visibility.Visible;
-        BrandLabel.Visibility = highContrast || IsService ? Visibility.Visible : Visibility.Collapsed;
+        BrandImage.Visibility = highContrast ? Visibility.Collapsed : Visibility.Visible;
+        BrandLabel.Visibility = highContrast ? Visibility.Visible : Visibility.Collapsed;
         if (sorReference is not null)
             ToolWindows.ApplyAppearance(sorReference, ShellRoot.RequestedTheme);
     }

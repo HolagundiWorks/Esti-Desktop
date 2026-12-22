@@ -1,6 +1,6 @@
 # ADR 0037: Online link through Supabase
 
-Status: accepted, December 2026.
+Status: superseded by [ADR 0039](0039-connector.md) before release.
 
 ## Context
 

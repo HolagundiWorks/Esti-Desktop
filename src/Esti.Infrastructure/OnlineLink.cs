@@ -17,8 +17,8 @@ public sealed record OnlineDocument(
     [property: JsonPropertyName("sent_at")] DateTimeOffset SentAt);
 
 /// <summary>
-/// Passes documents between the office and its contractors through a Supabase project, over its web API. Each side signs
-/// in with its own user, and the database's row security lets a contractor see only their own documents.
+/// The connector to Supabase, hosted or run in the office, over its web API. It passes documents between the office and its
+/// contractors and keeps shared projects. Each person signs in with their own user, and row security limits what they see.
 /// </summary>
 public sealed partial class OnlineLink
 {
@@ -36,8 +36,8 @@ public sealed partial class OnlineLink
     public OnlineLink(HttpClient http, string url, string key, string email, string password)
     {
         if (!Uri.TryCreate(url.Trim().TrimEnd('/') + "/", UriKind.Absolute, out var parsed)
-            || parsed.Scheme != Uri.UriSchemeHttps && !(parsed.Scheme == Uri.UriSchemeHttp && parsed.IsLoopback))
-            throw new ArgumentException("Enter the project's web address, starting with https://.");
+            || parsed.Scheme != Uri.UriSchemeHttps && !(parsed.Scheme == Uri.UriSchemeHttp && IsLocal(parsed)))
+            throw new ArgumentException("Enter the database's web address. Over the internet it must start with https://.");
         this.key = key.Trim();
         if (this.key.Length == 0) throw new ArgumentException("Enter the project's publishable key.");
         // A secret key passes over row security, so a contractor holding it would see every other contractor's documents.
@@ -62,6 +62,8 @@ public sealed partial class OnlineLink
         signedIn = DateTime.UtcNow;
         IsOffice = root.TryGetProperty("user", out var user) && user.TryGetProperty("app_metadata", out var data)
             && data.TryGetProperty("esti_office", out var office) && office.ValueKind == JsonValueKind.True;
+        // A contractor sees no staff rows, not even their own.
+        IsStaff = IsOffice || (await Staff()).Contains(email, StringComparer.OrdinalIgnoreCase);
     }
 
     public async Task<IReadOnlyList<OnlineDocument>> Documents()
@@ -141,6 +143,16 @@ public sealed partial class OnlineLink
         return $"error {(int)status}.";
     }
 
+    /// <summary>This PC, a machine name, or an address on a private network.</summary>
+    private static bool IsLocal(Uri uri)
+    {
+        if (uri.IsLoopback) return true;
+        if (!IPAddress.TryParse(uri.Host, out var ip))
+            return !uri.Host.Contains('.') || uri.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase);
+        var part = ip.GetAddressBytes();
+        return part.Length == 4 && (part[0] == 10 || part[0] == 192 && part[1] == 168 || part[0] == 172 && part[1] is >= 16 and <= 31);
+    }
+
     private static bool IsSecretKey(string key)
     {
         if (key.StartsWith("sb_secret_", StringComparison.OrdinalIgnoreCase)) return true;
@@ -198,38 +210,71 @@ public sealed partial class OnlineLink
         create policy esti_remove on public.esti_exchange for delete to authenticated using (
             coalesce(auth.jwt() -> 'app_metadata' ->> 'esti_office', '') = 'true');
 
-        create table if not exists public.esti_remote (
-            id uuid primary key,
-            party text not null,
-            action text not null check (action in ('projects', 'checkout', 'checkin', 'release')),
-            project text not null default '',
-            computer text not null default '',
-            content text not null default '' check (length(content) <= 28000000),
-            status text not null default 'pending' check (status in ('pending', 'working', 'done', 'refused')),
-            message text not null default '',
-            created_at timestamptz not null default now()
+        -- Office staff, listed by the office. Contractors are not in this list.
+        create table if not exists public.esti_staff (email text primary key);
+
+        create table if not exists public.esti_project (
+            id text primary key,
+            number text not null default '',
+            name text not null default '',
+            content text not null check (length(content) <= 28000000),
+            held_by text,
+            held_on text,
+            updated_at timestamptz not null default now()
         );
 
-        alter table public.esti_remote enable row level security;
-        revoke all on public.esti_remote from anon, authenticated;
-        grant select, insert, update, delete on public.esti_remote to authenticated;
+        -- Previous versions. Only the SQL editor reads them.
+        create table if not exists public.esti_project_history (
+            project text not null, content text not null, replaced_by text, replaced_at timestamptz not null default now());
 
-        drop policy if exists esti_remote_read on public.esti_remote;
-        create policy esti_remote_read on public.esti_remote for select to authenticated using (
-            coalesce(auth.jwt() -> 'app_metadata' ->> 'esti_office', '') = 'true' or party = lower(auth.jwt() ->> 'email'));
+        create or replace function public.esti_is_office() returns boolean language sql stable as
+            $f$ select coalesce(auth.jwt() -> 'app_metadata' ->> 'esti_office', '') = 'true' $f$;
 
-        drop policy if exists esti_remote_ask on public.esti_remote;
-        create policy esti_remote_ask on public.esti_remote for insert to authenticated with check (
-            party = lower(auth.jwt() ->> 'email') and status = 'pending');
+        create or replace function public.esti_is_staff() returns boolean language sql stable security definer set search_path = '' as
+            $f$ select public.esti_is_office() or exists (select 1 from public.esti_staff where email = lower(auth.jwt() ->> 'email')) $f$;
 
-        -- Only the office answers.
-        drop policy if exists esti_remote_answer on public.esti_remote;
-        create policy esti_remote_answer on public.esti_remote for update to authenticated using (
-            coalesce(auth.jwt() -> 'app_metadata' ->> 'esti_office', '') = 'true');
+        -- A project's file changes only in the hands of its holder.
+        create or replace function public.esti_keep_project() returns trigger language plpgsql security definer set search_path = '' as
+            $f$
+            begin
+                if new.content is distinct from old.content then
+                    if old.held_by is distinct from lower(auth.jwt() ->> 'email') then
+                        raise exception 'Check the project out before changing it.';
+                    end if;
+                    insert into public.esti_project_history (project, content, replaced_by) values (old.id, old.content, old.held_by);
+                end if;
+                new.updated_at := now();
+                return new;
+            end
+            $f$;
 
-        drop policy if exists esti_remote_remove on public.esti_remote;
-        create policy esti_remote_remove on public.esti_remote for delete to authenticated using (
-            coalesce(auth.jwt() -> 'app_metadata' ->> 'esti_office', '') = 'true' or party = lower(auth.jwt() ->> 'email'));
+        drop trigger if exists esti_keep_project on public.esti_project;
+        create trigger esti_keep_project before update on public.esti_project for each row execute function public.esti_keep_project();
+
+        alter table public.esti_staff enable row level security;
+        alter table public.esti_project enable row level security;
+        alter table public.esti_project_history enable row level security;
+        revoke all on public.esti_staff, public.esti_project, public.esti_project_history from anon, authenticated;
+        grant select, insert, delete on public.esti_staff to authenticated;
+        grant select, insert, update on public.esti_project to authenticated;
+
+        drop policy if exists esti_staff_read on public.esti_staff;
+        create policy esti_staff_read on public.esti_staff for select to authenticated using (public.esti_is_staff());
+        drop policy if exists esti_staff_add on public.esti_staff;
+        create policy esti_staff_add on public.esti_staff for insert to authenticated with check (public.esti_is_office());
+        drop policy if exists esti_staff_remove on public.esti_staff;
+        create policy esti_staff_remove on public.esti_staff for delete to authenticated using (public.esti_is_office());
+
+        drop policy if exists esti_project_read on public.esti_project;
+        create policy esti_project_read on public.esti_project for select to authenticated using (public.esti_is_staff());
+        drop policy if exists esti_project_add on public.esti_project;
+        create policy esti_project_add on public.esti_project for insert to authenticated with check (
+            public.esti_is_staff() and held_by is null);
+        -- Staff change a free project or their own; the office may free anyone's.
+        drop policy if exists esti_project_change on public.esti_project;
+        create policy esti_project_change on public.esti_project for update to authenticated
+            using (public.esti_is_office() or public.esti_is_staff() and (held_by is null or held_by = lower(auth.jwt() ->> 'email')))
+            with check (public.esti_is_office() or public.esti_is_staff() and (held_by is null or held_by = lower(auth.jwt() ->> 'email')));
 
         -- Marks the office user. Only the database can set this.
         update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"esti_office": true}'

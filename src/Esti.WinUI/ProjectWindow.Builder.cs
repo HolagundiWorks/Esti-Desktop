@@ -17,7 +17,7 @@ public sealed partial class ProjectWindow
     internal static bool IsBuilder { get; } = Environment.GetCommandLineArgs().Skip(1).Contains("--builder")
         || File.Exists(Path.Combine(AppContext.BaseDirectory, "builder.mode"));
 
-    private static string ProductName => IsServer ? "ESTI-Server" : IsConnector ? "ESTI-Connector" : IsBuilder ? "ESTI-Builder" : "ESTI";
+    private static string ProductName => IsBuilder ? "ESTI-Builder" : "ESTI";
 
     private BidRegisterStore BidRegister => new(Path.Combine(company.Folder, "bid-register.json"));
 
@@ -251,6 +251,7 @@ public sealed partial class ProjectWindow
                 items.Add(new NavigationViewItemSeparator());
                 items.Add(Page("Company profile", "Company settings"));
                 items.Add(Page("Clients", "Clients"));
+                items.Add(Page("Connector", "online"));
                 items.Add(Page("Users and sign-in", "users"));
                 items.Add(Command("Lock", null, async () => await Run(Lock)));
                 items.Add(new NavigationViewItemSeparator());

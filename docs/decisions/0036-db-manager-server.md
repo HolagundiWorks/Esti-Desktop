@@ -1,6 +1,6 @@
 # ADR 0036: DB Manager and server for several PCs
 
-Status: accepted, December 2026.
+Status: superseded by [ADR 0039](0039-connector.md) before release.
 
 ## Context
 

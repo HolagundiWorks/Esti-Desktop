@@ -1,6 +1,6 @@
 # ADR 0038: ESTI Connector and remote check-out
 
-Status: accepted, December 2026.
+Status: superseded by [ADR 0039](0039-connector.md) before release.
 
 ## Context
 

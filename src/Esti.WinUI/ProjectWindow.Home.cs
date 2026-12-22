@@ -32,8 +32,6 @@ public sealed partial class ProjectWindow
 
     private void ShowHome()
     {
-        if (IsServer) { ShowOfficeServer(); return; }
-        if (IsConnector) { ShowOnline(); return; }
         var page = CompanyPage("home", "Dashboard");
         page.Children.Add(IsBuilder
             ? Actions(Action("Open tender…", OpenTender, true), Action("New project", CreateProject))

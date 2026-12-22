@@ -6,7 +6,10 @@ using Microsoft.Windows.Storage.Pickers;
 
 namespace Esti.WinUI;
 
-/// <summary>Documents passed online between the office's DB Manager and its contractors' ESTI-Builder.</summary>
+/// <summary>
+/// The connector: ESTI and ESTI-Builder linked to a Supabase database, hosted or run in the office, to pass documents and
+/// share projects.
+/// </summary>
 public sealed partial class ProjectWindow
 {
     private static readonly HttpClient OnlineHttp = new() { Timeout = TimeSpan.FromMinutes(3) };
@@ -17,6 +20,8 @@ public sealed partial class ProjectWindow
     private sealed record OnlineRow(OnlineDocument Document, string Who, string Sent);
 
     private string OnlineFile => Path.Combine(company.Folder, "online-link.json");
+    private string CheckedOutPath(string projectId) => Path.Combine(company.Folder, "Checked out",
+        string.Concat(projectId.Split(Path.GetInvalidFileNameChars())) + ".esti");
 
     private OnlineConnection SavedOnline()
     {
@@ -25,29 +30,25 @@ public sealed partial class ProjectWindow
         catch (JsonException) { return none; }
     }
 
-    private void ShowOnline(OnlineLink? link = null, IReadOnlyList<OnlineDocument>? documents = null)
+    private void ShowOnline(OnlineLink? link = null, IReadOnlyList<OnlineDocument>? documents = null,
+        IReadOnlyList<SharedProject>? projects = null, IReadOnlyList<string>? staff = null)
     {
-        var page = Show("online", IsConnector ? "Documents" : "Online link", showProjectTabs: false);
-        if (IsServer && (!new CompanyAccounts(company.Folder).Required || signedInUser is not { Administrator: true }))
-        {
-            page.Children.Add(Label("Set up users first. Only an administrator can use the online link."));
-            return;
-        }
-        page.Children.Add(Label((IsServer ? "Send documents to your contractors and collect theirs" : "Collect documents from the engineer's office and send yours")
-            + " through a Supabase database. Only the files you send leave this PC."));
+        var page = Show("online", "Connector", showProjectTabs: false);
+        page.Children.Add(Label("Connect to a Supabase database, online or on a PC in your office, to share projects with your staff and "
+            + "pass documents between the office and contractors. ESTI keeps working without it."));
         var saved = SavedOnline();
-        var connection = WorkspaceSection("Online database");
+        var connection = WorkspaceSection("Database");
         var fields = FormFields(connection);
-        var url = AddText(fields, "Project web address", saved.Url);
+        var url = AddText(fields, "Database web address", saved.Url);
         var key = AddText(fields, "Publishable key", saved.Key);
-        var email = AddText(fields, "Your online email", saved.Email);
-        var password = new PasswordBox { Header = "Online password", Password = onlinePassword };
+        var email = AddText(fields, "Your database email", saved.Email);
+        var password = new PasswordBox { Header = "Database password", Password = onlinePassword };
         fields.Children.Add(password);
 
         async Task Refresh(OnlineLink signed, string status)
         {
             var found = await signed.Documents();
-            ShowOnline(signed, found);
+            ShowOnline(signed, found, signed.IsStaff ? await signed.SharedProjects() : null, signed.IsOffice ? await signed.Staff() : null);
             ReportStatus(status);
         }
         connection.Children.Add(Actions(Action("Connect", async () =>
@@ -57,18 +58,18 @@ public sealed partial class ProjectWindow
             // Saved only once it works, so a key refused as secret never reaches the disk.
             File.WriteAllText(OnlineFile, JsonSerializer.Serialize(new OnlineConnection(url.Text.Trim(), key.Text.Trim(), email.Text.Trim())));
             onlinePassword = password.Password;
-            if (IsServer && !next.IsOffice)
-                throw new InvalidOperationException("That user is not marked as the office. Run the setup script, then connect again.");
             await Refresh(next, "Connected.");
         }, true)));
         page.Children.Add(connection);
 
-        if (IsServer)
+        // Whoever sets up the database is its office; others are given the details.
+        if (link is null || link.IsOffice)
         {
             var setup = WorkspaceSection("First-time setup");
-            setup.Children.Add(Label("Create a Supabase project, turn off new sign-ups and add a user for your office and one for each contractor. "
-                + "Enter your office email above, save the script and run it in the project's SQL editor. Give contractors the web address, "
-                + "the publishable key and their own password. Never the secret key."));
+            setup.Children.Add(Label("Only the person who sets up the database needs this. Create a Supabase project, or run Supabase on an "
+                + "office PC with new keys and passwords. Turn off new sign-ups and add a user for yourself and each person. Enter your "
+                + "email above, save the script and run it in the SQL editor. Give others the web address, the publishable key and their "
+                + "own password. Never the secret key."));
             setup.Children.Add(Actions(Action("Save setup script…", async () =>
             {
                 var script = OnlineLink.SetupScript(email.Text);
@@ -79,7 +80,8 @@ public sealed partial class ProjectWindow
             page.Children.Add(setup);
         }
         if (link is null || documents is null) return;
-        if (IsServer && link.IsOffice) page.Children.Add(RemoteUsers(link, documents));
+        if (projects is not null) page.Children.Add(SharedProjectsSection(link, projects, Refresh));
+        if (staff is not null) page.Children.Add(StaffSection(link, staff, Refresh));
 
         var online = WorkspaceSection("Documents online");
         var rows = documents.Select(item => new OnlineRow(item,
