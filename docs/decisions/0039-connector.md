@@ -28,4 +28,5 @@ backups. No live co-editing. Neon and other providers would need their own conne
 ## Verification
 
 `scripts/Check-ConnectorRoles.sql` checks the roles and the check-in rules inside a database. All 22 checks passed on a hosted
-Supabase test project in December 2026. The applications have not yet been exercised against a real database.
+Supabase test project in December 2026, where ESTI also signed in, added a staff member, and shared, checked out and checked
+in a project. ESTI-Builder, contractor sign-in and document exchange have not been tried against a real database.
