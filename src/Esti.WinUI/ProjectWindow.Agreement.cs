@@ -201,12 +201,12 @@ public sealed partial class ProjectWindow
             return Esti.Infrastructure.Reports.ProjectReports.Agreement(owner.Details, current);
         }, () => $"{owner.Details.Name} - Agreement {record?.FrozenVersion ?? contractor}")));
         page.Children.Add(schedule);
-        if (editable) page.Children.Add(MarketPicker("Add to agreement", market =>
+        if (editable) page.Children.Add(MarketPicker("Add to agreement", (market, type) =>
         {
             CaptureRates();
-            var id = $"market:{market.Code}";
+            var id = $"market:{market.Code}:{type}";
             if (lines.Any(item => item.SourceId == id)) throw new ArgumentException($"{market.Name} is already in this agreement.");
-            lines.Add(new AgreementWork(id, market.Code, market.Description, market.Unit, MarketSource(market), [], market.BillingRate, null));
+            lines.Add(new AgreementWork(id, market.Code, market.Description(type), market.Unit, MarketSource(type), [], market.BillingRate(type), null));
             DrawLines();
         }));
         page.Children.Add(ComparisonSection());

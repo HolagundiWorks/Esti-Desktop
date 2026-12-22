@@ -252,10 +252,10 @@ public sealed partial class ProjectWindow
                 SaveTracked(current with { Items = current.Items.Concat(items).ToArray() });
                 ShowDraft(estimate, items[0].Id, focusWorkItem: true);
             }));
-            page.Children.Add(MarketPicker("Add to estimate", market =>
+            page.Children.Add(MarketPicker("Add to estimate", (market, type) =>
             {
-                var item = new DraftItem(Guid.NewGuid().ToString("N"), "Interiors", market.Trade, market.Description, market.Template,
-                    null, null, []) { Pricing = new ItemPricing(market.BillingRate, MarketSource(market), 1, [], []) { ManualUnit = market.Unit } };
+                var item = new DraftItem(Guid.NewGuid().ToString("N"), "Interiors", market.Trade, market.Description(type), market.Template,
+                    null, null, []) { RateType = type, Pricing = new ItemPricing(market.BillingRate(type), MarketSource(type), 1, [], []) { ManualUnit = market.Unit } };
                 var current = Current();
                 SaveTracked(current with { Items = current.Items.Append(item).ToArray() });
                 ShowDraft(estimate, item.Id, focusWorkItem: true);
@@ -492,6 +492,8 @@ public sealed partial class ProjectWindow
         var currency = AddText(roundingFields, "Currency", Rupee.Name);
         currency.IsReadOnly = true;
         var decimals = AddText(roundingFields, "Decimal places", draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture));
+        var startType = RateTypes.Of(item);
+        var rateType = AddChoice(rateFields, "Rate type", startType.Label(), RateTypes.All.Select(value => value.Label()));
         var manual = AddText(rateFields, "Manual rate (optional)", FormatRate(current.ManualRate));
         var unit = AddText(rateFields, "Manual rate unit", current.ManualUnit ?? "");
         var reason = AddText(rateFields, "Rate or zero reason", current.Reason);
@@ -570,7 +572,7 @@ public sealed partial class ProjectWindow
             removeMarkup.IsEnabled = markupList.SelectedIndex >= 0;
         }
         UpdateLists();
-        hasPendingEdit = () => manual.Text != FormatRate(current.ManualRate) || unit.Text != (current.ManualUnit ?? "")
+        hasPendingEdit = () => (string)rateType.SelectedItem != startType.Label() || manual.Text != FormatRate(current.ManualRate) || unit.Text != (current.ManualUnit ?? "")
             || reason.Text != current.Reason || basis.Text != FormatRate(current.Basis)
             || decimals.Text != draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture)
             || !components.SequenceEqual(current.Components) || !markups.SequenceEqual(current.Markups);
@@ -583,10 +585,16 @@ public sealed partial class ProjectWindow
                 throw new ArgumentException("Enter the number of decimal places.");
             var settings = new ItemPricing(rate, reason.Text.Trim(), ParseNumber(basis.Text, "analysis basis"), components.ToArray(), markups.ToArray())
                 { ManualUnit = unit.Text.Trim() };
+            var chosen = RateTypes.Parse((string)rateType.SelectedItem);
+            if (chosen != startType && rate is not null && rate == current.ManualRate)
+                throw new ArgumentException($"Enter the {chosen.Label().ToLowerInvariant()} rate; the present rate is for {startType.Label().ToLowerInvariant()}.");
+            // An item whose type is left alone keeps its own wording.
+            var typed = chosen == startType ? item with { Pricing = settings }
+                : item with { Pricing = settings, RateType = chosen, Description = RateTypes.Describe(item.Description, chosen) };
             var change = draft with
             {
                 PricingPolicy = (draft.PricingPolicy with { Currency = Rupee.Code }) with { Decimals = precision },
-                Items = draft.Items.Select(work => work.Id == item.Id ? work with { Pricing = settings } : work).ToArray()
+                Items = draft.Items.Select(work => work.Id == item.Id ? typed : work).ToArray()
             };
             EstimatePricing.Calculate(change, resources);
             SaveDraftTracked(estimate, draft, change);

@@ -14,6 +14,8 @@ public sealed record DraftItem(string Id, string Package, string Chapter, string
     public string Group => $"{Package} / {Chapter}";
     public int TemplateVersion { get; init; } = MeasurementTemplate.Version;
     public ItemPricing? Pricing { get; init; }
+    /// <summary>Null where the description already says, as for an SOR item, which is a complete item.</summary>
+    public RateType? RateType { get; init; }
     public AssemblyGraph? Assembly { get; init; }
     public string? ElementActivityId { get; init; }
     public CompositeRateCoverage? CoveredBy { get; init; }

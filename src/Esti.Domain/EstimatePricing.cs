@@ -96,6 +96,9 @@ public static class EstimatePricing
                     ? Line($"Included in {covering.Description} · {coverage.Reference}", 0)
                     : Line($"Resolve the covering rate and quantity for {covering.Description}.");
             }
+            if (item.RateType is RateType.WithMaterial or RateType.LabourOnly && definition is not null
+                && item.Pricing is not ({ ManualRate: not null } or { Components.Count: > 0 }))
+                return Line($"Enter a rate for {item.RateType.Value.Label().ToLowerInvariant()}: the SOR rate is for the complete item.");
             try
             {
                 quote = QuoteItem(item);

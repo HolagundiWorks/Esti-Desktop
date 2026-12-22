@@ -72,6 +72,16 @@ The exported bill is a running bill for work done, with the measurement record, 
 
 **Needs attention** on the company and project dashboards lists bids due, late tasks, items near or beyond the agreed quantity, additional items without a reference and draft bills.
 
+## Rate types
+
+Every work item is priced as one of three:
+
+- **Complete**: materials, labour, transport, lifting, scaffolding, curing, tools, wastage and cleaning, where applicable. PWD SOR items are complete items.
+- **With material**: supply of materials and labour, without those incidentals.
+- **Labour only**: labour and tools; materials are supplied separately.
+
+Choose the **Rate type** when adding sub items or a market item, or change it under **Pricing and issue → Edit rate analysis**. The item description states what the rate includes. An SOR item changed to with material or labour only stays unpriced until you enter that rate or analyse it.
+
 ## Estimates by kind of work
 
 Under **Project → Estimates**, open **Estimates by kind of work**, tick what the project needs and **Create estimates**. Each has its own measurements, total and tender. In a draft, open **Add main and sub items**, choose the main item and tick its sub items. Sub items that have a market rate are priced; price the others under **Pricing and issue**.

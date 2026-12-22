@@ -5,11 +5,11 @@ using Esti.Domain;
 namespace Esti.Infrastructure;
 
 /// <summary>
-/// An item priced from the market rather than the PWD schedule. The rate is held in the unit the trade quotes
+/// An item priced from the market rather than the PWD schedule, with a rate for labour only, with material and complete. Each is held in the unit the trade quotes
 /// (sq ft, running ft, each or per point) and converted to the metric unit the item is measured in.
 /// </summary>
 public sealed record MarketItem(string Code, string Trade, string Name, string QuotedUnit, decimal? Rate, string Range,
-    bool WithMaterial, string Template, string Specification, string Scope, string Excluded, string Source)
+    string Template, string Specification, string Scope, string Excluded, string Source)
 {
     public const string SquareFoot = "sq ft";
     public const string RunningFoot = "running ft";
@@ -17,15 +17,26 @@ public sealed record MarketItem(string Code, string Trade, string Name, string Q
     /// <summary>One wired or plumbed outlet; counted like any other item.</summary>
     public const string Point = "point";
 
-    [JsonIgnore] public string RateType => WithMaterial ? "With material" : "Labour only";
+    public decimal? MaterialRate { get; init; }
+    public decimal? CompleteRate { get; init; }
+    /// <summary>Only read from a file saved before there were three rates: <see cref="Rate"/> was then a with-material rate.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool WithMaterial { get; init; }
+
+    /// <summary>The rate as the trade quotes it.</summary>
+    public decimal? Quoted(RateType type) => type switch
+    {
+        Domain.RateType.Complete => CompleteRate,
+        Domain.RateType.WithMaterial => MaterialRate,
+        _ => Rate
+    };
 
     /// <summary>The unit estimates, agreements and bills measure this item in.</summary>
     [JsonIgnore] public string Unit => QuotedUnit switch { SquareFoot => "m²", RunningFoot => "m", _ => "each" };
 
-    [JsonIgnore] public decimal? BillingRate => Rate is not { } rate ? null
+    public decimal? BillingRate(RateType type) => Quoted(type) is not { } rate ? null
         : MoneyRounding.Round(QuotedUnit switch { SquareFoot => rate / 0.09290304m, RunningFoot => rate / 0.3048m, _ => rate });
 
-    [JsonIgnore] public string Description => $"{Name} ({RateType.ToLowerInvariant()}). {Specification}";
+    public string Description(RateType type) => RateTypes.Describe($"{Name}. {Specification}", type);
 }
 
 /// <summary>The company's market rates: the researched starting list, with its own changes and additions on top.</summary>
@@ -49,7 +60,7 @@ public sealed class MarketRateStore(string path)
             throw new ArgumentException("Enter the code, trade and item name.");
         if (item.QuotedUnit is not (MarketItem.SquareFoot or MarketItem.RunningFoot or MarketItem.Each or MarketItem.Point))
             throw new ArgumentException("Quote the rate per sq ft, running ft, each or point.");
-        if (item.Rate < 0) throw new ArgumentException("Enter a nonnegative rate.");
+        if (item.Rate < 0 || item.MaterialRate < 0 || item.CompleteRate < 0) throw new ArgumentException("Enter a nonnegative rate.");
         var own = Load();
         own[item.Code.Trim()] = item;
         if (own.Count > MaximumItems) throw new ArgumentException($"Keep up to {MaximumItems:N0} market items.");
@@ -66,6 +77,7 @@ public sealed class MarketRateStore(string path)
     }
 
     private Dictionary<string, MarketItem> Load() => (File.Exists(path) ? JsonData.Read<MarketItem[]>(path, "market rate") : [])
+        .Select(item => item.WithMaterial ? item with { MaterialRate = item.MaterialRate ?? item.Rate, Rate = null, WithMaterial = false } : item)
         .ToDictionary(item => item.Code, StringComparer.OrdinalIgnoreCase);
 
     private static bool Same(string left, string right) => left.Equals(right, StringComparison.OrdinalIgnoreCase);
@@ -91,17 +103,18 @@ public sealed class MarketRateStore(string path)
 
     private static MarketItem Wood(string code, string name, decimal? rate, string range, string unit = MarketItem.SquareFoot,
         string template = "breadth-height") =>
-        new(code, Carpentry, name, unit, rate, range, false, template, CarpentrySpec, CarpentryScope, CarpentryOut, "HomeTriangle and myNivasa 2026 guides");
+        new(code, Carpentry, name, unit, rate, range, template, CarpentrySpec, CarpentryScope, CarpentryOut, "HomeTriangle and myNivasa 2026 guides");
     private static MarketItem Paint(string code, string name, decimal? rate, string range, string source = "Aapka Painter and Solve24 2026 guides") =>
-        new(code, Painting, name, MarketItem.SquareFoot, rate, range, false, "wall", PaintSpec, PaintScope, PaintOut, source);
+        new(code, Painting, name, MarketItem.SquareFoot, rate, range, "wall", PaintSpec, PaintScope, PaintOut, source);
     private static MarketItem Polish(string code, string name, decimal? rate, string range) =>
-        new(code, Polishing, name, MarketItem.SquareFoot, rate, range, false, "area", PolishSpec, PolishScope, PolishOut, "Solve24 2026 guide");
+        new(code, Polishing, name, MarketItem.SquareFoot, rate, range, "area", PolishSpec, PolishScope, PolishOut, "Solve24 2026 guide");
     private static MarketItem Lay(string code, string name, decimal? rate, string range, string unit = MarketItem.SquareFoot,
         string template = "floor") =>
-        new(code, Stone, name, unit, rate, range, false, template, StoneSpec, StoneScope, StoneOut, "Studio Matrx, HomeRun and myNivasa 2026 guides");
+        new(code, Stone, name, unit, rate, range, template, StoneSpec, StoneScope, StoneOut, "Studio Matrx, HomeRun and myNivasa 2026 guides");
     private static MarketItem Roof(string code, string name, decimal? rate, string range, string specification,
         string unit = MarketItem.SquareFoot, string template = "floor") =>
-        new(code, Ceiling, name, unit, rate, range, true, template, specification, CeilingScope, CeilingOut, "myNivasa 2026 guide and price summaries");
+        new(code, Ceiling, name, unit, null, range, template, specification, CeilingScope, CeilingOut, "myNivasa 2026 guide and price summaries")
+        { MaterialRate = rate };
 
     private const string Electrical = "Electrical", Plumbing = "Plumbing";
     private const string WiringSpec = "Concealed PVC conduit to IS 9537 and copper conductors to IS 694 of the drawn size, with earth wire, to IS 732; boxes set flush and level; circuits labelled and tested for continuity, polarity and insulation.";
@@ -118,13 +131,13 @@ public sealed class MarketRateStore(string path)
     private const string SanitaryOut = "Sanitary ware, taps, connectors, waste pipes, new points and civil or tiling work.";
 
     private static MarketItem Wire(string code, string name, decimal? rate, string range) =>
-        new(code, Electrical, name, MarketItem.Point, rate, range, false, "count", WiringSpec, WiringScope, WiringOut, "Web forum and price guides, undated to 2026");
+        new(code, Electrical, name, MarketItem.Point, rate, range, "count", WiringSpec, WiringScope, WiringOut, "Web forum and price guides, undated to 2026");
     private static MarketItem Device(string code, string name, decimal? rate, string range) =>
-        new(code, Electrical, name, MarketItem.Each, rate, range, false, "count", DeviceSpec, DeviceScope, DeviceOut, "Booking-platform starting prices and a 2026 Mumbai guide");
+        new(code, Electrical, name, MarketItem.Each, rate, range, "count", DeviceSpec, DeviceScope, DeviceOut, "Booking-platform starting prices and a 2026 Mumbai guide");
     private static MarketItem Pipe(string code, string name, decimal? rate, string range) =>
-        new(code, Plumbing, name, MarketItem.Point, rate, range, false, "count", PipeSpec, PipeScope, PipeOut, "National plumbing cost guides, 2026");
+        new(code, Plumbing, name, MarketItem.Point, rate, range, "count", PipeSpec, PipeScope, PipeOut, "National plumbing cost guides, 2026");
     private static MarketItem Fit(string code, string name, decimal? rate, string range) =>
-        new(code, Plumbing, name, MarketItem.Each, rate, range, false, "count", SanitarySpec, SanitaryScope, SanitaryOut, "Bengaluru booking-platform starting prices");
+        new(code, Plumbing, name, MarketItem.Each, rate, range, "count", SanitarySpec, SanitaryScope, SanitaryOut, "Bengaluru booking-platform starting prices");
 
     public static IReadOnlyList<MarketItem> Defaults { get; } =
     [

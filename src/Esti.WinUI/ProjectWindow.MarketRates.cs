@@ -14,7 +14,8 @@ public sealed partial class ProjectWindow
 
     private sealed record MarketChoice(MarketItem Item)
     {
-        public string Label => $"{Item.Code} · {Item.Name} · {Item.RateType} · ₹{MeasurementBook.Money(Item.BillingRate)} per {Item.Unit}";
+        public required RateType Type { get; init; }
+        public string Label => $"{Item.Code} · {Item.Name} · ₹{MeasurementBook.Money(Item.BillingRate(Type))} per {Item.Unit}";
     }
 
     private void ShowMarketRates(string trade = "All trades", string? selected = null)
@@ -29,9 +30,11 @@ public sealed partial class ProjectWindow
         var list = new ListView { ItemsSource = shown, MaxHeight = 320 };
         AutomationProperties.SetName(list, "Market rates");
         AsTable(list, Column<MarketItem>("Code", 1, item => item.Code), Column<MarketItem>("Item", 3, item => item.Name),
-            Column<MarketItem>("Rate type", 1.2, item => item.RateType), Column<MarketItem>("Quoted per", 1, item => item.QuotedUnit),
-            Column<MarketItem>("Rate (₹)", 1, item => item.Rate is null ? "Quote" : MeasurementBook.Money(item.Rate), true),
-            Column<MarketItem>("Published range", 1.2, item => item.Range));
+            Column<MarketItem>("Quoted per", 1, item => item.QuotedUnit),
+            Column<MarketItem>("Complete (₹)", 1, item => Shown(item.CompleteRate), true),
+            Column<MarketItem>("With material (₹)", 1.2, item => Shown(item.MaterialRate), true),
+            Column<MarketItem>("Labour only (₹)", 1.2, item => Shown(item.Rate), true));
+        static string Shown(decimal? rate) => rate is null ? "Quote" : MeasurementBook.Money(rate);
         page.Children.Add(list);
         var detail = new StackPanel { Spacing = WorkspaceSpacing.Related };
         page.Children.Add(detail);
@@ -56,8 +59,9 @@ public sealed partial class ProjectWindow
             var group = AddText(fields, "Trade", trade == "All trades" ? "" : trade);
             var name = AddText(fields, "Item", "");
             var unit = AddChoice(fields, "Quoted per", MarketItem.SquareFoot, [MarketItem.SquareFoot, MarketItem.RunningFoot, MarketItem.Each, MarketItem.Point]);
-            var type = AddChoice(fields, "Rate type", "Labour only", ["Labour only", "With material"]);
-            var rate = AddText(fields, "Rate (₹)", "");
+            var complete = AddText(fields, "Complete rate (₹)", "");
+            var material = AddText(fields, "With material rate (₹)", "");
+            var rate = AddText(fields, "Labour only rate (₹)", "");
             var specification = AddText(panel, "Specification", "");
             var scope = AddText(panel, "Scope of work", "");
             var excluded = AddText(panel, "Excluded", "");
@@ -67,9 +71,9 @@ public sealed partial class ProjectWindow
                     throw new ArgumentException("That code is already used.");
                 var quoted = (string)unit.SelectedItem;
                 MarketRates.Save(new(code.Text.Trim(), group.Text.Trim(), name.Text.Trim(), quoted, ParseOverride(rate.Text, code.Text.Trim()), "",
-                    (string)type.SelectedItem == "With material",
                     quoted == MarketItem.SquareFoot ? "area" : quoted == MarketItem.RunningFoot ? "length" : "count",
-                    specification.Text.Trim(), scope.Text.Trim(), excluded.Text.Trim(), "Own entry"));
+                    specification.Text.Trim(), scope.Text.Trim(), excluded.Text.Trim(), "Own entry")
+                    { CompleteRate = ParseOverride(complete.Text, code.Text.Trim()), MaterialRate = ParseOverride(material.Text, code.Text.Trim()) });
                 ShowMarketRates(group.Text.Trim(), code.Text.Trim());
                 ReportStatus("Market item added.");
                 return Task.CompletedTask;
@@ -81,19 +85,25 @@ public sealed partial class ProjectWindow
         {
             detail.Children.Clear();
             var card = WorkspaceSection($"{item.Code} · {item.Name}");
-            card.Children.Add(SummaryRow("Rate type", item.RateType));
-            card.Children.Add(SummaryRow("Rate in estimates (₹)", item.BillingRate is { } billing
-                ? $"{MeasurementBook.Money(billing)} per {item.Unit}" : "Enter a quoted rate to use this item"));
+            foreach (var type in RateTypes.All)
+                card.Children.Add(SummaryRow($"{type.Label()} in estimates (₹)", item.BillingRate(type) is { } billing
+                    ? $"{MeasurementBook.Money(billing)} per {item.Unit}" : "Quote"));
+            card.Children.Add(SummaryRow("Published range", item.Range));
             card.Children.Add(SummaryRow("Specification", item.Specification));
             card.Children.Add(SummaryRow("Scope of work", item.Scope));
             card.Children.Add(SummaryRow("Excluded", item.Excluded));
             card.Children.Add(SummaryRow("Source", item.Source));
             if (!readOnly)
             {
-                var rate = AddText(card, $"Your rate per {item.QuotedUnit} (₹)", FormatRate(item.Rate));
-                card.Children.Add(Actions(Action("Save rate", () =>
+                card.Children.Add(SectionHeading($"Your rates per {item.QuotedUnit}"));
+                var own = FormFields(card);
+                var complete = AddText(own, "Complete (₹)", FormatRate(item.CompleteRate));
+                var material = AddText(own, "With material (₹)", FormatRate(item.MaterialRate));
+                var rate = AddText(own, "Labour only (₹)", FormatRate(item.Rate));
+                card.Children.Add(Actions(Action("Save rates", () =>
                 {
-                    MarketRates.Save(item with { Rate = ParseOverride(rate.Text, item.Code), Source = "Own rate" });
+                    MarketRates.Save(item with { CompleteRate = ParseOverride(complete.Text, item.Code),
+                        MaterialRate = ParseOverride(material.Text, item.Code), Rate = ParseOverride(rate.Text, item.Code), Source = "Own rate" });
                     ShowMarketRates(trade, item.Code);
                     ReportStatus($"Rate saved for {item.Name}.");
                     return Task.CompletedTask;
@@ -104,23 +114,33 @@ public sealed partial class ProjectWindow
     }
 
     /// <summary>A picker of the market items that have a rate, with the button that takes the chosen one.</summary>
-    private Expander MarketPicker(string button, Action<MarketItem> take)
+    private Expander MarketPicker(string button, Action<MarketItem, RateType> take)
     {
         var panel = new StackPanel { Spacing = WorkspaceSpacing.Related };
-        var choices = MarketRates.Items().Where(item => item.Rate is not null).Select(item => new MarketChoice(item)).ToArray();
-        var picker = new ComboBox { Header = "Market item", ItemsSource = choices, DisplayMemberPath = nameof(MarketChoice.Label),
+        var items = MarketRates.Items();
+        var fields = FormFields(panel);
+        // Open on labour only, the rate most market items are quoted at.
+        var type = AddChoice(fields, "Rate type", RateType.LabourOnly.Label(), RateTypes.All.Select(value => value.Label()));
+        var picker = new ComboBox { Header = "Market item", DisplayMemberPath = nameof(MarketChoice.Label),
             HorizontalAlignment = HorizontalAlignment.Stretch };
         panel.Children.Add(picker);
+        void ListItems()
+        {
+            var chosen = RateTypes.Parse((string)type.SelectedItem);
+            picker.ItemsSource = items.Where(item => item.Quoted(chosen) is not null).Select(item => new MarketChoice(item) { Type = chosen }).ToArray();
+        }
+        type.SelectionChanged += (_, _) => ListItems();
+        ListItems();
         panel.Children.Add(Action(button, () =>
         {
             if (picker.SelectedItem is not MarketChoice choice) throw new ArgumentException("Choose a market item.");
-            take(choice.Item);
+            take(choice.Item, choice.Type);
             return Task.CompletedTask;
         }));
         return new Expander { Header = "Add from market rates", Content = panel, HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch };
     }
 
-    private static string MarketSource(MarketItem item) =>
-        $"Market rate, {item.RateType.ToLowerInvariant()}, taken {DateTime.Today.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}";
+    private static string MarketSource(RateType type) =>
+        $"Market rate, {type.Label().ToLowerInvariant()}, taken {DateTime.Today.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}";
 }
