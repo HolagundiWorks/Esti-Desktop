@@ -22,7 +22,7 @@ public sealed partial class ProjectWindow
 
     private async Task ExportReport(Func<ReportDocument> build, string suggestedName, string extension)
     {
-        var output = await PickSave(extension, ReportLabel(extension), suggestedName);
+        var output = await PickSave(extension, ReportLabel(extension), Coded(suggestedName));
         if (output is null) return;
         var report = build();
         await Working("Exporting…", () => ReportWriter.Write(output, report));

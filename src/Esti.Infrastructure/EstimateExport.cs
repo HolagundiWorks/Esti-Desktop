@@ -141,7 +141,8 @@ public static class EstimateExport
         var p = project.Profile;
         string[][] fields =
         [
-            ["Project number",project.Number], ["Site",project.Location], ["Site address",p.SiteAddress],
+            ["Project code",project.Number], ["Builder code",p.BuilderCode],
+            ["Document",DocumentReference.For(project.Number,"EST",$"R{context.Draft.RevisionNumber}")], ["Site",project.Location], ["Site address",p.SiteAddress],
             ["Scope and exclusions",p.Scope], ["Client",project.Client], ["Client address",p.ClientAddress],
             ["Client reference",p.ClientReference], ["Preparing office",p.Company], ["Office address",p.CompanyAddress],
             ["Prepared by",p.Engineer], ["Designation",p.Designation], ["Registration",p.Registration],

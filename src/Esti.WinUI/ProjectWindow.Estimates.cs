@@ -395,7 +395,7 @@ public sealed partial class ProjectWindow
         async Task Export(string extension)
         {
             var includeRates = withRates.IsChecked == true;
-            var output = await PickSave(extension, ReportLabel(extension), $"{owner.Details.Name} - {estimate.Details.Name}");
+            var output = await PickSave(extension, ReportLabel(extension), Coded($"{owner.Details.Name} - {estimate.Details.Name}"));
             if (output is null) return;
             var reported = issue?.Draft ?? draft;
             var context = new EstimateExport.ReportContext(issue?.Project.Details ?? owner.Details,

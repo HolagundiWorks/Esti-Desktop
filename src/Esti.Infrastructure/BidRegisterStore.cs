@@ -7,6 +7,11 @@ public sealed record BidRegisterEntry(string TenderId, string Project, string Es
     string DueDate, string Status, decimal Amount, string Path, DateTimeOffset UpdatedAt)
 {
     public static readonly string[] Statuses = ["Received", "Draft", "Submitted", "Won", "Lost"];
+
+    /// <summary>The project code the tender came with, the builder's own code, and the last bid version saved.</summary>
+    public string ProjectCode { get; init; } = "";
+    public string OwnCode { get; init; } = "";
+    public int BidVersion { get; init; }
 }
 
 /// <summary>The builder's list of tenders, one entry per tender. It points at tender and bid files and holds no rates.</summary>
@@ -27,9 +32,15 @@ public sealed class BidRegisterStore(string path)
         var entries = Read().ToList();
         var index = entries.FindIndex(item => item.TenderId == entry.TenderId);
         var saved = entry with { Status = status ?? (index < 0 ? "Received" : entries[index].Status), UpdatedAt = DateTimeOffset.UtcNow };
+        // The builder's code and the submitted version are only known to the register, so a plain re-save keeps them.
+        if (index >= 0) saved = saved with { OwnCode = saved.OwnCode.Length > 0 ? saved.OwnCode : entries[index].OwnCode,
+            BidVersion = Math.Max(saved.BidVersion, entries[index].BidVersion) };
         if (index < 0) entries.Add(saved); else entries[index] = saved;
         Write(entries);
     }
+
+    public void SetOwnCode(string tenderId, string code) =>
+        Write(Read().Select(item => item.TenderId == tenderId ? item with { OwnCode = code.Trim() } : item).ToList());
 
     public void Remove(string tenderId) => Write(Read().Where(item => item.TenderId != tenderId).ToList());
 

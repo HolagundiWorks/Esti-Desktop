@@ -72,7 +72,7 @@ public sealed partial class ProjectWindow
             Action("Export tender file…", async () =>
             {
                 var output = await PickSave(TenderFiles.TenderExtension, "ESTI tender",
-                    $"{owner.Details.Name} - tender {tender.Package.EstimateName}");
+                    DocumentReference.For(tender.Package.ProjectCode, "TDR", $"R{tender.Package.Revision}", tender.Package.EstimateName));
                 if (output is null) return;
                 await Working("Exporting…", () => TenderFiles.WriteTender(output, tender.Package));
                 Exported(output);
@@ -86,6 +86,8 @@ public sealed partial class ProjectWindow
             bid.Validated(tender.Package);
             if (bid.SubmittedAt is null) throw new InvalidDataException("This bid is a draft. Ask the bidder to submit it.");
             var existing = tender.Bids.FirstOrDefault(item => item.Bidder.Equals(bid.Bidder, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null && existing.Version > bid.Version)
+                throw new InvalidDataException($"Version {existing.Version} of this bid is already imported; this file is version {bid.Version}.");
             if (existing is not null)
             {
                 var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Replace the bid from {existing.Bidder}?",
@@ -94,7 +96,7 @@ public sealed partial class ProjectWindow
             }
             workbook.SaveTender(path, owner.Id, tender with { Bids = [.. tender.Bids.Where(item => item != existing), bid] });
             ShowTenders(id);
-            ReportStatus($"Bid from {bid.Bidder} imported.");
+            ReportStatus($"Bid version {bid.Version} from {bid.Bidder} imported.");
         }));
         page.Children.Add(Actions([.. files]));
         if (tender.Bids.Count == 0)
@@ -104,6 +106,8 @@ public sealed partial class ProjectWindow
         }
 
         page.Children.Add(SectionHeading("Ranking"));
+        page.Children.Add(Label(string.Join(" · ", tender.Bids.Select(item => $"{item.Bidder} V{item.Version}")
+            .Prepend(DocumentReference.For(tender.Package.ProjectCode, "TDR", $"R{tender.Package.Revision}")))));
         var standings = TenderEvaluation.Rank(tender);
         static string Two(decimal value) => MeasurementBook.Money(value);
         page.Children.Add(ReviewTable(["Rank", "Bidder", "Tender amount (₹)", "Price score", "Criteria score", "Total", "As proposed (₹)"],

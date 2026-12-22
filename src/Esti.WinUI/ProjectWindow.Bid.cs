@@ -84,7 +84,9 @@ public sealed partial class ProjectWindow
         var issued = tender.Items.ToDictionary(item => item.Sheet.Id);
         var entries = bid.Lines.Select(line => BidEntry.From(line, issued.GetValueOrDefault(line.ItemId))).ToList();
         var dirty = false;
-        page.Children.Add(Label(string.Join(" · ", new[] { tender.EstimateName, $"revision {tender.Revision}",
+        // The version of the last submitted bid; submitting again raises it.
+        var version = bid.Version;
+        page.Children.Add(Label(string.Join(" · ", new[] { tender.ProjectCode, version > 0 ? $"bid V{version}" : "", tender.EstimateName, $"revision {tender.Revision}",
             tender.IssuedBy.Length > 0 ? $"issued by {tender.IssuedBy}" : "", tender.DueDate.Length > 0 ? $"due {tender.DueDate}" : "" }
             .Where(part => part.Length > 0))));
         if (tender.Instructions.Length > 0) page.Children.Add(Label(tender.Instructions));
@@ -214,16 +216,18 @@ public sealed partial class ProjectWindow
 
         TenderBid Current(DateTimeOffset? submitted) => bid with
         {
-            Bidder = bidder.Text.Trim(), Remarks = remarks.Text.Trim(), SubmittedAt = submitted, Lines = entries.Select(entry => entry.ToLine()).ToArray()
+            Version = submitted is null ? version : version + 1, Bidder = bidder.Text.Trim(), Remarks = remarks.Text.Trim(), SubmittedAt = submitted, Lines = entries.Select(entry => entry.ToLine()).ToArray()
         };
         async Task<bool> Write(TenderBid value, bool submitting)
         {
             var target = !submitting && bidPath is not null ? bidPath
-                : await PickSave(TenderFiles.BidExtension, "ESTI tender bid", $"{tender.ProjectName} - bid {value.Bidder}");
+                : await PickSave(TenderFiles.BidExtension, "ESTI tender bid", DocumentReference.For(tender.ProjectCode,
+                    submitting ? $"BID-V{value.Version}" : "BID-DRAFT", tender.ProjectCode.Length == 0 ? tender.ProjectName : "", value.Bidder));
             if (target is null) return false;
             TenderFiles.WriteBid(target, tender, value);
             RegisterBid(tender, target, value.Lines.Where(line => issued.ContainsKey(line.ItemId))
-                .Sum(line => TenderEvaluation.Money((line.Rate ?? 0) * issued[line.ItemId].Quantity)), submitting ? "Submitted" : "Draft");
+                .Sum(line => TenderEvaluation.Money((line.Rate ?? 0) * issued[line.ItemId].Quantity)), submitting ? "Submitted" : "Draft", value.Version);
+            version = value.Version;
             bidPath = target;
             dirty = false;
             return true;

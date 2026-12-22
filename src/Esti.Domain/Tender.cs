@@ -6,6 +6,9 @@ public sealed record TenderItem(DraftItem Sheet, string Code, string Specificati
 public sealed record TenderPackage(string TenderId, string ProjectName, string EstimateId, string EstimateName, int Revision,
     string IssuedBy, string DueDate, string Instructions, IReadOnlyList<TenderItem> Items)
 {
+    /// <summary>The project code shared by the issuer and bidders. Older tender files have none.</summary>
+    public string ProjectCode { get; init; } = "";
+
     /// <summary>Builds the tender from an approved estimate. Rates, resources and drawing links are left out.</summary>
     public static TenderPackage From(ApprovedEstimate issue, string issuedBy, string dueDate, string instructions)
     {
@@ -25,7 +28,7 @@ public sealed record TenderPackage(string TenderId, string ProjectName, string E
                 decimal.Round(MeasurementCalculator.ConvertQuantity(quantity, line.QuantityUnit, line.PricingUnit), 3, MidpointRounding.AwayFromZero));
         }).ToArray();
         return new TenderPackage(Guid.NewGuid().ToString("D"), issue.Project.Details.Name, issue.EstimateId, issue.Estimate.Name,
-            issue.Revision, issuedBy.Trim(), dueDate.Trim(), instructions.Trim(), items);
+            issue.Revision, issuedBy.Trim(), dueDate.Trim(), instructions.Trim(), items) { ProjectCode = issue.Project.Details.Number };
     }
 }
 
@@ -49,6 +52,9 @@ public sealed record BidLine(DraftItem Sheet, string Unit, decimal? Rate, string
 
 public sealed record TenderBid(string TenderId, string Bidder, DateTimeOffset? SubmittedAt, string Remarks, IReadOnlyList<BidLine> Lines)
 {
+    /// <summary>Rises by one each time the bidder submits, so the issuer can tell a later bid from an earlier one.</summary>
+    public int Version { get; init; }
+
     public const int MaximumLines = 5_000;
     public const int MaximumRows = 500;
     public const int MaximumText = 4_000;

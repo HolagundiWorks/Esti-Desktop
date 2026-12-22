@@ -209,7 +209,8 @@ public sealed partial class ProjectWindow : Window
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High, () => LayoutPage(page));
         ProjectIdentity.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
         ProjectTitle.Text = project?.Details.Name ?? "";
-        ProjectNumber.Text = project?.Details.Number ?? "";
+        ProjectNumber.Text = string.Join(" · ", new[] { IsBuilder ? project?.Details.Profile.BuilderCode : null, project?.Details.Number }
+            .Where(code => !string.IsNullOrEmpty(code)));
         ProjectNumber.Visibility = ProjectNumber.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         SyncProjectTabs(showProjectTabs);
         SetSidebarSelection(section);
@@ -338,7 +339,12 @@ public sealed partial class ProjectWindow : Window
         {
             var remember = new CheckBox { Content = "Remember recent projects", IsChecked = history.RememberProjects };
             var recent = new ListView { DisplayMemberPath = "Name", MaxHeight = 260 };
-            AsTable(recent, Column<RecentProject>("Project", 1, item => item.Name));
+            // A builder files projects by their own code, so the codes are read from each workbook that is still in place.
+            var codes = new Dictionary<string, (string Own, string Shared)>(StringComparer.OrdinalIgnoreCase);
+            if (IsBuilder) AsTable(recent, Column<RecentProject>("Our code", 1, item => codes.GetValueOrDefault(item.Path).Own ?? ""),
+                Column<RecentProject>("Project code", 1, item => codes.GetValueOrDefault(item.Path).Shared ?? ""),
+                Column<RecentProject>("Project", 3, item => item.Name));
+            else AsTable(recent, Column<RecentProject>("Project", 1, item => item.Name));
             var empty = EmptyState("folder", "");
             AutomationProperties.SetName(recent, "Recent projects");
             var open = Action("Open or locate…", async () =>
@@ -374,6 +380,13 @@ public sealed partial class ProjectWindow : Window
             void RefreshRecent()
             {
                 var items = history.ReadRecent();
+                if (IsBuilder)
+                {
+                    foreach (var item in items)
+                        if (ReadCodes(item.Path) is { } found) codes[item.Path] = found;
+                    items = items.OrderBy(item => codes.GetValueOrDefault(item.Path).Own is not { Length: > 0 })
+                        .ThenBy(item => codes.GetValueOrDefault(item.Path).Own, StringComparer.OrdinalIgnoreCase).ToArray();
+                }
                 recent.ItemsSource = items;
                 recent.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
                 empty.Visibility = items.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -475,7 +488,7 @@ public sealed partial class ProjectWindow : Window
                 foreach (var (key, value) in rows) body.Children.Add(SummaryRow(key, value));
                 return body;
             }
-            var projectCard = Section("Identity and site", [("Project name", details.Name), ("Project number", details.Number),
+            var projectCard = Section("Identity and site", [("Project name", details.Name), ("Project code", details.Number), .. BuilderCodeRow(details),
                 ("Location", details.Location), ("Planning authority", AuthorityName(p.ZoningAuthority))]);
             var scopeCard = Section("Description", [("Scope and exclusions", p.Scope)]);
             var clientCard = Section("Client", [("Client", details.Client), ("Address", p.ClientAddress), ("Contact person", p.ClientContact),
@@ -504,7 +517,8 @@ public sealed partial class ProjectWindow : Window
             ("Property and survey", SectionLayout(property.Sections)), ("Office and engineers", SectionLayout(preparerFields, checkerFields)));
         var name = AddText(identity, "Project name (required)", details.Name);
         AutomationProperties.SetIsRequiredForForm(name, true);
-        var number = AddText(identity, "Project number", details.Number);
+        var number = AddText(identity, "Project code", details.Number);
+        var builderCode = IsBuilder ? AddText(identity, "Our code", details.Profile.BuilderCode) : null;
         number.IsReadOnly = creating || details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase);
         if (creating) number.PlaceholderText = "Assigned when saved";
         var location = AddText(identity, "Location", details.Location);
@@ -567,6 +581,7 @@ public sealed partial class ProjectWindow : Window
                 Profile = details.Profile with
                 {
                     Contractor = (string?)contractor.SelectedItem ?? "", SiteAddress = site.Text, Scope = scope.Text,
+                    BuilderCode = builderCode?.Text ?? details.Profile.BuilderCode,
                     ZoningAuthority = AuthorityIndex() is var authorityIndex && authorityIndex >= 0
                         ? authorities[authorityIndex] : details.Profile.ZoningAuthority,
                     Engineer = preparer, CheckedBy = (string?)checker.SelectedItem ?? "",

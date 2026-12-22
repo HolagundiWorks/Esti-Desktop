@@ -175,3 +175,36 @@ public sealed class TransmittalTests
         Rejects(Sample() with { AcknowledgedDate = "2026-12-21" });
     }
 }
+
+public sealed class DocumentCodeTests
+{
+    [Fact]
+    public void TheSharedCodeAndVersionTravelWithTenderBidAndRegister()
+    {
+        Assert.Equal("PRJ-1-TDR-R2", DocumentReference.For("PRJ-1", "TDR", "R2"));
+        Assert.Equal("TDR-R2", DocumentReference.For("", "TDR", "R2"));
+
+        var folder = Directory.CreateTempSubdirectory("esti-code-").FullName;
+        try
+        {
+            var demo = DemoData.Build(folder);
+            var tender = TenderFiles.ReadTender(demo.Tender);
+            var project = new SqliteProjectWorkbook().Open(demo.Project);
+            Assert.Equal(project.Details.Number, tender.ProjectCode);
+
+            var path = Path.Combine(folder, "v.estibid");
+            TenderFiles.WriteBid(path, tender, TenderBid.Blank(tender) with { Bidder = "B", Version = 3 });
+            var (read, bid) = TenderFiles.ReadBid(path);
+            Assert.Equal((tender.ProjectCode, 3), (read.ProjectCode, bid.Version));
+
+            var register = new BidRegisterStore(Path.Combine(folder, "register.json"));
+            var entry = new BidRegisterEntry("t", "P", "E", 1, "O", "", "Received", 0, path, default) { ProjectCode = "PRJ-1" };
+            register.Record(entry with { BidVersion = 2 }, "Submitted");
+            register.SetOwnCode("t", " SB/26/014 ");
+            register.Record(entry, "Draft");
+            var saved = Assert.Single(register.Read());
+            Assert.Equal(("PRJ-1", "SB/26/014", 2), (saved.ProjectCode, saved.OwnCode, saved.BidVersion));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+}

@@ -114,7 +114,9 @@ public static partial class ProjectReports
             changes.Select(change => new ReportRow([change.Bidder, change.Item, change.Kind, change.Issued, change.Bid, change.Remark])).ToList()));
 
         return new ReportDocument("Tender comparison", package.EstimateName,
-            [("Project", package.ProjectName), ("Estimate revision", package.Revision.ToString(CultureInfo.InvariantCulture)),
+            [("Project code", package.ProjectCode), ("Document", DocumentReference.For(package.ProjectCode, "TDR", $"R{package.Revision}")),
+                ("Project", package.ProjectName), ("Estimate revision", package.Revision.ToString(CultureInfo.InvariantCulture)),
+                ("Bid versions", string.Join(" · ", bids.Select(bid => $"{bid.Bidder} V{bid.Version}"))),
                 ("Bids received", bids.Length.ToString(CultureInfo.InvariantCulture)),
                 ("Scoring", $"Price {tender.Scoring.PriceWeight:0.##}" + string.Concat(tender.Scoring.Criteria.Select(item => $" · {item.Name} {item.Weight:0.##}")))],
             tables);
@@ -128,7 +130,8 @@ public static partial class ProjectReports
             ? project.Profile.ContractorDirectoryDetails : null;
         var cover = new List<(string, string)>
         {
-            ("Project", project.Name), ("Project number", project.Number), ("Client", project.Client),
+            ("Project", project.Name), ("Project code", project.Number), ("Builder code", project.Profile.BuilderCode),
+            ("Document", DocumentReference.For(project.Number, "RA", bill.Number.ToString(CultureInfo.InvariantCulture))), ("Client", project.Client),
             ("Contractor", bill.Contractor), ("Contractor GSTIN", contractor?.Gstin ?? ""),
             ("Contractor registration", string.Join(", ", new[] { contractor?.Registration, contractor?.RegistrationClass }.Where(part => !string.IsNullOrWhiteSpace(part)))),
             ("Agreement version", bill.AgreementVersion), ("Base SOR", agreement.BaseVersion),
@@ -175,7 +178,8 @@ public static partial class ProjectReports
             ? project.Profile.ContractorDirectoryDetails : null;
         var cover = new List<(string, string)>
         {
-            ("Project", project.Name), ("Project number", project.Number), ("Client", project.Client),
+            ("Project", project.Name), ("Project code", project.Number), ("Builder code", project.Profile.BuilderCode),
+            ("Document", DocumentReference.For(project.Number, "AGR", agreement.FrozenVersion ?? $"DRAFT{agreement.Revision}")), ("Client", project.Client),
             ("Contractor", agreement.Contractor), ("Contractor code", agreement.ContractorCode ?? ""),
             ("Contractor GSTIN", contractor?.Gstin ?? ""), ("Contractor registration", contractor?.Registration ?? ""),
             ("Base SOR", agreement.BaseVersion), ("Agreement version", agreement.FrozenVersion ?? $"Draft revision {agreement.Revision}"),

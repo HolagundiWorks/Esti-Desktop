@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- ESTI-Builder, a contractors edition: company profile, bid register, own versioned rate lists with **Apply my rates** on a tender, and projects with estimates, contract and agreed rates, and RA bills.
+- ESTI and ESTI-Builder share the project code; ESTI-Builder adds your own code. Tenders, bids, bills, agreements, estimates and transmittals carry the code and a version.
+- ESTI-Builder, a contractor's edition: company profile, bid register, own versioned rate lists with **Apply my rates** on a tender, and projects with estimates, contract and agreed rates, and RA bills.
 - Transmittal register in both editions, kept in the project, with a PDF or Excel covering note.
 - Amounts in the tender ranking, estimate and revision review use Indian digit grouping.
 - Measured elements can link their length or count to a row of an Esti CAD Kit CSV (**Drawing links**). The row's mark, drawing and geometry hash travel into the estimate draft notes.`n- Drawing input: ESTI no longer imports PDF or DXF drawings. The Esti CAD Kit (forked from TOQ-CAD-KIT into `cad-kit/`, command `ESTITAKEOFF`) is the only drawing input. The CAD import review compares floors with project levels, refuses an already imported file and flags a changed drawing as a revision.

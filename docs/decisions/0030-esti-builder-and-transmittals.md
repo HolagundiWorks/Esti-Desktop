@@ -15,6 +15,11 @@ The owner asked for a contractor's application, ESTI-Builder, with company profi
 - Transmittals are kept in the project profile inside the `.esti` file, so no schema change is needed. A version of ESTI older than this feature drops them if it saves project details.
 - "Apply my rates" matches a tender item to a rate on work code and billing unit, and fills only empty rates.
 
+## Shared code and versions
+
+- The project number ESTI assigns is the project code. ESTI-Builder never changes it on a tender; a builder may add their own code, which orders their bid register and project list.
+- A document reference is the code, the kind and the version (for example PRJ-00001-TDR-R1). Tender files carry the code. A bid version rises on each submission, and ESTI refuses a version older than the one already imported.
+
 ## Consequences
 
 The two editions share fixes and file formats. A builder can open an `.esti` project an engineer's office gives them, with everything in it; the tender file remains the way to send a bill of quantities without rates.

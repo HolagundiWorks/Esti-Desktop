@@ -71,6 +71,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public IReadOnlyList<string>? AdoptedStandards { get; init; }
     public DateTimeOffset? SpecificationsFrozenAt { get; init; }
     public IReadOnlyList<Transmittal>? Transmittals { get; init; }
+    /// <summary>A builder's own code for the project, beside the shared project code, for their filing order.</summary>
+    public string BuilderCode { get; init; } = "";
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
     public ProjectPartyDetails? ContractorDirectoryDetails { get; init; }
     /// <summary>Preparing-office details copied from company settings when the project is saved.</summary>
@@ -103,6 +105,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             AdoptedStandards = ValidateStandards(AdoptedStandards),
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             Transmittals = Transmittal.Validate(Transmittals),
+            BuilderCode = BuilderCode?.Trim() ?? "",
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),
             CompanyDirectoryDetails = CompanyDirectoryDetails?.Trimmed(),

@@ -21,6 +21,10 @@ Its data is kept apart from ESTI's, in `%LOCALAPPDATA%\ESTI-Builder`.
    change or add measurement rows. **Add an item** covers work the tender missed.
 4. **Save draft** writes an `.estibid` file. **Submit bid…** marks it submitted. Send that file to the issuer.
 
+## Codes and versions
+
+The **project code** is the one ESTI gave the project, so you and the issuer mean the same job. **Our code** is yours: set it on a project (**Project details**) or on a tender (**Bid register**), and both lists sort by it. File names and printed documents carry the project code and a version: tender revision (R1), bid version (V1, V2 …), bill number and transmittal number.
+
 ## Projects
 
 **Projects > Projects list** creates and opens .esti projects. A new project has your company as its contractor. Each project

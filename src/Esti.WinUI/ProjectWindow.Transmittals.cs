@@ -10,6 +10,10 @@ namespace Esti.WinUI;
 /// <summary>The project's transmittal register: what was sent or received, to whom, and whether it was acknowledged.</summary>
 public sealed partial class ProjectWindow
 {
+    /// <summary>Puts the shared project code at the front of a suggested file name.</summary>
+    private string Coded(string name) => project?.Details.Number is { Length: > 0 } code &&
+        !name.StartsWith(code, StringComparison.OrdinalIgnoreCase) ? DocumentReference.For(code, name) : name;
+
     private void ShowTransmittals()
     {
         if (project is null || projectPath is null) return;
