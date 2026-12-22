@@ -238,6 +238,14 @@ public sealed partial class ProjectWindow
         if (focusWorkItem && book.FirstInput(selected) is { } first) FocusWhenLoaded(first);
         if (editable)
         {
+            page.Children.Add(MarketPicker("Add to estimate", market =>
+            {
+                var item = new DraftItem(Guid.NewGuid().ToString("N"), "Interiors", market.Trade, market.Description, market.Template,
+                    null, null, []) { Pricing = new ItemPricing(market.BillingRate, MarketSource(market), 1, [], []) { ManualUnit = market.Unit } };
+                var current = Current();
+                SaveTracked(current with { Items = current.Items.Append(item).ToArray() });
+                ShowDraft(estimate, item.Id, focusWorkItem: true);
+            }));
             var add = new Expander { Header = "Add custom work item", IsExpanded = false };
             var form = new StackPanel { Spacing = 8 };
             add.Content = form;

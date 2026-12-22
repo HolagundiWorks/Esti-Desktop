@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rates are split into **PWD rates** and **Market rates**. Market rates hold interior finishing items with specification, scope of work and rate type, and can be added to estimates and agreements.
 - RA bills show additional quantities beyond the agreed quantity, and can bill additional items outside the agreement with their own rate and reference.
 - The company and project dashboards list what needs attention: bids due, late tasks, quantities at or beyond the agreement and draft bills.
 - Projects open on their workflow, with steps suited to ESTI, to an ESTI-Builder project and to a received tender. **Continue** on the company dashboard goes to the next step.

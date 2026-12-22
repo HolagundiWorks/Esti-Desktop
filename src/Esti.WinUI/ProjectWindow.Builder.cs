@@ -279,7 +279,8 @@ public sealed partial class ProjectWindow
                 items.Add(Page("My rate lists", "my-rates"));
                 items.Add(Page("Resource library", "library"));
                 items.Add(Page("IS standards", "is-standards"));
-                var rateCard = Group("Rate card");
+                items.Add(Page("Market rates", "market-rates"));
+                var rateCard = Group("PWD rates");
                 foreach (var (title, category) in new[] { ("Materials", "Materials"), ("Work items", "Works"), ("Notes", "Notes"),
                     ("Labour", "Labour"), ("Hire charges", "Hire charges") })
                     rateCard.MenuItems.Add(Page(title, $"rates:{category}"));

@@ -201,6 +201,14 @@ public sealed partial class ProjectWindow
             return Esti.Infrastructure.Reports.ProjectReports.Agreement(owner.Details, current);
         }, () => $"{owner.Details.Name} - Agreement {record?.FrozenVersion ?? contractor}")));
         page.Children.Add(schedule);
+        if (editable) page.Children.Add(MarketPicker("Add to agreement", market =>
+        {
+            CaptureRates();
+            var id = $"market:{market.Code}";
+            if (lines.Any(item => item.SourceId == id)) throw new ArgumentException($"{market.Name} is already in this agreement.");
+            lines.Add(new AgreementWork(id, market.Code, market.Description, market.Unit, MarketSource(market), [], market.BillingRate, null));
+            DrawLines();
+        }));
         page.Children.Add(ComparisonSection());
         if (editable && !scoped) page.Children.Add(new Expander { Header = "Find SOR work", Content = finder, IsExpanded = lines.Count == 0,
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch });
@@ -308,7 +316,7 @@ public sealed partial class ProjectWindow
             var head = TableRow();
             head.BorderThickness = new Thickness(0, 1, 0, 0);
             head.BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Microsoft.UI.Xaml.Application.Current.Resources["CardStrokeColorDefaultBrush"];
-            string[] titles = ["Sl", "Code", "Specification", "Unit", "SOR rate", editable ? "Agreed rate (blank = SOR)" : "Agreed rate", "Agreed quantity", ""];
+            string[] titles = ["Sl", "Code", "Specification", "Unit", "Base rate", editable ? "Agreed rate (blank = base)" : "Agreed rate", "Agreed quantity", ""];
             for (var column = 0; column < titles.Length - (editable ? 0 : 1); column++)
                 head.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(titles[column], true), column, header: true, right: column >= 4));
             table.Children.Add(head);

@@ -1,0 +1,144 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Esti.Domain;
+
+namespace Esti.Infrastructure;
+
+/// <summary>
+/// An item priced from the market rather than the PWD schedule. The rate is held in the unit the trade quotes
+/// (sq ft, running ft or each) and converted to the metric unit the item is measured in.
+/// </summary>
+public sealed record MarketItem(string Code, string Trade, string Name, string QuotedUnit, decimal? Rate, string Range,
+    bool WithMaterial, string Template, string Specification, string Scope, string Excluded, string Source)
+{
+    public const string SquareFoot = "sq ft";
+    public const string RunningFoot = "running ft";
+    public const string Each = "each";
+
+    [JsonIgnore] public string RateType => WithMaterial ? "With material" : "Labour only";
+
+    /// <summary>The unit estimates, agreements and bills measure this item in.</summary>
+    [JsonIgnore] public string Unit => QuotedUnit switch { SquareFoot => "m²", RunningFoot => "m", _ => "each" };
+
+    [JsonIgnore] public decimal? BillingRate => Rate is not { } rate ? null
+        : MoneyRounding.Round(QuotedUnit switch { SquareFoot => rate / 0.09290304m, RunningFoot => rate / 0.3048m, _ => rate });
+
+    [JsonIgnore] public string Description => $"{Name} ({RateType.ToLowerInvariant()}). {Specification}";
+}
+
+/// <summary>The company's market rates: the researched starting list, with its own changes and additions on top.</summary>
+public sealed class MarketRateStore(string path)
+{
+    public const int MaximumItems = 2_000;
+
+    public IReadOnlyList<MarketItem> Items()
+    {
+        var own = Load();
+        return Defaults.Select(item => own.GetValueOrDefault(item.Code, item))
+            .Concat(own.Values.Where(item => Defaults.All(standard => !Same(standard.Code, item.Code)))
+                .OrderBy(item => item.Code, StringComparer.OrdinalIgnoreCase))
+            .ToArray();
+    }
+
+    /// <summary>Adds an item, or replaces the one with the same code.</summary>
+    public void Save(MarketItem item)
+    {
+        if (string.IsNullOrWhiteSpace(item.Code) || string.IsNullOrWhiteSpace(item.Trade) || string.IsNullOrWhiteSpace(item.Name))
+            throw new ArgumentException("Enter the code, trade and item name.");
+        if (item.QuotedUnit is not (MarketItem.SquareFoot or MarketItem.RunningFoot or MarketItem.Each))
+            throw new ArgumentException("Quote the rate per sq ft, running ft or each.");
+        if (item.Rate < 0) throw new ArgumentException("Enter a nonnegative rate.");
+        var own = Load();
+        own[item.Code.Trim()] = item;
+        if (own.Count > MaximumItems) throw new ArgumentException($"Keep up to {MaximumItems:N0} market items.");
+        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(own.Values));
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
+    }
+
+    private Dictionary<string, MarketItem> Load() => (File.Exists(path) ? JsonData.Read<MarketItem[]>(path, "market rate") : [])
+        .ToDictionary(item => item.Code, StringComparer.OrdinalIgnoreCase);
+
+    private static bool Same(string left, string right) => left.Equals(right, StringComparison.OrdinalIgnoreCase);
+
+    // Bengaluru, December 2026. Opening figures chosen from published ranges; see docs/research/interior-finishing-rates.md.
+    private const string Carpentry = "Carpentry", Painting = "Painting", Polishing = "Polishing",
+        Stone = "Tile and stone laying", Ceiling = "False ceiling";
+
+    private const string CarpentrySpec = "BWP plywood (IS 710) in wet areas and BWR (IS 303) elsewhere, thickness as drawn; laminate (IS 2046) with balancing laminate inside; exposed edges banded; named hardware; termite treatment on concealed timber.";
+    private const string CarpentryScope = "Measuring, cutting, fabrication, laminate pressing, edge banding, fixing, hanging shutters, fitting hardware, alignment and cleaning.";
+    private const string CarpentryOut = "Plywood, laminate, hardware, adhesive, glass, stone top, electrical work and polishing.";
+    private const string PaintSpec = "To IS 2395: surface dry, cracks filled, loose material removed and new plaster cured; named product, thinned only as its maker states; each coat dry before the next.";
+    private const string PaintScope = "Surface preparation, masking and floor covering, application, touch-up and removal of spills.";
+    private const string PaintOut = "Paint and putty, damp treatment, plaster repair and scaffolding above 3 m.";
+    private const string PolishSpec = "To IS 2338: sanded along the grain, filled and stained to an approved sample, sealer and finish coats with sanding between, stated sheen.";
+    private const string PolishScope = "Preparation, masking, sample panel, coats and rubbing down.";
+    private const string PolishOut = "Polish materials and thinners.";
+    private const string StoneSpec = "Base clean, level and cured; adhesive to IS 15477 or a cement mortar bed where stated; vitrified tiles to IS 15622; uniform joints, falls to drains and no hollows; stone dry-laid for colour before fixing.";
+    private const string StoneScope = "Setting out, shifting on the floor, cutting at edges and fittings, laying, curing and cleaning.";
+    private const string StoneOut = "Tiles and stone, adhesive or mortar, screed, waterproofing, skirting, grouting, polishing, protection and debris removal.";
+    private const string CeilingScope = "Level marking, frame, hangers, board or tiles, joint finishing, openings for lights and vents, ready for paint.";
+    private const string CeilingOut = "Lights and wiring, painting, cove and second levels, fan hook strengthening and scaffolding above 3 m.";
+
+    private static MarketItem Wood(string code, string name, decimal? rate, string range, string unit = MarketItem.SquareFoot,
+        string template = "breadth-height") =>
+        new(code, Carpentry, name, unit, rate, range, false, template, CarpentrySpec, CarpentryScope, CarpentryOut, "HomeTriangle and myNivasa 2026 guides");
+    private static MarketItem Paint(string code, string name, decimal? rate, string range, string source = "Aapka Painter and Solve24 2026 guides") =>
+        new(code, Painting, name, MarketItem.SquareFoot, rate, range, false, "wall", PaintSpec, PaintScope, PaintOut, source);
+    private static MarketItem Polish(string code, string name, decimal? rate, string range) =>
+        new(code, Polishing, name, MarketItem.SquareFoot, rate, range, false, "area", PolishSpec, PolishScope, PolishOut, "Solve24 2026 guide");
+    private static MarketItem Lay(string code, string name, decimal? rate, string range, string unit = MarketItem.SquareFoot,
+        string template = "floor") =>
+        new(code, Stone, name, unit, rate, range, false, template, StoneSpec, StoneScope, StoneOut, "Studio Matrx, HomeRun and myNivasa 2026 guides");
+    private static MarketItem Roof(string code, string name, decimal? rate, string range, string specification,
+        string unit = MarketItem.SquareFoot, string template = "floor") =>
+        new(code, Ceiling, name, unit, rate, range, true, template, specification, CeilingScope, CeilingOut, "myNivasa 2026 guide and price summaries");
+
+    public static IReadOnlyList<MarketItem> Defaults { get; } =
+    [
+        Wood("INT-CP-01", "Wardrobe, box and shutters", 220, "150–250"),
+        Wood("INT-CP-02", "Kitchen cabinets", 260, "180–300"),
+        Wood("INT-CP-03", "Carpenter, mid-career, per day", 1200, "900–1,600", MarketItem.Each, "count"),
+        Wood("INT-CP-04", "Carpenter, senior, per day", 1800, "1,600–2,200", MarketItem.Each, "count"),
+        Wood("INT-CP-05", "Wall panelling", null, "Quote"),
+        Wood("INT-CP-06", "TV or display unit, loft or study table", null, "Quote"),
+        Wood("INT-CP-07", "Partition", null, "Quote"),
+        Wood("INT-CP-08", "Door frame fixing or shutter hanging", null, "Quote", MarketItem.Each, "count"),
+        Paint("INT-PT-01", "Wall putty, two coats, sanded", 11, "8–14"),
+        Paint("INT-PT-02", "Primer, one coat", 5, "4–7"),
+        Paint("INT-PT-03", "Emulsion, per coat", 7, "6–10"),
+        Paint("INT-PT-04", "Exterior paint", 18, "13–29"),
+        Paint("INT-PT-05", "Texture finish", 60, "40–120"),
+        Paint("INT-PT-06", "Enamel on wood or metal", null, "Quote"),
+        Polish("INT-PL-01", "Melamine polish", 35, "25–40"),
+        Polish("INT-PL-02", "PU polish", 55, "40–60"),
+        Polish("INT-PL-03", "French polish", null, "Quote"),
+        Lay("INT-ST-01", "Vitrified or ceramic floor tile laying", 45, "35–60"),
+        Lay("INT-ST-02", "Large format tile laying, 800 × 1600 mm and above", 60, "45–80"),
+        Lay("INT-ST-03", "Granite slab flooring", 55, "35–70"),
+        Lay("INT-ST-04", "Indian marble laying", 55, "40–70"),
+        Lay("INT-ST-05", "Italian marble laying", 75, "50–90"),
+        Lay("INT-ST-06", "Marble or granite polishing after laying", 40, "25–60"),
+        Lay("INT-ST-07", "Skirting", 30, "15–45", MarketItem.RunningFoot, "length"),
+        Lay("INT-ST-08", "Edge moulding on counter or step", 130, "about 130", MarketItem.RunningFoot, "length"),
+        Lay("INT-ST-09", "Grouting, priced apart", 10, "6–15"),
+        Lay("INT-ST-10", "Levelling base", 25, "15–40"),
+        Lay("INT-ST-11", "Counter top fixing, or stair tread and riser", null, "Quote", MarketItem.RunningFoot, "length"),
+        Roof("INT-FC-01", "Gypsum board ceiling, plain", 100, "75–130",
+            "12.5 mm board to IS 2095 on a galvanised steel frame: 0.55 mm perimeter channel, 0.9 mm intermediate channels at about 1220 mm, ceiling sections at about 457 mm, joints taped and filled."),
+        Roof("INT-FC-02", "Calcium silicate board ceiling, wet areas", 115, "80–150",
+            "Calcium silicate board of stated thickness on a galvanised steel frame to the board maker's system, joints taped and filled."),
+        Roof("INT-FC-03", "Grid ceiling, mineral fibre tiles", 80, "65–95", "Exposed grid on hangers with mineral fibre tiles of the stated size and make."),
+        Roof("INT-FC-04", "POP ceiling", 75, "55–90", "Plaster of Paris on a galvanised frame and mesh, finished true to level."),
+        Roof("INT-FC-05", "PVC panel ceiling", 170, "160–185", "PVC panels on a concealed frame with matching trims."),
+        Roof("INT-FC-06", "Wood veneer or laminate feature ceiling", null, "700–1,200", "Plywood backing with the approved veneer or laminate on a fixed frame."),
+        Roof("INT-FC-07", "Cove", 35, "25–45", "Cove formed in the ceiling material, finished ready for paint.", MarketItem.RunningFoot, "length")
+    ];
+}

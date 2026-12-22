@@ -273,6 +273,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "tenders" && project is not null) ShowTenders();
             else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
             else if (section == "rates") ShowRateCard();
+            else if (section == "market-rates") ShowMarketRates();
             else if (section == "settings") ShowAppearance();
             else if (section == "home") ShowHome();
             else if (section == "company-tenders") ShowCompanyTenders();

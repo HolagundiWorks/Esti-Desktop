@@ -77,7 +77,8 @@ public sealed partial class ProjectWindow
                 items.Add(Page("Resource library", "library"));
                 items.Add(Page("IS standards", "is-standards"));
                 Separator();
-                var rateCard = Group("Rate card");
+                items.Add(Page("Market rates", "market-rates"));
+                var rateCard = Group("PWD rates");
                 foreach (var (title, category) in new[] { ("Materials", "Materials"), ("Work items", "Works"), ("Notes", "Notes"),
                     ("Labour", "Labour"), ("Hire charges", "Hire charges") })
                     rateCard.MenuItems.Add(Page(title, $"rates:{category}"));
@@ -112,7 +113,7 @@ public sealed partial class ProjectWindow
         ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Items and warehouses"] = "catalog",
         ["My rate lists"] = "money", ["ESTI-Builder guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
-        ["IS standards"] = "book", ["Rate card"] = "money",
+        ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
         ["More help topics"] = "information", ["Support and about"] = "information"
     };
@@ -172,7 +173,7 @@ public sealed partial class ProjectWindow
         {
             "home" or "projects" or "company-tenders" or "company-documents" or "company-schedule" or "Company settings" or "Clients" or "Contractors"
                 or "settings" => "Company",
-            "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "rate-card-unavailable" => "Reference",
+            "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "market-rates" or "rate-card-unavailable" => "Reference",
             "support" => "Help",
             _ when section.StartsWith("stores-", StringComparison.Ordinal) => "Stores",
             _ => HasWorkbook && ProjectTab(section) is not null ? "Project" : "Company"
