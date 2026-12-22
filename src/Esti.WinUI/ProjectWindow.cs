@@ -73,8 +73,7 @@ public sealed partial class ProjectWindow : Window
         AppWindow.Closing += GuardClose;
         Closed += (_, _) => sorReference?.Close();
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
-        if (IsBuilder) ShowBidRegister();
-        else ShowProjects();
+        ShowHome();
         InitializeAppearance();
     }
 
@@ -279,7 +278,7 @@ public sealed partial class ProjectWindow : Window
             else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
             else if (section == "rates") ShowRateCard();
             else if (section == "settings") ShowAppearance();
-            else if (section == "bid-register") ShowBidRegister();
+            else if (section == "home") ShowHome();
             else if (section == "my-rates") ShowMyRates();
             else if (section == "transmittals" && project is not null) ShowTransmittals();
             else if (section == "zoning")

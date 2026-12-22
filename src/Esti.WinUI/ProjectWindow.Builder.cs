@@ -60,29 +60,105 @@ public sealed partial class ProjectWindow
     private BreadcrumbStep[] RateParents(OfficeContact contact) => contact.Id == OwnRatesId
         ? [new("My rate lists", ShowMyRates)] : [new("Contractors", () => ShowOffice("Contractors", contact))];
 
-    private void ShowBidRegister()
+    /// <summary>The tenders received into the open project, and the bid priced for each.</summary>
+    private void ShowBuilderTenders(string? selected)
     {
-        var page = Show("bid-register", "Bid register");
-        page.Children.Add(Actions(Action("Open tender or bid…", OpenTenderOrBid, true)));
-        IReadOnlyList<BidRegisterEntry> stored;
+        if (project is not { } owner || projectPath is not { } path) return;
+        var tenders = workbook.ReadTenders(path, owner.Id);
+        var page = Show("tenders", "Tender and bid", ProjectBreadcrumbs());
+        page.Children.Add(Actions(Action("Open tender…", OpenTender, tenders.Count == 0)));
+        if (tenders.Count == 0)
+        {
+            page.Children.Add(EmptyState("handshake", "No tender in this project. Open the tender package the engineer's office sent you."));
+            return;
+        }
+        var choices = tenders.Select(record => new TenderChoice(record,
+            $"{record.Package.EstimateName} · revision {record.Package.Revision}" +
+            (record.Package.DueDate.Length > 0 ? $" · due {record.Package.DueDate}" : ""))).ToArray();
+        var picker = new ComboBox { Header = "Tender", ItemsSource = choices, DisplayMemberPath = "Label", MinWidth = 420 };
+        picker.SelectedItem = choices.FirstOrDefault(choice => choice.Record.Package.TenderId == selected) ?? choices[0];
+        picker.SelectionChanged += async (_, _) => await Run(async () =>
+        {
+            if (picker.SelectedItem is TenderChoice choice && await CanLeave()) ShowTenders(choice.Record.Package.TenderId);
+        });
+        page.Children.Add(picker);
+        var tender = ((TenderChoice)picker.SelectedItem).Record;
+        var package = tender.Package;
+        var bid = tender.Bids.FirstOrDefault();
+        var entry = BidRegister.Read().FirstOrDefault(item => item.TenderId == package.TenderId);
+
+        var details = WorkspaceSection("Tender");
+        details.Children.Add(SummaryRow("Issued by", package.IssuedBy));
+        details.Children.Add(SummaryRow("Bids due", package.DueDate));
+        details.Children.Add(SummaryRow("Instructions", package.Instructions));
+        details.Children.Add(SummaryRow("Items", Number(package.Items.Count)));
+        var priced = WorkspaceSection("Your bid");
+        priced.Children.Add(SummaryRow("Version submitted", bid is { Version: > 0 } ? $"V{bid.Version}" : "Not submitted"));
+        priced.Children.Add(SummaryRow("Amount on tender quantities (₹)",
+            bid is null ? "" : MeasurementBook.Money(TenderProjects.Amount(package, bid))));
+        priced.Children.Add(SummaryRow("Status", entry?.Status ?? "Received"));
+        priced.Children.Add(Actions(Action(readOnly ? "View bid" : "Price bid", () => { ShowBid(tender); return Task.CompletedTask; }, true)));
+        page.Children.Add(Compose(WorkspaceComposition.Paired, details, priced));
+
+        if (readOnly || entry is null) return;
+        var result = WorkspaceSection("Result");
+        var fields = FormFields(result);
+        var status = new ComboBox { Header = "Status of this tender", ItemsSource = BidRegisterEntry.Statuses, MinWidth = 220,
+            SelectedItem = entry.Status };
+        fields.Children.Add(status);
+        result.Children.Add(Actions(Action("Set status", () =>
+        {
+            var chosen = status.SelectedItem as string ?? throw new ArgumentException("Choose a status.");
+            BidRegister.Record(entry, chosen);
+            ShowTenders(package.TenderId);
+            ReportStatus($"Status set to {chosen}.");
+            return Task.CompletedTask;
+        })));
+        page.Children.Add(result);
+    }
+
+    private void BuilderHome(StackPanel page, IReadOnlyList<ProjectSummary> projects)
+    {
+        IReadOnlyList<BidRegisterEntry> stored = [];
+        string? damaged = null;
         try { stored = BidRegister.Read(); }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             // This is the start page, so a register that cannot be read must not stop the app.
             App.Log.Error("bid-register", error);
-            page.Children.Add(EmptyState("documentation", error.Message));
-            return;
+            damaged = error.Message;
         }
-        var entries = stored.OrderBy(entry => entry.Status is "Won" or "Lost")
+        var bidding = WorkspaceSection("Bidding");
+        bidding.Children.Add(SummaryRow("Tenders to price", Number(stored.Count(item => item.Status is "Received" or "Draft"))));
+        bidding.Children.Add(SummaryRow("Bids awaiting result", Number(stored.Count(item => item.Status == "Submitted"))));
+        bidding.Children.Add(SummaryRow("Value awaiting result (₹)",
+            MeasurementBook.Money(stored.Where(item => item.Status == "Submitted").Sum(item => item.Amount))));
+        bidding.Children.Add(SummaryRow("Won / lost",
+            $"{Number(stored.Count(item => item.Status == "Won"))} / {Number(stored.Count(item => item.Status == "Lost"))}"));
+        bidding.Children.Add(SummaryRow("Value won (₹)",
+            MeasurementBook.Money(stored.Where(item => item.Status == "Won").Sum(item => item.Amount))));
+        var work = WorkspaceSection("Projects");
+        work.Children.Add(SummaryRow("Recent projects", Number(projects.Count)));
+        work.Children.Add(SummaryRow("Draft RA bills", Number(projects.Sum(item => item.DraftBills))));
+        work.Children.Add(SummaryRow("Final RA bills", Number(projects.Sum(item => item.FinalBills))));
+        work.Children.Add(SummaryRow("Transmittals not acknowledged", Number(projects.Sum(item => item.Unacknowledged))));
+        page.Children.Add(Compose(WorkspaceComposition.Paired, bidding, work));
+
+        page.Children.Add(SectionHeading("Tenders"));
+        if (damaged is not null) { page.Children.Add(EmptyState("documentation", damaged)); return; }
+        // The builder's own code is kept on the project; older register entries carry their own.
+        var own = projects.ToDictionary(item => item.Path, item => item.OwnCode, StringComparer.OrdinalIgnoreCase);
+        var entries = stored.Select(item => own.GetValueOrDefault(item.Path) is { Length: > 0 } code ? item with { OwnCode = code } : item)
+            .OrderBy(entry => entry.Status is "Won" or "Lost")
             .ThenBy(entry => entry.OwnCode.Length == 0).ThenBy(entry => entry.OwnCode, StringComparer.OrdinalIgnoreCase)
             .ThenBy(entry => entry.DueDate.Length == 0).ThenBy(entry => entry.DueDate, StringComparer.Ordinal).ToArray();
         if (entries.Length == 0)
         {
-            page.Children.Add(EmptyState("handshake", "No tenders yet. Open the tender file an engineer's office sent you."));
+            page.Children.Add(EmptyState("handshake", "No tenders yet. Open the tender package an engineer's office sent you."));
             return;
         }
-        var list = new ListView { ItemsSource = entries, MaxHeight = 420, SelectedIndex = 0 };
-        AutomationProperties.SetName(list, "Bid register");
+        var list = new ListView { ItemsSource = entries, MaxHeight = 360, SelectedIndex = 0 };
+        AutomationProperties.SetName(list, "Tenders");
         AsTable(list, Column<BidRegisterEntry>("Our code", 1.5, item => item.OwnCode),
             Column<BidRegisterEntry>("Project code", 1.8, item => item.ProjectCode),
             Column<BidRegisterEntry>("Version", 1.1, item => item.BidVersion == 0 ? "" : $"V{item.BidVersion}"),
@@ -91,58 +167,33 @@ public sealed partial class ProjectWindow
             Column<BidRegisterEntry>("Status", 1.3, item => item.Status),
             Column<BidRegisterEntry>("Amount (₹)", 2, item => item.Amount == 0 ? "" : MeasurementBook.Money(item.Amount), true));
         page.Children.Add(list);
-        var selected = WorkspaceSection("Selected tender");
-        page.Children.Add(selected);
-        var fields = FormFields(selected);
-        var status = new ComboBox { Header = "Status of the selected tender", ItemsSource = BidRegisterEntry.Statuses, MinWidth = 220,
-            SelectedItem = entries[0].Status };
-        fields.Children.Add(status);
-        var ownCode = AddText(fields, "Our code for this tender", entries[0].OwnCode);
-        list.SelectionChanged += (_, _) =>
-        {
-            status.SelectedItem = (list.SelectedItem as BidRegisterEntry)?.Status;
-            ownCode.Text = (list.SelectedItem as BidRegisterEntry)?.OwnCode ?? "";
-        };
         BidRegisterEntry Selected() => list.SelectedItem as BidRegisterEntry ?? throw new ArgumentException("Select a tender.");
-        selected.Children.Add(Actions(
-            Action("Open bid", () =>
+        page.Children.Add(Actions(
+            Action("Open tender in project", async () =>
             {
                 var entry = Selected();
                 if (!File.Exists(entry.Path))
-                    throw new ArgumentException($"The file has moved: {entry.Path}. Use Open tender or bid… to locate it.");
-                OpenBidFile(entry.Path);
-                return Task.CompletedTask;
+                    throw new ArgumentException($"The file has moved: {entry.Path}. Use Open project… or Open tender… to locate it.");
+                if (!await CanLeave()) return;
+                if (entry.Path.EndsWith(ProjectExtension, StringComparison.OrdinalIgnoreCase))
+                {
+                    Open(entry.Path, false);
+                    ShowTenders(entry.TenderId);
+                }
+                // Entries from before tenders lived in projects point at the tender or bid file.
+                else await ImportTender(entry.Path);
             }),
-            Action("Set status", () =>
-            {
-                var chosen = status.SelectedItem as string ?? throw new ArgumentException("Choose a status.");
-                BidRegister.Record(Selected(), chosen);
-                ShowBidRegister();
-                ReportStatus($"Status set to {chosen}.");
-                return Task.CompletedTask;
-            }),
-            Action("Set code", () =>
-            {
-                BidRegister.SetOwnCode(Selected().TenderId, ownCode.Text);
-                ShowBidRegister();
-                ReportStatus("Your code was saved.");
-                return Task.CompletedTask;
-            }),
-            Action("Remove from register", () =>
+            Action("Remove from list", () =>
             {
                 BidRegister.Remove(Selected().TenderId);
-                ShowBidRegister();
-                ReportStatus("Removed from the register. The tender and bid files are unchanged.");
+                ShowHome();
+                ReportStatus("Removed from the list. Project files are unchanged.");
                 return Task.CompletedTask;
             })));
     }
 
     private void RegisterBid(TenderPackage tender, string path, decimal amount, string? status, int version = 0)
     {
-        if (!IsBuilder) return;
-        // Looking at the tender again must not replace the entry of a bid already being priced.
-        if (path.EndsWith(TenderFiles.TenderExtension, StringComparison.OrdinalIgnoreCase)
-            && BidRegister.Read().Any(entry => entry.TenderId == tender.TenderId)) return;
         BidRegister.Record(new BidRegisterEntry(tender.TenderId, tender.ProjectName, tender.EstimateName, tender.Revision,
             tender.IssuedBy, tender.DueDate, "Received", amount, path, default)
             { ProjectCode = tender.ProjectCode, BidVersion = version }, status);
@@ -174,21 +225,19 @@ public sealed partial class ProjectWindow
         switch (menu)
         {
             case "Projects":
+                items.Add(Page("Home", "home"));
                 items.Add(Page("Projects list", "projects"));
+                items.Add(Command("Open tender…", null, async () => await Run(OpenTender)));
+                items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
                 items.Add(new NavigationViewItemSeparator());
                 foreach (var (title, section) in new[]
                 {
-                    ("Dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"), ("Building and levels", "levels"),
-                    ("Scope of work", "elements"), ("Level specifications", "level-specifications"), ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-                    ("Estimates", "estimates"), ("Contract and rates", "agreement"), ("RA bills", "billing"),
-                    ("Transmittals", "transmittals")
+                    ("Dashboard", "dashboard"), ("Project details", "details"), ("Tender and bid", "tenders"), ("Project zoning", "project-zoning"),
+                    ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
+                    ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
+                    ("Estimates", "estimates"), ("Contract and rates", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
                 })
                     items.Add(Page(title, section, () => HasWorkbook));
-                break;
-            case "Bids":
-                items.Add(Page("Bid register", "bid-register"));
-                items.Add(Command("Open tender or bid…", null, async () => await Run(OpenTenderOrBid)));
-                items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
                 items.Add(new NavigationViewItemSeparator());
                 items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
                 items.Add(Command("Exit", "Alt+F4", Close));

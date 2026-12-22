@@ -45,42 +45,73 @@ public sealed partial class ProjectWindow
         throw new ArgumentException($"Enter a nonnegative decimal rate for {item}.");
     }
 
-    private async Task OpenTenderOrBid()
+    /// <summary>Opens a tender package (or an earlier bid file) as a project: a new one, or the one with the same project code.</summary>
+    private async Task OpenTender()
     {
         if (!await CanLeave()) return;
         var path = await PickOpen(TenderFiles.TenderExtension, TenderFiles.BidExtension);
-        if (path is null) return;
-        if (Path.GetExtension(path).Equals(TenderFiles.TenderExtension, StringComparison.OrdinalIgnoreCase))
-        {
-            var tender = TenderFiles.ReadTender(path);
-            RegisterBid(tender, path, 0, null);
-            ShowBid(tender, TenderBid.Blank(tender), null);
-        }
-        else OpenBidFile(path);
+        if (path is not null) await ImportTender(path);
     }
 
-    /// <summary>Opens a bid file, or the tender file behind a register entry.</summary>
-    private void OpenBidFile(string path)
+    private async Task ImportTender(string source)
     {
-        if (Path.GetExtension(path).Equals(TenderFiles.TenderExtension, StringComparison.OrdinalIgnoreCase))
-        {
-            var tender = TenderFiles.ReadTender(path);
-            ShowBid(tender, TenderBid.Blank(tender), null);
-        }
+        TenderPackage tender;
+        TenderBid? bid = null;
+        if (Path.GetExtension(source).Equals(TenderFiles.TenderExtension, StringComparison.OrdinalIgnoreCase))
+            tender = TenderFiles.ReadTender(source);
         else
         {
-            var (tender, bid) = TenderFiles.ReadBid(path);
-            var amount = tender.Items.Sum(item => TenderEvaluation.Money(
-                (bid.Lines.FirstOrDefault(line => line.ItemId == item.Sheet.Id)?.Rate ?? 0) * item.Quantity));
-            RegisterBid(tender, path, amount, null);
-            ShowBid(tender, bid with { SubmittedAt = null }, path);
+            var file = TenderFiles.ReadBid(source);
+            tender = file.Tender;
+            bid = file.Bid with { SubmittedAt = null };
         }
+
+        var target = ProjectFor(tender);
+        if (target is null)
+        {
+            target = await PickSave(ProjectExtension, "ESTI workbook",
+                string.Join(" ", new[] { tender.ProjectCode, tender.ProjectName }.Where(part => part.Length > 0)));
+            if (target is null) return;
+            // A picker leaves an empty file at the chosen path; a workbook is only created where there is none.
+            if (File.Exists(target) && new FileInfo(target).Length == 0) File.Delete(target);
+            var company = office.Read().Company;
+            TenderProjects.Create(workbook, target, tender, company.Name, company.Name.Length > 0 ? office.Snapshot(company) : null);
+        }
+
+        Open(target, false);
+        if (project is null) return;
+        var record = readOnly ? null : TenderProjects.Add(workbook, target, project.Id, tender, bid);
+        var stored = record?.Bids.FirstOrDefault();
+        // An entry that already points at this project keeps the status and amount recorded for it.
+        if (!BidRegister.Read().Any(entry => entry.TenderId == tender.TenderId && entry.Path == target))
+            RegisterBid(tender, target, stored is null ? 0 : TenderProjects.Amount(tender, stored), null, stored?.Version ?? 0);
+        ShowTenders(tender.TenderId);
+    }
+
+    /// <summary>A project already holding this tender, or one with the same project code, such as for a later revision.</summary>
+    private string? ProjectFor(TenderPackage tender)
+    {
+        var register = BidRegister.Read();
+        var candidates = register.Where(entry => entry.TenderId == tender.TenderId).Select(entry => entry.Path)
+            .Concat(register.Where(entry => tender.ProjectCode.Length > 0 && entry.ProjectCode == tender.ProjectCode).Select(entry => entry.Path))
+            .Concat(history.ReadRecent().Select(item => item.Path))
+            .Where(path => path.EndsWith(ProjectExtension, StringComparison.OrdinalIgnoreCase) && File.Exists(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in candidates)
+            if (ReadCodes(path) is { } codes && (tender.ProjectCode.Length > 0 ? codes.Shared == tender.ProjectCode
+                    : register.Any(entry => entry.TenderId == tender.TenderId && entry.Path == path)))
+                return path;
+        return null;
     }
 
     /// <summary>The bidder's workspace: a rate beside each specification, remarks, and editable measurement sheets.</summary>
-    private void ShowBid(TenderPackage tender, TenderBid bid, string? bidPath)
+    private void ShowBid(TenderRecord record)
     {
-        var page = Show("bid", $"Tender bid · {tender.ProjectName}", showProjectTabs: false);
+        if (project is not { } owner || projectPath is not { } file) return;
+        var tender = record.Package;
+        var bid = record.Bids.FirstOrDefault() ?? TenderBid.Blank(tender);
+        var page = Show("bid", $"Tender bid · {tender.ProjectName}",
+            [.. ProjectBreadcrumbs(), new("Tender and bid", () => ShowTenders(tender.TenderId))]);
         var issued = tender.Items.ToDictionary(item => item.Sheet.Id);
         var entries = bid.Lines.Select(line => BidEntry.From(line, issued.GetValueOrDefault(line.ItemId))).ToList();
         var dirty = false;
@@ -218,27 +249,30 @@ public sealed partial class ProjectWindow
         {
             Version = submitted is null ? version : version + 1, Bidder = bidder.Text.Trim(), Remarks = remarks.Text.Trim(), SubmittedAt = submitted, Lines = entries.Select(entry => entry.ToLine()).ToArray()
         };
-        async Task<bool> Write(TenderBid value, bool submitting)
+        // The draft lives in the project; only a submitted bid leaves it, as a file for the issuer.
+        void Keep(TenderBid value, string status)
         {
-            var target = !submitting && bidPath is not null ? bidPath
-                : await PickSave(TenderFiles.BidExtension, "ESTI tender bid", DocumentReference.For(tender.ProjectCode,
-                    submitting ? $"BID-V{value.Version}" : "BID-DRAFT", tender.ProjectCode.Length == 0 ? tender.ProjectName : "", value.Bidder));
-            if (target is null) return false;
-            TenderFiles.WriteBid(target, tender, value);
-            RegisterBid(tender, target, value.Lines.Where(line => issued.ContainsKey(line.ItemId))
-                .Sum(line => TenderEvaluation.Money((line.Rate ?? 0) * issued[line.ItemId].Quantity)), submitting ? "Submitted" : "Draft", value.Version);
+            record = workbook.SaveTender(file, owner.Id, record with { Bids = [value] });
+            RegisterBid(tender, file, TenderProjects.Amount(tender, value), status, value.Version);
             version = value.Version;
-            bidPath = target;
             dirty = false;
-            return true;
         }
-        async Task SaveDraft()
+        TenderBid Named(TenderBid value)
         {
-            if (await Write(Current(null), false)) ReportStatus($"Bid draft saved · {bidPath}");
+            if (value.Bidder.Length > 0) return value;
+            var name = office.Read().Company.Name;
+            return value with { Bidder = name.Length > 0 ? name : "My company" };
+        }
+        Task SaveDraft()
+        {
+            Keep(Named(Current(null)), "Draft");
+            ReportStatus("Bid draft saved in the project.");
+            return Task.CompletedTask;
         }
         hasPendingEdit = () => dirty;
         SaveEditor = SaveDraft;
-        SetFormActions(Action("Save draft", SaveDraft), Action("Submit bid…", async () =>
+        if (readOnly) SaveEditor = null;
+        else SetFormActions(Action("Save draft", SaveDraft), Action("Submit bid…", async () =>
         {
             var value = Current(DateTimeOffset.Now).Validated(tender);
             var unpriced = entries.Count(entry => entry.Item is not null && entry.Rate.Trim().Length == 0);
@@ -247,7 +281,12 @@ public sealed partial class ProjectWindow
                     : "The bid file is saved for you to send to the issuer.",
                 PrimaryButtonText = "Submit", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
             if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
-            if (await Write(value, true)) ReportStatus($"Bid submitted. Send this file to the issuer: {bidPath}");
+            var target = await PickSave(TenderFiles.BidExtension, "ESTI tender bid", DocumentReference.For(tender.ProjectCode,
+                $"BID-V{value.Version}", tender.ProjectCode.Length == 0 ? tender.ProjectName : "", value.Bidder));
+            if (target is null) return;
+            TenderFiles.WriteBid(target, tender, value);
+            Keep(value, "Submitted");
+            ReportStatus($"Bid submitted. Send this file to the issuer: {target}");
         }, true));
         DrawList();
         dirty = false;

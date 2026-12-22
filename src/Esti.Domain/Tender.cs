@@ -9,6 +9,11 @@ public sealed record TenderPackage(string TenderId, string ProjectName, string E
     /// <summary>The project code shared by the issuer and bidders. Older tender files have none.</summary>
     public string ProjectCode { get; init; } = "";
 
+    /// <summary>What a bidder needs to set up the project: the client, the site and the scope. Older files have none.</summary>
+    public string ClientName { get; init; } = "";
+    public string Location { get; init; } = "";
+    public string Description { get; init; } = "";
+
     /// <summary>Builds the tender from an approved estimate. Rates, resources and drawing links are left out.</summary>
     public static TenderPackage From(ApprovedEstimate issue, string issuedBy, string dueDate, string instructions)
     {
@@ -28,7 +33,11 @@ public sealed record TenderPackage(string TenderId, string ProjectName, string E
                 decimal.Round(MeasurementCalculator.ConvertQuantity(quantity, line.QuantityUnit, line.PricingUnit), 3, MidpointRounding.AwayFromZero));
         }).ToArray();
         return new TenderPackage(Guid.NewGuid().ToString("D"), issue.Project.Details.Name, issue.EstimateId, issue.Estimate.Name,
-            issue.Revision, issuedBy.Trim(), dueDate.Trim(), instructions.Trim(), items) { ProjectCode = issue.Project.Details.Number };
+            issue.Revision, issuedBy.Trim(), dueDate.Trim(), instructions.Trim(), items)
+        {
+            ProjectCode = issue.Project.Details.Number, ClientName = issue.Project.Details.Client,
+            Location = issue.Project.Details.Location, Description = issue.Project.Details.Profile.Scope
+        };
     }
 }
 

@@ -15,7 +15,7 @@ public sealed partial class ProjectWindow
 
     private void BuildMenus()
     {
-        foreach (var title in IsBuilder ? new[] { "Bids", "Projects", "Company", "Rates", "Help" }
+        foreach (var title in IsBuilder ? new[] { "Projects", "Company", "Rates", "Help" }
             : ["File", "Project", "Office", "Reference", "Help"])
             ShellMenu.Items.Add(new SelectorBarItem { Text = title, Tag = title });
 
@@ -36,10 +36,11 @@ public sealed partial class ProjectWindow
         switch (menu)
         {
             case "File":
+                items.Add(Page("Home", "home"));
+                Separator();
                 items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
                 items.Add(Command("Open project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
                 items.Add(Command("Open project read-only…", null, () => OpenReadOnly(this, new RoutedEventArgs())));
-                items.Add(Command("Open tender or bid…", null, async () => await Run(OpenTenderOrBid)));
                 Separator();
                 items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
                 items.Add(Command("Duplicate project…", "Ctrl+Shift+S", () => DuplicateProject(this, new RoutedEventArgs()),
@@ -58,7 +59,7 @@ public sealed partial class ProjectWindow
                     ("Dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
                     ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
                     ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-                    ("Estimates", "estimates"), ("Tenders", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
+                    ("Estimates", "estimates"), ("Tender and bids", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
                 })
                 {
                     if (section is "levels" or "estimates" or "tenders") Separator();
@@ -101,13 +102,13 @@ public sealed partial class ProjectWindow
     private static readonly Dictionary<string, string> MenuIcons = new()
     {
         ["New project"] = "document--add", ["Open project…"] = "folder--open", ["Open project read-only…"] = "view",
-        ["Open tender or bid…"] = "document", ["Save"] = "save", ["Duplicate project…"] = "copy", ["Close project"] = "close",
+        ["Open tender…"] = "document", ["Save"] = "save", ["Duplicate project…"] = "copy", ["Close project"] = "close",
         ["Projects list"] = "list", ["Settings"] = "settings", ["Exit"] = "logout",
         ["Dashboard"] = "dashboard", ["Project details"] = "information", ["Project zoning"] = "map",
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
-        ["Tenders"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Transmittals"] = "document", ["Contract and rates"] = "license",
-        ["Company settings"] = "enterprise", ["Company profile"] = "enterprise", ["Bid register"] = "list",
+        ["Tender and bids"] = "partnership", ["Tender and bid"] = "partnership", ["Home"] = "dashboard", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Transmittals"] = "document", ["Contract and rates"] = "license",
+        ["Company settings"] = "enterprise", ["Company profile"] = "enterprise", 
         ["My rate lists"] = "money", ["ESTI-Builder guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["RateCard"] = "money",
@@ -158,9 +159,9 @@ public sealed partial class ProjectWindow
         RefreshMenus();
         var first = menu switch
         {
-            "Projects" => HasWorkbook ? "dashboard" : "projects",
-            "Bids" => "bid-register", "Company" => "Company settings", "Rates" => "my-rates",
-            "File" => "projects", "Project" => HasWorkbook ? "dashboard" : null, "Office" => "Company settings",
+            "Projects" => HasWorkbook ? "dashboard" : "home",
+            "Company" => "Company settings", "Rates" => "my-rates",
+            "File" => "home", "Project" => HasWorkbook ? "dashboard" : null, "Office" => "Company settings",
             "Reference" => "zoning", _ => "support"
         };
         if (first is not null) await NavigateToSection(first);
@@ -181,7 +182,6 @@ public sealed partial class ProjectWindow
                 "Company settings" or "Clients" => "Company",
                 "my-rates" or "library" or "is-standards" or "rates" or "rate-card-unavailable" => "Rates",
                 "support" => "Help",
-                "bid-register" or "bid" or "settings" => "Bids",
                 _ => "Projects"
             };
         var tag = section switch
@@ -190,7 +190,7 @@ public sealed partial class ProjectWindow
             "estimate-edit" or "draft" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
             "bill" => "billing",
             "transmittal-edit" => "transmittals",
-            "bid" => IsBuilder ? "bid-register" : "command:Open tender or bid…",
+            "bid" => "tenders",
             "rates" => $"rates:{rateCategory}",
             "support" => helpTopic is null ? "support" : "help:" + helpTopic,
             _ => section

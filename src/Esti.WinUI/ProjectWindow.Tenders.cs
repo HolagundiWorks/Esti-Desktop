@@ -16,17 +16,18 @@ public sealed partial class ProjectWindow
     private void ShowTenders(string? selected = null)
     {
         if (project is null || projectPath is null) return;
+        if (IsBuilder) { ShowBuilderTenders(selected); return; }
         var path = projectPath;
         var owner = project;
         var tenders = workbook.ReadTenders(path, owner.Id);
-        var page = Show("tenders", "Tenders", ProjectBreadcrumbs());
+        var page = Show("tenders", "Tender and bids", ProjectBreadcrumbs());
 
         var approved = workbook.ListEstimates(path, owner.Id)
             .SelectMany(estimate => workbook.ReadApprovals(path, owner.Id, estimate.Id))
             .Select(issue => new EstimateSource($"{issue.Estimate.Name} · approved revision {issue.Revision}", issue)).ToArray();
         if (!readOnly)
         {
-            var create = WorkspaceSection("Submit an estimate for tender");
+            var create = WorkspaceSection("Call for tender");
             if (approved.Length == 0) create.Children.Add(Label("Approve an estimate in Pricing and issue first. A tender is made from an approved revision."));
             else
             {
@@ -36,14 +37,17 @@ public sealed partial class ProjectWindow
                 fields.Children.Add(source);
                 var due = AddText(fields, "Bids due (optional)", "");
                 var instructions = AddText(fields, "Instructions to bidders (optional)", "");
-                create.Children.Add(Actions(Action("Create tender", () =>
+                create.Children.Add(Actions(Action("Call for tender…", async () =>
                 {
-                    if (source.SelectedItem is not EstimateSource chosen) return Task.CompletedTask;
+                    if (source.SelectedItem is not EstimateSource chosen) return;
                     var package = TenderPackage.From(chosen.Issue, office.Read().Company.Name, due.Text, instructions.Text);
+                    var output = await PickSave(TenderFiles.TenderExtension, "ESTI tender package",
+                        DocumentReference.For(package.ProjectCode, "TDR", $"R{package.Revision}", package.EstimateName));
+                    if (output is null) return;
+                    await Working("Writing the tender package…", () => TenderFiles.WriteTender(output, package));
                     workbook.SaveTender(path, owner.Id, new TenderRecord(package, 0, [], TenderScoring.PriceOnly));
                     ShowTenders(package.TenderId);
-                    ReportStatus("Tender created. Export the tender file and send it to each bidder.");
-                    return Task.CompletedTask;
+                    Exported(output);
                 }, tenders.Count == 0)));
             }
             page.Children.Add(create);
@@ -69,7 +73,7 @@ public sealed partial class ProjectWindow
 
         var files = new List<Button>
         {
-            Action("Export tender file…", async () =>
+            Action("Export tender package…", async () =>
             {
                 var output = await PickSave(TenderFiles.TenderExtension, "ESTI tender",
                     DocumentReference.For(tender.Package.ProjectCode, "TDR", $"R{tender.Package.Revision}", tender.Package.EstimateName));
@@ -101,7 +105,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(Actions([.. files]));
         if (tender.Bids.Count == 0)
         {
-            page.Children.Add(Label("No bids yet. A bidder opens the tender file in ESTI (File, Open tender or bid…), prices it and sends back the bid file."));
+            page.Children.Add(Label("No bids yet. A bidder opens the tender package in ESTI-Builder, prices it and sends back the bid file."));
             return;
         }
 

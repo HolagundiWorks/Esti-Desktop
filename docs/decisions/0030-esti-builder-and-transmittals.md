@@ -11,7 +11,8 @@ The owner asked for a contractor's application, ESTI-Builder, with company profi
 - ESTI-Builder is an edition of the WinUI application, not a second code base. It starts when `builder.mode` sits beside the executable, or with `--builder`. Its installer is `Build-Installer.ps1 -Product Builder`.
 - Its data is kept apart, in `%LOCALAPPDATA%\ESTI-Builder` (or the portable `Data` folder).
 - Projects, estimates, the contract and agreed rates (the agreement schedule) and RA bills are the same screens and the same `.esti` format as ESTI. The company is the contractor, and its own rate list is stored under a fixed id in `contractor-rates.json`.
-- The bid register (`bid-register.json`) points at tender and bid files and holds status and amount only.
+- A tender lives in a project. A tender package creates one under the issuer's project code, or joins the project that has it; the tender and the bid being priced are stored in the `.esti` file, and only a submitted bid leaves it as a `.estibid` file. The package also carries the client, site and scope. ESTI no longer opens tender packages itself.
+- The bid register (`bid-register.json`) points at those projects and holds status and amount only. It feeds the dashboard.
 - Transmittals are kept in the project profile inside the `.esti` file, so no schema change is needed. A version of ESTI older than this feature drops them if it saves project details.
 - "Apply my rates" matches a tender item to a rate on work code and billing unit, and fills only empty rates.
 

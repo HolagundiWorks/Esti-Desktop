@@ -339,10 +339,10 @@ Excel reports use one sheet per table, with number formats, a frozen header and 
 
 ## Invite and compare bids
 
-1. **Approve** the estimate in Pricing and issue, then open **Project, Tenders**, choose the approved revision and **Create tender**.
-2. **Export tender file…** and send the `.estitender` file to each contractor. It contains no rates.
-3. The contractor opens it in ESTI with **File, Open tender or bid…**, enters their name and a rate beside each specification, and opens **Remarks and measurement sheet** to add justification, propose a specification change or omission, or edit, add and remove measurement rows. **Add an item** covers work they think is missing. **Save draft** keeps a `.estibid` file to reopen; **Submit bid…** writes the file to send back.
-4. Back in **Tenders**, **Import bid…** for each file. Importing a bidder again replaces their bid.
+1. **Approve** the estimate in Pricing and issue, then open **Project, Tender and bids**, choose the approved revision and **Call for tender…**.
+2. Save the tender package and send the `.estitender` file to each contractor. It holds the client, site, scope, due date, instructions, items and measurement sheets, and no rates. **Export tender package…** writes it again.
+3. The contractor opens it in ESTI-Builder, which makes it a project, prices it there and sends back the bid file.
+4. Back in **Tender and bids**, **Import bid…** for each file. Importing a bidder again replaces their bid.
 5. Under **Scoring**, set the price weight and criteria (weights total 100), give each bidder a mark out of 100 and **Save scoring**.
 6. Read the ranking and each bidder's remarks, then **Excel…** or **PDF…** for the comparison report.
 
