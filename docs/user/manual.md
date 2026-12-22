@@ -82,11 +82,11 @@ Every work item is priced as one of three:
 
 Choose the **Rate type** when adding sub items or a market item, or change it under **Pricing and issue → Edit rate analysis**. The item description states what the rate includes. An SOR item changed to with material or labour only stays unpriced until you enter that rate or analyse it.
 
-## Estimates by kind of work
+## Estimates by trade
 
-Under **Project → Estimates**, open **Estimates by kind of work**, tick what the project needs and **Create estimates**. Each has its own measurements, total and tender. In a draft, open **Add main and sub items**, choose the main item and tick its sub items. Sub items that have a market rate are priced; price the others under **Pricing and issue**.
+Under **Project → Estimates**, open **Estimates by trade**, tick what the project needs and **Create estimates**. Each has its own measurements, total and tender. In a draft, open **Add main and sub items**, choose the trade and tick sub items under their main items. Sub items that have a market rate are priced; price the others under **Pricing and issue**.
 
-To divide an estimate you already have, select it and choose **Split by kind of work**, check the kind suggested for each item and **Create separate estimates**. The original is kept unchanged.
+To divide an estimate you already have, select it and choose **Split by trade**, check the trade suggested for each item and **Create separate estimates**. The original is kept unchanged.
 
 ## Market rates
 

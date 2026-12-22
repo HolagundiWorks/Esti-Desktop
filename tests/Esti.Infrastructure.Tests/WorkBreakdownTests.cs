@@ -15,7 +15,9 @@ public sealed class WorkBreakdownTests : IDisposable
     public void EverySubItemCanBeMeasuredAndNamesARealMarketItem()
     {
         var market = MarketRateStore.Defaults.ToDictionary(item => item.Code);
-        Assert.Equal(12, WorkBreakdown.Trades.Count);
+        Assert.Equal(9, WorkBreakdown.Trades.Count);
+        Assert.All(MarketRateStore.Defaults, item => Assert.Contains(WorkBreakdown.Trades, trade => trade.Name == item.Trade));
+        Assert.Equal("Carpentry and woodwork", WorkBreakdown.ForEstimate("Demo · Wood works")?.Name);
         foreach (var sub in WorkBreakdown.Trades.SelectMany(trade => trade.MainItems).SelectMany(main => main.SubItems))
         {
             var template = MeasurementTemplate.Find(sub.Template);
@@ -24,14 +26,15 @@ public sealed class WorkBreakdownTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Cement plaster 12 mm", "Civil works")]
-    [InlineData("Painting to doors", "Finishing works")]
-    [InlineData("Door frames in teak wood", "Wood works")]
-    [InlineData("Vitrified tile flooring", "Flooring works")]
-    [InlineData("Gypsum board ceiling", "False ceiling works")]
-    [InlineData("uPVC sliding window", "uPVC and system aluminium works")]
-    [InlineData("Something unrecognised", "Civil works")]
-    [InlineData("Flush door shutter", "Wood works")]
+    [InlineData("Cement plaster 12 mm", "Civil")]
+    [InlineData("Painting to doors", "Painting and polishing")]
+    [InlineData("Door frames in teak wood", "Carpentry and woodwork")]
+    [InlineData("Vitrified tile flooring", "Flooring and cladding")]
+    [InlineData("Gypsum board ceiling", "False ceiling")]
+    [InlineData("uPVC sliding window", "Aluminium, uPVC, glass and ACP")]
+    [InlineData("Something unrecognised", "Civil")]
+    [InlineData("Flush door shutter", "Carpentry and woodwork")]
+    [InlineData("uPVC pipe 110 mm", "Plumbing and sanitary")]
     public void SuggestsTheKindOfWork(string description, string trade) =>
         // A heading such as "Masonry" does not outweigh what the description says.
         Assert.Equal(trade, WorkBreakdown.Suggest(Item("a", description) with { Chapter = "Masonry" }).Name);
@@ -39,9 +42,9 @@ public sealed class WorkBreakdownTests : IDisposable
     [Fact]
     public void AGeneralPackageNameDoesNotHideTheWorkButAPickedItemStays()
     {
-        Assert.Equal("Wood works", WorkBreakdown.Suggest(Item("a", "Flush door shutter") with { Package = "Civil works" }).Name);
-        Assert.Equal("Wood works", WorkBreakdown.Suggest(Item("b", "Door hardware glazing") with
-            { Package = "Wood works", Chapter = "Doors" }).Name);
+        Assert.Equal("Carpentry and woodwork", WorkBreakdown.Suggest(Item("a", "Flush door shutter") with { Package = "Civil" }).Name);
+        Assert.Equal("Carpentry and woodwork", WorkBreakdown.Suggest(Item("b", "Door hardware glazing") with
+            { Package = "Carpentry and woodwork", Chapter = "Doors" }).Name);
     }
 
     [Fact]
@@ -53,8 +56,8 @@ public sealed class WorkBreakdownTests : IDisposable
         DraftItem[] items = [Item("a", "Brick masonry", "wall"), Item("b", "Painting"),
             Item("c", "Painting of the same wall") with { CoveredBy = new("a", "Composite rate") }];
         var groups = WorkBreakdown.Split(items, new Dictionary<string, string>
-            { ["a"] = "Civil works", ["b"] = "Finishing works", ["c"] = "Finishing works" });
-        Assert.Equal(["a", "c"], groups.Single(group => group.Trade.Name == "Civil works").Items.Select(item => item.Id));
+            { ["a"] = "Civil", ["b"] = "Painting and polishing", ["c"] = "Painting and polishing" });
+        Assert.Equal(["a", "c"], groups.Single(group => group.Trade.Name == "Civil").Items.Select(item => item.Id));
         foreach (var (trade, shared) in groups)
         {
             var created = store.CreateEstimate(path, project.Id, new(trade.Name, trade.Type, "Split"));

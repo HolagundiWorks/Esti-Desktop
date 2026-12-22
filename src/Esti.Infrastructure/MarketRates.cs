@@ -78,13 +78,15 @@ public sealed class MarketRateStore(string path)
 
     private Dictionary<string, MarketItem> Load() => (File.Exists(path) ? JsonData.Read<MarketItem[]>(path, "market rate") : [])
         .Select(item => item.WithMaterial ? item with { MaterialRate = item.MaterialRate ?? item.Rate, Rate = null, WithMaterial = false } : item)
+        .Select(item => item with { Trade = WorkBreakdown.Current(item.Trade) })
         .ToDictionary(item => item.Code, StringComparer.OrdinalIgnoreCase);
 
     private static bool Same(string left, string right) => left.Equals(right, StringComparison.OrdinalIgnoreCase);
 
     // Bengaluru, December 2026. Opening figures chosen from published ranges; see docs/research/interior-finishing-rates.md.
-    private const string Carpentry = "Carpentry", Painting = "Painting", Polishing = "Polishing",
-        Stone = "Tile and stone laying", Ceiling = "False ceiling";
+    // The same names as the estimate's trades.
+    private const string Carpentry = "Carpentry and woodwork", Painting = "Painting and polishing", Polishing = Painting,
+        Stone = "Flooring and cladding", Ceiling = "False ceiling";
 
     private const string CarpentrySpec = "BWP plywood (IS 710) in wet areas and BWR (IS 303) elsewhere, thickness as drawn; laminate (IS 2046) with balancing laminate inside; exposed edges banded; named hardware; termite treatment on concealed timber.";
     private const string CarpentryScope = "Measuring, cutting, fabrication, laminate pressing, edge banding, fixing, hanging shutters, fitting hardware, alignment and cleaning.";
@@ -116,7 +118,7 @@ public sealed class MarketRateStore(string path)
         new(code, Ceiling, name, unit, null, range, template, specification, CeilingScope, CeilingOut, "myNivasa 2026 guide and price summaries")
         { MaterialRate = rate };
 
-    private const string Electrical = "Electrical", Plumbing = "Plumbing";
+    private const string Electrical = "Electrical", Plumbing = "Plumbing and sanitary";
     private const string WiringSpec = "Concealed PVC conduit to IS 9537 and copper conductors to IS 694 of the drawn size, with earth wire, to IS 732; boxes set flush and level; circuits labelled and tested for continuity, polarity and insulation.";
     private const string WiringScope = "Marking, chasing, conduit and box fixing, wire pulling, termination, fixing the switch or socket and testing. One point is one outlet with its control.";
     private const string WiringOut = "Conduit, wire, boxes, switches, sockets, plates, distribution board, light fittings, fans and making good plaster or paint.";

@@ -48,7 +48,7 @@ public sealed partial class ProjectWindow
             open.IsEnabled = price.IsEnabled = list.SelectedItem is EstimateChoice;
             edit.IsEnabled = open.IsEnabled && !readOnly;
         }
-        var split = Action("Split by kind of work", () =>
+        var split = Action("Split by trade", () =>
         {
             if (list.SelectedItem is EstimateChoice item) ShowSplit(item.Estimate);
             return Task.CompletedTask;
