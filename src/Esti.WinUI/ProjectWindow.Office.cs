@@ -105,6 +105,7 @@ public sealed partial class ProjectWindow
             {
                 summary.Children.Add(edit);
                 if (!string.IsNullOrWhiteSpace(contact.Number)) summary.Children.Add(SummaryRow("Record number", contact.Number));
+                if (kind == OfficeKind.Contractor) summary.Children.Add(ContractorRateSection(contact));
                 ShowContactSummary(summary, contact, kind);
             }
             else summary.Children.Add(Label($"Select a {singular} to see details."));

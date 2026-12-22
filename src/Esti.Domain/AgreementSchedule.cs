@@ -17,6 +17,8 @@ public sealed record AgreementSchedule(string Contractor, string BaseVersion, lo
 {
     public bool IsFrozen => FrozenVersion is not null;
     public string? ContractorCode { get; init; }
+    /// <summary>The contractor rate list version whose rates were applied, for the record.</summary>
+    public string? RateList { get; init; }
     public IReadOnlyList<AgreementSchedule> PreviousVersions { get; init; } = [];
 
     public IEnumerable<AgreementSchedule> FrozenVersions() =>

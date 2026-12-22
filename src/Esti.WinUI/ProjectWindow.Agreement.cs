@@ -59,6 +59,11 @@ public sealed partial class ProjectWindow
         basis.IsEnabled = editable;
         var lines = (record?.Works ?? []).ToList();
         var inputs = new Dictionary<string, TextBox>();
+        var rateList = record?.RateList;
+        var contractorId = office.Read().Contractors
+            .FirstOrDefault(item => item.Name.Equals(contractor, StringComparison.OrdinalIgnoreCase))?.Id ?? "";
+        var rateVersions = contractorRates.Versions(contractorId).Reverse().ToArray();
+        var rateCaption = Label(rateList is null ? "" : $"Contractor rates applied: {rateList}");
         var schedule = new StackPanel { Spacing = 12 };
         var comparisonRows = new StackPanel { Spacing = WorkspaceSpacing.Micro };
         var comparisonCaption = Label("");
@@ -143,6 +148,46 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             });
         }
+        if (editable)
+        {
+            if (rateVersions.Length == 0)
+                details.Children.Add(Label("This contractor has no rate list. Add one under Office, Contractors."));
+            else
+            {
+                var picker = new ComboBox { Header = "Contractor rate list", ItemsSource = rateVersions,
+                    DisplayMemberPath = nameof(ContractorRateVersion.Label), SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
+                details.Children.Add(picker);
+                details.Children.Add(Action("Apply contractor rates", () =>
+                {
+                    if (picker.SelectedItem is not ContractorRateVersion version) return Task.CompletedTask;
+                    CaptureRates();
+                    // Without selected specifications, SOR works in the list but not yet in the agreement are added first.
+                    if (!scoped)
+                    {
+                        var rows = available.ToDictionary(item => item.Row.Id, item => item.Row);
+                        var included = lines.Select(item => item.SourceId).ToHashSet();
+                        foreach (var line in version.Lines)
+                            if (rows.TryGetValue(line.ItemId, out var row) && included.Add(row.Id))
+                                lines.Add(new AgreementWork(row.Id, row.Code, row.Description, row.Get("unit"), row.SourceReference,
+                                    row.Parents, SourceRate(row), null));
+                    }
+                    var priced = 0;
+                    for (var index = 0; index < lines.Count; index++)
+                        if (version.Lines.FirstOrDefault(line => line.Prices(lines[index])) is { } agreed)
+                        {
+                            lines[index] = lines[index] with { OverrideRate = agreed.Rate };
+                            priced++;
+                        }
+                    rateList = version.Label;
+                    rateCaption.Text = $"Contractor rates applied: {rateList}";
+                    DrawLines();
+                    RefreshWorkMatches();
+                    ReportStatus($"Applied {priced} of {lines.Count} works from rate list v{version.Number}. Review and save.");
+                    return Task.CompletedTask;
+                }));
+            }
+        }
+        if (record?.RateList is not null || rateVersions.Length > 0) details.Children.Add(rateCaption);
         // Exports the schedule as shown, including unsaved agreed rates on a draft (marked DRAFT).
         reports.Children.Add(Actions(ReportButtons(() =>
         {
@@ -172,7 +217,7 @@ public sealed partial class ProjectWindow
             return;
         }
         var initialLines = lines.ToArray();
-        hasPendingEdit = () => baseVersion != (record?.BaseVersion ?? versions.Last()) ||
+        hasPendingEdit = () => rateList != record?.RateList || baseVersion != (record?.BaseVersion ?? versions.Last()) ||
             !lines.SequenceEqual(initialLines) ||
             lines.Any(item => inputs.TryGetValue(item.SourceId, out var input) && input.Text.Trim() != FormatRate(item.OverrideRate));
         SaveEditor = () => Save(false);
@@ -228,7 +273,7 @@ public sealed partial class ProjectWindow
         Task Save(bool freeze)
         {
             CaptureRates();
-            var saved = workbook.SaveAgreement(path, owner.Id, new(contractor, baseVersion, record?.Revision ?? 0, lines), freeze);
+            var saved = workbook.SaveAgreement(path, owner.Id, new(contractor, baseVersion, record?.Revision ?? 0, lines) { RateList = rateList }, freeze);
             ShowAgreement(contractor);
             Status.Text = freeze ? $"Frozen agreement · {saved.FrozenVersion}" : "Draft agreement saved.";
             return Task.CompletedTask;

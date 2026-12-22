@@ -60,6 +60,7 @@ public sealed partial class ProjectWindow : Window
         var data = DataFolder();
         history = new SqliteProjectHistory(Path.Combine(data, "preferences.sqlite"));
         office = new OfficeDirectory(Path.Combine(data, "office.json"));
+        contractorRates = new ContractorRateStore(Path.Combine(data, "contractor-rates.json"));
         numbering = new EntityNumbering(Path.Combine(data, "numbering.sqlite"));
         rates = new RateCard(Path.Combine(folder, "Esti_SOR_CSV"), Path.Combine(data, "RateCards"));
         localCatalogue = new SqliteResourceLibrary(Path.Combine(data, "local-catalogue.sqlite"));
