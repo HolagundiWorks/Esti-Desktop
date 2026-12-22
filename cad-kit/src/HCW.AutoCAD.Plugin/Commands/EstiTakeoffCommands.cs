@@ -21,6 +21,8 @@ namespace HCW.AutoCAD.Plugin.Commands
     {
         private const string Store = "HCW_ESTI_TAKEOFF_V1";
         private const string Tags = "ESTI-TAKEOFF-TAGS";
+        private const string FloorLayer = "ESTI-FLOOR";
+        private const string CutoutLayer = "ESTI-CUTOUT";
         private static readonly string[] GridLayers = { "ESTI-GRID-FULL", "ESTI-GRID-HALF", "ESTI-GRID-BEAM" };
         private static Editor Ed => Util.Ed;
         private static Database Db => Util.Db;
@@ -445,20 +447,23 @@ namespace HCW.AutoCAD.Plugin.Commands
 
         private static Point3d? FloorOutline(Transaction tr, List<TakeoffEntry> all, TakeoffEntry entry)
         {
-            var outline = Pick<Polyline>(tr, "Pick the closed floor (slab) outline");
+            string method = Choice("Floor (slab) outline", "Pick Draw");
+            if (method == "") return null;
+            var outline = method == "Draw" ? DrawOutline(tr, FloorLayer, 3, "Floor outline")
+                : Pick<Polyline>(tr, "Pick the closed floor (slab) outline");
             if (outline == null) return null;
             CheckOutline(outline);
             CheckReuse(all, entry, outline, "RM");
             var holes = new List<Polyline>();
             while (true)
             {
-                var options = new PromptEntityOptions("\nPick a cut-out (stair, lift or shaft) inside the outline, or press Enter: ") { AllowNone = true };
-                options.SetRejectMessage("\nSelect a Polyline.");
-                options.AddAllowedClass(typeof(Polyline), true);
-                var result = Ed.GetEntity(options);
-                if (result.Status == PromptStatus.None) break;
-                if (result.Status != PromptStatus.OK) return null;
-                var hole = (Polyline)tr.GetObject(result.ObjectId, OpenMode.ForRead);
+                var options = new PromptKeywordOptions("\nAdd a cut-out (stair, lift or shaft) [Pick/Draw/Done] <Done>: ", "Pick Draw Done") { AllowNone = true };
+                var next = Ed.GetKeywords(options);
+                if (next.Status == PromptStatus.None || (next.Status == PromptStatus.OK && next.StringResult == "Done")) break;
+                if (next.Status != PromptStatus.OK) return null;
+                var hole = next.StringResult == "Draw" ? DrawOutline(tr, CutoutLayer, 1, "Cut-out")
+                    : Pick<Polyline>(tr, "Pick the closed cut-out inside the floor outline");
+                if (hole == null) return null;
                 CheckOutline(hole);
                 if (hole.ObjectId == outline.ObjectId || holes.Any(x => x.ObjectId == hole.ObjectId))
                     throw new ArgumentException("That outline is already picked.");
@@ -477,6 +482,15 @@ namespace HCW.AutoCAD.Plugin.Commands
             var tag = Point("Place the floor mark");
             if (!tag.HasValue) return null;
             var parts = new[] { outline }.Concat(holes).ToList();
+            // Picked outlines move to the takeoff layers, unless another mark (a room) already relies on their layer.
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (all.Any(x => !x.Retired && x.Source.Split('+').Contains(parts[i].Handle.ToString()))) continue;
+                var layer = Util.EnsureLayer(tr, Db, i == 0 ? FloorLayer : CutoutLayer, (short)(i == 0 ? 3 : 1));
+                if (parts[i].LayerId == layer) continue;
+                if (!parts[i].IsWriteEnabled) parts[i].UpgradeOpen();
+                parts[i].LayerId = layer;
+            }
             entry.Kind = "FO"; entry.Type = EstiTakeoff.Code(spec);
             entry.Length = Math.Round((decimal)measured.Area, 6);
             entry.Width = Math.Round((decimal)measured.Edge, 6);
@@ -489,6 +503,33 @@ namespace HCW.AutoCAD.Plugin.Commands
             return tag;
         }
 
+        // Draws a closed outline point by point; null when cancelled.
+        private static Polyline DrawOutline(Transaction tr, string layer, short color, string name)
+        {
+            var first = Point(name + " first corner");
+            if (!first.HasValue) return null;
+            var outline = new Polyline { Elevation = first.Value.Z };
+            outline.AddVertexAt(0, new Point2d(first.Value.X, first.Value.Y), 0, 0, 0);
+            Add(tr, outline, layer, color);
+            var last = first.Value;
+            while (true)
+            {
+                var options = new PromptPointOptions("\n" + name + " next corner, or press Enter to close: ")
+                    { AllowNone = true, UseBasePoint = true, BasePoint = last.TransformBy(Ed.CurrentUserCoordinateSystem.Inverse()) };
+                var result = Ed.GetPoint(options);
+                if (result.Status == PromptStatus.None) break;
+                if (result.Status != PromptStatus.OK) return null;
+                last = result.Value.TransformBy(Ed.CurrentUserCoordinateSystem);
+                if (Math.Abs(last.Z - first.Value.Z) > Scale * 1e-6) throw new ArgumentException("Keep every corner on one level.");
+                if (outline.NumberOfVertices >= 3 && last.DistanceTo(first.Value) <= Scale * 1e-6) break;
+                outline.AddVertexAt(outline.NumberOfVertices, new Point2d(last.X, last.Y), 0, 0, 0);
+                // Show the sides drawn so far while the command is still running.
+                Db.TransactionManager.QueueForGraphicsFlush();
+            }
+            if (outline.NumberOfVertices < 3) throw new ArgumentException("An outline needs at least 3 corners.");
+            outline.Closed = true;
+            return outline;
+        }
         // Blank input means no finish from this outline; null means the command was cancelled.
         private static string OptionalCode(string message)
         {
