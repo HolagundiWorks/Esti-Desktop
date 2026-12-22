@@ -137,7 +137,7 @@ The **Company → Connector** page in ESTI and ESTI-Builder links the applicatio
 4. Under **Staff**, add the email and role of each staff member. Do not add contractors.
 5. Give each person the web address, publishable key and their own password.
 
-The database enforces these roles:
+The database enforces these roles (company records: managers and the administrator change them, all staff read them):
 
 | Role | Shared projects | Documents | Staff list |
 | --- | --- | --- | --- |
@@ -150,6 +150,12 @@ The database enforces these roles:
 ### Share projects
 
 **Share a project…** puts a copy of a project file in the database. From then on **Check out** a project to work on it and **Check in** to send it back; **Open my copy** reopens it. Only the holder can change it, and a copy older than the shared project is refused. A manager can **Release** a project whose holder cannot check it in. A viewer uses **Open read-only**. The database keeps earlier versions in the `esti_project_history` table. A project file can be up to 20 MB.
+
+### Share company records
+
+**Sync company records** shares the company profile, engineers, logos, clients and contractors between your office PCs. A manager or the administrator sends changes; other staff receive them. After the first sync, **Connect** syncs as well.
+
+Changes made on different PCs are combined. If two PCs changed the same record, the shared one is kept and ESTI names the record. The records replaced on this PC are copied to `office.before-sync.json` in the company folder. Contractors never receive company records. Run the setup script again if the database was set up before this feature.
 
 ### Send documents
 

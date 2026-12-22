@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Connector** in ESTI and ESTI-Builder: share projects with staff and send documents between the office and contractors through Supabase, online or run in the office.
+- **Connector** in ESTI and ESTI-Builder: sync the company profile, clients and contractors between office PCs, share projects with staff and send documents between the office and contractors through Supabase, online or run in the office.
 - Optional **sign-in** for a company, with viewer, estimator, manager and administrator roles, and **Lock**. It controls access in ESTI and does not encrypt the files.
 - **Additional work** approval: the contractor raises and submits a request, the office checks it and records the client's decision, and only approved work can be billed. A `.estiwork` file carries it between ESTI-Builder and ESTI.
 - Work items have a rate type: **Complete** (as a PWD SOR item, with transport, scaffolding, curing and other incidentals), **With material** or **Labour only**. Market items hold a rate for each.

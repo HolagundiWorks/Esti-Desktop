@@ -19,6 +19,8 @@ connector application made this hard to set up and follow.
 - A shared project is one file, checked out by one holder. A database trigger refuses a change by anyone else, or from an
   earlier revision, and keeps the previous version.
 - An application may save several connections.
+- Company records (profile, engineers, logos, clients, contractors) are one shared row with a revision. A PC syncs by three-way
+  merge against what it last agreed with that database; where both sides changed a record, the shared one wins.
 
 ## Consequences
 

@@ -52,6 +52,8 @@ public sealed partial class OnlineLink
     /// <summary>True after sign-in when the database marks this user as the office.</summary>
     public bool IsOffice { get; private set; }
 
+    public string Address => address.ToString();
+
     public async Task SignIn()
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(address, "auth/v1/token?grant_type=password"))

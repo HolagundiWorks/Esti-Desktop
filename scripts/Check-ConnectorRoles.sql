@@ -119,6 +119,40 @@ begin
     select count(*) into hits from public.esti_exchange where party = builder;
     outcome := outcome || jsonb_build_object('c', 'Manager reads the document', 'ok', hits = 1);
 
+    -- Company records, undone afterwards so that real ones are untouched.
+    begin
+        perform set_config('role', 'none', true);
+        delete from public.esti_company;
+        perform set_config('role', 'authenticated', true);
+        perform set_config('request.jwt.claims', json_build_object('email', est)::text, true);
+        begin
+            insert into public.esti_company (id, content) values (1, 'x');
+            outcome := outcome || jsonb_build_object('c', 'Estimator cannot share company records', 'ok', false);
+        exception when others then
+            outcome := outcome || jsonb_build_object('c', 'Estimator cannot share company records', 'ok', true);
+        end;
+        perform set_config('request.jwt.claims', json_build_object('email', manager)::text, true);
+        insert into public.esti_company (id, content) values (1, 'one');
+        begin
+            update public.esti_company set content = 'stale', revision = 5 where id = 1;
+            outcome := outcome || jsonb_build_object('c', 'Out-of-date company records are refused', 'ok', false);
+        exception when others then
+            outcome := outcome || jsonb_build_object('c', 'Out-of-date company records are refused', 'ok', true);
+        end;
+        update public.esti_company set content = 'two', revision = 2 where id = 1;
+        get diagnostics hits = row_count;
+        outcome := outcome || jsonb_build_object('c', 'Manager updates company records', 'ok', hits = 1);
+        perform set_config('request.jwt.claims', json_build_object('email', viewer)::text, true);
+        select count(*) into hits from public.esti_company;
+        outcome := outcome || jsonb_build_object('c', 'Viewer reads company records', 'ok', hits = 1);
+        perform set_config('request.jwt.claims', json_build_object('email', builder)::text, true);
+        select count(*) into hits from public.esti_company;
+        outcome := outcome || jsonb_build_object('c', 'Contractor cannot read company records', 'ok', hits = 0);
+        raise exception 'undo';
+    exception when raise_exception then
+        if sqlerrm <> 'undo' then raise; end if;
+    end;
+
     perform set_config('role', 'anon', true);
     begin
         select count(*) into hits from public.esti_project;

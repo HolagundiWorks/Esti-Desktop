@@ -67,6 +67,27 @@ public sealed partial class ProjectWindow
         var password = new PasswordBox { Header = "Database password", Password = onlinePasswords.GetValueOrDefault(saved.Name, "") };
         fields.Children.Add(password);
 
+        var sync = new CompanySync(company.Folder, office);
+        async Task<string> SyncRecords(OnlineLink signed)
+        {
+            var result = await sync.Run(signed, signed.Address);
+            foreach (var contact in result.Records.Clients)
+                if (contact.Number.Length > 0) RecordCommittedNumber(NumberedEntity.Client, contact.Number, contact.Id);
+            foreach (var contact in result.Records.Contractors)
+                if (contact.Number.Length > 0) RecordCommittedNumber(NumberedEntity.Contractor, contact.Number, contact.Id);
+            var parts = new List<string>
+            {
+                result is { Received: true, Sent: true } ? "Company records received and sent." : result.Received ? "Company records received."
+                    : result.Sent ? "Company records sent." : "Company records are up to date."
+            };
+            if (result.Unsent) parts.Add("This PC has changes that only a manager can share.");
+            if (result.Conflicts.Length > 0)
+                parts.Add($"Changed on two PCs, shared version kept: {string.Join(", ", result.Conflicts.Take(5))}.");
+            if (result.Records.Clients.Concat(result.Records.Contractors).Where(item => item.Number.Length > 0)
+                    .GroupBy(item => item.Number).FirstOrDefault(group => group.Count() > 1) is { } twice)
+                parts.Add($"Two records share the number {twice.Key}.");
+            return string.Join(" ", parts);
+        }
         async Task Refresh(OnlineLink signed, string status)
         {
             var found = signed.Role is null || signed.CanManage ? await signed.Documents() : [];
@@ -85,7 +106,17 @@ public sealed partial class ProjectWindow
                 .Append(new(name, url.Text.Trim(), key.Text.Trim(), email.Text.Trim())));
             onlineSelected = name;
             onlinePasswords[name] = password.Password;
-            await Refresh(next, next.Role is { } role ? $"Connected to {name} as {role}." : $"Connected to {name} to exchange documents.");
+            var message = next.Role is { } role ? $"Connected to {name} as {role}." : $"Connected to {name} to exchange documents.";
+            // After the first sync from this PC, connecting keeps the records in step.
+            if (next.IsStaff && sync.HasSynced(next.Address))
+            {
+                try { message = $"{message} {await SyncRecords(next)}"; }
+                catch (Exception error) when (error is InvalidOperationException or InvalidDataException or IOException)
+                {
+                    message = $"{message} Company records were not synced: {error.Message}";
+                }
+            }
+            await Refresh(next, message);
         }, true);
         connection.Children.Add(connections.Count == 0 ? Actions(connect) : Actions(connect,
             Action("New connection", () =>
@@ -123,6 +154,19 @@ public sealed partial class ProjectWindow
             page.Children.Add(setup);
         }
         if (link is null || documents is null) return;
+        if (link.IsStaff)
+        {
+            var records = WorkspaceSection("Company records");
+            records.Children.Add(Label(link.CanManage
+                ? "Share the company profile, engineers, clients and contractors with your other PCs. After the first sync, connecting syncs them."
+                : "Get the company profile, engineers, clients and contractors. Only a manager can send changes. After the first sync, connecting syncs them."));
+            records.Children.Add(Actions(Action("Sync company records", async () =>
+            {
+                var message = await SyncRecords(link);
+                await Refresh(link, message);
+            })));
+            page.Children.Add(records);
+        }
         if (projects is not null) page.Children.Add(SharedProjectsSection(link, projects, Refresh));
         if (staff is not null) page.Children.Add(StaffSection(link, staff, Refresh));
 
