@@ -14,7 +14,7 @@ Its data is kept apart from ESTI's, in `%LOCALAPPDATA%\ESTI-Builder`.
 
 ## Price a tender
 
-1. **Home > Open tender…** and choose the `.estitender` file you received. Save the project it makes. A tender with the
+1. **Company > Open tender…** and choose the `.estitender` file you received. It becomes a project in your company. A tender with the
    same project code as a project you already have, such as a later revision, goes into that project.
 2. **Project > Tender and bid** shows the due date and instructions. Choose **Price bid**.
 3. Enter your bidder name. Choose **Apply my rates** to fill empty rates from a rate list version. Rates match on work code and
@@ -26,14 +26,16 @@ Its data is kept apart from ESTI's, in `%LOCALAPPDATA%\ESTI-Builder`.
 
 The **project code** is the one ESTI gave the project, so you and the issuer mean the same job. **Our code** is yours: set it on a project (**Project details**) and the tender and project lists sort by it. File names and printed documents carry the project code and a version: tender revision (R1), bid version (V1, V2 …), bill number and transmittal number.
 
-## Projects
+## Company and projects
 
-**Projects > Projects list** creates and opens .esti projects. A new project has your company as its contractor. Each project
-has details, levels, scope, measured elements, room finishes, estimates, **Contract and rates** (your agreed rates, which you
-can fill from your rate list and freeze), **RA bills** priced at that contract, and **Transmittals**.
-
+ESTI-Builder opens your company: its profile, clients, rate lists and projects. New projects are saved in
+`Documents\ESTI-Builder Projects`; **Add existing project…** brings in one from elsewhere, and **Open company…** or
+**New company…** works with another company. A new project has your company as its contractor. Each project has details,
+levels, scope, measured elements, room finishes, estimates, **Contract and rates** (your agreed rates, which you can fill
+from your rate list and freeze), **RA bills** priced at that contract, and **Transmittals**.
 ## Dashboard
 
-**Projects > Home** is the start page: tenders to price, bids awaiting a result, value won, bills and transmittals to follow
-up, and every tender with its due date, status and amount. Set a tender to Won or Lost on **Tender and bid** when you hear
-the result. **Remove from list** leaves the project file as it is.
+**Company > Dashboard** shows tenders to price, bids awaiting a result, value won, bills and documents to follow up, and
+each project's progress. **Company > Tenders** lists every tender with its due date, status and amount; **Documents** lists
+transmittals across projects. Set a tender to Won or Lost on **Tender and bid** when you hear the result. **Remove from
+list** leaves the project file as it is.

@@ -8,7 +8,7 @@ namespace Esti.WinUI;
 
 public sealed partial class ProjectWindow
 {
-    private readonly SqliteResourceLibrary localCatalogue;
+    private SqliteResourceLibrary localCatalogue = null!;
     private const string CustomWorksCatalogue = "Custom works";
     private const string BrandedWorksCatalogue = "Branded works";
     private sealed record SpecificationChoice(ProjectSpecification Item)

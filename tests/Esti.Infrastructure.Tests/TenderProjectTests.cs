@@ -35,7 +35,8 @@ public sealed class TenderProjectTests : IDisposable
         Assert.Equal(3000m, TenderProjects.Amount(package, record.Bids[0]));
 
         var summary = ProjectOverview.Read(workbook, file);
-        Assert.Equal((1, 1, "PRJ-TEST-1", "2027-01-31"), (summary.Tenders, summary.Bids, summary.Code, summary.NextDue));
+        Assert.Equal((1, 1, "PRJ-TEST-1", "2027-01-31", 0), (summary.Tenders.Count, summary.Bids, summary.Code, summary.NextDue, summary.Unanswered));
+        Assert.True(summary.Stages > 0 && summary.NextStep.Length > 0);
     }
 
     public void Dispose()

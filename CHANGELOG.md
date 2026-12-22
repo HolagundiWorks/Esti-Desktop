@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- ESTI and ESTI-Builder open a company, with a dashboard, progress, and project, tender and document lists across it. Your existing data is the first company.
 - Both apps start on a dashboard. Call for tender writes the tender package; ESTI-Builder turns it into a project and keeps the tender and bid inside it. ESTI no longer prices tenders.
 - A half paisa now rounds up in estimates and agreements too, as it already did in RA bills and bids.
 - Fixed popup messages cut off, an empty party when editing a transmittal, ESTI-Builder not starting with a damaged bid register, and help text showing Markdown symbols.

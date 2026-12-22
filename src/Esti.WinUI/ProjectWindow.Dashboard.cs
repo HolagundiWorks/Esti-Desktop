@@ -19,7 +19,7 @@ public sealed partial class ProjectWindow
         var billAmounts = finalBills.Select(bill => Sum(bill.Lines, line => line.ThisAmount)).ToArray();
         decimal? certified = billAmounts.All(amount => amount.HasValue) ? billAmounts.Sum() : null;
 
-        var page = Show("dashboard", "Dashboard", ProjectBreadcrumbs());
+        var page = Show("dashboard", "Overview", ProjectBreadcrumbs());
         page.Children.Add(Label(saved.Project.Details.Name));
         if (readOnly) page.Children.Add(Label("Read-only workbook"));
 

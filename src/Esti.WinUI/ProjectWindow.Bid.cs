@@ -69,13 +69,9 @@ public sealed partial class ProjectWindow
         var target = ProjectFor(tender);
         if (target is null)
         {
-            target = await PickSave(ProjectExtension, "ESTI workbook",
-                string.Join(" ", new[] { tender.ProjectCode, tender.ProjectName }.Where(part => part.Length > 0)));
-            if (target is null) return;
-            // A picker leaves an empty file at the chosen path; a workbook is only created where there is none.
-            if (File.Exists(target) && new FileInfo(target).Length == 0) File.Delete(target);
-            var company = office.Read().Company;
-            TenderProjects.Create(workbook, target, tender, company.Name, company.Name.Length > 0 ? office.Snapshot(company) : null);
+            target = company.NewProjectPath(tender.ProjectCode, tender.ProjectName);
+            var own = office.Read().Company;
+            TenderProjects.Create(workbook, target, tender, own.Name, own.Name.Length > 0 ? office.Snapshot(own) : null);
         }
 
         Open(target, false);
@@ -94,7 +90,7 @@ public sealed partial class ProjectWindow
         var register = BidRegister.Read();
         var candidates = register.Where(entry => entry.TenderId == tender.TenderId).Select(entry => entry.Path)
             .Concat(register.Where(entry => tender.ProjectCode.Length > 0 && entry.ProjectCode == tender.ProjectCode).Select(entry => entry.Path))
-            .Concat(history.ReadRecent().Select(item => item.Path))
+            .Concat(company.Projects())
             .Where(path => path.EndsWith(ProjectExtension, StringComparison.OrdinalIgnoreCase) && File.Exists(path))
             .Distinct(StringComparer.OrdinalIgnoreCase);
         foreach (var path in candidates)

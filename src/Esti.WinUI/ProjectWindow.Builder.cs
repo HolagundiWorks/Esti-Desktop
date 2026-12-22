@@ -19,7 +19,7 @@ public sealed partial class ProjectWindow
 
     private static string ProductName => IsBuilder ? "ESTI-Builder" : "ESTI";
 
-    private BidRegisterStore BidRegister => new(Path.Combine(DataFolder(), "bid-register.json"));
+    private BidRegisterStore BidRegister => new(Path.Combine(company.Folder, "bid-register.json"));
 
     private OfficeContact OwnCompany()
     {
@@ -138,14 +138,24 @@ public sealed partial class ProjectWindow
         bidding.Children.Add(SummaryRow("Value won (₹)",
             MeasurementBook.Money(stored.Where(item => item.Status == "Won").Sum(item => item.Amount))));
         var work = WorkspaceSection("Projects");
-        work.Children.Add(SummaryRow("Recent projects", Number(projects.Count)));
+        work.Children.Add(SummaryRow("Projects", Number(projects.Count)));
         work.Children.Add(SummaryRow("Draft RA bills", Number(projects.Sum(item => item.DraftBills))));
         work.Children.Add(SummaryRow("Final RA bills", Number(projects.Sum(item => item.FinalBills))));
-        work.Children.Add(SummaryRow("Transmittals not acknowledged", Number(projects.Sum(item => item.Unacknowledged))));
+        work.Children.Add(SummaryRow("Documents not acknowledged", Number(projects.Sum(item => item.Unacknowledged))));
         page.Children.Add(Compose(WorkspaceComposition.Paired, bidding, work));
+        if (damaged is not null) page.Children.Add(EmptyState("documentation", damaged));
+    }
 
-        page.Children.Add(SectionHeading("Tenders"));
-        if (damaged is not null) { page.Children.Add(EmptyState("documentation", damaged)); return; }
+    private void BuilderTenderList(StackPanel page, IReadOnlyList<ProjectSummary> projects)
+    {
+        IReadOnlyList<BidRegisterEntry> stored;
+        try { stored = BidRegister.Read(); }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            App.Log.Error("bid-register", error);
+            page.Children.Add(EmptyState("documentation", error.Message));
+            return;
+        }
         // The builder's own code is kept on the project; older register entries carry their own.
         var own = projects.ToDictionary(item => item.Path, item => item.OwnCode, StringComparer.OrdinalIgnoreCase);
         var entries = stored.Select(item => own.GetValueOrDefault(item.Path) is { Length: > 0 } code ? item with { OwnCode = code } : item)
@@ -173,7 +183,7 @@ public sealed partial class ProjectWindow
             {
                 var entry = Selected();
                 if (!File.Exists(entry.Path))
-                    throw new ArgumentException($"The file has moved: {entry.Path}. Use Open project… or Open tender… to locate it.");
+                    throw new ArgumentException($"The file has moved: {entry.Path}. Use Add existing project… or Open tender… to locate it.");
                 if (!await CanLeave()) return;
                 if (entry.Path.EndsWith(ProjectExtension, StringComparison.OrdinalIgnoreCase))
                 {
@@ -186,7 +196,7 @@ public sealed partial class ProjectWindow
             Action("Remove from list", () =>
             {
                 BidRegister.Remove(Selected().TenderId);
-                ShowHome();
+                ShowCompanyTenders();
                 ReportStatus("Removed from the list. Project files are unchanged.");
                 return Task.CompletedTask;
             })));
@@ -224,27 +234,35 @@ public sealed partial class ProjectWindow
     {
         switch (menu)
         {
-            case "Projects":
-                items.Add(Page("Home", "home"));
-                items.Add(Page("Projects list", "projects"));
+            case "Company":
+                foreach (var (title, section) in new[] { ("Dashboard", "home"), ("Projects", "projects"), ("Tenders", "company-tenders"),
+                    ("Documents", "company-documents") }) items.Add(Page(title, section));
+                items.Add(new NavigationViewItemSeparator());
                 items.Add(Command("Open tender…", null, async () => await Run(OpenTender)));
+                items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
+                items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
+                items.Add(new NavigationViewItemSeparator());
+                items.Add(Page("Company profile", "Company settings"));
+                items.Add(Page("Clients", "Clients"));
+                items.Add(new NavigationViewItemSeparator());
+                items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
+                items.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
+                items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
+                items.Add(Command("Exit", "Alt+F4", Close));
+                break;
+            case "Project":
                 items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
+                items.Add(Command("Close project", "Ctrl+W", () => CloseProject(this, new RoutedEventArgs()),
+                    () => HasWorkbook || SaveEditor is not null));
                 items.Add(new NavigationViewItemSeparator());
                 foreach (var (title, section) in new[]
                 {
-                    ("Dashboard", "dashboard"), ("Project details", "details"), ("Tender and bid", "tenders"), ("Project zoning", "project-zoning"),
+                    ("Overview", "dashboard"), ("Project details", "details"), ("Tender and bid", "tenders"), ("Project zoning", "project-zoning"),
                     ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
                     ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
                     ("Estimates", "estimates"), ("Contract and rates", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
                 })
                     items.Add(Page(title, section, () => HasWorkbook));
-                items.Add(new NavigationViewItemSeparator());
-                items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
-                items.Add(Command("Exit", "Alt+F4", Close));
-                break;
-            case "Company":
-                items.Add(Page("Company profile", "Company settings"));
-                items.Add(Page("Clients", "Clients"));
                 break;
             case "Rates":
                 items.Add(Page("My rate lists", "my-rates"));

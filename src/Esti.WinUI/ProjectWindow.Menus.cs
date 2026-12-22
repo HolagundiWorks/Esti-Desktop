@@ -15,8 +15,8 @@ public sealed partial class ProjectWindow
 
     private void BuildMenus()
     {
-        foreach (var title in IsBuilder ? new[] { "Projects", "Company", "Rates", "Help" }
-            : ["File", "Project", "Office", "Reference", "Help"])
+        foreach (var title in IsBuilder ? new[] { "Company", "Project", "Rates", "Help" }
+            : ["Company", "Project", "Reference", "Help"])
             ShellMenu.Items.Add(new SelectorBarItem { Text = title, Tag = title });
 
         var settingsKey = new KeyboardAccelerator { Key = (Windows.System.VirtualKey)188, Modifiers = Windows.System.VirtualKeyModifiers.Control };
@@ -35,28 +35,31 @@ public sealed partial class ProjectWindow
         if (IsBuilder) { BuildBuilderMenu(menu, items); return; }
         switch (menu)
         {
-            case "File":
-                items.Add(Page("Home", "home"));
+            case "Company":
+                foreach (var (title, section) in new[] { ("Dashboard", "home"), ("Projects", "projects"), ("Tenders", "company-tenders"),
+                    ("Documents", "company-documents") }) items.Add(Page(title, section));
                 Separator();
                 items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
-                items.Add(Command("Open project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
+                items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
                 items.Add(Command("Open project read-only…", null, () => OpenReadOnly(this, new RoutedEventArgs())));
                 Separator();
+                foreach (var title in new[] { "Company settings", "Clients", "Contractors" }) items.Add(Page(title, title));
+                Separator();
+                items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
+                items.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
+                items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
+                items.Add(Command("Exit", "Alt+F4", Close));
+                break;
+            case "Project":
                 items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
                 items.Add(Command("Duplicate project…", "Ctrl+Shift+S", () => DuplicateProject(this, new RoutedEventArgs()),
                     () => HasWorkbook && !readOnly));
                 items.Add(Command("Close project", "Ctrl+W", () => CloseProject(this, new RoutedEventArgs()),
                     () => HasWorkbook || SaveEditor is not null));
                 Separator();
-                items.Add(Page("Projects list", "projects"));
-                items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
-                Separator();
-                items.Add(Command("Exit", "Alt+F4", Close));
-                break;
-            case "Project":
                 foreach (var (title, section) in new[]
                 {
-                    ("Dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
+                    ("Overview", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
                     ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
                     ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
                     ("Estimates", "estimates"), ("Tender and bids", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
@@ -65,9 +68,6 @@ public sealed partial class ProjectWindow
                     if (section is "levels" or "estimates" or "tenders") Separator();
                     items.Add(Page(title, section, () => HasWorkbook));
                 }
-                break;
-            case "Office":
-                foreach (var title in new[] { "Company settings", "Clients", "Contractors" }) items.Add(Page(title, title));
                 break;
             case "Reference":
                 items.Add(Page("Zoning", "zoning"));
@@ -102,12 +102,12 @@ public sealed partial class ProjectWindow
     private static readonly Dictionary<string, string> MenuIcons = new()
     {
         ["New project"] = "document--add", ["Open project…"] = "folder--open", ["Open project read-only…"] = "view",
-        ["Open tender…"] = "document", ["Save"] = "save", ["Duplicate project…"] = "copy", ["Close project"] = "close",
+        ["Open tender…"] = "document", ["Add existing project…"] = "folder--open", ["Open company…"] = "enterprise", ["New company…"] = "document--add", ["Projects"] = "list", ["Tenders"] = "partnership", ["Documents"] = "document", ["Overview"] = "dashboard", ["Save"] = "save", ["Duplicate project…"] = "copy", ["Close project"] = "close",
         ["Projects list"] = "list", ["Settings"] = "settings", ["Exit"] = "logout",
         ["Dashboard"] = "dashboard", ["Project details"] = "information", ["Project zoning"] = "map",
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
-        ["Tender and bids"] = "partnership", ["Tender and bid"] = "partnership", ["Home"] = "dashboard", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Transmittals"] = "document", ["Contract and rates"] = "license",
+        ["Tender and bids"] = "partnership", ["Tender and bid"] = "partnership",  ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Transmittals"] = "document", ["Contract and rates"] = "license",
         ["Company settings"] = "enterprise", ["Company profile"] = "enterprise", 
         ["My rate lists"] = "money", ["ESTI-Builder guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
@@ -159,9 +159,7 @@ public sealed partial class ProjectWindow
         RefreshMenus();
         var first = menu switch
         {
-            "Projects" => HasWorkbook ? "dashboard" : "home",
-            "Company" => "Company settings", "Rates" => "my-rates",
-            "File" => "home", "Project" => HasWorkbook ? "dashboard" : null, "Office" => "Company settings",
+            "Company" => "home", "Project" => HasWorkbook ? "dashboard" : "projects", "Rates" => "my-rates",
             "Reference" => "zoning", _ => "support"
         };
         if (first is not null) await NavigateToSection(first);
@@ -171,19 +169,13 @@ public sealed partial class ProjectWindow
     {
         var menu = section switch
         {
-            "Company settings" or "Clients" or "Contractors" => "Office",
+            "home" or "projects" or "company-tenders" or "company-documents" or "Company settings" or "Clients" or "Contractors"
+                or "settings" => "Company",
             "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "rate-card-unavailable" => "Reference",
             "support" => "Help",
-            _ => HasWorkbook && ProjectTab(section) is not null ? "Project" : "File"
+            _ => HasWorkbook && ProjectTab(section) is not null ? "Project" : "Company"
         };
-        if (IsBuilder)
-            menu = section switch
-            {
-                "Company settings" or "Clients" => "Company",
-                "my-rates" or "library" or "is-standards" or "rates" or "rate-card-unavailable" => "Rates",
-                "support" => "Help",
-                _ => "Projects"
-            };
+        if (IsBuilder && (section == "my-rates" || menu == "Reference" && section != "zoning")) menu = "Rates";
         var tag = section switch
         {
             "specifications" => "elements",

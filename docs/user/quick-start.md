@@ -1,7 +1,7 @@
 # Quick start
 
-1. Install or extract ESTI and open **Projects**.
-2. Create a project, give it a name, and save a new `.esti` workbook. WinUI assigns a project number on save.
+1. Install or extract ESTI. It opens your company; fill in **Company → Company settings**.
+2. Choose **New project** and give it a name. It is saved in the company's projects folder with a project number.
 3. In WinUI, save the building and levels. Open **Design and specifications → Scope of work**, tick the BIM items and choose **Save and select specifications**.
 4. Pick a specification for each item. Use **Browse specifications** to add catalogue or custom work. Choose **Save and enter measurements**, fill in the measurement rows, then save them.
 5. Choose **New estimate** and review quantities, specification sources and rates by building and level. Create the draft, then use **Pricing and issue** to resolve any missing rates before approval or export.

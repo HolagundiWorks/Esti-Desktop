@@ -23,9 +23,9 @@ public sealed partial class ProjectWindow : Window
     private static extern int DwmSetWindowAttribute(nint window, int attribute, in int value, int size);
     private readonly IProjectWorkbook workbook = new SqliteProjectWorkbook();
     private readonly SqliteProjectHistory history;
-    private readonly OfficeDirectory office;
-    private readonly EntityNumbering numbering;
-    private readonly RateCard rates;
+    private OfficeDirectory office = null!;
+    private EntityNumbering numbering = null!;
+    private RateCard rates = null!;
     private readonly ProjectRecovery recovery;
     private readonly HashSet<string> recoveryCaptured = new(StringComparer.OrdinalIgnoreCase);
     private Project? project;
@@ -64,15 +64,11 @@ public sealed partial class ProjectWindow : Window
         var folder = AppContext.BaseDirectory;
         var data = DataFolder();
         history = new SqliteProjectHistory(Path.Combine(data, "preferences.sqlite"));
-        office = new OfficeDirectory(Path.Combine(data, "office.json"));
-        contractorRates = new ContractorRateStore(Path.Combine(data, "contractor-rates.json"));
-        numbering = new EntityNumbering(Path.Combine(data, "numbering.sqlite"));
-        rates = new RateCard(Path.Combine(folder, "Esti_SOR_CSV"), Path.Combine(data, "RateCards"));
-        localCatalogue = new SqliteResourceLibrary(Path.Combine(data, "local-catalogue.sqlite"));
         recovery = new ProjectRecovery(workbook, Path.Combine(data, "Recovery"));
         AppWindow.Closing += GuardClose;
         Closed += (_, _) => sorReference?.Close();
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
+        OpenStartingCompany();
         ShowHome();
         InitializeAppearance();
     }
@@ -279,6 +275,8 @@ public sealed partial class ProjectWindow : Window
             else if (section == "rates") ShowRateCard();
             else if (section == "settings") ShowAppearance();
             else if (section == "home") ShowHome();
+            else if (section == "company-tenders") ShowCompanyTenders();
+            else if (section == "company-documents") ShowCompanyDocuments();
             else if (section == "my-rates") ShowMyRates();
             else if (section == "transmittals" && project is not null) ShowTransmittals();
             else if (section == "zoning")
@@ -315,95 +313,6 @@ public sealed partial class ProjectWindow : Window
         var picker = new FileSavePicker(AppWindow.Id) { SuggestedFileName = FileName(suggested), DefaultFileExtension = extension };
         picker.FileTypeChoices.Add(label, new List<string> { extension });
         return (await picker.PickSaveFileAsync())?.Path;
-    }
-
-    private void ShowProjects()
-    {
-        var page = Show("projects", "Projects");
-        page.Children.Add(Actions(Action("New project", CreateProject, true), Action("Open project…", () => ChooseProject(false)),
-            Command("Open as read-only…", OpenReadOnly)));
-        var resources = WorkspaceSection("Help and recovery");
-        resources.Children.Add(Action("Quick start", () =>
-        {
-            ShowSupport("Quick start");
-            return Task.CompletedTask;
-        }));
-        if (HasWorkbook)
-        {
-            var current = Action($"Go to {project!.Details.Name}", () =>
-            {
-                ShowDetails(project.Details, false);
-                return Task.CompletedTask;
-            });
-            page.Children.Add(Actions(current, Command("Close project", CloseProject)));
-        }
-        var historySection = WorkspaceSection("Recent projects");
-        try
-        {
-            var remember = new CheckBox { Content = "Remember recent projects", IsChecked = history.RememberProjects };
-            var recent = new ListView { DisplayMemberPath = "Name", MaxHeight = 260 };
-            // A builder files projects by their own code, so the codes are read from each workbook that is still in place.
-            var codes = new Dictionary<string, (string Own, string Shared)>(StringComparer.OrdinalIgnoreCase);
-            if (IsBuilder) AsTable(recent, Column<RecentProject>("Our code", 1, item => codes.GetValueOrDefault(item.Path).Own ?? ""),
-                Column<RecentProject>("Project code", 1, item => codes.GetValueOrDefault(item.Path).Shared ?? ""),
-                Column<RecentProject>("Project", 3, item => item.Name));
-            else AsTable(recent, Column<RecentProject>("Project", 1, item => item.Name));
-            var empty = EmptyState("folder", "");
-            AutomationProperties.SetName(recent, "Recent projects");
-            var open = Action("Open or locate…", async () =>
-            {
-                if (recent.SelectedItem is not RecentProject item || !await CanLeave()) return;
-                var file = File.Exists(item.Path) ? item.Path : await PickOpen(ProjectExtension);
-                if (file is not null) Open(file, false, item);
-            });
-            var archive = Action("Archive from list", () =>
-            {
-                if (recent.SelectedItem is not RecentProject item) return Task.CompletedTask;
-                history.Archive(item.Path);
-                RefreshRecent();
-                if (recent.Visibility == Visibility.Visible) recent.Focus(FocusState.Programmatic);
-                else remember.Focus(FocusState.Programmatic);
-                ReportStatus("Project removed from the recent list.");
-                return Task.CompletedTask;
-            });
-            recent.SelectionChanged += (_, _) => UpdateActions();
-            remember.Click += async (_, _) => await Run(() =>
-            {
-                history.SetRememberProjects(remember.IsChecked == true);
-                RefreshRecent();
-                return Task.CompletedTask;
-            });
-            historySection.Children.Add(remember);
-            historySection.Children.Add(empty);
-            historySection.Children.Add(recent);
-            historySection.Children.Add(Actions(open, archive));
-            RefreshRecent();
-            UpdateActions();
-
-            void RefreshRecent()
-            {
-                var items = history.ReadRecent();
-                if (IsBuilder)
-                {
-                    foreach (var item in items)
-                        if (ReadCodes(item.Path) is { } found) codes[item.Path] = found;
-                    items = items.OrderBy(item => codes.GetValueOrDefault(item.Path).Own is not { Length: > 0 })
-                        .ThenBy(item => codes.GetValueOrDefault(item.Path).Own, StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-                recent.ItemsSource = items;
-                recent.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-                empty.Visibility = items.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
-                ((TextBlock)empty.Children[1]).Text = remember.IsChecked == true ? "No recent projects." : "Recent projects are turned off.";
-            }
-
-            void UpdateActions() => open.IsEnabled = archive.IsEnabled = recent.SelectedItem is RecentProject;
-        }
-        catch (Exception error) when (error is IOException or DbException or UnauthorizedAccessException)
-        {
-            historySection.Children.Add(Label("Recent projects are unavailable."));
-        }
-        resources.Children.Add(Actions(Command("Restore backup…", RestoreProject), Command("Restore project package…", RestoreProjectPackage)));
-        page.Children.Add(Compose(WorkspaceComposition.MainAndAside, historySection, resources));
     }
 
     private async Task ChooseProject(bool inspection)
@@ -452,6 +361,8 @@ public sealed partial class ProjectWindow : Window
         if (project.Details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase))
             RecordCommittedNumber(NumberedEntity.Project, project.Details.Number, project.Id);
         history.Record(new RecentProject(file, project.Id, project.Details.Name), recent?.Path);
+        // A project opened for inspection does not join the company.
+        if (!inspection) company.Add(file);
     }
 
     private async Task CreateProject()
@@ -624,9 +535,8 @@ public sealed partial class ProjectWindow : Window
                     CompanyDirectoryDetails = office.Snapshot(profile.Company) } };
             if (creating)
             {
-                var file = await PickSave(ProjectExtension, "ESTI workbook", input.Name);
-                if (file is null) return;
                 var allocated = numbering.Reserve(NumberedEntity.Project, DateOnly.FromDateTime(DateTime.Now));
+                var file = company.NewProjectPath(allocated, input.Name);
                 project = workbook.Create(file, input with { Number = allocated });
                 projectPath = file;
                 readOnly = false;
@@ -638,6 +548,7 @@ public sealed partial class ProjectWindow : Window
             ShowDetails(project.Details, false);
             Status.Text = $"Saved · {projectPath}";
             history.Record(new RecentProject(projectPath, project.Id, project.Details.Name));
+            company.Add(projectPath);
         };
         SetFormActions(Action("Cancel", () =>
         {
