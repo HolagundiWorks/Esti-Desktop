@@ -54,7 +54,6 @@ public sealed partial class ProjectWindow : Window
             ShellTitleBar.Visibility = Visibility.Visible;
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(ShellTitleBar);
-            Sidebar.IsPaneToggleButtonVisible = false;
         }
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1140, 760));
         var folder = AppContext.BaseDirectory;
@@ -203,17 +202,10 @@ public sealed partial class ProjectWindow : Window
         ProjectTitle.Text = project?.Details.Name ?? "";
         ProjectNumber.Text = project?.Details.Number ?? "";
         ProjectNumber.Visibility = ProjectNumber.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        ProjectHeader.Visibility = ProjectLink.Visibility = HasWorkbook ? Visibility.Visible : Visibility.Collapsed;
         SyncProjectTabs(showProjectTabs);
         SetSidebarSelection(section);
         return page;
     }
-
-    private object? SidebarItem(string? section) => section switch
-    {
-        "projects" => ProjectsLink, "settings" => Sidebar.SettingsItem, "support" => SupportLink,
-        _ => HasWorkbook && ProjectTab(section) is not null ? ProjectLink : null
-    };
 
     private BreadcrumbStep[] ProjectBreadcrumbs()
     {
@@ -233,13 +225,6 @@ public sealed partial class ProjectWindow : Window
         {
             if (await CanLeave()) destination.Navigate();
         });
-    }
-
-    private async void SelectSection(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        if (syncingSidebar) return;
-        var section = args.IsSettingsSelected ? "settings" : (args.SelectedItem as NavigationViewItem)?.Tag as string;
-        if (section is not null) await NavigateToSection(section == "project-workspace" ? "dashboard" : section);
     }
 
     private Task NavigateToSection(string section)
@@ -293,13 +278,9 @@ public sealed partial class ProjectWindow : Window
         });
     }
 
-    private void ToggleNavigationPane(TitleBar sender, object args) => Sidebar.IsPaneOpen = !Sidebar.IsPaneOpen;
-
     private void FocusWorkspace(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         if (dialogOpen) return;
-        if (Sidebar.DisplayMode != NavigationViewDisplayMode.Expanded)
-            Sidebar.IsPaneOpen = false;
         var focusScope = FormCommandBand.Visibility == Visibility.Visible ? FormCommands : Workspace;
         if (FocusManager.FindFirstFocusableElement(focusScope) is Control first)
             args.Handled = first.Focus(FocusState.Keyboard);

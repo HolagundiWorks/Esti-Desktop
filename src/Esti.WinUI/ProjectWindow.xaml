@@ -26,14 +26,14 @@
             <KeyboardAccelerator Modifiers="Control" Key="W" Invoked="CloseProjectShortcut" />
         </Grid.KeyboardAccelerators>
         <TitleBar x:Name="ShellTitleBar" Title="ESTI" Visibility="Collapsed"
-                  IsPaneToggleButtonVisible="False" PaneToggleRequested="ToggleNavigationPane" />
-        <MenuBar x:Name="ShellMenu" Grid.Row="1" AutomationProperties.Name="Application menu" />
-        <NavigationView x:Name="Sidebar" Grid.Row="2" PaneDisplayMode="Auto"
-                        IsPaneVisible="False" IsSettingsVisible="False" IsBackButtonVisible="Collapsed"
+                  IsPaneToggleButtonVisible="False" />
+        <SelectorBar x:Name="ShellMenu" Grid.Row="1" Margin="8,0" SelectionChanged="SelectMenu"
+                     AutomationProperties.Name="Application menu" />
+        <NavigationView x:Name="Sidebar" Grid.Row="2" PaneDisplayMode="Left"
+                        IsPaneOpen="True" IsSettingsVisible="False" IsBackButtonVisible="Collapsed"
                         IsPaneToggleButtonVisible="False"
-                        CompactModeThresholdWidth="640" ExpandedModeThresholdWidth="880"
-                        OpenPaneLength="200" CompactPaneLength="40" SelectionChanged="SelectSection"
-                        Background="{ThemeResource EstiBackground}" AutomationProperties.Name="Project navigation">
+                        OpenPaneLength="216" ItemInvoked="InvokeMenuItem"
+                        Background="{ThemeResource EstiBackground}" AutomationProperties.Name="Menu items">
             <NavigationView.PaneHeader>
                 <StackPanel x:Name="ProjectIdentity" Padding="16,12" Spacing="4" Visibility="Collapsed">
                     <TextBlock x:Name="ProjectTitle" FontFamily="{StaticResource EstiFont}" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -41,22 +41,6 @@
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </NavigationView.PaneHeader>
-            <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="ProjectsLink" Content="Projects" Tag="projects">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8B7;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItemHeader x:Name="ProjectHeader" Content="Open project" Visibility="Collapsed" />
-                <NavigationViewItem x:Name="ProjectLink" Content="Project workspace" Tag="project-workspace" Visibility="Collapsed">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE8A5;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-            </NavigationView.MenuItems>
-            <NavigationView.FooterMenuItems>
-                <NavigationViewItem x:Name="SupportLink" Content="Support and help" Tag="support" Icon="Help" />
-            </NavigationView.FooterMenuItems>
             <NavigationView.PaneFooter>
                 <Border Padding="16,12">
                     <Grid>
@@ -78,34 +62,6 @@
                     <BreadcrumbBar x:Name="WorkspaceBreadcrumbs" Margin="8,2,8,0"
                                    Visibility="Collapsed" ItemClicked="OpenBreadcrumb"
                                    AutomationProperties.Name="Workspace breadcrumbs" />
-                    <TabView x:Name="ProjectTabs" Margin="8,2,8,0" Visibility="Collapsed"
-                             IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
-                             TabWidthMode="SizeToContent" SelectionChanged="SelectProjectTab"
-                             AutomationProperties.Name="Project workspaces">
-                        <TabViewItem Header="Dashboard" Tag="dashboard" IsClosable="False" />
-                        <TabViewItem Header="Project details" Tag="details" IsClosable="False" />
-                        <TabViewItem Header="Project zoning" Tag="project-zoning" IsClosable="False" />
-                        <TabViewItem Header="Design and specifications" Tag="levels" IsClosable="False" />
-                        <TabViewItem Header="Estimates" Tag="estimates" IsClosable="False" />
-                        <TabViewItem Header="Contracts and billing" Tag="agreement" IsClosable="False" />
-                    </TabView>
-                    <TabView x:Name="DesignTabs" Margin="8,0,8,0" Visibility="Collapsed"
-                             IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
-                             TabWidthMode="SizeToContent" SelectionChanged="SelectProjectTab"
-                             AutomationProperties.Name="Design and specifications">
-                        <TabViewItem Header="Building and levels" Tag="levels" IsClosable="False" />
-                        <TabViewItem Header="Scope of work" Tag="elements" IsClosable="False" />
-                        <TabViewItem Header="Level specifications" Tag="level-specifications" IsClosable="False" />
-                        <TabViewItem Header="Measured elements" Tag="measured-elements" IsClosable="False" />
-                        <TabViewItem Header="Room finishes" Tag="room-finishes" IsClosable="False" />
-                    </TabView>
-                    <TabView x:Name="ContractTabs" Margin="8,0,8,0" Visibility="Collapsed"
-                             IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
-                             TabWidthMode="SizeToContent" SelectionChanged="SelectProjectTab"
-                             AutomationProperties.Name="Contracts and billing">
-                        <TabViewItem Header="Agreement schedule" Tag="agreement" IsClosable="False" />
-                        <TabViewItem Header="RA bills" Tag="billing" IsClosable="False" />
-                    </TabView>
                     <TabView x:Name="EstimateTabs" Margin="8,0,8,0" Visibility="Collapsed"
                              IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
                              TabWidthMode="SizeToContent" SelectionChanged="SelectEstimateTab"
@@ -113,35 +69,6 @@
                         <TabViewItem Header="Estimate register" Tag="estimates" IsClosable="False" />
                         <TabViewItem Header="Measurements" Tag="draft" IsClosable="False" />
                         <TabViewItem Header="Pricing and issue" Tag="price" IsClosable="False" />
-                    </TabView>
-                    <TabView x:Name="OfficeTabs" Margin="8,2,8,0" Visibility="Collapsed"
-                             IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
-                             TabWidthMode="SizeToContent" SelectionChanged="SelectTopTab"
-                             AutomationProperties.Name="Office">
-                        <TabViewItem Header="Company settings" Tag="Company settings" IsClosable="False" />
-                        <TabViewItem Header="Clients" Tag="Clients" IsClosable="False" />
-                        <TabViewItem Header="Contractors" Tag="Contractors" IsClosable="False" />
-                    </TabView>
-                    <TabView x:Name="ReferenceTabs" Margin="8,2,8,0" Visibility="Collapsed"
-                             IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
-                             TabWidthMode="SizeToContent" SelectionChanged="SelectTopTab"
-                             AutomationProperties.Name="Reference">
-                        <TabViewItem Header="Zoning" Tag="zoning" IsClosable="False" />
-                        <TabViewItem Header="Branded materials" Tag="materials" IsClosable="False" />
-                        <TabViewItem Header="Branded works" Tag="branded-works" IsClosable="False" />
-                        <TabViewItem Header="Resource library" Tag="library" IsClosable="False" />
-                        <TabViewItem Header="IS standards" Tag="is-standards" IsClosable="False" />
-                        <TabViewItem Header="RateCard" Tag="rates" IsClosable="False" />
-                    </TabView>
-                    <TabView x:Name="RateTabs" Margin="8,0,8,0" Visibility="Collapsed"
-                             IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
-                             TabWidthMode="SizeToContent" SelectionChanged="SelectTopTab"
-                             AutomationProperties.Name="RateCard categories">
-                        <TabViewItem Header="Materials" Tag="rates:Materials" IsClosable="False" />
-                        <TabViewItem Header="Work items" Tag="rates:Works" IsClosable="False" />
-                        <TabViewItem Header="Notes" Tag="rates:Notes" IsClosable="False" />
-                        <TabViewItem Header="Labour" Tag="rates:Labour" IsClosable="False" />
-                        <TabViewItem Header="Hire charges" Tag="rates:Hire charges" IsClosable="False" />
                     </TabView>
                 </StackPanel>
                 <ContentControl x:Name="Workspace" Grid.Row="1"

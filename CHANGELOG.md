@@ -10,6 +10,7 @@
 - Reinforcement: a bar mark can take approved spacing zones (length@spacing) and derive or check its bars per member. The counting rule is proposed as decision D-12.
 - Reinforcement: **IS detailing rules** (bar mass, development and lap lengths, bends, hooks and closed stirrup cutting length) with **Use as stirrup bar mark**, and **Reference → IS standards**, a list of BIS standards for material specifications. Both are proposals pending decision D-13.
 - Projects can adopt standards from **Reference → IS standards**; they print on estimate report covers. The bar editor can fill the unit mass from IS 1786 and add an IS lap allowance on request.
+- Navigation: the main menus are now tabs along the top and their items are listed in the side panel.
 - A project can link its CAD drawing and open it. **Push to ESTI** in the CAD kit sends the takeoff, and ESTI applies the reviewed changes to one estimate for that drawing.
 - Esti CAD Kit **Floor** can draw its outline and cut-outs, and keeps them on the `ESTI-FLOOR` and `ESTI-CUTOUT` layers.
 - Esti CAD Kit takeoff: **Floor** measures slab concrete, soffit and edge formwork and optional finishes from a floor outline and its cut-outs (proposed rule D-15).

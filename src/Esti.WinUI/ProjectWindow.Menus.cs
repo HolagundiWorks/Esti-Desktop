@@ -1,89 +1,175 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 
 namespace Esti.WinUI;
 
+/// <summary>The shell: main menus are the tabs along the top, and the open tab's items fill the side panel.</summary>
 public sealed partial class ProjectWindow
 {
-    private readonly List<(MenuFlyoutItem Item, Func<bool> Enabled)> menuStates = [];
+    private readonly List<(NavigationViewItem Item, Func<bool> Enabled)> menuStates = [];
+    private readonly Dictionary<string, Action> menuCommands = [];
+    private string? shownMenu;
+    private string? helpTopic;
 
     private void BuildMenus()
     {
-        var file = new MenuBarItem { Title = "File" };
-        file.Items.Add(Entry("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
-        file.Items.Add(Entry("Open project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
-        file.Items.Add(Entry("Open project read-only…", null, () => OpenReadOnly(this, new RoutedEventArgs())));
-        file.Items.Add(new MenuFlyoutSeparator());
-        file.Items.Add(Entry("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
-        file.Items.Add(Entry("Duplicate project…", "Ctrl+Shift+S", () => DuplicateProject(this, new RoutedEventArgs()),
-            () => HasWorkbook && !readOnly));
-        file.Items.Add(Entry("Close project", "Ctrl+W", () => CloseProject(this, new RoutedEventArgs()),
-            () => HasWorkbook || SaveEditor is not null));
-        file.Items.Add(new MenuFlyoutSeparator());
-        file.Items.Add(Entry("Projects list", null, () => Go("projects")));
-        file.Items.Add(Entry("Settings", "Ctrl+,", () => Go("settings")));
-        file.Items.Add(new MenuFlyoutSeparator());
-        file.Items.Add(Entry("Exit", "Alt+F4", Close));
-
-        var projectMenu = new MenuBarItem { Title = "Project" };
-        foreach (var (title, section) in new[]
-        {
-            ("Dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
-            ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
-            ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-            ("Estimates", "estimates"), ("Agreement schedule", "agreement"), ("RA bills", "billing")
-        })
-        {
-            if (section is "elements" or "estimates" or "agreement") projectMenu.Items.Add(new MenuFlyoutSeparator());
-            projectMenu.Items.Add(Entry(title, null, () => Go(section), () => HasWorkbook));
-        }
-
-        var officeMenu = new MenuBarItem { Title = "Office" };
-        officeMenu.Items.Add(Entry("Company settings", null, () => Go("Company settings")));
-        officeMenu.Items.Add(Entry("Clients", null, () => Go("Clients")));
-        officeMenu.Items.Add(Entry("Contractors", null, () => Go("Contractors")));
-
-        var reference = new MenuBarItem { Title = "Reference" };
-        reference.Items.Add(Entry("Zoning", null, () => Go("zoning")));
-        reference.Items.Add(Entry("Branded materials", null, () => Go("materials")));
-        reference.Items.Add(Entry("Branded works", null, () => Go("branded-works")));
-        reference.Items.Add(Entry("Resource library", null, () => Go("library")));
-        reference.Items.Add(Entry("IS standards", null, () => Go("is-standards")));
-        reference.Items.Add(new MenuFlyoutSeparator());
-        var rateCard = new MenuFlyoutSubItem { Text = "RateCard" };
-        foreach (var (title, category) in new[] { ("Materials", "Materials"), ("Work items", "Works"), ("Notes", "Notes"),
-            ("Labour", "Labour"), ("Hire charges", "Hire charges") })
-            rateCard.Items.Add(Entry(title, null, () => Go($"rates:{category}")));
-        reference.Items.Add(rateCard);
-
-        var help = new MenuBarItem { Title = "Help" };
-        help.Items.Add(Entry("How to use ESTI (quick start)", "F1", () => OpenHelp("Quick start")));
-        help.Items.Add(Entry("User manual", null, () => OpenHelp("User manual")));
-        help.Items.Add(Entry("Keyboard shortcuts", null, () => OpenHelp("Keyboard shortcuts")));
-        help.Items.Add(new MenuFlyoutSeparator());
-        var more = new MenuFlyoutSubItem { Text = "More help topics" };
-        foreach (var topic in new[] { "Install and migrate", "Backup and recovery", "Troubleshooting", "What's new", "Privacy" })
-            more.Items.Add(Entry(topic, null, () => OpenHelp(topic)));
-        help.Items.Add(more);
-        help.Items.Add(new MenuFlyoutSeparator());
-        help.Items.Add(Entry("Support and about", null, () => Go("support")));
+        foreach (var title in new[] { "File", "Project", "Office", "Reference", "Help" })
+            ShellMenu.Items.Add(new SelectorBarItem { Text = title, Tag = title });
 
         var settingsKey = new KeyboardAccelerator { Key = (Windows.System.VirtualKey)188, Modifiers = Windows.System.VirtualKeyModifiers.Control };
         settingsKey.Invoked += (_, args) => { if (dialogOpen) return; args.Handled = true; Go("settings"); };
         ShellRoot.KeyboardAccelerators.Add(settingsKey);
-
-        foreach (var menu in new[] { file, projectMenu, officeMenu, reference, help }) ShellMenu.Items.Add(menu);
-        RefreshMenus();
     }
 
-    private MenuFlyoutItem Entry(string text, string? shortcut, Action run, Func<bool>? enabled = null)
+    private void ShowMenu(string menu)
     {
-        var item = new MenuFlyoutItem { Text = text };
-        if (shortcut is not null) item.KeyboardAcceleratorTextOverride = shortcut;
-        item.Click += (_, _) => { if (!dialogOpen) run(); };
+        shownMenu = menu;
+        Sidebar.MenuItems.Clear();
+        menuStates.Clear();
+        menuCommands.Clear();
+        var items = Sidebar.MenuItems;
+        void Separator() => items.Add(new NavigationViewItemSeparator());
+        switch (menu)
+        {
+            case "File":
+                items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
+                items.Add(Command("Open project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
+                items.Add(Command("Open project read-only…", null, () => OpenReadOnly(this, new RoutedEventArgs())));
+                Separator();
+                items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
+                items.Add(Command("Duplicate project…", "Ctrl+Shift+S", () => DuplicateProject(this, new RoutedEventArgs()),
+                    () => HasWorkbook && !readOnly));
+                items.Add(Command("Close project", "Ctrl+W", () => CloseProject(this, new RoutedEventArgs()),
+                    () => HasWorkbook || SaveEditor is not null));
+                Separator();
+                items.Add(Page("Projects list", "projects"));
+                items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
+                Separator();
+                items.Add(Command("Exit", "Alt+F4", Close));
+                break;
+            case "Project":
+                foreach (var (title, section) in new[]
+                {
+                    ("Dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
+                    ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
+                    ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
+                    ("Estimates", "estimates"), ("Agreement schedule", "agreement"), ("RA bills", "billing")
+                })
+                {
+                    if (section is "levels" or "estimates" or "agreement") Separator();
+                    items.Add(Page(title, section, () => HasWorkbook));
+                }
+                break;
+            case "Office":
+                foreach (var title in new[] { "Company settings", "Clients", "Contractors" }) items.Add(Page(title, title));
+                break;
+            case "Reference":
+                items.Add(Page("Zoning", "zoning"));
+                items.Add(Page("Branded materials", "materials"));
+                items.Add(Page("Branded works", "branded-works"));
+                items.Add(Page("Resource library", "library"));
+                items.Add(Page("IS standards", "is-standards"));
+                Separator();
+                var rateCard = Group("RateCard");
+                foreach (var (title, category) in new[] { ("Materials", "Materials"), ("Work items", "Works"), ("Notes", "Notes"),
+                    ("Labour", "Labour"), ("Hire charges", "Hire charges") })
+                    rateCard.MenuItems.Add(Page(title, $"rates:{category}"));
+                rateCard.IsExpanded = true;
+                items.Add(rateCard);
+                break;
+            case "Help":
+                items.Add(Topic("How to use ESTI (quick start)", "Quick start", "F1"));
+                items.Add(Topic("User manual", "User manual"));
+                items.Add(Topic("Keyboard shortcuts", "Keyboard shortcuts"));
+                Separator();
+                var more = Group("More help topics");
+                foreach (var topic in new[] { "Install and migrate", "Backup and recovery", "Troubleshooting", "What's new", "Privacy" })
+                    more.MenuItems.Add(Topic(topic, topic));
+                items.Add(more);
+                Separator();
+                items.Add(Page("Support and about", "support"));
+                break;
+        }
+    }
+
+    private static NavigationViewItem Group(string text) => new() { Content = text, SelectsOnInvoked = false };
+
+    private NavigationViewItem Page(string text, string tag, Func<bool>? enabled = null, string? shortcut = null)
+    {
+        var item = new NavigationViewItem { Content = text, Tag = tag };
+        AutomationProperties.SetName(item, text);
+        if (shortcut is not null) ToolTipService.SetToolTip(item, shortcut);
         if (enabled is not null) menuStates.Add((item, enabled));
         return item;
+    }
+
+    private NavigationViewItem Command(string text, string? shortcut, Action run, Func<bool>? enabled = null)
+    {
+        var item = Page(text, "command:" + text, enabled, shortcut);
+        item.SelectsOnInvoked = false;
+        menuCommands["command:" + text] = run;
+        return item;
+    }
+
+    private NavigationViewItem Topic(string text, string topic, string? shortcut = null)
+    {
+        var item = Page(text, "help:" + topic, shortcut: shortcut);
+        menuCommands["help:" + topic] = () => OpenHelp(topic);
+        return item;
+    }
+
+    private void InvokeMenuItem(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    {
+        if (dialogOpen || args.InvokedItemContainer is not NavigationViewItem { Tag: string tag }) return;
+        if (menuCommands.TryGetValue(tag, out var run)) run();
+        else Go(tag);
+    }
+
+    private async void SelectMenu(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        if (syncingSidebar || sender.SelectedItem?.Tag is not string menu || menu == shownMenu) return;
+        if (busy) { SetSidebarSelection(activeSection); return; }
+        ShowMenu(menu);
+        RefreshMenus();
+        var first = menu switch
+        {
+            "File" => "projects", "Project" => HasWorkbook ? "dashboard" : null, "Office" => "Company settings",
+            "Reference" => "zoning", _ => "support"
+        };
+        if (first is not null) await NavigateToSection(first);
+    }
+
+    private void SetSidebarSelection(string section)
+    {
+        var menu = section switch
+        {
+            "Company settings" or "Clients" or "Contractors" => "Office",
+            "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "rate-card-unavailable" => "Reference",
+            "support" => "Help",
+            _ => HasWorkbook && ProjectTab(section) is not null ? "Project" : "File"
+        };
+        var tag = section switch
+        {
+            "specifications" => "elements",
+            "estimate-edit" or "draft" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
+            "bill" => "billing",
+            "rates" => $"rates:{rateCategory}",
+            "support" => helpTopic is null ? "support" : "help:" + helpTopic,
+            _ => section
+        };
+        syncingSidebar = true;
+        try
+        {
+            if (shownMenu != menu) ShowMenu(menu);
+            ShellMenu.SelectedItem = ShellMenu.Items.First(item => (string)item.Tag == menu);
+            var all = Sidebar.MenuItems.OfType<NavigationViewItem>()
+                .SelectMany(item => item.MenuItems.OfType<NavigationViewItem>().Prepend(item));
+            Sidebar.SelectedItem = all.FirstOrDefault(item => item.Tag as string == tag);
+        }
+        finally { syncingSidebar = false; }
+        RefreshMenus();
     }
 
     private void RefreshMenus()

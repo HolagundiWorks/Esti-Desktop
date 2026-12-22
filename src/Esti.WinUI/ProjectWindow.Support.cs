@@ -25,6 +25,7 @@ public sealed partial class ProjectWindow
 
     private void ShowSupport(string? initial = null)
     {
+        helpTopic = initial;
         var page = Show("support", "Support and help");
         var logo = new Image { Height = 56, HorizontalAlignment = HorizontalAlignment.Left,
             Style = (Style)CarbonDesktop.Resources["WorkspaceBrandImage"] };
