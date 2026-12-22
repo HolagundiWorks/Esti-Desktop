@@ -74,7 +74,7 @@ public sealed partial class ProjectWindow
                 var output = await PickSave(TenderFiles.TenderExtension, "ESTI tender",
                     $"{owner.Details.Name} - tender {tender.Package.EstimateName}");
                 if (output is null) return;
-                TenderFiles.WriteTender(output, tender.Package);
+                await Working("Exporting…", () => TenderFiles.WriteTender(output, tender.Package));
                 Exported(output);
             }, tender.Bids.Count == 0)
         };
@@ -82,7 +82,7 @@ public sealed partial class ProjectWindow
         {
             var input = await PickOpen(TenderFiles.BidExtension);
             if (input is null) return;
-            var (_, bid) = TenderFiles.ReadBid(input);
+            var (_, bid) = await Working("Reading the bid…", () => TenderFiles.ReadBid(input));
             bid.Validated(tender.Package);
             if (bid.SubmittedAt is null) throw new InvalidDataException("This bid is a draft. Ask the bidder to submit it.");
             var existing = tender.Bids.FirstOrDefault(item => item.Bidder.Equals(bid.Bidder, StringComparison.OrdinalIgnoreCase));
@@ -146,7 +146,7 @@ public sealed partial class ProjectWindow
     private StackPanel TenderScoringEditor(TenderRecord tender, string path, string projectId)
     {
         var section = WorkspaceSection("Scoring");
-        section.Children.Add(Label("The lowest complete bid earns the full price weight; others pro rata. Weights total 100."));
+        AddTip(section, "The lowest complete bid earns the full price weight; others pro rata. Weights total 100.");
         var fields = FormFields(section);
         var price = AddText(fields, "Price weight", tender.Scoring.PriceWeight.ToString(CultureInfo.InvariantCulture));
         var criteria = tender.Scoring.Criteria.Select(item => (Name: item.Name, Weight: item.Weight.ToString(CultureInfo.InvariantCulture),

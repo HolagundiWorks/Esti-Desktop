@@ -37,7 +37,7 @@ public sealed partial class ProjectWindow
         var applied = new ListView { Header = "Documented decisions", MaxHeight = 240 };
         var decisions = new Dictionary<string, ElementDraftDecision>(StringComparer.Ordinal);
         page.Children.Add(SectionLayout(activity, contract));
-        page.Children.Add(applied);
+        page.Children.Add(AsTable(applied, Column<string>("Decision", 1, row => row)));
         var refreshing = false;
         void ReadSelection()
         {

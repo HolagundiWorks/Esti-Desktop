@@ -109,7 +109,7 @@ public sealed partial class ProjectWindow
             Portable = File.Exists(Path.Combine(AppContext.BaseDirectory, "ESTI.portable")),
             DiagnosticFileCount = App.Log.Files().Count
         };
-        await Task.Run(() =>
+        await Working("Exporting diagnostics…", () =>
         {
             var staging = $"{path}.{Guid.NewGuid():N}.tmp";
             try

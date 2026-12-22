@@ -66,7 +66,7 @@ public sealed partial class ProjectWindow
         {
             var file = await PickOpen(".csv");
             if (file is null) return;
-            var batch = await Task.Run(() => CadTakeoffCsv.Read(file));
+            var batch = await Working("Reading the takeoff…", () => CadTakeoffCsv.Read(file));
             string Label(CadTakeoffRow row, CadRowEvidence? linked)
             {
                 var note = linked is not null && linked.Key == Evidence(batch, row, CadRowEvidence.LengthUnit).Key &&

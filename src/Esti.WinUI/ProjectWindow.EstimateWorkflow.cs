@@ -50,7 +50,7 @@ public sealed partial class ProjectWindow
             var filter = AddText(panel, $"Search {family.Name} SOR specifications", "");
             var list = new ListView { Header = $"{family.Name} specifications", DisplayMemberPath = nameof(FamilySpecification.Label),
                 SelectionMode = ListViewSelectionMode.Extended, MaxHeight = 220, IsEnabled = !readOnly };
-            panel.Children.Add(list);
+            panel.Children.Add(AsTable(list, Column<FamilySpecification>("Specification", 1, item => item.Label)));
             var picker = new ComboBox { Header = $"Default specification for {family.Name}", DisplayMemberPath = nameof(FamilySpecification.Label),
                 HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = !readOnly };
             panel.Children.Add(picker);

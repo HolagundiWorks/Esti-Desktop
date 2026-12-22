@@ -25,7 +25,7 @@ public sealed partial class ProjectWindow
         var output = await PickSave(extension, ReportLabel(extension), suggestedName);
         if (output is null) return;
         var report = build();
-        await Task.Run(() => ReportWriter.Write(output, report));
+        await Working("Exporting…", () => ReportWriter.Write(output, report));
         Exported(output);
     }
 

@@ -18,19 +18,24 @@ public sealed partial class ProjectWindow
             return;
         }
         var profile = owner.Details.Profile;
-        var import = await Task.Run(() => ElementWorksheet.Read(File.ReadAllText(source), profile,
+        var import = await Working("Reading the worksheet…", () => ElementWorksheet.Read(File.ReadAllText(source), profile,
             $"Worksheet {Path.GetFileName(source)}", () => Guid.NewGuid().ToString("N")));
         var page = Show("measured-elements", "Review worksheet import", MeasuredElementBreadcrumbs());
         page.Children.Add(Label(import.CanImport
             ? $"{import.Rows.Count} element(s) are ready to add. Nothing is saved until you import."
             : "Fix the worksheet and import it again. Nothing is added unless every row passes."));
         foreach (var message in import.FileErrors) page.Children.Add(Label(message));
-        page.Children.Add(new ListView
+        var worksheet = new ListView
         {
             MaxHeight = 360, SelectionMode = ListViewSelectionMode.None, Header = "Worksheet rows",
-            ItemsSource = import.Rows.Select(row => row.Valid ? $"Line {row.Line} · OK · {row.Name} · {row.Kind} · {row.Level}"
-                : $"Line {row.Line} · Fix · {row.Name} · {string.Join(" ", row.Errors)}").ToArray()
-        });
+            ItemsSource = import.Rows.Select(row => (Line: $"{row.Line}", Result: row.Valid ? "OK" : "Fix", Name: $"{row.Name}",
+                Detail: row.Valid ? $"{row.Kind} · {row.Level}" : string.Join(" ", row.Errors))).ToArray()
+        };
+        page.Children.Add(AsTable(worksheet,
+            Column<(string Line, string Result, string Name, string Detail)>("Line", 1, row => row.Line),
+            Column<(string Line, string Result, string Name, string Detail)>("Result", 1, row => row.Result),
+            Column<(string Line, string Result, string Name, string Detail)>("Name", 3, row => row.Name),
+            Column<(string Line, string Result, string Name, string Detail)>("Type and level, or problem", 5, row => row.Detail)));
         var import1 = Action("Add elements", () =>
         {
             var saved = (profile.MeasuredElements ?? []).Concat(import.Elements).ToArray();

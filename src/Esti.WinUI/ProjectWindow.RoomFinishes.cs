@@ -70,6 +70,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(layering);
         var layers = (current?.Layers ?? []).ToList();
         var layerList = new ListView { Header = "Added layers", DisplayMemberPath = nameof(RoomLayerRow.Label), MaxHeight = 160 };
+        AsTable(layerList, Column<RoomLayerRow>("Layer", 1, row => row.Label));
         var layerFields = FormFields(layering);
         var layerName = AddText(layerFields, "Layer name", "");
         var layerSpec = new ComboBox { Header = "Layer specification", ItemsSource = specifications, DisplayMemberPath = nameof(FinishSource.Label), MinWidth = 260 };

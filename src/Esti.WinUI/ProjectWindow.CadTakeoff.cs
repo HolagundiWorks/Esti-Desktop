@@ -12,7 +12,7 @@ public sealed partial class ProjectWindow
         if (readOnly || projectPath is not { } path || project is not { } owner) return;
         var source = await PickOpen(".csv");
         if (source is null) return;
-        var batch = await Task.Run(() => CadTakeoffCsv.Read(source));
+        var batch = await Working("Reading the takeoff…", () => CadTakeoffCsv.Read(source));
         var page = Show("estimates", "Review Esti CAD Kit takeoff", EstimateBreadcrumbs());
         page.Children.Add(Label($"{batch.Rows.Count} measurement rows · Drawing {batch.DrawingId:D}"));
         var review = CadTakeoffReview.Build(batch, owner.Details.Profile);

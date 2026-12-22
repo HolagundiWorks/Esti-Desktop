@@ -21,6 +21,7 @@ public sealed partial class ProjectWindow
         var search = AddText(page, "Code prefix", "");
         var catalogues = new ComboBox { Header = "Catalogue" };
         var list = new ListView { DisplayMemberPath = "Label", MaxHeight = 320, Header = "Definitions" };
+        AsTable(list, Column<WorkDefinition>("Definition", 1, item => item.Label));
         AutomationProperties.SetName(list, "Work definitions");
         var count = Label("");
         void Refresh()
@@ -97,7 +98,7 @@ public sealed partial class ProjectWindow
 
         var import = WorkspaceSection("Import a schedule of rates");
         page.Children.Add(import);
-        import.Children.Add(Label("Choose a CSV with a header row, map its columns (rates are in Indian rupees, ₹), enter the catalogue details and preview before importing."));
+        AddTip(import, "Choose a CSV with a header row, map its columns (rates are in Indian rupees, ₹), enter the catalogue details and preview before importing.");
         var details = new StackPanel { Spacing = WorkspaceSpacing.Related, Visibility = Visibility.Collapsed };
         var fileLabel = Label("");
         var maps = new[] { "Code", "Description", "Unit", "Rate" }.Select(field => new ComboBox { Header = $"{field} column" }).ToArray();
@@ -110,6 +111,7 @@ public sealed partial class ProjectWindow
         details.Children.Add(FormColumn(decimals));
         var summary = Label("");
         var errors = new ListView { MaxHeight = 220, Header = "Rows needing attention", Visibility = Visibility.Collapsed };
+        AsTable(errors, Column<string>("Line and problem", 1, row => row));
         SorCsv? csv = null;
         SorPreview? staged = null;
         Button? commit = null;
@@ -135,7 +137,7 @@ public sealed partial class ProjectWindow
             var culture = decimals.SelectedIndex == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo("de-DE");
             var existing = localCatalogue.CatalogueCodes(details2.Name, details2.Edition);
             var table = csv;
-            staged = await Task.Run(() => table.Preview(details2, mapping, culture, existing, CancellationToken.None));
+            staged = await Working("Checking rows…", () => table.Preview(details2, mapping, culture, existing, CancellationToken.None));
             var bad = staged.Rows.Where(row => row.Error.Length > 0).ToArray();
             summary.Text = $"{staged.Rows.Count:N0} rows · {bad.Length:N0} with errors";
             errors.ItemsSource = bad.Take(100).Select(row => $"Line {row.Line}: {row.Error}").ToArray();
@@ -145,7 +147,7 @@ public sealed partial class ProjectWindow
         commit = Action("Import", async () =>
         {
             if (staged is not { CanImport: true } ready) throw new ArgumentException("Preview the import and resolve its errors first.");
-            await Task.Run(() => localCatalogue.Import(ready, CancellationToken.None));
+            await Working("Importing…", () => localCatalogue.Import(ready, CancellationToken.None));
             var rowCount = ready.Rows.Count;
             ShowResourceLibrary();
             ReportStatus($"Imported {rowCount:N0} items into {ready.Catalogue.Name} {ready.Catalogue.Edition}.");
@@ -160,7 +162,7 @@ public sealed partial class ProjectWindow
         {
             var file = await PickOpen(".csv");
             if (file is null) return;
-            var read = await Task.Run(() => SorCsv.Read(file, CancellationToken.None));
+            var read = await Working("Reading the file…", () => SorCsv.Read(file, CancellationToken.None));
             csv = read;
             string[] names = ["Code", "Description", "Unit", "Rate"];
             for (var index = 0; index < maps.Length; index++)

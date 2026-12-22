@@ -166,11 +166,11 @@ public sealed partial class ProjectWindow
         FocusWhenLoaded(freeze);
     }
 
-    private static ListView SpecificationList()
+    private ListView SpecificationList()
     {
         var list = new ListView { DisplayMemberPath = "Label", MaxHeight = 300, Header = "Selected specifications" };
         AutomationProperties.SetName(list, "Selected specifications");
-        return list;
+        return AsTable(list, Column<object>("Specification", 1, item => item.GetType().GetProperty("Label")?.GetValue(item) as string ?? $"{item}"));
     }
 
     private static SpecificationChoice[] SpecificationChoices(IEnumerable<ProjectSpecification> selected) =>
@@ -206,6 +206,7 @@ public sealed partial class ProjectWindow
         var definitions = localCatalogue.List();
         var rows = definitions.Where(item => item.Catalogue == catalogue).ToArray();
         var list = new ListView { DisplayMemberPath = "Label", MaxHeight = 300, Header = $"Branded {itemType} catalogue" };
+        AsTable(list, Column<WorkDefinition>("Brand and specification", 1, item => item.Label));
         var filter = AddText(page, $"Filter by brand or {itemType}", "");
         void Filter() => list.ItemsSource = rows.Where(item => item.Name.Contains(filter.Text.Trim(), StringComparison.OrdinalIgnoreCase) ||
             item.Edition.Contains(filter.Text.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();

@@ -37,7 +37,8 @@ public sealed partial class ProjectWindow
                         (value.Reveals > 0 ? $" · Reveals {value.Reveals} m²" : "") : "Quantity unavailable";
                 return new FinishRow(item, $"Face {item.Face} · {item.Layer} · {specification} · {quantity} · {item.MeasurementSource}");
             }).ToArray() };
-        page.Children.Add(list);
+        page.Children.Add(AsTable(list, Column<FinishRow>("Face", 1, row => $"{row.Finish.Face}"), Column<FinishRow>("Layer", 1, row => $"{row.Finish.Layer}"),
+            Column<FinishRow>("Specification, quantity and source", 6, row => string.Join(" · ", row.Label.Split(" · ").Skip(2)))));
         if (!readOnly)
         {
             var face = new ComboBox { Header = "Wall face", ItemsSource = Enum.GetValues<WallFace>() };

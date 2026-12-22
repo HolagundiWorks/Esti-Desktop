@@ -74,7 +74,7 @@ public sealed partial class ProjectWindow
             if (picker.SelectedItem is not ContractorRateVersion shown) return;
             var output = await PickSave(".csv", "Rate list CSV", $"{contact.Name} rates v{shown.Number}");
             if (output is null) return;
-            ContractorRateStore.ExportCsv(output, shown.Lines.Select(CsvRow));
+            await Working("Exporting…", () => ContractorRateStore.ExportCsv(output, shown.Lines.Select(CsvRow)));
             ReportStatus($"Version {shown.Number} exported.");
         }));
         section.Children.Add(picker);
@@ -122,8 +122,7 @@ public sealed partial class ProjectWindow
         void Refresh() => list.ItemsSource = lines.ToArray();
         list.SelectionChanged += (_, _) =>
         {
-            if (list.SelectedIndex < 0) return;
-            var line = lines[list.SelectedIndex];
+            if (list.SelectedItem is not ContractorRateLine line) return;
             (code.Text, description.Text, unit.Text, rate.Text) =
                 (line.Code, line.Description, line.Unit, line.Rate.ToString(CultureInfo.InvariantCulture));
         };
@@ -144,8 +143,8 @@ public sealed partial class ProjectWindow
             return Task.CompletedTask;
         }), Action("Remove", () =>
         {
-            if (list.SelectedIndex < 0) throw new ArgumentException("Select a rate to remove.");
-            lines.RemoveAt(list.SelectedIndex);
+            if (list.SelectedItem is not ContractorRateLine chosen) throw new ArgumentException("Select a rate to remove.");
+            lines.Remove(chosen);
             Refresh();
             return Task.CompletedTask;
         })));

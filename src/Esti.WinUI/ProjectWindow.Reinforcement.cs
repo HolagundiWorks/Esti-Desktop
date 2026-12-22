@@ -158,7 +158,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(Label("Import replaces the schedule for this element. Counts in the CSV are per member."));
         var reference = AddText(page, "Approved drawing or BBS revision", "");
         var preview = new ListView { Header = "Imported bar marks", MaxHeight = 300 };
-        page.Children.Add(preview);
+        page.Children.Add(AsTable(preview, Column<BarQuantityRow>("Bar mark", 1, row => row.Label)));
         var total = Label("");
         page.Children.Add(total);
         MeasuredElement? pending = null;
@@ -185,13 +185,12 @@ public sealed partial class ProjectWindow
             pending = null;
             preview.ItemsSource = null;
             total.Text = "";
-            var schedule = await Task.Run(() => ApprovedReinforcementCsv.Read(file, approved, element.Reinforcement));
+            var schedule = await Working("Reading the schedule…", () => ApprovedReinforcementCsv.Read(file, approved, element.Reinforcement));
             if (!ReferenceEquals(Workspace.Content is ScrollViewer viewer ? viewer.Content : null, page) || approved != reference.Text)
                 return;
             var updated = element with { Reinforcement = schedule };
             var quantities = ReinforcementTakeoff.Calculate(updated);
             preview.ItemsSource = quantities.Select(item => new BarQuantityRow(item)).ToArray();
-            preview.DisplayMemberPath = nameof(BarQuantityRow.Label);
             total.Text = $"Scheduled steel: {quantities.Sum(item => item.TotalMassKg)} kg";
             pending = updated;
             commit.IsEnabled = true;

@@ -61,7 +61,7 @@ public sealed partial class ProjectWindow
             if (RateVersions.SelectedItem is not RateVersion selected) return;
             var file = await PickSave(".csv", "Rate card CSV", $"ESTI-rates-{selected.Name}");
             if (file is null) return;
-            rates.Export(selected.Name, file, selected.Frozen);
+            await Working("Exporting…", () => rates.Export(selected.Name, file, selected.Frozen));
             Status.Text = "Rate card exported.";
         });
         rateWizard = Action("Rate creator wizard", () =>
@@ -230,7 +230,7 @@ public sealed partial class ProjectWindow
         {
             var path = await PickSave(".csv", "Rate card CSV", $"ESTI-rates-{basis}");
             if (path is null) return;
-            rates.Export(basis, path);
+            await Working("Exporting…", () => rates.Export(basis, path));
             Status.Text = $"Base CSV exported · {path}";
         }), Action("Choose edited CSV…", async () =>
         {
@@ -247,7 +247,7 @@ public sealed partial class ProjectWindow
             Invalidate();
             var value = name.Text;
             var file = edited;
-            review = await Task.Run(() => rates.Review(value, basis, file));
+            review = await Working("Reviewing rates…", () => rates.Review(value, basis, file));
             create.IsEnabled = name.Text == value;
             Status.Text = $"{review.ChangedRows:N0} records changed.";
         }), create, Action("Back", () => { ShowRateCard(basis); return Task.CompletedTask; })));

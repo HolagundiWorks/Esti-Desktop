@@ -16,7 +16,7 @@ public sealed partial class ProjectWindow
     private static DataTemplate? tableRowTemplate;
 
     /// <summary>Shows the list's records in columns. Selection, items and events stay those of the list.</summary>
-    private static ListView AsTable(ListView list, params TableColumn[] columns)
+    private ListView AsTable(ListView list, params TableColumn[] columns)
     {
         tableRowTemplate ??= (DataTemplate)XamlReader.Load(
             "<DataTemplate xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><Grid /></DataTemplate>");
@@ -45,7 +45,84 @@ public sealed partial class ProjectWindow
                 string.Join(", ", columns.Select(column => column.Value(item)).Where(value => value.Length > 0)));
             args.Handled = true;
         };
+        if (list.SelectionMode == ListViewSelectionMode.Single) Paginate(list);
         return list;
+    }
+
+    /// <summary>Carbon popover: an information button beside a section heading that opens a short explanation.</summary>
+    private void AddTip(Panel section, string explanation)
+    {
+        if (section.Children[0] is not TextBlock heading) return;
+        var tip = new Button { Content = CarbonActionIcons.NavigationIcon("information") };
+        CarbonButtons.Ghost(tip);
+        tip.Padding = new Thickness(WorkspaceSpacing.Micro);
+        AutomationProperties.SetName(tip, $"About {heading.Text.ToLowerInvariant()}");
+        ToolTipService.SetToolTip(tip, AutomationProperties.GetName(tip));
+        var text = Label(explanation);
+        text.MaxWidth = 320;
+        tip.Flyout = new Flyout { Content = text };
+        section.Children.RemoveAt(0);
+        heading.VerticalAlignment = VerticalAlignment.Center;
+        section.Children.Insert(0, new StackPanel
+            { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related, Children = { heading, tip } });
+    }
+
+    private const int TablePageSize = 25;
+
+    /// <summary>
+    /// Carbon pagination under the table. It watches ItemsSource, so callers keep setting all their records; a longer set
+    /// is shown a page at a time, starting with the page that holds the selection.
+    /// </summary>
+    private void Paginate(ListView list)
+    {
+        Array all = Array.Empty<object>();
+        var page = 0;
+        var setting = false;
+        var range = Label("");
+        range.VerticalAlignment = VerticalAlignment.Center;
+        var previous = CreateCommandButton("Previous");
+        var next = CreateCommandButton("Next");
+        var pager = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related,
+            HorizontalAlignment = HorizontalAlignment.Right, Children = { range, previous, next }
+        };
+
+        void ShowPage()
+        {
+            var count = Math.Min(TablePageSize, all.Length - page * TablePageSize);
+            var slice = Array.CreateInstance(all.GetType().GetElementType()!, count);
+            Array.Copy(all, page * TablePageSize, slice, 0, count);
+            var selected = list.SelectedItem;
+            setting = true;
+            list.ItemsSource = slice;
+            if (selected is not null && Array.IndexOf(slice, selected) >= 0) list.SelectedItem = selected;
+            setting = false;
+            range.Text = $"{page * TablePageSize + 1}–{page * TablePageSize + count} of {all.Length}";
+            previous.IsEnabled = page > 0;
+            next.IsEnabled = (page + 1) * TablePageSize < all.Length;
+        }
+
+        void Take()
+        {
+            if (setting) return;
+            if (list.ItemsSource is not Array source || source.Length <= TablePageSize)
+            {
+                list.Footer = null;
+                return;
+            }
+            all = source;
+            page = list.SelectedItem is { } item ? Math.Max(0, Array.IndexOf(all, item)) / TablePageSize : 0;
+            // The page is the scroll limit, so the pager stays under the last row.
+            list.MaxHeight = double.PositiveInfinity;
+            list.Footer = pager;
+            ShowPage();
+        }
+
+        previous.Click += (_, _) => { page--; ShowPage(); };
+        next.Click += (_, _) => { page++; ShowPage(); };
+        list.RegisterPropertyChangedCallback(ItemsControl.ItemsSourceProperty, (_, _) => Take());
+        Take();
     }
 
     /// <summary>Carbon empty state: a pictogram above the sentence that says what to do next.</summary>

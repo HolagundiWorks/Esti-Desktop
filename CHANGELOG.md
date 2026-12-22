@@ -10,6 +10,7 @@
 - Reinforcement: a bar mark can take approved spacing zones (length@spacing) and derive or check its bars per member. The counting rule is proposed as decision D-12.
 - Reinforcement: **IS detailing rules** (bar mass, development and lap lengths, bends, hooks and closed stirrup cutting length) with **Use as stirrup bar mark**, and **Reference → IS standards**, a list of BIS standards for material specifications. Both are proposals pending decision D-13.
 - Projects can adopt standards from **Reference → IS standards**; they print on estimate report covers. The bar editor can fill the unit mass from IS 1786 and add an IS lap allowance on request.
+- Long tables page at 25 rows, more lists are tables, slow exports and imports show progress, and some explanations moved into popovers.
 - Icons and pictograms come from IBM Carbon: side panel icons, more icon buttons and empty-screen pictograms.
 - Records show as Carbon tables, key details as structured lists, on the 2x grid; button labels are shorter and Back, Edit and Remove are icon buttons.
 - Pages use a top action bar, content cards and a bottom form bar, so buttons have three predictable places.

@@ -400,7 +400,7 @@ public sealed partial class ProjectWindow
             var reported = issue?.Draft ?? draft;
             var context = new EstimateExport.ReportContext(issue?.Project.Details ?? owner.Details,
                 issue?.Estimate ?? estimate.Details, reported, issue?.ApprovedBy, EstimateExport.RateBasisOf(reported, resources));
-            await Task.Run(() => EstimateExport.Write(output, $"{context.Project.Name} · {context.Estimate.Name}",
+            await Working("Exporting…", () => EstimateExport.Write(output, $"{context.Project.Name} · {context.Estimate.Name}",
                 issue is null ? $"DRAFT · Revision {draft.RevisionNumber}" : $"APPROVED · Revision {issue.Revision}",
                 priced, includeRates, context));
             Exported(output);
@@ -478,6 +478,8 @@ public sealed partial class ProjectWindow
         var markups = current.Markups.ToList();
         var componentList = new ListView { MaxHeight = 170 };
         var markupList = new ListView { MaxHeight = 130 };
+        AsTable(componentList, Column<string>("Component and consumption", 1, row => row));
+        AsTable(markupList, Column<string>("Markup", 1, row => row));
         var choices = new ComboBox { Header = "Pinned component", ItemsSource = resources.Where(resource => resource.Rate.Length > 0
             && resource.Catalogue is "Materials" or "Labour" or "Machinery").ToArray(), DisplayMemberPath = "Label", MaxWidth = 640 };
         var nested = new ComboBox { Header = "Nested work item", ItemsSource = draft.Items.Where(other => other.Id != item.Id).ToArray(),

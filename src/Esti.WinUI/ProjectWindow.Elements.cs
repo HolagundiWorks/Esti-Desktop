@@ -234,6 +234,7 @@ public sealed partial class ProjectWindow
         var list = new ListView { Header = $"{family.Name} specification choices", ItemsSource = choices,
             DisplayMemberPath = nameof(FamilySpecification.Label), SelectionMode = ListViewSelectionMode.Extended, MaxHeight = 350,
             IsEnabled = !readOnly };
+        AsTable(list, Column<FamilySpecification>("Specification", 1, item => item.Label));
         foreach (var choice in choices.Where(item => existing.Contains(item.SourceId!)))
             list.SelectedItems.Add(choice);
         var defaultPicker = new ComboBox { Header = "Default specification", DisplayMemberPath = nameof(FamilySpecification.Label),

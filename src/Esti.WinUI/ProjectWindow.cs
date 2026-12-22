@@ -826,7 +826,7 @@ public sealed partial class ProjectWindow : Window
         if (projectPath is not { } saved) return;
         var output = await PickSave(".estipkg", "ESTI project package", Path.GetFileNameWithoutExtension(saved));
         if (output is null) return;
-        await Task.Run(() => PortableProject.Export(workbook, saved, output));
+        await Working("Exporting the package…", () => PortableProject.Export(workbook, saved, output));
         Status.Text = $"Exported · {output}";
     });
 
@@ -837,7 +837,7 @@ public sealed partial class ProjectWindow : Window
         if (package is null) return;
         var output = await PickSave(ProjectExtension, "ESTI workbook", "Imported project");
         if (output is null) return;
-        await Task.Run(() => PortableProject.Restore(workbook, package, output));
+        await Working("Restoring the package…", () => PortableProject.Restore(workbook, package, output));
         Open(output, false);
     });
 
@@ -846,7 +846,7 @@ public sealed partial class ProjectWindow : Window
         if (projectPath is not { } saved) return;
         var output = await PickSave(".estires", "ESTI resource package", "Project resources");
         if (output is null) return;
-        DefinitionExchange.ExportResources(output, workbook.OpenReadOnly(saved).Resources);
+        await Working("Exporting resources…", () => DefinitionExchange.ExportResources(output, workbook.OpenReadOnly(saved).Resources));
         Status.Text = $"Exported · {output}";
     });
 
@@ -855,7 +855,7 @@ public sealed partial class ProjectWindow : Window
         if (readOnly || projectPath is not { } saved || project is not { } owner) return;
         var file = await PickOpen(".estires");
         if (file is null) return;
-        var definitions = DefinitionExchange.ImportResources(file);
+        var definitions = await Working("Reading resources…", () => DefinitionExchange.ImportResources(file));
         workbook.PinResources(saved, owner.Id, definitions);
         Status.Text = $"Imported {definitions.Count:N0} resource versions.";
     });

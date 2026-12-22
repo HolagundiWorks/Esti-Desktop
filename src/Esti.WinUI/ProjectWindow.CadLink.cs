@@ -134,7 +134,7 @@ public sealed partial class ProjectWindow
             .Select(row => $"{(changes.Added.Contains(row.Mark) ? "Added" : "Changed")} · {row.Mark} · {row.Work} · {row.Quantity} {row.Unit}")
             .Concat(changes.Removed.Select(mark => $"Removed · {mark}")).ToArray();
         page.Children.Add(lines.Length == 0 ? Label("No quantities differ. Applying records this push.")
-            : new ListView { Header = "Changes", MaxHeight = 360, ItemsSource = lines });
+            : AsTable(new ListView { Header = "Changes", MaxHeight = 360, ItemsSource = lines }, Column<string>("Change", 1, row => row)));
         var apply = Action("Apply changes", () =>
         {
             var estimate = workbook.ApplyCadPush(path, owner, batch);
