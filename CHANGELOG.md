@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Menus**: every app has the same File, Company and Help menus; project pages are grouped into Setup, Quantities, Estimating and Execution.
 - **Esti Admin**: a separate application for the company profile, users, clients, contractors and company backup, which ESTI and ESTI-Builder no longer edit.
 - **DXF takeoff**: load a DXF on an estimate and add lengths, areas and counts to its measurements. The CAD Kit link now points at the pushed file, and ESTI no longer opens DWG drawings.
 - Optional **sign-in** for a company, with viewer, estimator, manager and administrator roles, and **Lock**. It controls access in ESTI and does not encrypt the files.

@@ -58,25 +58,27 @@ public sealed partial class ProjectWindow
 
     private void BuildAdminMenu(string menu, IList<object> items)
     {
-        if (menu == "Help")
+        switch (menu)
         {
-            items.Add(Topic("User manual", "User manual", "F1"));
-            items.Add(Topic("Privacy", "Privacy"));
-            items.Add(Page("Support and about", "support"));
-            return;
+            case "File":
+                items.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
+                items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
+                items.Add(Command("Back up company…", null, async () => await Run(BackUpCompany)));
+                Separate(items);
+                items.Add(Command("Lock", null, async () => await Run(Lock)));
+                items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
+                items.Add(Command("Exit", "Alt+F4", Close));
+                break;
+            case "Company":
+                items.Add(Page("Company profile", CompanySection));
+                Separate(items);
+                items.Add(Page("Clients", "Clients"));
+                items.Add(Page("Contractors", "Contractors"));
+                break;
+            default:
+                items.Add(Page("Database", "home"));
+                items.Add(Page("Users and sign-in", "users"));
+                break;
         }
-        items.Add(Page("Database", "home"));
-        items.Add(Page("Company profile", CompanySection));
-        items.Add(Page("Users and sign-in", "users"));
-        items.Add(new NavigationViewItemSeparator());
-        items.Add(Page("Clients", "Clients"));
-        items.Add(Page("Contractors", "Contractors"));
-        items.Add(new NavigationViewItemSeparator());
-        items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
-        items.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
-        items.Add(Command("Lock", null, async () => await Run(Lock)));
-        items.Add(new NavigationViewItemSeparator());
-        items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
-        items.Add(Command("Exit", "Alt+F4", Close));
     }
 }

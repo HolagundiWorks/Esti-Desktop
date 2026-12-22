@@ -15,9 +15,9 @@ public sealed partial class ProjectWindow
 
     private void BuildMenus()
     {
-        foreach (var title in IsAdmin ? new[] { "Company", "Help" }
-            : IsBuilder ? ["Company", "Project", "Stores", "Rates", "Help"]
-            : ["Company", "Project", "Reference", "Help"])
+        foreach (var title in IsAdmin ? new[] { "File", "Company", "Administration", "Help" }
+            : IsBuilder ? ["File", "Company", "Project", "Stores", "Rates", "Help"]
+            : ["File", "Company", "Project", "Reference", "Help"])
             ShellMenu.Items.Add(new SelectorBarItem { Text = title, Tag = title });
 
         var settingsKey = new KeyboardAccelerator { Key = (Windows.System.VirtualKey)188, Modifiers = Windows.System.VirtualKeyModifiers.Control };
@@ -32,80 +32,115 @@ public sealed partial class ProjectWindow
         menuStates.Clear();
         menuCommands.Clear();
         var items = Sidebar.MenuItems;
-        void Separator() => items.Add(new NavigationViewItemSeparator());
+        if (menu == "Help") { AddHelpItems(items); return; }
         if (IsAdmin) { BuildAdminMenu(menu, items); return; }
-        if (IsBuilder) { BuildBuilderMenu(menu, items); return; }
         switch (menu)
         {
-            case "Company":
-                foreach (var (title, section) in new[] { ("Dashboard", "home"), ("Projects", "projects"), ("Tenders", "company-tenders"),
-                    ("Transmittals", "company-documents") }) items.Add(Page(title, section));
-                Separator();
-                items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
-                items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
-                items.Add(Command("Open project read-only…", null, () => OpenReadOnly(this, new RoutedEventArgs())));
-                Separator();
-                AddCompanyItems(items, "Clients", "Contractors");
+            case "File": AddFileItems(items); break;
+            case "Company": AddCompanyItems(items); break;
+            case "Project": AddProjectItems(items); break;
+            case "Stores":
+                foreach (var (title, section) in new[] { ("Purchase orders", "stores-orders"), ("Stock", "stores-stock"),
+                    ("Items and warehouses", "stores-items") }) items.Add(Page(title, section));
                 break;
-            case "Project":
-                items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
-                items.Add(Command("Duplicate project…", "Ctrl+Shift+S", () => DuplicateProject(this, new RoutedEventArgs()),
-                    () => HasWorkbook && !readOnly));
-                items.Add(Command("Close project", "Ctrl+W", () => CloseProject(this, new RoutedEventArgs()),
-                    () => HasWorkbook || SaveEditor is not null));
-                Separator();
-                foreach (var (title, section) in new[]
-                {
-                    ("Project dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
-                    ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
-                    ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-                    ("Estimates", "estimates"), ("Tenders and bids", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")
-                })
-                {
-                    if (section is "levels" or "estimates" or "tenders") Separator();
-                    items.Add(Page(title, section, () => HasWorkbook));
-                }
-                break;
-            case "Reference":
-                items.Add(Page("Zoning", "zoning"));
-                items.Add(Page("Branded materials", "materials"));
-                items.Add(Page("Branded works", "branded-works"));
-                items.Add(Page("Resource library", "library"));
-                items.Add(Page("IS standards", "is-standards"));
-                Separator();
-                items.Add(Page("Market rates", "market-rates"));
-                var rateCard = Group("PWD rates");
-                foreach (var (title, category) in new[] { ("Materials", "Materials"), ("Work items", "Works"), ("Notes", "Notes"),
-                    ("Labour", "Labour"), ("Hire charges", "Hire charges") })
-                    rateCard.MenuItems.Add(Page(title, $"rates:{category}"));
-                rateCard.IsExpanded = true;
-                items.Add(rateCard);
-                break;
-            case "Help":
-                items.Add(Topic("Quick start", "Quick start", "F1"));
-                items.Add(Topic("User manual", "User manual"));
-                items.Add(Topic("Keyboard shortcuts", "Keyboard shortcuts"));
-                Separator();
-                var more = Group("More help topics");
-                foreach (var topic in new[] { "Install and migrate", "Backup and recovery", "Troubleshooting", "What's new", "Privacy" })
-                    more.MenuItems.Add(Topic(topic, topic));
-                items.Add(more);
-                Separator();
-                items.Add(Page("Support and about", "support"));
-                break;
+            default: AddReferenceItems(items); break;
         }
     }
 
-    /// <summary>The company's records and commands. Its profile and users are managed in Esti Admin.</summary>
-    private void AddCompanyItems(IList<object> items, params string[] records)
+    private static void Separate(IList<object> items) => items.Add(new NavigationViewItemSeparator());
+
+    private NavigationViewItem Submenu(string title, bool expanded, params (string Title, string Section)[] pages)
     {
-        foreach (var title in records) items.Add(Page(title, title));
-        items.Add(new NavigationViewItemSeparator());
+        var group = Group(title);
+        foreach (var (name, section) in pages) group.MenuItems.Add(Page(name, section, section == "zoning" || IsReferencePage(section) ? null : () => HasWorkbook));
+        group.IsExpanded = expanded;
+        return group;
+    }
+
+    private static bool IsReferencePage(string section) => section is "materials" or "branded-works" or "is-standards"
+        || section.StartsWith("rates:", StringComparison.Ordinal);
+
+    /// <summary>Everything that opens, saves or closes, in the same order in ESTI and ESTI-Builder.</summary>
+    private void AddFileItems(IList<object> items)
+    {
+        items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
+        if (IsBuilder) items.Add(Command("Open tender…", null, async () => await Run(OpenTender)));
+        items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
+        if (!IsBuilder) items.Add(Command("Open project read-only…", null, () => OpenReadOnly(this, new RoutedEventArgs())));
+        Separate(items);
+        items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
+        if (!IsBuilder) items.Add(Command("Duplicate project…", "Ctrl+Shift+S", () => DuplicateProject(this, new RoutedEventArgs()),
+            () => HasWorkbook && !readOnly));
+        items.Add(Command("Close project", "Ctrl+W", () => CloseProject(this, new RoutedEventArgs()),
+            () => HasWorkbook || SaveEditor is not null));
+        Separate(items);
         items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
         items.Add(Command("Lock", null, async () => await Run(Lock)));
-        items.Add(new NavigationViewItemSeparator());
+        Separate(items);
         items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
         items.Add(Command("Exit", "Alt+F4", Close));
+    }
+
+    /// <summary>What runs across all projects, then the registers.</summary>
+    private void AddCompanyItems(IList<object> items)
+    {
+        items.Add(Page("Dashboard", "home"));
+        items.Add(Page("Projects", "projects"));
+        items.Add(Page("Tenders", "company-tenders"));
+        items.Add(Page("Transmittals", "company-documents"));
+        if (IsBuilder) items.Add(Page("Schedule", "company-schedule"));
+        Separate(items);
+        items.Add(Page("Clients", "Clients"));
+        if (!IsBuilder) items.Add(Page("Contractors", "Contractors"));
+    }
+
+    /// <summary>A project's modules in the order the work is done.</summary>
+    private void AddProjectItems(IList<object> items)
+    {
+        items.Add(Page("Project dashboard", "dashboard", () => HasWorkbook));
+        items.Add(Submenu("Setup", true, ("Project details", "details"), ("Project zoning", "project-zoning"), ("Building and levels", "levels")));
+        items.Add(Submenu("Quantities", false, ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
+            ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes")));
+        items.Add(Submenu("Estimating", false, ("Estimates", "estimates"), ("Tenders and bids", "tenders"),
+            ("Agreement schedule", "agreement")));
+        items.Add(Submenu("Execution", false, IsBuilder
+            ? [("Schedule", "schedule"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]
+            : [("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]));
+    }
+
+    /// <summary>Rates first, then catalogues and regulations.</summary>
+    private void AddReferenceItems(IList<object> items)
+    {
+        if (IsBuilder) items.Add(Page("My rate lists", "my-rates"));
+        var rateCard = Group("PWD rates");
+        foreach (var (title, category) in new[] { ("Materials", "Materials"), ("Work items", "Works"), ("Notes", "Notes"),
+            ("Labour", "Labour"), ("Hire charges", "Hire charges") })
+            rateCard.MenuItems.Add(Page(title, $"rates:{category}"));
+        rateCard.IsExpanded = true;
+        items.Add(rateCard);
+        items.Add(Page("Market rates", "market-rates"));
+        items.Add(Page("Resource library", "library"));
+        Separate(items);
+        if (IsBuilder) { items.Add(Page("IS standards", "is-standards")); return; }
+        items.Add(Submenu("Catalogues", false, ("Branded materials", "materials"), ("Branded works", "branded-works")));
+        items.Add(Submenu("Regulations", true, ("Zoning", "zoning"), ("IS standards", "is-standards")));
+    }
+
+    private void AddHelpItems(IList<object> items)
+    {
+        if (IsBuilder) items.Add(Topic("ESTI-Builder guide", "ESTI-Builder guide", "F1"));
+        else if (!IsAdmin) items.Add(Topic("Quick start", "Quick start", "F1"));
+        if (!IsBuilder)
+        {
+            items.Add(Topic("User manual", "User manual", IsAdmin ? "F1" : null));
+            items.Add(Topic("Keyboard shortcuts", "Keyboard shortcuts"));
+        }
+        Separate(items);
+        var more = Group("More help topics");
+        foreach (var topic in new[] { "Install and migrate", "Backup and recovery", "Troubleshooting", "What's new", "Privacy" })
+            more.MenuItems.Add(Topic(topic, topic));
+        items.Add(more);
+        items.Add(Page("Support and about", "support"));
     }
 
     // Items inside a group carry their icon where one is listed.
@@ -123,7 +158,8 @@ public sealed partial class ProjectWindow
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
-        ["More help topics"] = "information", ["Database"] = "catalog", ["Support and about"] = "information"
+        ["More help topics"] = "information", ["Back up company…"] = "save", ["Setup"] = "information", ["Quantities"] = "ruler",
+        ["Estimating"] = "calculator", ["Execution"] = "receipt", ["Catalogues"] = "catalog", ["Regulations"] = "book", ["Database"] = "catalog", ["Support and about"] = "information"
     };
 
     private static NavigationViewItem Group(string text) => new()
@@ -167,9 +203,10 @@ public sealed partial class ProjectWindow
         if (busy) { SetSidebarSelection(activeSection); return; }
         ShowMenu(menu);
         RefreshMenus();
+        // File is a list of commands, so choosing it opens no page.
         var first = menu switch
         {
-            "Company" => "home", "Project" => HasWorkbook ? "dashboard" : "projects", "Stores" => "stores-orders", "Rates" => "my-rates",
+            "File" => null, "Administration" => "home", "Company" => IsAdmin ? CompanySection : "home", "Project" => HasWorkbook ? "dashboard" : "projects", "Stores" => "stores-orders", "Rates" => "my-rates",
             "Reference" => "zoning", _ => "support"
         };
         if (first is not null) await NavigateToSection(first);
@@ -180,12 +217,15 @@ public sealed partial class ProjectWindow
         var menu = section switch
         {
             "home" or "projects" or "company-tenders" or "company-documents" or "company-schedule" or "Company settings" or "Clients" or "Contractors"
-                or "settings" or "users" => "Company",
+                => "Company",
+            "settings" => "File",
+            "users" => "Administration",
             "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "market-rates" or "rate-card-unavailable" => "Reference",
             "support" => "Help",
             _ when section.StartsWith("stores-", StringComparison.Ordinal) => "Stores",
             _ => HasWorkbook && ProjectTab(section) is not null ? "Project" : "Company"
         };
+        if (IsAdmin && section == "home") menu = "Administration";
         if (IsBuilder && (section == "my-rates" || menu == "Reference" && section != "zoning")) menu = "Rates";
         var tag = section switch
         {
