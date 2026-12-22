@@ -107,6 +107,7 @@ public sealed partial class ProjectWindow
         sorReference?.Close();
         signedInUser = null;
         officePassword = "";
+        onlinePassword = "";
         ShowHome();
         await SignInOrExit();
     }

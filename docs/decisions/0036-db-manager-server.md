@@ -15,7 +15,7 @@ PCs write to it over a network folder. The office also wants to connect an onlin
   Each request carries the user's name and password.
 - A user checks a project out, works on a local copy and checks it in. One holder at a time; the previous file is backed up.
 - ESTI-Builder does not connect to an engineer's office server, which would give a contractor the office's projects.
-- The online database is connected only from the DB Manager. It is not built yet, and its API needs its own decision.
+- The office connects to an online database only from the DB Manager ([ADR 0037](0037-online-link.md)).
 
 ## Consequences
 

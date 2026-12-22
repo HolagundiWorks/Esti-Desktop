@@ -286,6 +286,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "users") ShowUsers();
             else if (section == "office-server") ShowOfficeServer();
             else if (section == "office-projects") ShowOfficeProjects();
+            else if (section == "online") ShowOnline();
             else if (section == "home") ShowHome();
             else if (section == "company-tenders") ShowCompanyTenders();
             else if (section == "company-documents") ShowCompanyDocuments();

@@ -111,6 +111,17 @@ A company opens without a password until you turn sign-in on under **Company →
 
 Sign-in does not encrypt the files: anyone who can read the company folder can still read them, so also protect the Windows account and disk. If every password is lost, someone with access to the folder can delete `company.db`. That turns sign-in off and clears check-outs and activity; projects are not affected.
 
+## Sending documents online
+
+In **ESTI DB Manager → Online link** you can pass tender packages, bids, additional work files and PDF or Excel documents to and from contractors through your own Supabase project.
+
+1. Create a Supabase project. Turn off new user sign-ups, then add a user for your office and one for each contractor.
+2. In the DB Manager, enter your office email on **Online link**, choose **Save setup script…** and run that file in the project's SQL editor.
+3. Enter the project web address, publishable key, email and password, and choose **Connect**. Never enter the secret key.
+4. Give each contractor the web address, publishable key and their own password. They use **Company → Online link** in ESTI-Builder.
+
+**Choose and send…** uploads one file; **Save…** downloads one, which you then open as usual. A contractor sees only their own documents. Documents stay online until the office removes them.
+
 ## Working with several PCs
 
 Install **ESTI DB Manager** on one office PC and keep it running. It holds the company, its users and its projects.

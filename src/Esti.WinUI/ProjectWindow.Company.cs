@@ -82,6 +82,7 @@ public sealed partial class ProjectWindow
         sorReference?.Close();
         StopSharing();
         officePassword = "";
+        onlinePassword = "";
         LoadCompany(folder);
         Directory.CreateDirectory(DataFolder());
         File.WriteAllText(LastCompanyFile, company.Folder);

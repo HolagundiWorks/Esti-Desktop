@@ -27,6 +27,7 @@ public sealed partial class ProjectWindow
     private void BuildServerMenu(IList<object> items)
     {
         items.Add(Page("Server", "office-server"));
+        items.Add(Page("Online link", "online"));
         items.Add(Page("Users and sign-in", "users"));
         items.Add(Command("Lock", null, async () => await Run(Lock)));
         items.Add(new NavigationViewItemSeparator());
