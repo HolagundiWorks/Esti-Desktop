@@ -16,7 +16,8 @@ The company pages show projects, tenders and documents. Work on site also needs 
 - A purchase order is edited only while it is a draft. It is then ordered, received in parts or in full, or cancelled before
   anything is received.
 - Quantities and rates are decimals, amounts follow the money rounding rule, and prices are in rupees.
-- Both editions have the same tools.
+- These are site and purchasing activities, so only ESTI-Builder offers them. ESTI keeps estimating, tenders, agreements,
+  bills and transmittals. The shared code keeps any tasks already in a project file.
 
 ## Consequences
 

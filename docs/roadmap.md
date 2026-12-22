@@ -221,6 +221,8 @@ See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration cons
 
 ## Site management and materials
 
+ESTI-Builder only.
+
 | Item | Status | Work |
 | --- | --- | --- |
 | S1 Tasks and schedule | Done | Tasks, dependencies, critical path, progress and late work, per project and across the company. |

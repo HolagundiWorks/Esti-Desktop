@@ -58,19 +58,6 @@ Choose **Company → Projects → Open as read-only** to inspect project details
 
 If another save holds the workbook lock, retry when it finishes. If ESTI reports that a record changed, reopen the workbook and review the current values before reapplying your changes.
 
-## Schedule
-
-In a project, **Project → Schedule** holds the tasks. **New task** takes a name, who is responsible, a duration in calendar days (0 for a milestone), an optional **Not before** date, progress and the tasks it follows. ESTI works out start and finish dates from the project start date, the float of each task and the critical path, and draws a timeline. The first task sets the start date to that day; **Set start date** changes it. **Company → Schedule** lists unfinished tasks across all projects, with those that are late.
-
-## Stores
-
-The **Stores** tab holds the company's materials, shared by its projects.
-
-1. **Items and warehouses** — add each stock item with its code, unit and reorder level, and each warehouse.
-2. **Purchase orders** — **New order** takes the supplier, an optional project code and the items with quantities and rates. **Save draft**, then **Place order**. Open a placed order to **Receive** all or part of it into a warehouse. An order can be cancelled until something is received.
-3. **Stock** — shows what each warehouse holds and every movement. **Issue…** sends material to work, **Transfer…** moves it between warehouses and **Adjust…** records a counted quantity with its reason. Items at or below their reorder level are marked **Reorder**.
-
-Movements are never edited or deleted; correct a mistake with an adjustment. Stores are kept in `stores.sqlite` in the company folder; include that folder in your backups.
 ## Companies and projects
 
 A company is a folder. ESTI starts with the one it has always used and reopens the company you used last. **New company…** sets one up in a folder you choose; **Open company…** switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.

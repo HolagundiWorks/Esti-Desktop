@@ -16,7 +16,7 @@ public sealed partial class ProjectWindow
     private void BuildMenus()
     {
         foreach (var title in IsBuilder ? new[] { "Company", "Project", "Stores", "Rates", "Help" }
-            : ["Company", "Project", "Stores", "Reference", "Help"])
+            : ["Company", "Project", "Reference", "Help"])
             ShellMenu.Items.Add(new SelectorBarItem { Text = title, Tag = title });
 
         var settingsKey = new KeyboardAccelerator { Key = (Windows.System.VirtualKey)188, Modifiers = Windows.System.VirtualKeyModifiers.Control };
@@ -37,7 +37,7 @@ public sealed partial class ProjectWindow
         {
             case "Company":
                 foreach (var (title, section) in new[] { ("Dashboard", "home"), ("Projects", "projects"), ("Tenders", "company-tenders"),
-                    ("Transmittals", "company-documents"), ("Schedule", "company-schedule") }) items.Add(Page(title, section));
+                    ("Transmittals", "company-documents") }) items.Add(Page(title, section));
                 Separator();
                 items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
                 items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
@@ -63,15 +63,12 @@ public sealed partial class ProjectWindow
                     ("Project dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
                     ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
                     ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-                    ("Estimates", "estimates"), ("Tenders and bids", "tenders"), ("Schedule", "schedule"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
+                    ("Estimates", "estimates"), ("Tenders and bids", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
                 })
                 {
                     if (section is "levels" or "estimates" or "tenders") Separator();
                     items.Add(Page(title, section, () => HasWorkbook));
                 }
-                break;
-            case "Stores":
-                AddStoresMenu(items);
                 break;
             case "Reference":
                 items.Add(Page("Zoning", "zoning"));
@@ -100,12 +97,6 @@ public sealed partial class ProjectWindow
                 items.Add(Page("Support and about", "support"));
                 break;
         }
-    }
-
-    private void AddStoresMenu(IList<object> items)
-    {
-        foreach (var (title, section) in new[] { ("Purchase orders", "stores-orders"), ("Stock", "stores-stock"),
-            ("Items and warehouses", "stores-items") }) items.Add(Page(title, section));
     }
 
     // Items inside a group (rate card categories, further help topics) carry no icon.

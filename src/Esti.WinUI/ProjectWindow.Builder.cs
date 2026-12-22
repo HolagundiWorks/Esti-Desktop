@@ -265,7 +265,8 @@ public sealed partial class ProjectWindow
                     items.Add(Page(title, section, () => HasWorkbook));
                 break;
             case "Stores":
-                AddStoresMenu(items);
+                foreach (var (title, section) in new[] { ("Purchase orders", "stores-orders"), ("Stock", "stores-stock"),
+                    ("Items and warehouses", "stores-items") }) items.Add(Page(title, section));
                 break;
             case "Rates":
                 items.Add(Page("My rate lists", "my-rates"));

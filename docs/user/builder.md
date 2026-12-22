@@ -33,12 +33,19 @@ ESTI-Builder opens your company: its profile, clients, rate lists and projects. 
 **New company…** works with another company. A new project has your company as its contractor. Each project has details,
 levels, scope, measured elements, room finishes, estimates, **Agreement schedule** (your agreed rates, which you can fill
 from your rate list and freeze), **RA bills** priced at that contract, and **Transmittals**.
-## Schedule and stores
+## Schedule
 
-**Project > Schedule** plans a job's tasks with start and finish dates, the critical path and a timeline; **Company > Schedule**
-shows unfinished and late work across jobs. The **Stores** tab keeps stock items, warehouses, purchase orders and stock.
-Both work as described in the [user manual](manual.md#schedule).
+In a project, **Project → Schedule** holds the tasks. **New task** takes a name, who is responsible, a duration in calendar days (0 for a milestone), an optional **Not before** date, progress and the tasks it follows. ESTI works out start and finish dates from the project start date, the float of each task and the critical path, and draws a timeline. The first task sets the start date to that day; **Set start date** changes it. **Company → Schedule** lists unfinished tasks across all projects, with those that are late.
 
+## Purchase orders, warehouses and stock
+
+The **Stores** tab holds the company's materials, shared by its projects.
+
+1. **Items and warehouses** — add each stock item with its code, unit and reorder level, and each warehouse.
+2. **Purchase orders** — **New order** takes the supplier, an optional project code and the items with quantities and rates. **Save draft**, then **Place order**. Open a placed order to **Receive** all or part of it into a warehouse. An order can be cancelled until something is received.
+3. **Stock** — shows what each warehouse holds and every movement. **Issue…** sends material to work, **Transfer…** moves it between warehouses and **Adjust…** records a counted quantity with its reason. Items at or below their reorder level are marked **Reorder**.
+
+Movements are never edited or deleted; correct a mistake with an adjustment. Stores are kept in `stores.sqlite` in the company folder; include that folder in your backups.
 ## Dashboard
 
 **Company > Dashboard** shows tenders to price, bids awaiting a result, value won, bills and transmittals to follow up, and
