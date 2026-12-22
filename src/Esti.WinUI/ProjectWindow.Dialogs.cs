@@ -11,15 +11,19 @@ public sealed partial class ProjectWindow
     {
         if (dialogOpen) return ContentDialogResult.None;
         dialog.XamlRoot ??= ShellRoot.XamlRoot;
-        var body = dialog.Content is null ? null : new ScrollViewer
+        // The content leaves the dialog before the scroller takes it. An element held by both at once ends the process
+        // with a stowed exception when the dialog closes.
+        var content = dialog.Content;
+        dialog.Content = null;
+        var body = content is null ? null : new ScrollViewer
         {
-            Content = dialog.Content,
+            Content = content,
             VerticalScrollMode = ScrollMode.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollMode = ScrollMode.Disabled,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         };
-        if (body is not null) dialog.Content = body;
+        dialog.Content = body;
         dialog.FontFamily = CarbonDesktop.Font;
         dialog.FontSize = CarbonDesktop.BodySize;
         if (dialog.PrimaryButtonText is "Remove" or "Discard" or "Delete")
