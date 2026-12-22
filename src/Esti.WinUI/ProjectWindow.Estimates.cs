@@ -389,6 +389,7 @@ public sealed partial class ProjectWindow
             var approver = AddText(page, "Approved by", owner.Details.Profile.CheckedBy);
             page.Children.Add(Action("Approve revision", async () =>
             {
+                RequireRole(UserRole.Manager, "approve an estimate");
                 var dialog = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Freeze the saved estimate revision?",
                     PrimaryButtonText = "Approve", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
                 if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;

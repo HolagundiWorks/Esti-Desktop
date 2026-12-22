@@ -11,7 +11,8 @@ A company folder holds client data that not everyone using the computer should o
 
 - Sign-in is off until a company creates its first administrator, and works offline.
 - Users are kept in `company.db`, the company's SQLite database, with salted PBKDF2-SHA256 password hashes (600,000 iterations).
-- Administrators add and remove users. Anyone signed in can change their password or lock the company.
+- Each user is a viewer, estimator, manager or administrator; ESTI checks the role before the command it guards.
+- Administrators add and remove users and set roles. Anyone signed in can change their password or lock the company.
 
 ## Consequences
 

@@ -9,8 +9,18 @@ public sealed record SharedProject(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("number")] string Number,
     [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("revision")] int Revision,
     [property: JsonPropertyName("held_by")] string? HeldBy,
     [property: JsonPropertyName("held_on")] string? HeldOn);
+
+/// <summary>A staff member listed in the database, by email and role.</summary>
+public sealed record StaffMember(
+    [property: JsonPropertyName("email")] string Email,
+    [property: JsonPropertyName("role")] string Role)
+{
+    [JsonIgnore]
+    public UserRole? Level => Enum.TryParse<UserRole>(Role, ignoreCase: true, out var level) ? level : null;
+}
 
 /// <summary>
 /// Shared projects and the staff who may use them. The database enforces one holder at a time, so two PCs cannot
@@ -21,15 +31,18 @@ public sealed partial class OnlineLink
     private const string Projects = "rest/v1/esti_project";
     private const string StaffTable = "rest/v1/esti_staff";
 
-    /// <summary>True after sign-in for the office and for the people it lists as staff.</summary>
-    public bool IsStaff { get; private set; }
+    /// <summary>Set by sign-in. Null for a contractor, who only exchanges documents.</summary>
+    public UserRole? Role { get; private set; }
+    public bool IsStaff => Role is not null;
+    public bool CanEdit => Role >= UserRole.Estimator;
+    public bool CanManage => Role >= UserRole.Manager;
 
     public string User => email;
 
     public async Task<IReadOnlyList<SharedProject>> SharedProjects()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get,
-            new Uri(address, $"{Projects}?select=id,number,name,held_by,held_on&order=number.asc&limit=1000"));
+            new Uri(address, $"{Projects}?select=id,number,name,revision,held_by,held_on&order=number.asc&limit=1000"));
         using var reply = await Send(request);
         try { return reply.RootElement.Deserialize<SharedProject[]>() ?? []; }
         catch (JsonException error) { throw new InvalidOperationException("The database answered in an unexpected form. Run the current setup script.", error); }
@@ -46,45 +59,67 @@ public sealed partial class OnlineLink
         using var reply = await Send(request);
     }
 
-    /// <summary>Takes the project, unless someone else holds it, and returns its file.</summary>
-    public async Task<byte[]> CheckOut(string id)
+    /// <summary>Takes the project, unless someone else holds it, and returns its file and revision.</summary>
+    public async Task<(byte[] Content, int Revision)> CheckOut(string id)
     {
         var free = Uri.EscapeDataString($"(held_by.is.null,held_by.eq.\"{email}\")");
-        var row = await Change($"id=eq.{Uri.EscapeDataString(id)}&or={free}&select=content",
+        var row = await Change($"id=eq.{Uri.EscapeDataString(id)}&or={free}&select=content,revision",
             new { held_by = email, held_on = Environment.MachineName })
             ?? throw new InvalidOperationException("Someone else has that project checked out.");
-        try { return Convert.FromBase64String(row.GetProperty("content").GetString() ?? ""); }
-        catch (FormatException error) { throw new InvalidDataException("That project is damaged in the database.", error); }
+        return File_(row);
     }
 
-    public async Task CheckIn(string id, string number, string name, byte[] content)
+    /// <summary>The project as it is now, to read. It is not checked out.</summary>
+    public async Task<(byte[] Content, int Revision)> Read(string id)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            new Uri(address, $"{Projects}?select=content,revision&id=eq.{Uri.EscapeDataString(id)}"));
+        using var reply = await Send(request);
+        return reply.RootElement.GetArrayLength() == 0 ? throw new InvalidOperationException("That project is no longer shared.")
+            : File_(reply.RootElement[0]);
+    }
+
+    /// <param name="revision">The revision this copy was taken from. An older one is refused.</param>
+    public async Task CheckIn(string id, string number, string name, byte[] content, int revision)
     {
         Require(content);
-        _ = await Change($"{Held(id)}&select=id",
-            new { number, name, content = Convert.ToBase64String(content), held_by = (string?)null, held_on = (string?)null })
-            ?? throw new InvalidOperationException("You do not have this project checked out.");
+        _ = await Change($"{Held(id)}&revision=eq.{revision}&select=id", new
+            {
+                number, name, content = Convert.ToBase64String(content), revision = revision + 1,
+                held_by = (string?)null, held_on = (string?)null
+            })
+            ?? throw new InvalidOperationException("Not checked in: the shared project changed since you took this copy, or you no "
+                + "longer hold it. Your copy is kept. Release it, check out again and repeat your changes.");
+    }
+
+    private static (byte[] Content, int Revision) File_(JsonElement row)
+    {
+        try { return (Convert.FromBase64String(row.GetProperty("content").GetString() ?? ""), row.GetProperty("revision").GetInt32()); }
+        catch (FormatException error) { throw new InvalidDataException("That project is damaged in the database.", error); }
     }
 
     /// <summary>Frees a project without changing it. The office may free anyone's.</summary>
     public async Task Release(string id)
     {
-        var filter = IsOffice ? $"id=eq.{Uri.EscapeDataString(id)}" : Held(id);
+        var filter = CanManage ? $"id=eq.{Uri.EscapeDataString(id)}" : Held(id);
         _ = await Change($"{filter}&select=id", new { held_by = (string?)null, held_on = (string?)null })
             ?? throw new InvalidOperationException("You do not have this project checked out.");
     }
 
-    public async Task<IReadOnlyList<string>> Staff()
+    public async Task<IReadOnlyList<StaffMember>> Staff()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(address, $"{StaffTable}?select=email&order=email.asc"));
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(address, $"{StaffTable}?select=email,role&order=email.asc"));
         using var reply = await Send(request);
-        return reply.RootElement.EnumerateArray().Select(row => row.GetProperty("email").GetString() ?? "").ToArray();
+        return reply.RootElement.Deserialize<StaffMember[]>() ?? [];
     }
 
-    public async Task AddStaff(string person)
+    /// <summary>Adds a staff member, or changes the role of one already listed.</summary>
+    public async Task SetStaff(string person, UserRole role)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(address, StaffTable))
-            { Content = JsonContent.Create(new { email = Email(person) }) };
-        request.Headers.Add("Prefer", "return=minimal");
+        if (role == UserRole.Administrator) throw new ArgumentException("The setup script names the administrator.");
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(address, $"{StaffTable}?on_conflict=email"))
+            { Content = JsonContent.Create(new { email = Email(person), role = role.ToString().ToLowerInvariant() }) };
+        request.Headers.Add("Prefer", "resolution=merge-duplicates,return=minimal");
         using var reply = await Send(request);
     }
 

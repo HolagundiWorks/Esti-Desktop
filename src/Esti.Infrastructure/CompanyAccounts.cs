@@ -4,9 +4,10 @@ using Dapper;
 namespace Esti.Infrastructure;
 
 /// <summary>A person who may open a company. Only a salted PBKDF2 hash of the password is kept.</summary>
-public sealed record CompanyUser(string Name, bool Administrator, string Salt, string Hash, int Iterations)
+public sealed record CompanyUser(string Name, UserRole Role, string Salt, string Hash, int Iterations)
 {
-    public CompanyUser() : this("", false, "", "", 0) { }
+    public CompanyUser() : this("", UserRole.Viewer, "", "", 0) { }
+    public bool Administrator => Role == UserRole.Administrator;
 }
 
 /// <summary>
@@ -24,7 +25,7 @@ public sealed class CompanyAccounts(string companyFolder)
     public bool Required => Users().Count > 0;
 
     public IReadOnlyList<CompanyUser> Users() => database.Read<IReadOnlyList<CompanyUser>>(db => db.Query<CompanyUser>(
-        "SELECT name AS Name, administrator AS Administrator, salt AS Salt, hash AS Hash, iterations AS Iterations FROM user ORDER BY rowid")
+        "SELECT name AS Name, role AS Role, salt AS Salt, hash AS Hash, iterations AS Iterations FROM user ORDER BY rowid")
         .ToArray(), []);
 
     public CompanyUser? SignIn(string name, string password)
@@ -35,14 +36,14 @@ public sealed class CompanyAccounts(string companyFolder)
     }
 
     /// <summary>Adds a user. The first one must be an administrator, and turns sign-in on.</summary>
-    public void Add(string name, string password, bool administrator)
+    public void Add(string name, string password, UserRole role)
     {
         var users = Users().ToList();
         name = name.Trim();
         if (name.Length is 0 or > 80) throw new ArgumentException("Enter a user name of up to 80 characters.");
         if (Find(users, name) is not null) throw new ArgumentException("That user name is already used.");
         if (users.Count >= MaximumUsers) throw new ArgumentException($"Keep up to {MaximumUsers} users.");
-        users.Add(Create(name, password, administrator || users.Count == 0));
+        users.Add(Create(name, password, users.Count == 0 ? UserRole.Administrator : role));
         Write(users);
     }
 
@@ -50,7 +51,16 @@ public sealed class CompanyAccounts(string companyFolder)
     {
         var users = Users().ToList();
         var user = Find(users, name) ?? throw new InvalidOperationException("That user no longer exists.");
-        users[users.IndexOf(user)] = Create(user.Name, password, user.Administrator);
+        users[users.IndexOf(user)] = Create(user.Name, password, user.Role);
+        Write(users);
+    }
+
+    public void SetRole(string name, UserRole role)
+    {
+        var users = Users().ToList();
+        var user = Find(users, name) ?? throw new InvalidOperationException("That user no longer exists.");
+        if (role != UserRole.Administrator) KeepAnAdministrator(users, user);
+        users[users.IndexOf(user)] = user with { Role = role };
         Write(users);
     }
 
@@ -58,13 +68,18 @@ public sealed class CompanyAccounts(string companyFolder)
     {
         var users = Users().ToList();
         var user = Find(users, name) ?? throw new InvalidOperationException("That user no longer exists.");
-        if (user.Administrator && users.Count(item => item.Administrator) == 1)
-            throw new InvalidOperationException("Keep at least one administrator, or turn sign-in off.");
+        KeepAnAdministrator(users, user);
         users.Remove(user);
         Write(users);
     }
 
     public void TurnOff() => database.Write((db, transaction) => db.Execute("DELETE FROM user", transaction: transaction));
+
+    private static void KeepAnAdministrator(IEnumerable<CompanyUser> users, CompanyUser leaving)
+    {
+        if (leaving.Administrator && users.Count(item => item.Administrator) == 1)
+            throw new InvalidOperationException("Keep at least one administrator, or turn sign-in off.");
+    }
 
     private static CompanyUser? Find(IEnumerable<CompanyUser> users, string name) =>
         users.FirstOrDefault(user => user.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -72,17 +87,18 @@ public sealed class CompanyAccounts(string companyFolder)
     private static byte[] Derive(string password, byte[] salt, int iterations) =>
         Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, 32);
 
-    private static CompanyUser Create(string name, string password, bool administrator)
+    private static CompanyUser Create(string name, string password, UserRole role)
     {
         if (password.Length is < MinimumPassword or > 200)
             throw new ArgumentException($"Use a password of at least {MinimumPassword} characters.");
         var salt = RandomNumberGenerator.GetBytes(16);
-        return new(name, administrator, Convert.ToBase64String(salt), Convert.ToBase64String(Derive(password, salt, Iterations)), Iterations);
+        return new(name, role, Convert.ToBase64String(salt), Convert.ToBase64String(Derive(password, salt, Iterations)), Iterations);
     }
 
     private void Write(IReadOnlyList<CompanyUser> users) => database.Write((db, transaction) =>
     {
         db.Execute("DELETE FROM user", transaction: transaction);
-        db.Execute("INSERT INTO user VALUES(@Name, @Administrator, @Salt, @Hash, @Iterations)", users, transaction);
+        db.Execute("INSERT INTO user VALUES(@Name, @Role, @Salt, @Hash, @Iterations)",
+            users.Select(user => new { user.Name, Role = user.Role.ToString(), user.Salt, user.Hash, user.Iterations }), transaction);
     });
 }

@@ -13,7 +13,7 @@ public sealed class SharedProjectTests
             var path = request.RequestUri!.AbsolutePath;
             if (request.Method == HttpMethod.Patch) seen.Add(Uri.UnescapeDataString(request.RequestUri.Query));
             var body = path.StartsWith("/auth/", StringComparison.Ordinal) ? "{\"access_token\":\"t\",\"user\":{\"app_metadata\":{}}}"
-                : path.EndsWith("esti_staff", StringComparison.Ordinal) ? "[{\"email\":\"staff@example.test\"}]"
+                : path.EndsWith("esti_staff", StringComparison.Ordinal) ? "[{\"email\":\"staff@example.test\",\"role\":\"estimator\"}]"
                 : changed;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
         }
@@ -31,13 +31,15 @@ public sealed class SharedProjectTests
     public async Task CheckOutTakesOnlyAFreeOrOwnProjectAndCheckInNeedsTheHolder()
     {
         var seen = new List<string>();
-        var link = await Link(seen, "[{\"content\":\"AQID\"}]");
-        Assert.True(link.IsStaff);
-        Assert.False(link.IsOffice);
-        Assert.Equal(new byte[] { 1, 2, 3 }, await link.CheckOut("p1"));
-        await link.CheckIn("p1", "P-1", "Synthetic hall", [4]);
+        var link = await Link(seen, "[{\"content\":\"AQID\",\"revision\":3}]");
+        Assert.Equal(UserRole.Estimator, link.Role);
+        Assert.True(link.CanEdit);
+        Assert.False(link.CanManage);
+        var (content, revision) = await link.CheckOut("p1");
+        Assert.Equal(new byte[] { 1, 2, 3 }, content);
+        await link.CheckIn("p1", "P-1", "Synthetic hall", [4], revision);
         Assert.Contains("or=(held_by.is.null,held_by.eq.\"staff@example.test\")", seen[0]);
-        Assert.Contains("id=eq.p1&held_by=eq.staff@example.test", seen[1]);
+        Assert.Contains("id=eq.p1&held_by=eq.staff@example.test&revision=eq.3", seen[1]);
     }
 
     [Fact]
@@ -45,7 +47,7 @@ public sealed class SharedProjectTests
     {
         var link = await Link([], "[]");
         await Assert.ThrowsAsync<InvalidOperationException>(() => link.CheckOut("p1"));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => link.CheckIn("p1", "P-1", "Synthetic hall", [4]));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => link.CheckIn("p1", "P-1", "Synthetic hall", [4], 1));
         await Assert.ThrowsAsync<InvalidOperationException>(() => link.Release("p1"));
     }
 

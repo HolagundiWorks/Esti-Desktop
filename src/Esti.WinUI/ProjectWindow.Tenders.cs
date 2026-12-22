@@ -151,6 +151,7 @@ public sealed partial class ProjectWindow
             award.Children.Add(Label("Their rates become a draft agreement schedule for you to check and freeze."));
             award.Children.Add(Actions(Action("Set up agreement", () =>
             {
+                RequireRole(UserRole.Manager, "award a tender");
                 Award(tender, tender.Bids.First(bid => bid.Bidder == (string)winner.SelectedItem));
                 return Task.CompletedTask;
             })));

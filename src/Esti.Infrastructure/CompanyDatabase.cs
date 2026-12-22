@@ -49,7 +49,7 @@ public sealed class CompanyDatabase(string companyFolder)
             if (version > SchemaVersion) throw new InvalidDataException($"{FileName} was made by a newer version of ESTI.");
             if (version < SchemaVersion)
                 db.Execute($"""
-                    CREATE TABLE IF NOT EXISTS user (name TEXT PRIMARY KEY COLLATE NOCASE, administrator INTEGER NOT NULL,
+                    CREATE TABLE IF NOT EXISTS user (name TEXT PRIMARY KEY COLLATE NOCASE, role TEXT NOT NULL,
                         salt TEXT NOT NULL, hash TEXT NOT NULL, iterations INTEGER NOT NULL) STRICT;
                     PRAGMA user_version = {SchemaVersion};
                     """);

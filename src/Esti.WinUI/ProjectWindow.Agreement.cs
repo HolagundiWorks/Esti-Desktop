@@ -253,6 +253,7 @@ public sealed partial class ProjectWindow
         SetFormActions(Action("Save draft", SaveEditor),
             Action("Freeze agreement", async () =>
             {
+                RequireRole(UserRole.Manager, "freeze an agreement");
                 var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Freeze these agreement rates?",
                     PrimaryButtonText = "Freeze", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
                 if (await ShowDialogAsync(confirm) == ContentDialogResult.Primary) await Save(true);

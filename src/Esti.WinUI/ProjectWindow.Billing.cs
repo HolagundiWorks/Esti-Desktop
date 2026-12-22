@@ -1,3 +1,4 @@
+using Esti.Infrastructure;
 using System.Globalization;
 using Esti.Domain;
 using Microsoft.UI.Xaml;
@@ -217,6 +218,7 @@ public sealed partial class ProjectWindow
             confirmation.Children.Add(Actions(cancel, confirm));
             prepare = Action("Finalise bill", () =>
             {
+                RequireRole(UserRole.Manager, "finalise a bill");
                 if (billTabs is not null) billTabs.SelectedIndex = 0;
                 if (!CheckRequiredName(certifier, "Enter the certifier before finalising the bill.")) return Task.CompletedTask;
                 confirmation.Visibility = Visibility.Visible;

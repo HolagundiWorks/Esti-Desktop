@@ -11,6 +11,17 @@ public sealed partial class ProjectWindow
     private CompanyUser? signedInUser;
     private int failedSignIns;
 
+    // Without sign-in whoever uses the PC may do everything.
+    private UserRole LocalRole => signedInUser?.Role ?? UserRole.Administrator;
+
+    private void RequireRole(UserRole least, string action)
+    {
+        if (LocalRole < least)
+            throw new InvalidOperationException($"You are signed in as {LocalRole}. Only {(least == UserRole.Estimator ? "an estimator" : "a manager")} or above can {action}.");
+    }
+
+    private static readonly string[] RoleNames = ["Viewer", "Estimator", "Manager", "Administrator"];
+
     private void ShowShell(bool visible) =>
         ShellMenu.Visibility = Sidebar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
 
@@ -106,7 +117,7 @@ public sealed partial class ProjectWindow
         hasPendingEdit = null;
         sorReference?.Close();
         signedInUser = null;
-        onlinePassword = "";
+        onlinePasswords.Clear();
         ShowHome();
         await SignInOrExit();
     }
@@ -136,7 +147,7 @@ public sealed partial class ProjectWindow
             var (name, password, again) = NewUser(first);
             first.Children.Add(Actions(Action("Create administrator", () =>
             {
-                accounts.Add(name.Text, Matching(password, again), administrator: true);
+                accounts.Add(name.Text, Matching(password, again), UserRole.Administrator);
                 signedInUser = accounts.Users()[0];
                 ShowUsers();
                 ReportStatus("Sign-in is on. Keep the password safe: it cannot be read back.");
@@ -147,7 +158,7 @@ public sealed partial class ProjectWindow
         }
         if (signedInUser is not { } current) return;
 
-        var own = WorkspaceSection($"Signed in as {current.Name}");
+        var own = WorkspaceSection($"Signed in as {current.Name}, {current.Role}");
         var ownFields = FormFields(own);
         var changed = new PasswordBox { Header = "New password" };
         var changedAgain = new PasswordBox { Header = "New password again" };
@@ -167,10 +178,20 @@ public sealed partial class ProjectWindow
         var list = new ListView { ItemsSource = accounts.Users(), MaxHeight = 260 };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, "Users");
         AsTable(list, Column<CompanyUser>("User name", 3, user => user.Name),
-            Column<CompanyUser>("Role", 1, user => user.Administrator ? "Administrator" : "User"));
+            Column<CompanyUser>("Role", 1, user => user.Role.ToString()));
         others.Children.Add(list);
         CompanyUser Selected() => list.SelectedItem as CompanyUser ?? throw new ArgumentException("Select a user.");
-        others.Children.Add(Actions(Action("Remove user", () =>
+        var newRole = new ComboBox { Header = "Role for the selected user", ItemsSource = RoleNames, SelectedIndex = 1, MinWidth = 220 };
+        others.Children.Add(newRole);
+        others.Children.Add(Actions(Action("Change role", () =>
+        {
+            var user = Selected();
+            if (user.Name == current.Name) throw new InvalidOperationException("Another administrator changes your role.");
+            accounts.SetRole(user.Name, (UserRole)newRole.SelectedIndex);
+            ShowUsers();
+            ReportStatus($"{user.Name} is now {(UserRole)newRole.SelectedIndex}.");
+            return Task.CompletedTask;
+        }), Action("Remove user", () =>
         {
             var user = Selected();
             if (user.Name == current.Name) throw new InvalidOperationException("You cannot remove yourself.");
@@ -194,11 +215,13 @@ public sealed partial class ProjectWindow
 
         var add = WorkspaceSection("Add a user");
         var (newName, newPassword, newAgain) = NewUser(add);
-        var administrator = new CheckBox { Content = "Administrator: can add and remove users" };
-        add.Children.Add(administrator);
+        var role = new ComboBox { Header = "Role", ItemsSource = RoleNames, SelectedIndex = 1, MinWidth = 220 };
+        add.Children.Add(role);
+        add.Children.Add(Label("Viewer: reads only. Estimator: creates and edits projects. Manager: also approves, and changes the company "
+            + "profile, clients and contractors. Administrator: also manages users."));
         add.Children.Add(Actions(Action("Add user", () =>
         {
-            accounts.Add(newName.Text, Matching(newPassword, newAgain), administrator.IsChecked == true);
+            accounts.Add(newName.Text, Matching(newPassword, newAgain), (UserRole)role.SelectedIndex);
             ShowUsers();
             ReportStatus("User added. To reset a forgotten password, remove the user and add them again.");
             return Task.CompletedTask;

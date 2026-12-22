@@ -14,10 +14,11 @@ connector application made this hard to set up and follow.
   machine name or a private network address.
 - Each person signs in with their own database user and the publishable key; secret keys are refused and passwords are not
   written to disk.
-- Row security separates the office, its listed staff and contractors. Staff share projects; a contractor reads and adds only
-  their own documents.
-- A shared project is one file, checked out by one holder. A database trigger refuses a change by anyone else and keeps the
-  previous version.
+- Row security enforces four roles: administrator (named by the setup script), manager, estimator and viewer. Staff share
+  projects, managers exchange documents, and a contractor reads and adds only their own.
+- A shared project is one file, checked out by one holder. A database trigger refuses a change by anyone else, or from an
+  earlier revision, and keeps the previous version.
+- An application may save several connections.
 
 ## Consequences
 

@@ -62,4 +62,4 @@ transmittals across projects. Set a tender to Won or Lost on **Tenders and bids*
 list** leaves the project file as it is.
 ## Connector
 
-If the engineer's office uses a connected database, open **Company → Connector**, enter the web address, publishable key, email and password it gave you and choose **Connect**. **Save…** downloads a document from the office and **Choose and send…** sends one back. To share your own projects between your staff, set up your own database as the [user manual](manual.md#connector) describes; the application connects to one database at a time.
+If the engineer's office uses a connected database, open **Company → Connector**, name the connection and enter the web address, publishable key, email and password it gave you and choose **Connect**. **Save…** downloads a document from the office and **Choose and send…** sends one back. To share your own projects between your staff, set up your own database as the [user manual](manual.md#connector) describes. Save one connection for each database and switch between them on the page.

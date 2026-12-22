@@ -13,53 +13,96 @@ namespace Esti.WinUI;
 public sealed partial class ProjectWindow
 {
     private static readonly HttpClient OnlineHttp = new() { Timeout = TimeSpan.FromMinutes(3) };
-    // Kept only while the application runs.
-    private string onlinePassword = "";
+    // Passwords are kept only while the application runs.
+    private readonly Dictionary<string, string> onlinePasswords = new(StringComparer.OrdinalIgnoreCase);
+    private string onlineSelected = "";
 
-    private sealed record OnlineConnection(string Url, string Key, string Email);
+    private sealed record OnlineConnection(string Name, string Url, string Key, string Email);
     private sealed record OnlineRow(OnlineDocument Document, string Who, string Sent);
 
+    private const string NewConnection = "\n";
     private string OnlineFile => Path.Combine(company.Folder, "online-link.json");
     private string CheckedOutPath(string projectId) => Path.Combine(company.Folder, "Checked out",
         string.Concat(projectId.Split(Path.GetInvalidFileNameChars())) + ".esti");
 
-    private OnlineConnection SavedOnline()
+    private List<OnlineConnection> SavedConnections()
     {
-        var none = new OnlineConnection("", "", "");
-        try { return File.Exists(OnlineFile) ? JsonSerializer.Deserialize<OnlineConnection>(File.ReadAllText(OnlineFile)) ?? none : none; }
-        catch (JsonException) { return none; }
+        try
+        {
+            return File.Exists(OnlineFile)
+                ? JsonSerializer.Deserialize<List<OnlineConnection>>(File.ReadAllText(OnlineFile))?.Where(item => item?.Name is { Length: > 0 }).ToList() ?? []
+                : [];
+        }
+        // A damaged file only means the details are typed again.
+        catch (JsonException) { return []; }
     }
 
     private void ShowOnline(OnlineLink? link = null, IReadOnlyList<OnlineDocument>? documents = null,
-        IReadOnlyList<SharedProject>? projects = null, IReadOnlyList<string>? staff = null)
+        IReadOnlyList<SharedProject>? projects = null, IReadOnlyList<StaffMember>? staff = null)
     {
         var page = Show("online", "Connector", showProjectTabs: false);
         page.Children.Add(Label("Connect to a Supabase database, online or on a PC in your office, to share projects with your staff and "
             + "pass documents between the office and contractors. ESTI keeps working without it."));
-        var saved = SavedOnline();
+        var connections = SavedConnections();
+        var saved = connections.FirstOrDefault(item => item.Name == onlineSelected) ?? (onlineSelected == NewConnection ? null : connections.FirstOrDefault())
+            ?? new OnlineConnection("", "", "", "");
         var connection = WorkspaceSection("Database");
+        if (connections.Count > 0)
+        {
+            var choice = new ComboBox { Header = "Saved connection", MinWidth = 260,
+                ItemsSource = connections.Select(item => item.Name).ToArray(), SelectedItem = saved.Name.Length > 0 ? saved.Name : null };
+            choice.SelectionChanged += (_, _) =>
+            {
+                if (choice.SelectedItem is not string name || name == saved.Name) return;
+                onlineSelected = name;
+                ShowOnline();
+            };
+            connection.Children.Add(choice);
+        }
         var fields = FormFields(connection);
+        var title = AddText(fields, "Connection name", saved.Name);
         var url = AddText(fields, "Database web address", saved.Url);
         var key = AddText(fields, "Publishable key", saved.Key);
         var email = AddText(fields, "Your database email", saved.Email);
-        var password = new PasswordBox { Header = "Database password", Password = onlinePassword };
+        var password = new PasswordBox { Header = "Database password", Password = onlinePasswords.GetValueOrDefault(saved.Name, "") };
         fields.Children.Add(password);
 
         async Task Refresh(OnlineLink signed, string status)
         {
-            var found = await signed.Documents();
+            var found = signed.Role is null || signed.CanManage ? await signed.Documents() : [];
             ShowOnline(signed, found, signed.IsStaff ? await signed.SharedProjects() : null, signed.IsOffice ? await signed.Staff() : null);
             ReportStatus(status);
         }
-        connection.Children.Add(Actions(Action("Connect", async () =>
+        void Save(IEnumerable<OnlineConnection> all) => File.WriteAllText(OnlineFile, JsonSerializer.Serialize(all));
+        var connect = Action("Connect", async () =>
         {
+            var name = title.Text.Trim();
+            if (name.Length == 0) throw new ArgumentException("Name the connection, such as your office or the engineer you work for.");
             var next = new OnlineLink(OnlineHttp, url.Text, key.Text, email.Text, password.Password);
             await next.SignIn();
             // Saved only once it works, so a key refused as secret never reaches the disk.
-            File.WriteAllText(OnlineFile, JsonSerializer.Serialize(new OnlineConnection(url.Text.Trim(), key.Text.Trim(), email.Text.Trim())));
-            onlinePassword = password.Password;
-            await Refresh(next, "Connected.");
-        }, true)));
+            Save(SavedConnections().Where(item => !item.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                .Append(new(name, url.Text.Trim(), key.Text.Trim(), email.Text.Trim())));
+            onlineSelected = name;
+            onlinePasswords[name] = password.Password;
+            await Refresh(next, next.Role is { } role ? $"Connected to {name} as {role}." : $"Connected to {name} to exchange documents.");
+        }, true);
+        connection.Children.Add(connections.Count == 0 ? Actions(connect) : Actions(connect,
+            Action("New connection", () =>
+            {
+                onlineSelected = NewConnection;
+                ShowOnline();
+                return Task.CompletedTask;
+            }),
+            Action("Remove connection", () =>
+            {
+                Save(connections.Where(item => item.Name != saved.Name));
+                onlinePasswords.Remove(saved.Name);
+                onlineSelected = "";
+                ShowOnline();
+                ReportStatus($"{saved.Name} removed. Nothing in the database changed.");
+                return Task.CompletedTask;
+            })));
         page.Children.Add(connection);
 
         // Whoever sets up the database is its office; others are given the details.
@@ -83,10 +126,12 @@ public sealed partial class ProjectWindow
         if (projects is not null) page.Children.Add(SharedProjectsSection(link, projects, Refresh));
         if (staff is not null) page.Children.Add(StaffSection(link, staff, Refresh));
 
+        // Estimators and viewers do not exchange documents.
+        if (link.Role is not null && !link.CanManage) return;
         var online = WorkspaceSection("Documents online");
         var rows = documents.Select(item => new OnlineRow(item,
-            item.FromOffice == link.IsOffice ? link.IsOffice ? $"Sent to {item.Party}" : "Sent by you"
-                : link.IsOffice ? $"From {item.Party}" : "From the office",
+            item.FromOffice == link.CanManage ? link.CanManage ? $"Sent to {item.Party}" : "Sent by you"
+                : link.CanManage ? $"From {item.Party}" : "From the office",
             item.SentAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm"))).ToArray();
         ListView? list = null;
         if (rows.Length == 0) online.Children.Add(Label("Nothing has been sent yet."));
@@ -109,7 +154,7 @@ public sealed partial class ProjectWindow
                     ReportStatus($"Saved {file}");
                 })
             };
-            if (link.IsOffice) buttons.Add(Action("Remove", async () =>
+            if (link.CanManage) buttons.Add(Action("Remove", async () =>
             {
                 var chosen = Selected().Document;
                 if (await ShowDialogAsync(new ContentDialog
@@ -125,7 +170,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(online);
 
         var send = WorkspaceSection("Send a document");
-        var contractor = link.IsOffice ? AddText(FormFields(send), "Contractor's online email", "") : null;
+        var contractor = link.CanManage ? AddText(FormFields(send), "Contractor's online email", "") : null;
         send.Children.Add(Actions(Action("Choose and send…", async () =>
         {
             var picker = new FileOpenPicker(AppWindow.Id);
@@ -137,7 +182,7 @@ public sealed partial class ProjectWindow
             var to = contractor?.Text;
             if (await ShowDialogAsync(new ContentDialog
             {
-                Title = $"Send {name}?", Content = link.IsOffice ? $"{to} will be able to download it." : "The office will be able to download it.",
+                Title = $"Send {name}?", Content = link.CanManage ? $"{to} will be able to download it." : "The office will be able to download it.",
                 PrimaryButtonText = "Send", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close
             }) != ContentDialogResult.Primary) return;
             await link.Upload(to, name, await File.ReadAllBytesAsync(picked.Path));

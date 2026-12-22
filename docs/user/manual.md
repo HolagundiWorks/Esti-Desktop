@@ -107,7 +107,16 @@ In a draft estimate or agreement, open **Add from market rates**. Rates quoted p
 
 ## Sign-in
 
-A company opens without a password until you turn sign-in on under **Company → Users and sign-in** by creating an administrator. Administrators add and remove users; **Lock** closes the company until someone signs in again.
+A company opens without a password until you turn sign-in on under **Company → Users and sign-in** by creating an administrator. Administrators add users, change roles and remove users; **Lock** closes the company until someone signs in again.
+
+| Role | Can |
+| --- | --- |
+| Viewer | Open projects read-only. |
+| Estimator | Also create and edit projects, and record stock. |
+| Manager | Also approve estimates, freeze agreements, finalise bills, award tenders, record client decisions, place purchase orders and change the company profile, clients and contractors. |
+| Administrator | Also manage users. |
+
+Roles guard ESTI's commands, not the files.
 
 Sign-in does not encrypt the files: anyone who can read the company folder can still read them, so also protect the Windows account and disk. If every password is lost, someone with access to the folder can delete `company.db`. That turns sign-in off; projects are not affected.
 
@@ -125,16 +134,28 @@ The **Company → Connector** page in ESTI and ESTI-Builder links the applicatio
 1. Turn off new user sign-ups, then add a user for yourself and for each staff member and contractor.
 2. On **Connector**, enter your email, choose **Save setup script…** and run that file in the SQL editor.
 3. Enter the web address, publishable key, email and password, and choose **Connect**. Never enter the secret key.
-4. Under **Staff**, add the email of each staff member. Do not add contractors.
+4. Under **Staff**, add the email and role of each staff member. Do not add contractors.
 5. Give each person the web address, publishable key and their own password.
+
+The database enforces these roles:
+
+| Role | Shared projects | Documents | Staff list |
+| --- | --- | --- | --- |
+| Viewer | Read a copy | No | See |
+| Estimator | Also check out and in | No | See |
+| Manager | Also release others' check-outs | All | See |
+| Administrator (named by the setup script) | As a manager | All | Change |
+| Contractor (not listed) | No | Own only | No |
 
 ### Share projects
 
-**Share a project…** puts a copy of a project file in the database. From then on **Check out** a project to work on it and **Check in** to send it back; **Open my copy** reopens it. Only the holder can change it. The office can **Release** a project whose holder cannot check it in. The database keeps earlier versions in the `esti_project_history` table. A project file can be up to 20 MB.
+**Share a project…** puts a copy of a project file in the database. From then on **Check out** a project to work on it and **Check in** to send it back; **Open my copy** reopens it. Only the holder can change it, and a copy older than the shared project is refused. A manager can **Release** a project whose holder cannot check it in. A viewer uses **Open read-only**. The database keeps earlier versions in the `esti_project_history` table. A project file can be up to 20 MB.
 
 ### Send documents
 
-**Choose and send…** uploads one tender package, bid, additional work file, PDF or Excel file; **Save…** downloads one, which you then open as usual. A contractor sees only their own documents. Documents stay until the office removes them.
+Managers, the administrator and contractors exchange documents. **Choose and send…** uploads one tender package, bid, additional work file, PDF or Excel file; **Save…** downloads one, which you then open as usual. A contractor sees only their own documents. Documents stay until a manager removes them.
+
+You can save several connections, each with its own name, and switch between them on the **Connector** page.
 
 ## Companies and projects
 

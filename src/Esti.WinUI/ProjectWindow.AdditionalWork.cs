@@ -301,6 +301,7 @@ public sealed partial class ProjectWindow
             // The decision is on what was checked and saved, so unsaved changes to the items must be checked first.
             Task Decide(bool approve)
             {
+                RequireRole(UserRole.Manager, "record the client's decision");
                 if (dirty) throw new InvalidOperationException("Complete the check again after changing items.");
                 var value = existing!.Decide(approve, clientName!.Text, clientDate!.Text, clientReference!.Text);
                 Done(value, $"{value.Reference} {value.Status.ToString().ToLowerInvariant()}. Export the decision for the contractor.");

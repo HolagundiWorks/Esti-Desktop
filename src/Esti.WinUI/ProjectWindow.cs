@@ -347,7 +347,7 @@ public sealed partial class ProjectWindow : Window
         var snapshot = workbook.OpenReadOnly(file);
         if (recent is not null && snapshot.Project.Id != recent.ProjectId)
             throw new InvalidDataException("The selected file belongs to a different project.");
-        var fileReadOnly = inspection || File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly);
+        var fileReadOnly = inspection || LocalRole == UserRole.Viewer || File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly);
         var checkpointFailed = false;
         if (!fileReadOnly && !recoveryCaptured.Contains(Path.GetFullPath(file)))
         {
@@ -378,6 +378,7 @@ public sealed partial class ProjectWindow : Window
 
     private async Task CreateProject()
     {
+        RequireRole(UserRole.Estimator, "create projects");
         if (!await CanLeave()) return;
         var details = new ProjectDetails("", "", "", "");
         // A builder is the contractor on their own projects.

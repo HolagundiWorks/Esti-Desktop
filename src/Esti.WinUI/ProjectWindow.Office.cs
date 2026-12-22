@@ -216,6 +216,7 @@ public sealed partial class ProjectWindow
             if (!CheckRequiredName(nameBox!, "Enter a name.")) return Task.CompletedTask;
             var updated = Read().Validated();
             var entity = kind == OfficeKind.Client ? NumberedEntity.Client : NumberedEntity.Contractor;
+            RequireRole(UserRole.Manager, "change company records");
             office.Update(current =>
             {
                 if (company)
@@ -282,6 +283,7 @@ public sealed partial class ProjectWindow
             var current = office.Read();
             if (!current.EngineerDetails().SequenceEqual(engineers))
                 throw new InvalidOperationException("The engineer list changed. Reopen the company profile.");
+            RequireRole(UserRole.Manager, "change company records");
             office.Save(current.WithEngineers(engineers.Where(item => item != engineer)));
             ShowOffice(CompanySection);
             Status.Text = $"Removed {engineer.Name}.";
@@ -338,6 +340,7 @@ public sealed partial class ProjectWindow
             var index = record is null ? -1 : list.IndexOf(record);
             if (index < 0) list.Add(updated);
             else list[index] = updated;
+            RequireRole(UserRole.Manager, "change company records");
             office.Save(current.WithEngineers(list));
             ShowOffice(CompanySection);
             Status.Text = $"Saved {updated.Name}.";

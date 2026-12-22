@@ -63,6 +63,7 @@ public sealed partial class ProjectWindow
         var reorder = AddText(itemFields, "Reorder level", "0");
         itemSection.Children.Add(Actions(Action("Add item", () =>
         {
+            RequireRole(UserRole.Estimator, "change stores records");
             Stores.AddItem(code.Text, name.Text, unit.Text, ParseNumber(reorder.Text, "the reorder level"));
             ShowStoreLists();
             ReportStatus("Item added.");
@@ -83,6 +84,7 @@ public sealed partial class ProjectWindow
         var location = AddText(warehouseFields, "Location", "");
         warehouseSection.Children.Add(Actions(Action("Add warehouse", () =>
         {
+            RequireRole(UserRole.Estimator, "change stores records");
             Stores.AddWarehouse(warehouse.Text, location.Text);
             ShowStoreLists();
             ReportStatus("Warehouse added.");
@@ -168,6 +170,7 @@ public sealed partial class ProjectWindow
             var warehouse = Chosen(from, "a warehouse");
             var stockItem = Chosen(item, "an item");
             var amount = ParseNumber(quantity.Text, "the quantity");
+            RequireRole(UserRole.Estimator, "change stores records");
             if (to is not null) Stores.Transfer(warehouse, Chosen(to, "the warehouse to move to"), stockItem, amount, date.Text.Trim(), note.Text);
             else if (target is not null) Stores.Issue(warehouse, stockItem, amount, date.Text.Trim(), (target.SelectedItem as Choice)?.Id ?? "", note.Text);
             else Stores.Adjust(warehouse, stockItem, amount, date.Text.Trim(), note.Text);
@@ -298,6 +301,7 @@ public sealed partial class ProjectWindow
 
         PurchaseOrder Store()
         {
+            RequireRole(UserRole.Estimator, "change stores records");
             var saved = Stores.SaveDraft(new(existing?.Id ?? "", existing?.Number ?? 0, date.Text.Trim(), supplier.Text,
                 (target.SelectedItem as Choice)?.Id ?? "", "Draft", existing?.Version ?? 0, lines.ToArray()));
             hasPendingEdit = null;
@@ -313,6 +317,7 @@ public sealed partial class ProjectWindow
         Task Place()
         {
             var saved = Store();
+            RequireRole(UserRole.Manager, "place or cancel a purchase order");
             Stores.PlaceOrder(saved.Id, saved.Version);
             ShowOrder(saved.Id);
             ReportStatus($"{saved.Reference} is ordered. Receive items here as they arrive.");
@@ -336,6 +341,7 @@ public sealed partial class ProjectWindow
             PrimaryButtonText = "Cancel order", CloseButtonText = "Keep order", DefaultButton = ContentDialogButton.Close
         };
         if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+        RequireRole(UserRole.Manager, "place or cancel a purchase order");
         Stores.CancelOrder(order.Id, order.Version);
         hasPendingEdit = null;
         ShowOrders();
@@ -381,6 +387,7 @@ public sealed partial class ProjectWindow
                 };
                 section.Children.Add(Actions(Action("Receive", () =>
                 {
+                    RequireRole(UserRole.Estimator, "change stores records");
                     Stores.Receive(order.Id, order.Version, Chosen(item, "an item"), ParseNumber(quantity.Text, "the quantity"),
                         Chosen(warehouse, "a warehouse"), date.Text.Trim(), note.Text);
                     ShowOrder(order.Id);
