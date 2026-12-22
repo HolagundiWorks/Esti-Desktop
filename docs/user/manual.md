@@ -73,7 +73,7 @@ ESTI opens editors and workspaces inside its main window. Choose **Back** or pre
 2. Select **Save project** or press Ctrl+S. Choose a new `.esti` file. ESTI refuses to replace an existing file when creating a project.
 3. Use **Open project** or Ctrl+O to reopen a workbook. An older schema 1 workbook is backed up in the same folder before conversion. Keep the resulting `.estibak` file if you need the earlier version.
 4. Open **Project details** in the project workspace and choose **Edit project details**. Save or cancel to return to the read-only view. If another copy was saved first, reopen the workbook before applying your changes again.
-5. Choose **Project → Close project** or press Ctrl+W. If project details have unsaved changes, choose **No** to keep editing or **Yes** to discard them.
+5. Choose **File → Close project** or press Ctrl+W. If project details have unsaved changes, choose **No** to keep editing or **Yes** to discard them.
 
 ## Inspect a workbook read-only
 
@@ -147,7 +147,7 @@ Sign-in does not encrypt the files: anyone who can read the company folder can s
 
 A company is a folder. ESTI starts with the one it has always used and reopens the company you used last. **New company…** in Esti Admin sets one up in a folder you choose; **Open company…** switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.
 
-Choose **Project → Duplicate project…** or press **Ctrl+Shift+S** to create and open an independent copy, which joins the company. A company folder is for one person at a time; do not open it from two computers together.
+Choose **File → Duplicate project…** or press **Ctrl+Shift+S** to create and open an independent copy, which joins the company. A company folder is for one person at a time; do not open it from two computers together.
 
 ## Work with estimates
 
