@@ -33,7 +33,8 @@ public sealed partial class ProjectWindow
                 var specification = sources.FirstOrDefault(source => source.Id == item.SpecificationSourceId)?.Label
                     ?? "Saved specification unavailable";
                 var quantity = results.TryGetValue(item, out var value)
-                    ? $"Gross {value.Gross} · Deduction {value.Deductions} · Net {value.Net} m²" : "Quantity unavailable";
+                    ? $"Gross {value.Gross} · Deduction {value.Deductions} · Net {value.Net} m²" +
+                        (value.Reveals > 0 ? $" · Reveals {value.Reveals} m²" : "") : "Quantity unavailable";
                 return new FinishRow(item, $"Face {item.Face} · {item.Layer} · {specification} · {quantity} · {item.MeasurementSource}");
             }).ToArray() };
         page.Children.Add(list);
@@ -54,7 +55,15 @@ public sealed partial class ProjectWindow
             finish.Children.Add(spec);
             measurement.Children.Add(basis);
             var reference = AddText(measurement, "Finish measurement source", "");
+            var reveal = AddText(measurement, "Reveal depth (m, blank for none)", "");
+            var sill = new CheckBox { Content = "Include the sill in reveals" };
+            measurement.Children.Add(sill);
+            var hasOpenings = wall.WallOpenings is { Count: > 0 };
+            reveal.IsEnabled = sill.IsEnabled = hasOpenings;
+            if (!hasOpenings) measurement.Children.Add(Label("Schedule positioned openings on this wall to measure reveals."));
             var dirty = false;
+            sill.Click += (_, _) => dirty = true;
+            reveal.TextChanged += (_, _) => dirty = true;
             foreach (var field in new[] { face, layer, basis, spec }) field.SelectionChanged += (_, _) => dirty = true;
             reference.TextChanged += (_, _) => dirty = true;
             hasPendingEdit = () => dirty;
@@ -63,6 +72,11 @@ public sealed partial class ProjectWindow
                 if (face.SelectedItem is not WallFace side || layer.SelectedItem is not FinishLayer finishLayer ||
                     basis.SelectedItem is not FinishBasisChoice rule || spec.SelectedItem is not FinishSource specification)
                     throw new ArgumentException("Select a face, layer, deduction basis and area-based specification.");
+                decimal? depth = null;
+                if (!string.IsNullOrWhiteSpace(reveal.Text))
+                    depth = decimal.TryParse(reveal.Text.Trim(), System.Globalization.NumberStyles.AllowDecimalPoint,
+                        System.Globalization.CultureInfo.CurrentCulture, out var metres) ? metres
+                        : throw new ArgumentException("Enter the reveal depth in metres, or leave it blank.");
                 var previous = current.FirstOrDefault(item => item.Face == side && item.Layer == finishLayer);
                 if (previous is not null)
                 {
@@ -71,7 +85,8 @@ public sealed partial class ProjectWindow
                     if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
                 }
                 Save(current.Where(item => item != previous).Append(
-                    new WallFinish(side, finishLayer, rule.Value, specification.Id, reference.Text.Trim())).ToArray());
+                    new WallFinish(side, finishLayer, rule.Value, specification.Id, reference.Text.Trim())
+                        { RevealDepthMetres = depth, RevealsIncludeSill = depth is not null && sill.IsChecked == true }).ToArray());
             };
             var remove = Action("Remove selected finish", async () =>
             {
@@ -94,6 +109,7 @@ public sealed partial class ProjectWindow
         void Save(IReadOnlyList<WallFinish> finishes)
         {
             var updated = wall with { Finishes = finishes };
+            WallFinishQuantities.Validate(updated);
             project = workbook.Save(path, owner with { Details = owner.Details with
                 { Profile = profile with { MeasuredElements = profile.MeasuredElements!.Select(item =>
                     item.Id == wall.Id ? updated : item).ToArray() } } });

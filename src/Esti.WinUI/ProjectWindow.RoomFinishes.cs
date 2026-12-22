@@ -8,6 +8,7 @@ public sealed partial class ProjectWindow
 {
     private sealed record RoomLocation(string Building, string Level, string Label);
     private sealed record RoomFinishRow(RoomFinish Item, string Label);
+    private sealed record RoomLayerRow(RoomFinishLayer Layer, string Label);
 
     private void ShowRoomFinishes()
     {
@@ -22,7 +23,8 @@ public sealed partial class ProjectWindow
         }
         var list = new ListView { Header = "Floor and ceiling finishes", DisplayMemberPath = nameof(RoomFinishRow.Label), MaxHeight = 330,
             ItemsSource = (profile.RoomFinishes ?? []).Select(item => new RoomFinishRow(item,
-                $"{item.Room} · {item.Surface} · Gross {item.GrossArea} · Excluded {item.ExcludedArea} · Net {item.NetArea} m²")).ToArray() };
+                $"{item.Room} · {item.Surface} · Gross {item.GrossArea} · Excluded {item.ExcludedArea} · Net {item.NetArea} m²" +
+                (item.Layers is { Count: > 0 } added ? $" · also {string.Join(", ", added.Select(layer => layer.Name))}" : ""))).ToArray() };
         page.Children.Add(list);
         if (!readOnly)
         {
@@ -63,7 +65,42 @@ public sealed partial class ProjectWindow
         var gross = AddText(areas, "Gross measured area (m²)", current?.GrossArea.ToString(CultureInfo.CurrentCulture) ?? "");
         var excluded = AddText(areas, "Measured exclusions (m²)", current?.ExcludedArea.ToString(CultureInfo.CurrentCulture) ?? "0");
         var source = AddText(measures, "Room measurement source", current?.Source ?? "");
+        var layering = WorkspaceSection("Further layers over the same area");
+        page.Children.Add(layering);
+        var layers = (current?.Layers ?? []).ToList();
+        var layerList = new ListView { Header = "Added layers", DisplayMemberPath = nameof(RoomLayerRow.Label), MaxHeight = 160 };
+        var layerFields = FormFields(layering);
+        var layerName = AddText(layerFields, "Layer name", "");
+        var layerSpec = new ComboBox { Header = "Layer specification", ItemsSource = specifications, DisplayMemberPath = nameof(FinishSource.Label), MinWidth = 260 };
+        layerFields.Children.Add(layerSpec);
+        layering.Children.Add(layerList);
         var dirty = false;
+        void ShowLayers() => layerList.ItemsSource = layers.Select(layer => new RoomLayerRow(layer,
+            $"{layer.Name} · {specifications.FirstOrDefault(item => item.Id == layer.SpecificationSourceId)?.Label ?? "Saved specification unavailable"}")).ToArray();
+        ShowLayers();
+        layering.Children.Add(Actions(
+            Action("Add layer", () =>
+            {
+                if (string.IsNullOrWhiteSpace(layerName.Text) || layerSpec.SelectedItem is not FinishSource chosen)
+                    throw new ArgumentException("Enter a layer name and choose its specification.");
+                if (layers.Any(layer => layer.Name.Equals(layerName.Text.Trim(), StringComparison.OrdinalIgnoreCase)))
+                    throw new ArgumentException("This room finish already has a layer with that name.");
+                if (layers.Count >= RoomFinish.MaximumLayers)
+                    throw new ArgumentException($"A room finish may have up to {RoomFinish.MaximumLayers} further layers.");
+                layers.Add(new(Guid.NewGuid().ToString("N"), layerName.Text.Trim(), chosen.Id));
+                layerName.Text = "";
+                dirty = true;
+                ShowLayers();
+                return Task.CompletedTask;
+            }),
+            Action("Remove selected layer", () =>
+            {
+                if (layerList.SelectedItem is not RoomLayerRow row) throw new ArgumentException("Select a layer to remove.");
+                layers.Remove(row.Layer);
+                dirty = true;
+                ShowLayers();
+                return Task.CompletedTask;
+            })));
         foreach (var field in new[] { room, gross, excluded, source }) field.TextChanged += (_, _) => dirty = true;
         foreach (var picker in new[] { location, surface, specification }) picker.SelectionChanged += (_, _) => dirty = true;
         hasPendingEdit = () => dirty;
@@ -73,7 +110,9 @@ public sealed partial class ProjectWindow
                 specification.SelectedItem is not FinishSource spec)
                 throw new ArgumentException("Select a location, surface and area-based specification.");
             var finish = new RoomFinish(current?.Id ?? Guid.NewGuid().ToString("N"), room.Text.Trim(), place.Building,
-                place.Level, kind, Number(gross), Number(excluded), spec.Id, source.Text.Trim());
+                place.Level, kind, Number(gross), Number(excluded), spec.Id, source.Text.Trim())
+                { Layers = layers.Count == 0 ? null : layers.ToArray() };
+            if (!string.IsNullOrWhiteSpace(layerName.Text)) throw new ArgumentException("Choose Add layer to keep the typed layer, or clear its name.");
             var updated = (profile.RoomFinishes ?? []).Where(item => item.Id != finish.Id).Append(finish).ToArray();
             project = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile with { RoomFinishes = updated } } });
             ShowRoomFinishes();

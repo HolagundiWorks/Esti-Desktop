@@ -46,6 +46,11 @@ public static class ElementEstimateDraft
                 Add(element.BuildingId, element.BaseLevelId, finish.ActivityId, $"{element.Name} · Face {finish.Finish.Face} · {finish.Finish.Layer}", finish.Net, "m²",
                     finish.Finish.SpecificationSourceId, $"{finish.Finish.MeasurementSource} · {finish.Finish.Basis} · " +
                     $"Gross {Metric(finish.Gross)}; deductions {Metric(finish.Deductions)} m²", element.LengthEvidence ?? element.CountEvidence);
+            foreach (var finish in WallFinishQuantities.Calculate(element, geometry).Where(item => item.Reveals > 0))
+                Add(element.BuildingId, element.BaseLevelId, $"{finish.ActivityId}:reveals",
+                    $"{element.Name} · Face {finish.Finish.Face} · {finish.Finish.Layer} reveals", finish.Reveals, "m²",
+                    finish.Finish.SpecificationSourceId, $"{finish.Finish.MeasurementSource} · Depth {Metric(finish.Finish.RevealDepthMetres!.Value)} m · " +
+                    (finish.Finish.RevealsIncludeSill ? "jambs, head and sill" : "jambs and head"), element.LengthEvidence ?? element.CountEvidence);
             foreach (var bar in ReinforcementTakeoff.Calculate(element))
                 Add(element.BuildingId, element.BaseLevelId, bar.ActivityId, $"{element.Name} · Bar {bar.Bar.Mark}", bar.TotalMassKg, "kg", null,
                     $"{bar.ApprovedReference} · {bar.TotalCount} × {Metric(bar.Bar.CuttingLengthMetres)} m × {Metric(bar.Bar.UnitMassKgPerMetre)} kg/m",
@@ -53,8 +58,14 @@ public static class ElementEstimateDraft
         }
         if (enabled.Contains("finishes"))
             foreach (var finish in profile.RoomFinishes ?? [])
+            {
                 Add(finish.BuildingId, finish.LevelId, $"{finish.Id}:room-finish", $"{finish.Room} · {finish.Surface}", finish.NetArea, "m²",
                     finish.SpecificationSourceId, $"{finish.Source} · Gross {Metric(finish.GrossArea)}; excluded {Metric(finish.ExcludedArea)} m²");
+                foreach (var layer in finish.Layers ?? [])
+                    Add(finish.BuildingId, finish.LevelId, $"{finish.Id}:room-finish:{layer.Id}", $"{finish.Room} · {finish.Surface} · {layer.Name}",
+                        finish.NetArea, "m²", layer.SpecificationSourceId,
+                        $"{finish.Source} · Gross {Metric(finish.GrossArea)}; excluded {Metric(finish.ExcludedArea)} m²");
+            }
         if (items.Count == 0) throw new ArgumentException("Save measurements for at least one enabled element or room finish.");
         if (decisions is { Count: > 0 })
         {

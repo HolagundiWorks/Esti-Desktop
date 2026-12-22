@@ -221,6 +221,37 @@ public sealed class MeasuredElementTests
     }
 
     [Fact]
+    public void RoomFinishLayersAreBilledSeparatelyOverTheSameNetArea()
+    {
+        var finish = new RoomFinish("room", "Room 1", "house", "base", RoomFinishSurface.Floor, 15m, 1m, "tile", "Room schedule")
+            { Layers = [new("screed", "Screed", "bed"), new("wp", "Waterproofing", "seal")] };
+        var profile = new ProjectProfile { BuildingSetup = Buildings(), RoomFinishes = [finish],
+            ElementSetup = new("fixture", 1, [new("finishes", true, null)]) };
+        var details = new ProjectDetails("P", "Fixture", "", "") { Profile = profile };
+        var draft = ElementEstimateDraft.Build(new Project("P", details.Validated(), 1));
+        Assert.Equal(3, draft.Items.Length);
+        Assert.All(draft.Items, item => Assert.Equal(14m, MeasurementCalculator.Calculate(item).Net));
+        Assert.Equal(3, draft.Items.Select(item => item.ElementActivityId).Distinct().Count());
+        Assert.Throws<ArgumentException>(() => RoomFinish.Validate(
+            [finish with { Layers = [new("a", "Screed", "bed"), new("b", "screed ", "bed")] }], Buildings()));
+        Assert.Throws<ArgumentException>(() => RoomFinish.Validate([finish with { Layers = [new("a", "Screed", "")] }], Buildings()));
+    }
+
+    [Fact]
+    public void RevealsCoverJambsAndHeadAndTheSillOnlyOnRequest()
+    {
+        var door = new WallOpening("D1", "Door", 1m, 0m, .9m, 2.1m, "Fixture opening");
+        var finish = new WallFinish(WallFace.A, FinishLayer.Plaster, FinishAreaBasis.GrossFace, "finish", "Fixture")
+            { RevealDepthMetres = .23m };
+        var wall = Wall with { OpeningArea = 0, WallOpenings = [door], Finishes = [finish] };
+        decimal Reveals(MeasuredElement host) => Assert.Single(WallFinishQuantities.Calculate(host,
+            MeasuredElementQuantities.Calculate(host, Buildings(), null))).Reveals;
+        Assert.Equal(1.173m, Reveals(wall));
+        Assert.Equal(1.38m, Reveals(wall with { Finishes = [finish with { RevealsIncludeSill = true }] }));
+        Assert.Throws<ArgumentException>(() => WallFinishQuantities.Validate(wall with { Finishes = [finish with { RevealDepthMetres = .3m }] }));
+        Assert.Throws<ArgumentException>(() => WallFinishQuantities.Validate(wall with { WallOpenings = null }));
+    }
+    [Fact]
     public void WallFinishUsesItsOwnDeductionBasisAndRejectsDuplicateLayer()
     {
         var plaster = new WallFinish(WallFace.A, FinishLayer.Plaster, FinishAreaBasis.DeductAllMeasuredOpenings, "finish", "Fixture");
