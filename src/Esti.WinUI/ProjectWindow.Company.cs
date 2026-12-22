@@ -91,7 +91,7 @@ public sealed partial class ProjectWindow
         ResumeSharing();
         Directory.CreateDirectory(DataFolder());
         File.WriteAllText(LastCompanyFile, company.Folder);
-        Status.Text = $"Company · {company.Folder}";
+        Status.Text = "Ready";
         ShowHome();
     }
 

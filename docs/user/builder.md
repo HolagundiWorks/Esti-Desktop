@@ -37,8 +37,8 @@ The **project code** is the one ESTI gave the project, so you and the issuer mea
 ## Company and projects
 
 ESTI-Builder opens your company: its profile, clients, rate lists and projects. New projects are saved in
-`Documents\ESTI-Builder Projects`; **Add existing project…** brings in one from elsewhere, and **Open company…** or
-**Open company…** works with another company, made in Esti Admin. A new project has your company as its contractor. Each project has details,
+`Documents\ESTI-Builder Projects`; **Add existing project…** brings in one from elsewhere.
+The company name at the bottom of the side panel opens another company, made in Esti Admin. A new project has your company as its contractor. Each project has details,
 levels, scope, measured elements, room finishes, estimates, **Agreement schedule** (your agreed rates, which you can fill
 from your rate list and freeze), **RA bills** priced at that contract, and **Transmittals**.
 ## Schedule

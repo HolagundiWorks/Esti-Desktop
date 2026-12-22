@@ -42,14 +42,44 @@
                 </StackPanel>
             </NavigationView.PaneHeader>
             <NavigationView.PaneFooter>
-                <Border Padding="16,8">
-                    <Grid>
-                        <Image x:Name="BrandImage" Source="{ThemeResource EstiBrandImage}" Height="28" HorizontalAlignment="Left"
-                               AutomationProperties.Name="ESTI" />
-                        <TextBlock x:Name="BrandLabel" Text="ESTI" FontWeight="SemiBold" Visibility="Collapsed"
-                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
-                    </Grid>
-                </Border>
+                <StackPanel x:Name="AccountBar">
+                    <Border Height="1" Background="{ThemeResource EstiBorder}" />
+                    <StackPanel Padding="12,8" Spacing="4">
+                        <Button x:Name="CompanyButton" Click="ChangeCompany" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Left" Padding="8,4" ToolTipService.ToolTip="Open another company">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE731;" FontSize="14" />
+                                <TextBlock x:Name="CompanyName" Grid.Column="1" TextTrimming="CharacterEllipsis"
+                                           Style="{StaticResource WorkspaceCaption}" />
+                            </Grid>
+                        </Button>
+                        <Grid ColumnSpacing="8" Padding="8,0,0,0" MinHeight="32">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="UserName" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                       Style="{StaticResource WorkspaceCaption}" />
+                            <Button x:Name="LockButton" Grid.Column="1" Click="LockCompany" Content="Lock" Padding="8,4" />
+                        </Grid>
+                        <TextBlock x:Name="Status" Text="Ready" TextWrapping="Wrap" MaxLines="3" Margin="8,0"
+                                   TextTrimming="CharacterEllipsis" Style="{StaticResource WorkspaceCaption}"
+                                   ToolTipService.ToolTip="{Binding Text, ElementName=Status}"
+                                   AutomationProperties.LiveSetting="Polite" />
+                        <Button x:Name="OpenExportButton" Click="OpenLastExport" Content="Open export"
+                                Visibility="Collapsed" Padding="8,4" Margin="8,0" />
+                        <Grid Margin="8,4,8,0">
+                            <Image x:Name="BrandImage" Source="{ThemeResource EstiBrandImage}" Height="28" HorizontalAlignment="Left"
+                                   AutomationProperties.Name="ESTI" />
+                            <TextBlock x:Name="BrandLabel" Text="ESTI" FontWeight="SemiBold" Visibility="Collapsed"
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
             </NavigationView.PaneFooter>
             <Grid Background="{ThemeResource EstiLayer}">
                 <Grid.RowDefinitions>
@@ -80,28 +110,14 @@
                                     AutomationProperties.Name="Form commands" />
                 </Border>
                 <Border x:Name="StatusBand" Grid.Row="3" Padding="12,2" Style="{StaticResource WorkspaceShellBand}">
-                    <Grid ColumnSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="Status" Text="Ready" TextWrapping="Wrap" MaxLines="2"
-                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                   ToolTipService.ToolTip="{Binding Text, ElementName=Status}"
-                                   Style="{StaticResource WorkspaceCaption}"
-                                   AutomationProperties.LiveSetting="Polite" />
-                        <Button x:Name="OpenExportButton" Grid.Column="1" Click="OpenLastExport" Content="Open export"
-                                Visibility="Collapsed" Padding="8,4" />
-                        <Button x:Name="ReferenceTool" Grid.Column="2" Click="ToggleSorReference" Padding="8,4"
-                                ToolTipService.ToolTip="Browse the SOR item reference"
-                                AutomationProperties.Name="SOR item reference">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE82D;" FontSize="14" />
-                                <TextBlock Text="SOR reference" Style="{StaticResource WorkspaceCaption}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                    </Grid>
+                    <Button x:Name="ReferenceTool" Click="ToggleSorReference" Padding="8,4" HorizontalAlignment="Right"
+                            ToolTipService.ToolTip="Browse the SOR item reference"
+                            AutomationProperties.Name="SOR item reference">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE82D;" FontSize="14" />
+                            <TextBlock Text="SOR reference" Style="{StaticResource WorkspaceCaption}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </Border>
             </Grid>
         </NavigationView>

@@ -118,6 +118,31 @@ public sealed partial class ProjectWindow
         return await ShowDialogAsync(dialog) == ContentDialogResult.Primary ? user : null;
     }
 
+    private async void ChangeCompany(object sender, RoutedEventArgs args) => await Run(() => SwitchCompany(create: false));
+
+    private async void LockCompany(object sender, RoutedEventArgs args) => await Run(Lock);
+
+    /// <summary>The company, who is signed in and Lock, at the bottom of the side panel.</summary>
+    private void UpdateAccountBar()
+    {
+        var name = "";
+        var protectedCompany = false;
+        try
+        {
+            name = OwnCompanyName();
+            protectedCompany = new CompanyAccounts(company.Folder).Required;
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException
+            or System.Data.Common.DbException)
+        {
+            App.Log.Error("company", error);
+        }
+        CompanyName.Text = name.Length > 0 ? name : Path.GetFileName(company.Folder.TrimEnd(Path.DirectorySeparatorChar));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CompanyButton, $"Company {CompanyName.Text}. Open another company");
+        UserName.Text = signedInUser is { } user ? $"{user.Name} · {user.Role}" : protectedCompany ? "Not signed in" : "Sign-in off";
+        LockButton.Visibility = protectedCompany ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private async Task Lock()
     {
         if (!new CompanyAccounts(company.Folder).Required)

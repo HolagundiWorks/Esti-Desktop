@@ -62,10 +62,8 @@ public sealed partial class ProjectWindow
         {
             case "File":
                 items.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
-                items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
                 items.Add(Command("Back up company…", null, async () => await Run(BackUpCompany)));
                 Separate(items);
-                items.Add(Command("Lock", null, async () => await Run(Lock)));
                 items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
                 items.Add(Command("Exit", "Alt+F4", Close));
                 break;

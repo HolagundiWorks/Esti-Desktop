@@ -196,6 +196,7 @@ public sealed partial class ProjectWindow : Window
         Status.Text = "";
         lastExportPath = null;
         OpenExportButton.Visibility = Visibility.Collapsed;
+        UpdateAccountBar();
         breadcrumbParents = parents ?? [];
         WorkspaceBreadcrumbs.ItemsSource = breadcrumbParents.Select(step => step.Label).Append(breadcrumbLabel ?? heading).ToArray();
         WorkspaceBreadcrumbs.Visibility = breadcrumbParents.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

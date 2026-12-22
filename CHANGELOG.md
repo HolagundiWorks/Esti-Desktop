@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Network sharing**: Esti Admin serves projects to other PCs over an encrypted connection; ESTI and ESTI-Builder take a project out, then send it back.
+- **Side panel bar**: the company, the signed-in user with Lock, and messages sit at the bottom of the side panel.
 - **Menus**: every app has the same File, Company and Help menus; project pages are grouped into Setup, Quantities, Estimating and Execution.
 - **Esti Admin**: a separate application for the company profile, users, clients, contractors and company backup, which ESTI and ESTI-Builder no longer edit.
 - **DXF takeoff**: load a DXF on an estimate and add lengths, areas and counts to its measurements. The CAD Kit link now points at the pushed file, and ESTI no longer opens DWG drawings.

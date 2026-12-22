@@ -74,9 +74,7 @@ public sealed partial class ProjectWindow
         items.Add(Command("Close project", "Ctrl+W", () => CloseProject(this, new RoutedEventArgs()),
             () => HasWorkbook || SaveEditor is not null));
         Separate(items);
-        items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
         items.Add(Page("Office server", "office-server"));
-        items.Add(Command("Lock", null, async () => await Run(Lock)));
         Separate(items);
         items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
         items.Add(Command("Exit", "Alt+F4", Close));

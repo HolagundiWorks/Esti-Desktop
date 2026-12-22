@@ -70,6 +70,9 @@ public sealed partial class ProjectWindow
         carbonDesktop.ApplyDensity(density);
         StatusBand.MinHeight = carbonDesktop.ControlHeight;
         carbonDesktop.StyleButton(ReferenceTool);
+        carbonDesktop.StyleButton(CompanyButton);
+        carbonDesktop.StyleButton(LockButton);
+        StatusBand.Visibility = IsAdmin ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void ShowAppearance()

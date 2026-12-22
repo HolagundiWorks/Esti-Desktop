@@ -10,7 +10,7 @@ Esti Admin manages the company that ESTI and ESTI-Builder work on, on the same P
 - **Company profile** holds the company details, logo and engineers.
 - **Clients** and **Contractors** register and edit their details. The other apps show them; contractor rate lists stay in ESTI.
 - **Users and sign-in** adds users and sets their roles. Once sign-in is on, only an administrator can open Esti Admin.
-- **New company…** and **Open company…** work with other company folders. A new company is then opened in ESTI with **Open company…**.
+- **New company…** and the company name at the bottom of the side panel work with other company folders. A new company is then opened in ESTI from the company name at the bottom of the side panel.
 
 ### Sharing projects on the office network
 
@@ -58,7 +58,7 @@ A takeoff row cannot be retyped. To correct it, remove it and take it again. PDF
 
 The main menus are the tabs along the top. The side panel lists the items of the selected tab.
 
-- The top menus are the same in every app. **File** holds what opens, saves and closes: New project (Ctrl+N), Add existing project… (Ctrl+O), Save (Ctrl+S), Duplicate project… (Ctrl+Shift+S), Close project (Ctrl+W), Open company…, Lock, Settings (Ctrl+,) and Exit. **Company** holds Dashboard, Projects, Tenders, Transmittals, Clients and Contractors. **Project** holds the dashboard and four groups: **Setup**, **Quantities**, **Estimating** and **Execution**. **Reference** (in ESTI-Builder, **Rates**) holds the rate lists and resources, then catalogues and regulations. **Help** opens the offline topics. Esti Admin has **File**, **Company** (profile, clients, contractors), **Administration** (database, users) and **Help**.
+- The top menus are the same in every app. **File** holds what opens, saves and closes: New project (Ctrl+N), Add existing project… (Ctrl+O), Save (Ctrl+S), Duplicate project… (Ctrl+Shift+S), Close project (Ctrl+W), Office server, Settings (Ctrl+,) and Exit. The bar at the bottom of the side panel shows the company (select it to open another), who is signed in with **Lock**, and the latest message. **Company** holds Dashboard, Projects, Tenders, Transmittals, Clients and Contractors. **Project** holds the dashboard and four groups: **Setup**, **Quantities**, **Estimating** and **Execution**. **Reference** (in ESTI-Builder, **Rates**) holds the rate lists and resources, then catalogues and regulations. **Help** opens the offline topics. Esti Admin has **File**, **Company** (profile, clients, contractors), **Administration** (database, users) and **Help**.
 - Project files are under **Project details → Files and backups**: **Create backup…**, **Save project as…** and **Close project**, plus **Export project package…**, **Export pinned resources…** and **Import pinned resources…** under Import and export. **Restore backup…** and **Restore project package…** are on **Company → Projects**. Restoring always writes a new workbook.
 - **Help → Quick start** (F1) opens the quick start; **User manual**, **Keyboard shortcuts** and **More help topics** open the other bundled pages. **Help → Support and about** shows the version and Windows details and lists every offline topic. **Export diagnostics…** saves a ZIP with the version, Windows, architecture and runtime details only; it contains no project data. Review it before sharing. **Verify update checksum…** compares a downloaded installer or ZIP with its `.sha256` file and reports a match or mismatch; it does not check the publisher signature. **Open release page** and **Report a bug or request a feature** open the project's GitHub pages in your browser.
 - **Settings → Appearance** sets the theme and command density. **Settings → Component gallery** shows the native controls for checking focus and disabled states.
@@ -152,7 +152,7 @@ Sign-in does not encrypt the files: anyone who can read the company folder can s
 
 ## Companies and projects
 
-A company is a folder. ESTI starts with the one it has always used and reopens the company you used last. **New company…** in Esti Admin sets one up in a folder you choose; **Open company…** switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.
+A company is a folder. ESTI starts with the one it has always used and reopens the company you used last. **New company…** in Esti Admin sets one up in a folder you choose; the company name at the bottom of the side panel switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.
 
 Choose **File → Duplicate project…** or press **Ctrl+Shift+S** to create and open an independent copy, which joins the company. A company folder is for one person at a time; do not open it from two computers together.
 
