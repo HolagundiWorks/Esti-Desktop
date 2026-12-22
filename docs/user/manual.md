@@ -337,6 +337,17 @@ Estimates, RA bills and agreement schedules export to Excel (.xlsx) and PDF. Eac
 Excel reports use one sheet per table, with number formats, a frozen header and landscape fit-to-width printing. Text such as `=1+2` stays text and never becomes a formula. PDFs are A4 landscape, with the table header repeated on each page and page numbers. After saving, ESTI offers to open the file.
 
 
+## Invite and compare bids
+
+1. **Approve** the estimate in Pricing and issue, then open **Project, Tenders**, choose the approved revision and **Create tender**.
+2. **Export tender file…** and send the `.estitender` file to each contractor. It contains no rates.
+3. The contractor opens it in ESTI with **File, Open tender or bid…**, enters their name and a rate beside each specification, and opens **Remarks and measurement sheet** to add justification, propose a specification change or omission, or edit, add and remove measurement rows. **Add an item** covers work they think is missing. **Save draft** keeps a `.estibid` file to reopen; **Submit bid…** writes the file to send back.
+4. Back in **Tenders**, **Import bid…** for each file. Importing a bidder again replaces their bid.
+5. Under **Scoring**, set the price weight and criteria (weights total 100), give each bidder a mark out of 100 and **Save scoring**.
+6. Read the ranking and each bidder's remarks, then **Export to Excel…** or **Export to PDF…** for the comparison report.
+
+Ranking uses the tender quantities. A bid with an unpriced item is not ranked, and the "as proposed" amount (the bidder's quantities, omissions and added items) is shown but not scored. Bid files are not sealed or signed.
+
 ## Link measurements from drawings
 
 This section describes the legacy WPF host. WinUI no longer imports PDF or DXF drawings; see [Esti CAD Kit takeoff](#esti-cad-kit-takeoff).

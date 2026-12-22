@@ -266,6 +266,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "is-standards") ShowIsStandards();
             else if (section == "agreement" && project is not null) ShowAgreement();
             else if (section == "billing" && project is not null) ShowBilling();
+            else if (section == "tenders" && project is not null) ShowTenders();
             else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
             else if (section == "rates") ShowRateCard();
             else if (section == "settings") ShowAppearance();

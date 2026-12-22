@@ -72,6 +72,54 @@ public static class ProjectReports
         };
     }
 
+    // ---------------------------------------------------------------------------------------------- Tender comparison
+
+    public static ReportDocument Tender(TenderRecord tender)
+    {
+        var package = tender.Package;
+        var standings = TenderEvaluation.Rank(tender);
+        var bids = standings.Select(standing => tender.Bids.Single(bid => bid.Bidder == standing.Bidder)).ToArray();
+        static ReportCell Number(decimal value) => new(value.ToString("N2", CultureInfo.InvariantCulture), value);
+        var tables = new List<ReportTable>
+        {
+            new("Ranking", [new("Rank", 6, ReportAlign.Right), new("Bidder", 26), new("Amount on issued quantities", 18, ReportAlign.Right, Money),
+                    new("Price score", 10, ReportAlign.Right, Money), new("Criteria score", 10, ReportAlign.Right, Money),
+                    new("Total score", 10, ReportAlign.Right, Money), new("Amount as proposed", 16, ReportAlign.Right, Money),
+                    new("Unpriced items", 8, ReportAlign.Right)],
+                standings.Select(item => new ReportRow([item.Rank?.ToString(CultureInfo.InvariantCulture) ?? "Incomplete", item.Bidder,
+                    Number(item.Comparable), Number(item.PriceScore), Number(item.CriteriaScore), Number(item.Total), Number(item.Proposed),
+                    item.Unpriced.ToString(CultureInfo.InvariantCulture)])).ToList())
+        };
+        if (tender.Scoring.Criteria.Count > 0)
+            tables.Add(new ReportTable("Criteria marks (out of 100)",
+                [new("Criterion", 30), new("Weight", 10, ReportAlign.Right), .. bids.Select(bid => new ReportColumn(bid.Bidder, 16, ReportAlign.Right))],
+                tender.Scoring.Criteria.Select(criterion => new ReportRow([criterion.Name, Number(criterion.Weight),
+                    .. bids.Select(bid => tender.Scoring.Marks.GetValueOrDefault(bid.Bidder) is { } marks
+                        && marks.TryGetValue(criterion.Name, out var mark) ? Number(mark) : (ReportCell)"")])).ToList()));
+
+        var priced = bids.Select(bid => bid.Lines.ToDictionary(line => line.ItemId)).ToArray();
+        tables.Add(new ReportTable("Rate comparison",
+            [Sl, new("Code", 8), new("Specification", 34), new("Unit", 6), new("Quantity", 9, ReportAlign.Right, Qty),
+                .. bids.SelectMany(bid => new ReportColumn[] { new($"{bid.Bidder} rate", 11, ReportAlign.Right, Money),
+                    new($"{bid.Bidder} amount", 13, ReportAlign.Right, Money) })],
+            package.Items.Select((item, index) => new ReportRow([(index + 1).ToString(CultureInfo.InvariantCulture), item.Code,
+                item.Specification, item.Unit, ReportCell.Quantity(item.Quantity),
+                .. priced.SelectMany(lines => lines.GetValueOrDefault(item.Sheet.Id)?.Rate is decimal rate
+                    ? new ReportCell[] { Number(rate), Number(TenderEvaluation.Money(rate * item.Quantity)) }
+                    : ["—", "—"])])).ToList()));
+
+        var changes = bids.SelectMany(bid => TenderEvaluation.Changes(package, bid)).ToArray();
+        tables.Add(new ReportTable("Remarks and proposed changes",
+            [new("Bidder", 14), new("Item", 24), new("Record", 14), new("As issued", 16), new("As proposed", 16), new("Remark", 30)],
+            changes.Select(change => new ReportRow([change.Bidder, change.Item, change.Kind, change.Issued, change.Bid, change.Remark])).ToList()));
+
+        return new ReportDocument("Tender comparison", package.EstimateName,
+            [("Project", package.ProjectName), ("Estimate revision", package.Revision.ToString(CultureInfo.InvariantCulture)),
+                ("Bids received", bids.Length.ToString(CultureInfo.InvariantCulture)),
+                ("Scoring", $"Price {tender.Scoring.PriceWeight:0.##}" + string.Concat(tender.Scoring.Criteria.Select(item => $" · {item.Name} {item.Weight:0.##}")))],
+            tables);
+    }
+
     // ---------------------------------------------------------------------------------------------- RA bill
 
     public static ReportDocument Bill(ProjectDetails project, RaBill bill, IReadOnlyList<BillLine> lines, AgreementSchedule agreement)

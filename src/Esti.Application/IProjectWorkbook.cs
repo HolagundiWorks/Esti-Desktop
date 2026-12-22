@@ -23,6 +23,8 @@ public interface IProjectWorkbook
     Estimate SaveEstimate(string path, Estimate estimate);
     DraftEstimate ReadDraft(string path, string projectId, string estimateId);
     DraftEstimate SaveDraft(string path, string projectId, string estimateId, DraftEstimate draft);
+    IReadOnlyList<TenderRecord> ReadTenders(string path, string projectId);
+    TenderRecord SaveTender(string path, string projectId, TenderRecord tender);
     ApprovedEstimate Approve(string path, string projectId, string estimateId, long version, string approver);
     IReadOnlyList<ApprovedEstimate> ReadApprovals(string path, string projectId, string estimateId);
     void StartNextRevision(string path, string projectId, string estimateId, long version);

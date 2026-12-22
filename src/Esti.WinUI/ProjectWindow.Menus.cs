@@ -37,6 +37,7 @@ public sealed partial class ProjectWindow
                 items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
                 items.Add(Command("Open project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
                 items.Add(Command("Open project read-only…", null, () => OpenReadOnly(this, new RoutedEventArgs())));
+                items.Add(Command("Open tender or bid…", null, async () => await Run(OpenTenderOrBid)));
                 Separator();
                 items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
                 items.Add(Command("Duplicate project…", "Ctrl+Shift+S", () => DuplicateProject(this, new RoutedEventArgs()),
@@ -55,10 +56,10 @@ public sealed partial class ProjectWindow
                     ("Dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
                     ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
                     ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-                    ("Estimates", "estimates"), ("Agreement schedule", "agreement"), ("RA bills", "billing")
+                    ("Estimates", "estimates"), ("Tenders", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing")
                 })
                 {
-                    if (section is "levels" or "estimates" or "agreement") Separator();
+                    if (section is "levels" or "estimates" or "tenders") Separator();
                     items.Add(Page(title, section, () => HasWorkbook));
                 }
                 break;
@@ -155,6 +156,7 @@ public sealed partial class ProjectWindow
             "specifications" => "elements",
             "estimate-edit" or "draft" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
             "bill" => "billing",
+            "bid" => "command:Open tender or bid…",
             "rates" => $"rates:{rateCategory}",
             "support" => helpTopic is null ? "support" : "help:" + helpTopic,
             _ => section
