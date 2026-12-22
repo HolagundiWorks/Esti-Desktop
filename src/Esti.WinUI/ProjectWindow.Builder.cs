@@ -249,16 +249,7 @@ public sealed partial class ProjectWindow
                 items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
                 items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
                 items.Add(new NavigationViewItemSeparator());
-                items.Add(Page("Company profile", "Company settings"));
-                items.Add(Page("Clients", "Clients"));
-                items.Add(Page("Connector", "online"));
-                items.Add(Page("Users and sign-in", "users"));
-                items.Add(Command("Lock", null, async () => await Run(Lock)));
-                items.Add(new NavigationViewItemSeparator());
-                items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
-                items.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
-                items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
-                items.Add(Command("Exit", "Alt+F4", Close));
+                AddCompanyGroups(items, "Company profile", "Clients");
                 break;
             case "Project":
                 items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));

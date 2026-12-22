@@ -43,16 +43,7 @@ public sealed partial class ProjectWindow
                 items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
                 items.Add(Command("Open project read-only…", null, () => OpenReadOnly(this, new RoutedEventArgs())));
                 Separator();
-                items.Add(Page("Company profile", "Company settings"));
-                foreach (var title in new[] { "Clients", "Contractors" }) items.Add(Page(title, title));
-                items.Add(Page("Users and sign-in", "users"));
-                items.Add(Page("Connector", "online"));
-                items.Add(Command("Lock", null, async () => await Run(Lock)));
-                Separator();
-                items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
-                items.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
-                items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
-                items.Add(Command("Exit", "Alt+F4", Close));
+                AddCompanyGroups(items, "Company profile", "Clients", "Contractors");
                 break;
             case "Project":
                 items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
@@ -103,7 +94,28 @@ public sealed partial class ProjectWindow
         }
     }
 
-    // Items inside a group (rate card categories, further help topics) carry no icon.
+    /// <summary>The less frequent company pages, grouped so that the menu stays short.</summary>
+    private void AddCompanyGroups(IList<object> items, params string[] records)
+    {
+        var details = Group("Records");
+        foreach (var title in records) details.MenuItems.Add(Page(title, title == "Company profile" ? "Company settings" : title));
+        details.IsExpanded = true;
+        items.Add(details);
+        var access = Group("Sharing and sign-in");
+        access.MenuItems.Add(Page("Connector", "online"));
+        access.MenuItems.Add(Page("Users and sign-in", "users"));
+        access.MenuItems.Add(Command("Lock", null, async () => await Run(Lock)));
+        items.Add(access);
+        var other = Group("Switch company");
+        other.MenuItems.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
+        other.MenuItems.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
+        items.Add(other);
+        items.Add(new NavigationViewItemSeparator());
+        items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
+        items.Add(Command("Exit", "Alt+F4", Close));
+    }
+
+    // Items inside a group carry their icon where one is listed.
     private static readonly Dictionary<string, string> MenuIcons = new()
     {
         ["New project"] = "document--add", ["Open project…"] = "folder--open", ["Open project read-only…"] = "view",
@@ -118,7 +130,7 @@ public sealed partial class ProjectWindow
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
-        ["More help topics"] = "information", ["Support and about"] = "information"
+        ["More help topics"] = "information", ["Records"] = "user--multiple", ["Sharing and sign-in"] = "partnership", ["Switch company"] = "enterprise", ["Support and about"] = "information"
     };
 
     private static NavigationViewItem Group(string text) => new()
@@ -204,6 +216,9 @@ public sealed partial class ProjectWindow
             ShellMenu.SelectedItem = ShellMenu.Items.First(item => (string)item.Tag == menu);
             var all = Sidebar.MenuItems.OfType<NavigationViewItem>()
                 .SelectMany(item => item.MenuItems.OfType<NavigationViewItem>().Prepend(item));
+            // Open the group that holds the page, so that its selection shows.
+            foreach (var group in Sidebar.MenuItems.OfType<NavigationViewItem>())
+                if (group.MenuItems.OfType<NavigationViewItem>().Any(item => item.Tag as string == tag)) group.IsExpanded = true;
             Sidebar.SelectedItem = all.FirstOrDefault(item => item.Tag as string == tag);
         }
         finally { syncingSidebar = false; }

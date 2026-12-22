@@ -10,7 +10,7 @@ The [WinUI 3 preview](#winui-3-preview) and [WPF release baseline](#wpf-release-
 
 - ESTI opens a **company**: its profile, clients, contractors, rate lists and projects. **Company → Dashboard** shows work in hand, what to follow up and each project's progress; **Projects**, **Tenders** and **Transmittals** list them across the company. Open a project, then use the **Project** tab and its side panel to move between its pages. Within **Project details**, use **Overview** for project identity and description, **Property and survey** for the site address, identifiers and dimensions, **Client and contractor** for the parties, **Office and engineers** for preparation and review, and **Files and backups** for workbook operations. Cards sit side by side in a wide window and stack in a narrow window.
 - Under **Project**, the side panel lists building and levels, scope of work, level specifications, measured elements and room finishes. Choose **Project datum** or a building tab to view or edit its parameters. **Estimates** opens the register. An open estimate has tabs for measurements and pricing. **Agreement schedule** and **RA bills** cover contracts and billing. An open bill groups its details, measurements and abstract. Use breadcrumbs to return to a parent page and **F6** to enter the workspace by keyboard.
-- Create directory records under **Company → Clients** and **Company → Contractors**. In **New project**, select both parties from their dropdowns to fill the saved contact details. The workbook retains a copy. Enter the project-specific client requisition reference separately. **Company → Company profile** maintains company details and the engineer profiles.
+- Create directory records under **Company → Records → Clients** and **Company → Records → Contractors**. In **New project**, select both parties from their dropdowns to fill the saved contact details. The workbook retains a copy. Enter the project-specific client requisition reference separately. **Company → Records → Company profile** maintains company details and the engineer profiles.
 - Open **Reference → PWD rates** to browse the bundled `2026-Q1` catalogue, pin eligible work items, or export and create a quarterly version. In the table, select a heading to sort and select it again to reverse the order. Numeric rates sort by value and unpriced entries follow priced entries. Column headings stay visible during vertical scrolling. Scroll sideways to see additional columns.
 - Open **Contracts and billing → Agreement schedule**, select the contractor and base quarter, add work and enter any rate overrides. Freeze to publish an ID such as `2026-Q1-C01-A`. **Start contractor rate revision** opens an editable copy. The next freeze yields `2026-Q1-C01-B` and both versions remain available in RateCard.
 - In the Agreement schedule, choose an approved estimate to add its SOR works and to see **Compare with the approved estimate**. It applies the agreed rates (override, or the SOR rate) to the estimate's approved quantities and shows both totals, the saving or excess, and any estimate work missing from the agreement, agreement work missing from the estimate, work without a rate, and custom estimate items that cannot be agreed.
@@ -107,7 +107,7 @@ In a draft estimate or agreement, open **Add from market rates**. Rates quoted p
 
 ## Sign-in
 
-A company opens without a password until you turn sign-in on under **Company → Users and sign-in** by creating an administrator. Administrators add users, change roles and remove users; **Lock** closes the company until someone signs in again.
+A company opens without a password until you turn sign-in on under **Company → Sharing and sign-in → Users and sign-in** by creating an administrator. Administrators add users, change roles and remove users; **Lock** closes the company until someone signs in again.
 
 | Role | Can |
 | --- | --- |
@@ -122,7 +122,7 @@ Sign-in does not encrypt the files: anyone who can read the company folder can s
 
 ## Connector
 
-The **Company → Connector** page in ESTI and ESTI-Builder links the application to a [Supabase](https://supabase.com) database, to share projects with your staff and pass documents between the office and contractors. Both applications work without it.
+The **Company → Sharing and sign-in → Connector** page in ESTI and ESTI-Builder links the application to a [Supabase](https://supabase.com) database, to share projects with your staff and pass documents between the office and contractors. Both applications work without it.
 
 ### Choose where the database runs
 
