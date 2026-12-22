@@ -118,7 +118,7 @@ In a draft estimate or agreement, open **Add from market rates**. Rates quoted p
 
 ## Sign-in
 
-A company opens without a password until you turn sign-in on under **Company → Sharing and sign-in → Users and sign-in** by creating an administrator. Administrators add users, change roles and remove users; **Lock** closes the company until someone signs in again.
+A company opens without a password until you turn sign-in on under **Company → Sign-in → Users and sign-in** by creating an administrator. Administrators add users, change roles and remove users; **Lock** closes the company until someone signs in again.
 
 | Role | Can |
 | --- | --- |
@@ -130,49 +130,6 @@ A company opens without a password until you turn sign-in on under **Company →
 Roles guard ESTI's commands, not the files.
 
 Sign-in does not encrypt the files: anyone who can read the company folder can still read them, so also protect the Windows account and disk. If every password is lost, someone with access to the folder can delete `company.db`. That turns sign-in off; projects are not affected.
-
-## Connector
-
-The **Company → Sharing and sign-in → Connector** page in ESTI and ESTI-Builder links the application to a [Supabase](https://supabase.com) database, to share projects with your staff and pass documents between the office and contractors. Both applications work without it.
-
-### Choose where the database runs
-
-- **Online:** a Supabase project. It works from anywhere. A free project pauses when unused for a week.
-- **In your office:** [Supabase self-hosted with Docker](https://supabase.com/docs/guides/self-hosting/docker) on one PC. Replace every default password and key first. Do not use the `supabase start` development stack for office data. Others reach it at an address such as `http://office-pc:8000`; without HTTPS, passwords cross your network unencrypted. People outside the network need a VPN or an online database.
-
-### Set it up once
-
-1. Turn off new user sign-ups, then add a user for yourself and for each staff member and contractor.
-2. On **Connector**, enter your email, choose **Save setup script…** and run that file in the SQL editor.
-3. Enter the web address, publishable key, email and password, and choose **Connect**. Never enter the secret key.
-4. Under **Staff**, add the email and role of each staff member. Do not add contractors.
-5. Give each person the web address, publishable key and their own password.
-
-The database enforces these roles (company records: managers and the administrator change them, all staff read them):
-
-| Role | Shared projects | Documents | Staff list |
-| --- | --- | --- | --- |
-| Viewer | Read a copy | No | See |
-| Estimator | Also check out and in | No | See |
-| Manager | Also release others' check-outs | All | See |
-| Administrator (named by the setup script) | As a manager | All | Change |
-| Contractor (not listed) | No | Own only | No |
-
-### Share projects
-
-**Share a project…** puts a copy of a project file in the database. From then on **Check out** a project to work on it and **Check in** to send it back; **Open my copy** reopens it. Only the holder can change it, and a copy older than the shared project is refused. A manager can **Release** a project whose holder cannot check it in. A viewer uses **Open read-only**. The database keeps earlier versions in the `esti_project_history` table. A project file can be up to 20 MB.
-
-### Share company records
-
-**Sync company records** shares the company profile, engineers, logos, clients and contractors between your office PCs. A manager or the administrator sends changes; other staff receive them. After the first sync, **Connect** syncs as well.
-
-Changes made on different PCs are combined. If two PCs changed the same record, the shared one is kept and ESTI names the record. The records replaced on this PC are copied to `office.before-sync.json` in the company folder. Contractors never receive company records. Run the setup script again if the database was set up before this feature.
-
-### Send documents
-
-Managers, the administrator and contractors exchange documents. **Choose and send…** uploads one tender package, bid, additional work file, PDF or Excel file; **Save…** downloads one, which you then open as usual. A contractor sees only their own documents. Documents stay until a manager removes them.
-
-You can save several connections, each with its own name, and switch between them on the **Connector** page.
 
 ## Companies and projects
 

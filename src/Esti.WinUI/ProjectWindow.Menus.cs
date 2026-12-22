@@ -101,8 +101,7 @@ public sealed partial class ProjectWindow
         foreach (var title in records) details.MenuItems.Add(Page(title, title == "Company profile" ? "Company settings" : title));
         details.IsExpanded = true;
         items.Add(details);
-        var access = Group("Sharing and sign-in");
-        access.MenuItems.Add(Page("Connector", "online"));
+        var access = Group("Sign-in");
         access.MenuItems.Add(Page("Users and sign-in", "users"));
         access.MenuItems.Add(Command("Lock", null, async () => await Run(Lock)));
         items.Add(access);
@@ -124,13 +123,13 @@ public sealed partial class ProjectWindow
         ["Dashboard"] = "dashboard", ["Project details"] = "information", ["Project zoning"] = "map",
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
-        ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Connector"] = "partnership", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
+        ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
         ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Items and warehouses"] = "catalog",
         ["My rate lists"] = "money", ["ESTI-Builder guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
-        ["More help topics"] = "information", ["Records"] = "user--multiple", ["Sharing and sign-in"] = "partnership", ["Switch company"] = "enterprise", ["Support and about"] = "information"
+        ["More help topics"] = "information", ["Records"] = "user--multiple", ["Sign-in"] = "partnership", ["Switch company"] = "enterprise", ["Support and about"] = "information"
     };
 
     private static NavigationViewItem Group(string text) => new()
@@ -187,7 +186,7 @@ public sealed partial class ProjectWindow
         var menu = section switch
         {
             "home" or "projects" or "company-tenders" or "company-documents" or "company-schedule" or "Company settings" or "Clients" or "Contractors"
-                or "settings" or "users" or "online" => "Company",
+                or "settings" or "users" => "Company",
             "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "market-rates" or "rate-card-unavailable" => "Reference",
             "support" => "Help",
             _ when section.StartsWith("stores-", StringComparison.Ordinal) => "Stores",

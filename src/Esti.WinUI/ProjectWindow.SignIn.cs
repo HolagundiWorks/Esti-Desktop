@@ -117,7 +117,6 @@ public sealed partial class ProjectWindow
         hasPendingEdit = null;
         sorReference?.Close();
         signedInUser = null;
-        onlinePasswords.Clear();
         ShowHome();
         await SignInOrExit();
     }

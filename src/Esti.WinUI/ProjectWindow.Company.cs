@@ -80,7 +80,6 @@ public sealed partial class ProjectWindow
         projectPath = null;
         readOnly = false;
         sorReference?.Close();
-        onlinePasswords.Clear();
         LoadCompany(folder);
         Directory.CreateDirectory(DataFolder());
         File.WriteAllText(LastCompanyFile, company.Folder);

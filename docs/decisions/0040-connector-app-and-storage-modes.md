@@ -37,4 +37,5 @@ that hosting does not change the applications.
 
 ## Consequences
 
-The sign-in and Connector pages leave ESTI and ESTI-Builder. The Android site app is dropped.
+The sign-in pages leave ESTI and ESTI-Builder when Esti Admin replaces them. The Connector pages and Supabase code are
+already removed. The Android site app is dropped.

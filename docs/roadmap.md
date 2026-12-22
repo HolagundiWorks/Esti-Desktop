@@ -245,7 +245,6 @@ Next in line. Not started. The design in [ADR 0040](decisions/0040-connector-app
 The [data and drawing rules](../AGENTS.md#data-and-drawing-rules) apply to all of them: no site photos or attached documents, outside data
 from CSV only, and drawings in DXF only. Existing features that do not yet follow them:
 
-- The Connector pages and Supabase code are still in both apps, and accept any PDF or Excel file.
 - The legacy WPF app still imports PDF drawings.
 ## Evidence
 

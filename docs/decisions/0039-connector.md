@@ -1,5 +1,7 @@
 # ADR 0039: Connector to Supabase
 
+Withdrawn in December 2026: the code was removed. See [ADR 0040](0040-connector-app-and-storage-modes.md). The record below is historical.
+
 Status: accepted, December 2026. Supersedes ADR 0036, 0037 and 0038.
 
 ## Context

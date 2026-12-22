@@ -278,7 +278,6 @@ public sealed partial class ProjectWindow : Window
             else if (section == "market-rates") ShowMarketRates();
             else if (section == "settings") ShowAppearance();
             else if (section == "users") ShowUsers();
-            else if (section == "online") ShowOnline();
             else if (section == "home") ShowHome();
             else if (section == "company-tenders") ShowCompanyTenders();
             else if (section == "company-documents") ShowCompanyDocuments();
