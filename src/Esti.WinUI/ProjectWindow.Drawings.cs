@@ -55,9 +55,18 @@ public sealed partial class ProjectWindow
         var register = new ComboBox { Header = "Drawing", DisplayMemberPath = nameof(DrawingChoice.Label), MinWidth = 320 };
         var units = new ComboBox { Header = "Drawing units", ItemsSource = new[] { "mm", "cm", "m", "in", "ft" }, MinWidth = 140 };
         var layers = new ComboBox { Header = "Layer", MinWidth = 200 };
-        var mode = new ComboBox { Header = "Measure", ItemsSource = new[] { "Length", "Area", "Count" }, SelectedIndex = 0, MinWidth = 140 };
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related };
-        foreach (var box in new[] { register, units, layers, mode }) bar.Children.Add(box);
+        foreach (var box in new[] { register, units, layers }) bar.Children.Add(box);
+
+        var panel = new StackPanel { Spacing = WorkspaceSpacing.Related };
+        var boxes = new Dictionary<string, TextBox>();
+        var targets = new Dictionary<string, ComboBox>();
+        TextBox? rowName = null;
+        // The Esti CAD Kit's take-off tools as a menu bar over the drawing.
+        var tool = CadTools.All[0];
+        var menu = new MenuBar();
+        AutomationProperties.SetName(menu, "CAD Kit tools");
+        page.Children.Add(menu);
         page.Children.Add(bar);
 
         var image = new Image { Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
@@ -103,44 +112,19 @@ public sealed partial class ProjectWindow
         page.Children.Add(entities);
         page.Children.Add(status);
 
-        page.Children.Add(SectionHeading("Quantity"));
-        var choices = draft.Items.Select(item => new WorkItemChoice(item, MeasurementTemplate.Find(item.Template).Unit)).ToArray();
-        var target = new ComboBox { Header = "Add to work item", ItemsSource = choices, DisplayMemberPath = nameof(WorkItemChoice.Label),
-            MinWidth = 320, IsEnabled = editable };
-        page.Children.Add(target);
-        var rowName = AddText(page, "Row description", "Drawing takeoff");
-        var add = Action("Add to measurements", () =>
+        page.Children.Add(panel);
+        foreach (var group in CadTools.All.Append(CadTools.Steel).GroupBy(item => item.Menu))
         {
-            var takeoff = Evidence();
-            if (target.SelectedItem is not WorkItemChoice choice) throw new ArgumentException("Choose a work item.");
-            var unit = takeoff[0].Evidence.Unit;
-            if (unit != choice.Unit)
-                throw new ArgumentException($"{takeoff[0].Evidence.Mode} is measured in {unit}; choose a work item measured in {unit}.");
-            var name = rowName.Text.Trim().Length == 0 ? "Drawing takeoff" : rowName.Text.Trim();
-            var latest = workbook.ReadDraft(path, owner.Id, estimate.Id);
-            var rows = takeoff.Select(item => new MeasurementRow(Guid.NewGuid().ToString("N"),
-                $"{name} · {item.Source}", false, "1", "", "", "", "", "") { Evidence = item.Evidence }).ToArray();
-            workbook.SaveDraft(path, owner.Id, estimate.Id, latest with
+            var top = new MenuBarItem { Title = group.Key };
+            foreach (var item in group)
             {
-                Items = latest.Items.Select(item => item.Id == choice.Item.Id ? item with { Rows = item.Rows.Concat(rows).ToArray() } : item).ToArray()
-            });
-            status.Text = $"Added {takeoff.Sum(item => item.Evidence.Quantity()):0.##} {unit} to {choice.Item.Description}.";
-            ReportStatus(status.Text);
-            entities.SelectedItems.Clear();
-            return Task.CompletedTask;
-        }, true);
-        var preview = Action("Show quantity", () =>
-        {
-            var takeoff = Evidence();
-            status.Text = $"{takeoff.Sum(item => item.Evidence.Quantity()):0.##} {takeoff[0].Evidence.Unit}";
-            return Task.CompletedTask;
-        });
-        if (editable) page.Children.Add(Actions(preview, add));
-        else
-        {
-            page.Children.Add(Label(draft.Approved ? "This revision is approved. Start the next revision to add takeoffs." : "This workbook is open read-only."));
-            page.Children.Add(Actions(preview));
+                var entry = new MenuFlyoutItem { Text = item.Name };
+                entry.Click += (_, _) => Choose(item);
+                top.Items.Add(entry);
+            }
+            menu.Items.Add(top);
         }
+        Choose(tool);
 
         register.SelectionChanged += async (_, _) =>
         {
@@ -258,21 +242,137 @@ public sealed partial class ProjectWindow
             }
         }
 
-        // One measurement for each shape's length or area; one for the whole selection's count.
-        IReadOnlyList<(DrawingEvidence Evidence, string Source)> Evidence()
+        // Shows the chosen tool's sizes and the work items its quantities go to.
+        void Choose(CadTool chosen)
+        {
+            tool = chosen;
+            panel.Children.Clear();
+            boxes.Clear();
+            targets.Clear();
+            panel.Children.Add(SectionHeading(tool.Name));
+            panel.Children.Add(Label(tool.Hint));
+            var sizes = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related };
+            foreach (var field in tool.Fields)
+                boxes[field.Key] = new TextBox { Header = field.Label, Text = field.Default, MinWidth = 180 };
+            foreach (var box in boxes.Values) sizes.Children.Add(box);
+            if (boxes.Count > 0) panel.Children.Add(sizes);
+            foreach (var output in tool.Outputs)
+            {
+                var choices = draft.Items.Select(item => new WorkItemChoice(item, MeasurementTemplate.Find(item.Template).Unit))
+                    .Where(item => item.Unit == output.Unit).ToList();
+                var box = new ComboBox
+                {
+                    Header = $"{output.Label} · work item in {output.Unit}" + (output.Required ? "" : " (optional)"),
+                    ItemsSource = choices, DisplayMemberPath = nameof(WorkItemChoice.Label), MinWidth = 320, IsEnabled = editable,
+                    PlaceholderText = choices.Count == 0 ? $"No work item in {output.Unit}" : "Choose a work item"
+                };
+                targets[output.Key] = box;
+                panel.Children.Add(box);
+            }
+            rowName = AddText(panel, "Row description", "Drawing takeoff");
+            var buttons = new List<Button>();
+            if (tool != CadTools.Steel)
+                buttons.Add(Action("Show quantity", () => { status.Text = Totals(Build()); return Task.CompletedTask; }));
+            if (editable) buttons.Add(Action("Add to measurements", () => { Add(); return Task.CompletedTask; }, true));
+            else panel.Children.Add(Label(draft.Approved ? "This revision is approved. Start the next revision to add takeoffs." : "This workbook is open read-only."));
+            if (buttons.Count > 0) panel.Children.Add(Actions([.. buttons]));
+        }
+
+        // The rows the chosen tool makes from the selected shapes.
+        IReadOnlyList<(CadToolLine Line, DrawingEvidence Evidence)> Build()
         {
             if (selected is null || image.Source is not BitmapImage bitmap) throw new ArgumentException("Load a drawing first.");
             if (scale <= 0) throw new ArgumentException("Confirm the drawing units before measuring.");
-            var shapes = entities.SelectedItems.OfType<PathChoice>().OrderBy(item => item.Index).Select(item => item.Path).ToArray();
-            if (shapes.Length == 0) throw new ArgumentException("Select one or more shapes.");
-            var kind = (string)mode.SelectedItem;
-            if (kind == "Area" && shapes.Any(item => !item.Closed)) throw new ArgumentException("Area needs closed shapes only.");
-            DrawingEvidence Make(string unit, IReadOnlyList<DrawingPoint> points, string entity) =>
-                new(selected.Id, selected.Hash, 1, kind, unit, scale, points, entity) { ViewWidth = bitmap.PixelWidth, ViewHeight = bitmap.PixelHeight };
-            if (kind == "Count")
-                return [(Make("each", shapes.Select(item => item.Points[0]).ToArray(), shapes[0].Id), shapes[0].Layer)];
-            return shapes.Select(item => (Make(kind == "Length" ? "m" : "m²", item.Points, item.Id), $"{item.Layer} {item.Id}")).ToArray();
+            var shapes = entities.SelectedItems.OfType<PathChoice>().OrderBy(item => item.Index)
+                .Select(item => new CadToolShape(item.Path.Id, item.Path.Layer, item.Path.Points, item.Path.Closed)).ToArray();
+            var values = boxes.ToDictionary(pair => pair.Key, pair => Number(pair.Key, pair.Value.Text));
+            return CadTools.Measure(tool, shapes, values).Select(line =>
+            {
+                var dimension = line.Factors.Count + (line.Mode == "Length" ? 1 : line.Mode == "Area" ? 2 : 0);
+                var unit = dimension == 0 ? "each" : dimension == 1 ? "m" : dimension == 2 ? "m²" : "m³";
+                return (line, new DrawingEvidence(selected.Id, selected.Hash, 1, line.Mode, unit, scale, line.Points, line.Entity)
+                {
+                    ViewWidth = bitmap.PixelWidth, ViewHeight = bitmap.PixelHeight,
+                    Factors = line.Factors.Count == 0 ? null : line.Factors
+                });
+            }).ToArray();
         }
+
+        decimal Number(string key, string text)
+        {
+            var field = tool.Fields.First(item => item.Key == key);
+            if (text.Trim().Length == 0 && field.Optional) return 0;
+            return decimal.TryParse(text.Trim(), System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out var value) && value > 0
+                ? value : throw new ArgumentException($"Enter {field.Label} as a number greater than zero.");
+        }
+
+        string Totals(IReadOnlyList<(CadToolLine Line, DrawingEvidence Evidence)> rows) => string.Join(" · ", tool.Outputs
+            .Select(output => (output, mine: rows.Where(row => row.Line.Output == output.Key).ToArray()))
+            .Where(pair => pair.mine.Length > 0)
+            .Select(pair => $"{pair.output.Label} {pair.mine.Sum(row => (row.Line.Deduct && pair.output.Key != "deduct" ? -1 : 1) * row.Evidence.Quantity()):0.##} {pair.output.Unit}"));
+
+        void Add()
+        {
+            var latest = workbook.ReadDraft(path, owner.Id, estimate.Id);
+            var chosen = targets.Where(pair => pair.Value.SelectedItem is WorkItemChoice)
+                .ToDictionary(pair => pair.Key, pair => ((WorkItemChoice)pair.Value.SelectedItem).Item.Id);
+            var missing = tool.Outputs.FirstOrDefault(output => output.Required && !chosen.ContainsKey(output.Key));
+            if (missing is not null) throw new ArgumentException($"Choose a work item for {missing.Label}.");
+            if (chosen.Count == 0) throw new ArgumentException("Choose at least one work item.");
+            var name = rowName!.Text.Trim().Length == 0 ? "Drawing takeoff" : rowName.Text.Trim();
+            var number = latest.Items.SelectMany(item => item.Rows).Select(row => MarkNumber(row.Description)).DefaultIfEmpty(0).Max();
+            var added = new List<(string Item, MeasurementRow Row)>();
+            var summary = "";
+
+            if (tool == CadTools.Steel)
+            {
+                var count = Number("count", boxes["count"].Text);
+                var length = Number("length", boxes["length"].Text) / 1000;
+                var mass = Number("mass", boxes["mass"].Text);
+                if (count != decimal.Truncate(count)) throw new ArgumentException("Enter a whole bar count.");
+                var item = latest.Items.First(entry => entry.Id == chosen["steel"]);
+                var culture = System.Globalization.CultureInfo.InvariantCulture;
+                var total = count * length * mass;
+                added.Add((item.Id, item.Template == "steel"
+                    ? new(Guid.NewGuid().ToString("N"), $"{name} · {tool.Code}-{++number:000}", false, count.ToString(culture),
+                        length.ToString(culture), mass.ToString(culture), "", "", "")
+                    : new(Guid.NewGuid().ToString("N"), $"{name} · {tool.Code}-{++number:000}", false, "1", total.ToString(culture), "", "", "",
+                        $"{count} bars × {length} m × {mass} kg/m")));
+                summary = $"{total:0.##} kg";
+            }
+            else
+            {
+                var rows = Build().Where(row => chosen.ContainsKey(row.Line.Output)).ToArray();
+                if (rows.Length == 0) throw new ArgumentException("These shapes give no quantity for the chosen work items.");
+                // The same shape is not counted twice in one work item.
+                foreach (var (line, evidence) in rows)
+                {
+                    var item = latest.Items.First(entry => entry.Id == chosen[line.Output]);
+                    if (item.Rows.Any(row => row.Evidence is { } held && held.DrawingId == evidence.DrawingId
+                        && held.Entity == evidence.Entity && row.Deduct == line.Deduct))
+                        throw new ArgumentException($"{line.Source} is already measured in {item.Description}. Remove that row first.");
+                    added.Add((item.Id, new(Guid.NewGuid().ToString("N"), $"{name} · {tool.Code}-{++number:000} · {line.Source}",
+                        line.Deduct, "1", "", "", "", "", "") { Evidence = evidence }));
+                }
+                summary = Totals(rows);
+            }
+
+            var updated = latest with
+            {
+                Items = latest.Items.Select(item => item with { Rows = item.Rows.Concat(added.Where(row => row.Item == item.Id).Select(row => row.Row)).ToArray() }).ToArray()
+            };
+            var short1 = updated.Items.FirstOrDefault(item => added.Any(row => row.Item == item.Id && row.Row.Deduct)
+                && MeasurementCalculator.Calculate(item).Net < 0);
+            if (short1 is not null) throw new ArgumentException($"The deductions are more than the quantity in {short1.Description}. Measure the walls first.");
+            workbook.SaveDraft(path, owner.Id, estimate.Id, updated);
+            status.Text = $"Added {added.Count} rows · {summary}.";
+            ReportStatus(status.Text);
+            entities.SelectedItems.Clear();
+        }
+
+        static int MarkNumber(string description) => description.Split(" · ") is { Length: > 1 } parts
+            && parts[1].Split('-') is [_, var digits] && int.TryParse(digits, out var value) ? value : 0;
 
         static double HitDistance(DrawingPath item, DrawingPoint point)
         {

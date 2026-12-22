@@ -9,19 +9,27 @@ public sealed record DrawingEvidence(string DrawingId, string Hash, int Page, st
 {
     public int ViewWidth { get; init; }
     public int ViewHeight { get; init; }
+    /// <summary>Sizes in metres that multiply the measured length, area or count: a wall's thickness and height, a slab's depth.</summary>
+    public IReadOnlyList<decimal>? Factors { get; init; }
     public decimal Quantity()
     {
         if (Points.Count == 0 || Points.Count > 10000 || Points.Any(p => !double.IsFinite(p.X) || !double.IsFinite(p.Y)))
             throw new ArgumentException("Select finite drawing coordinates.");
         if (Scale <= 0) throw new ArgumentException("Confirm drawing scale before measuring.");
-        if (Mode == "Count" && Unit == "each") return Points.Count;
-        return (Mode, Unit) switch
+        var factors = Factors ?? [];
+        if (factors.Any(value => value <= 0)) throw new ArgumentException("Enter sizes greater than zero.");
+        var dimension = factors.Count + Mode switch { "Length" => 1, "Area" => 2, "Count" => 0, _ => -10 };
+        if (Unit != dimension switch { 0 => "each", 1 => "m", 2 => "m²", 3 => "m³", _ => "" })
+            throw new ArgumentException("Select enough points for a compatible takeoff type.");
+        var measured = Mode switch
         {
-            ("Length", "m") when Points.Count >= 2 => (decimal)Points.Zip(Points.Skip(1))
+            "Count" => Points.Count,
+            "Length" when Points.Count >= 2 => (decimal)Points.Zip(Points.Skip(1))
                 .Sum(pair => Distance(pair.First, pair.Second)) * Scale,
-            ("Area", "m²") when Points.Count >= 3 => Area() * Scale * Scale,
+            "Area" when Points.Count >= 3 => Area() * Scale * Scale,
             _ => throw new ArgumentException("Select enough points for a compatible takeoff type.")
         };
+        return factors.Aggregate(measured, (value, factor) => value * factor);
     }
 
     private decimal Area()

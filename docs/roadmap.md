@@ -24,7 +24,7 @@ Updated 2026-12-22. This is the single list of what is left; the sections below 
 | --- | --- |
 | S4 Site and stores | Working-day calendars, baselines, supplier records, material requirements from estimates, stock valuation and printed orders. |
 | CAD Kit | Live AutoCAD check of a real kit export and push; BricsCAD and ZWCAD builds. |
-| DXF takeoff | On-screen check of picking shapes, the layer filter and linking a push file. |
+| DXF takeoff | On-screen check of clicking shapes on the drawing, the layer filter, the beam, column, room and steel tools, and linking a push file. |
 | Legacy WPF | Remove its PDF drawing import, which the [data and drawing rules](../AGENTS.md#data-and-drawing-rules) do not allow, or retire the WPF app at cutover. |
 | Names | The company profile page still has an **Edit company settings** button; the agreed name is company profile. |
 | WinUI cutover | Full workflow parity and the gates under [WinUI 3 migration](#winui-3-migration). |
@@ -286,6 +286,7 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-22 | CAD Kit tools in DXF takeoff | Engine tests cover the wall, opening, floor outline and column rules; all 827 tests pass. In the running app a synthetic drawing gave 2.76 m³ of wall, a 0.483 m³ door deduction, and 3.45 m³, 23 m² and 3.6 m² from a floor outline with one cut-out; a repeated shape was refused and the rows showed on the measurement sheet. |
 | 2026-12-22 | Office network sharing | Six tests run a server and clients on one PC: fingerprint and sign-in, one holder per project, a changed server copy not overwritten, viewer and bad-file refusals, and removal ending a session; all 824 tests pass. In the running apps, Esti Admin shared a synthetic company and ESTI on the same PC connected, took a project out and sent it back, leaving one backup of the earlier copy. A blank Office server page found in that check was fixed. Not tried from a second PC. |
 | 2026-12-10 | Installed beta.2 UOM entry, approval and export | Installed WinUI saved three area orientations and one volume row and approved the 25-line Maple Court estimate at INR 694,287.37. JSON reconciled. Fixed the post-export crash and added billing unit and quantity to Excel and PDF reports. JSON and Excel from the rebuilt application reconciled to the approval. All 178 automated tests passed. |
 | 2026-12-10 | Maple Court end-to-end WinUI test | On a demo copy, saved level settings and a new mapped excavation, approved a 22-line estimate at INR 673,607.94, froze agreement revision B, certified RA 2 at revision A and created RA 3 at revision B with INR 45,783 carried forward. Fixed a spurious unsaved-edits prompt and replaced the crashing RA finalisation dialog with inline confirmation. All 174 automated tests passed. |

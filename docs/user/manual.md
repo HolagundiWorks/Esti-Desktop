@@ -50,11 +50,25 @@ DWG drawings are measured with the Esti CAD Kit, the AutoCAD, BricsCAD and ZWCAD
 1. Open an estimate's **Measurements** and choose **DXF takeoff**.
 2. Choose **Load DXF…**. Loading a file of the same name makes its next revision. Only DXF saved as text (ASCII) is read.
 3. Choose the **Drawing units**.
-4. Select shapes on the drawing or in the list; **Layer** narrows both to one layer. **Select all shown** takes every shape listed.
-5. Under **Measure**, choose **Length**, **Area** (closed shapes only) or **Count**.
-6. Choose a work item measured in the same unit and **Add to measurements**. Length and area add one row for each shape; count adds one row for the selection.
+4. Choose a tool from the menu bar above the drawing. The tools and their quantity rules are those of the Esti CAD Kit.
+5. Select shapes on the drawing or in the list; **Layer** narrows both to one layer. **Select all shown** takes every shape listed.
+6. Enter the sizes the tool asks for in millimetres, choose the work item for each quantity, check **Show quantity** and choose **Add to measurements**.
 
-A takeoff row cannot be retyped. To correct it, remove it and take it again. PDF drawings are not supported.
+| Menu | Tool | Select | Gives |
+| --- | --- | --- | --- |
+| Measure | Length, Area, Count | Any shapes; area needs closed ones | m, m² or a count |
+| Walls and frame | Wall | Centre lines | Masonry: length × thickness × height (m³) |
+| | Beam | Centre lines | Concrete: length × width × depth (m³) |
+| | Column | Closed outlines | Concrete: section area × height (m³) |
+| Concrete | Footing, Slab | Closed boundaries | Concrete: area × thickness (m³) |
+| | Floor outline | One outline and its cut-outs | Slab concrete, soffit and edge formwork, floor and ceiling finish, net of cut-outs |
+| Openings and rooms | Opening | One line or shape for each opening | A deduction from the wall item, and a count |
+| | Room | Closed outlines | Floor and ceiling finish area |
+| Steel | Reinforcement bar | Nothing; enter the figures | Count × cut length × kg/m (kg) |
+
+A work item must be measured in the unit shown beside each choice; add it to the estimate first. The same shape cannot be added twice to one work item. Beam, column and slab junctions are not deducted, and an opening is not checked against the length of its wall.
+
+A takeoff row from a drawing cannot be retyped. To correct it, remove it and take it again. PDF drawings are not supported.
 
 ### WinUI menus, files and support
 

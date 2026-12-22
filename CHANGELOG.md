@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- DXF takeoff has a menu bar with the Esti CAD Kit tools: wall, beam, column, footing, slab, floor outline, opening, room and reinforcement bar.
 - **Network sharing**: Esti Admin serves projects to other PCs over an encrypted connection; ESTI and ESTI-Builder take a project out, then send it back.
 - **Side panel bar**: the company, the signed-in user with Lock, and messages sit at the bottom of the side panel.
 - **Menus**: every app has the same File, Company and Help menus; project pages are grouped into Setup, Quantities, Estimating and Execution.
