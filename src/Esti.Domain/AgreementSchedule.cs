@@ -10,6 +10,8 @@ public sealed record AgreementWork(string SourceId, string Code, string Specific
     IReadOnlyList<string> ParentSpecifications, decimal? BaseRate, decimal? OverrideRate)
 {
     public decimal? Rate => OverrideRate ?? BaseRate;
+    /// <summary>The quantity agreed, where known. Work measured beyond it is billed as an additional quantity.</summary>
+    public decimal? Quantity { get; init; }
 }
 
 public sealed record AgreementSchedule(string Contractor, string BaseVersion, long Revision,

@@ -1,3 +1,4 @@
+using Esti.Application;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -44,9 +45,27 @@ public sealed partial class ProjectWindow
             page.Children.Add(setup);
         }
         var projects = CompanyProjects(page);
+        CompanyAttention(page, projects);
         if (IsBuilder) BuilderHome(page, projects);
         else OfficeHome(page, projects);
         ProgressTable(page, projects);
+    }
+
+    private sealed record CompanyNotice(string Path, string Project, AttentionItem Item);
+
+    private void CompanyAttention(StackPanel page, IReadOnlyList<ProjectSummary> projects)
+    {
+        var rows = projects.SelectMany(project => project.Attention.Select(item => new CompanyNotice(project.Path, project.Name, item)))
+            .OrderByDescending(row => row.Item.Urgent).ToArray();
+        if (rows.Length == 0) return;
+        page.Children.Add(SectionHeading("Needs attention"));
+        var list = new ListView { ItemsSource = rows, MaxHeight = 280, SelectedIndex = 0 };
+        AutomationProperties.SetName(list, "Needs attention");
+        AsTable(list, Column<CompanyNotice>("Priority", 0.8, row => row.Item.Urgent ? "Urgent" : "Soon"),
+            Column<CompanyNotice>("Project", 2, row => row.Project), Column<CompanyNotice>("What", 5, row => row.Item.Text));
+        page.Children.Add(list);
+        page.Children.Add(Actions(Action("Deal with it", () => list.SelectedItem is CompanyNotice row
+            ? OpenFromCompany(row.Path, () => ShowStage(row.Item.Section)) : Task.CompletedTask)));
     }
 
     private void OfficeHome(StackPanel page, IReadOnlyList<ProjectSummary> projects)

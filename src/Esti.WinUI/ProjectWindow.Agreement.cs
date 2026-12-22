@@ -60,6 +60,7 @@ public sealed partial class ProjectWindow
         basis.IsEnabled = editable;
         var lines = (record?.Works ?? []).ToList();
         var inputs = new Dictionary<string, TextBox>();
+        var quantities = new Dictionary<string, TextBox>();
         var rateList = record?.RateList;
         var contractorId = IsBuilder && contractor.Equals(OwnCompany().Name, StringComparison.OrdinalIgnoreCase) ? OwnRatesId
             : office.Read().Contractors.FirstOrDefault(item => item.Name.Equals(contractor, StringComparison.OrdinalIgnoreCase))?.Id ?? "";
@@ -221,7 +222,8 @@ public sealed partial class ProjectWindow
         var initialLines = lines.ToArray();
         hasPendingEdit = () => rateList != record?.RateList || baseVersion != (record?.BaseVersion ?? versions.Last()) ||
             !lines.SequenceEqual(initialLines) ||
-            lines.Any(item => inputs.TryGetValue(item.SourceId, out var input) && input.Text.Trim() != FormatRate(item.OverrideRate));
+            lines.Any(item => inputs.TryGetValue(item.SourceId, out var input) && input.Text.Trim() != FormatRate(item.OverrideRate)) ||
+            lines.Any(item => quantities.TryGetValue(item.SourceId, out var input) && input.Text.Trim() != FormatRate(item.Quantity));
         SaveEditor = () => Save(false);
         reports.Children.Add(Actions(Action("Quote request…", async () =>
         {
@@ -268,7 +270,8 @@ public sealed partial class ProjectWindow
         void CaptureRates()
         {
             var updated = lines.Select(item => inputs.TryGetValue(item.SourceId, out var input)
-                ? item with { OverrideRate = ParseOverride(input.Text, item.Code) } : item).ToList();
+                ? item with { OverrideRate = ParseOverride(input.Text, item.Code), Quantity = ParseQuantity(quantities[item.SourceId].Text, item.Code) }
+                : item).ToList();
             lines = updated;
         }
 
@@ -286,6 +289,7 @@ public sealed partial class ProjectWindow
         {
             schedule.Children.Clear();
             inputs.Clear();
+            quantities.Clear();
             schedule.Children.Add(SectionHeading($"Agreement work items · {baseVersion} SOR"));
             if (lines.Count == 0)
             {
@@ -293,7 +297,7 @@ public sealed partial class ProjectWindow
                 DrawComparison();
                 return;
             }
-            GridLength[] widths = [new(44), new(84), new(1, GridUnitType.Star), new(64), new(110), new(140), new(editable ? 52 : 0)];
+            GridLength[] widths = [new(44), new(84), new(1, GridUnitType.Star), new(64), new(110), new(140), new(110), new(editable ? 52 : 0)];
             Grid TableRow()
             {
                 var grid = new Grid();
@@ -304,7 +308,7 @@ public sealed partial class ProjectWindow
             var head = TableRow();
             head.BorderThickness = new Thickness(0, 1, 0, 0);
             head.BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Microsoft.UI.Xaml.Application.Current.Resources["CardStrokeColorDefaultBrush"];
-            string[] titles = ["Sl", "Code", "Specification", "Unit", "SOR rate", editable ? "Agreed rate (blank = SOR)" : "Agreed rate", ""];
+            string[] titles = ["Sl", "Code", "Specification", "Unit", "SOR rate", editable ? "Agreed rate (blank = SOR)" : "Agreed rate", "Agreed quantity", ""];
             for (var column = 0; column < titles.Length - (editable ? 0 : 1); column++)
                 head.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(titles[column], true), column, header: true, right: column >= 4));
             table.Children.Add(head);
@@ -327,6 +331,11 @@ public sealed partial class ProjectWindow
                     AutomationProperties.SetName(input, $"Agreed rate for {work.Code} (₹)");
                     inputs[work.SourceId] = input;
                     row.Children.Add(MeasurementBook.Cell(input, 5));
+                    var quantity = new TextBox { Text = FormatRate(work.Quantity), TextAlignment = TextAlignment.Right, MinWidth = 0,
+                        VerticalAlignment = VerticalAlignment.Center };
+                    AutomationProperties.SetName(quantity, $"Agreed quantity for {work.Code}");
+                    quantities[work.SourceId] = quantity;
+                    row.Children.Add(MeasurementBook.Cell(quantity, 6));
                     var remove = new Button { Content = new FontIcon { Glyph = "", FontSize = 14 }, Padding = new Thickness(6), MinWidth = 0 };
                     CarbonButtons.Ghost(remove, danger: true);
                     AutomationProperties.SetName(remove, $"Remove {work.Code}");
@@ -339,14 +348,18 @@ public sealed partial class ProjectWindow
                         RefreshWorkMatches();
                         return Task.CompletedTask;
                     });
-                    row.Children.Add(MeasurementBook.Cell(remove, 6));
+                    row.Children.Add(MeasurementBook.Cell(remove, 7));
                 }
-                else row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(work.Rate), work.OverrideRate is not null), 5, right: true));
+                else
+                {
+                    row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(work.Rate), work.OverrideRate is not null), 5, right: true));
+                    row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Quantity(work.Quantity)), 6, right: true));
+                }
                 table.Children.Add(row);
             }
             var scroller = new ScrollViewer { Content = table, HorizontalScrollMode = ScrollMode.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
                 VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
-            scroller.SizeChanged += (_, args) => table.Width = Math.Max(760, args.NewSize.Width);
+            scroller.SizeChanged += (_, args) => table.Width = Math.Max(880, args.NewSize.Width);
             schedule.Children.Add(scroller);
             DrawComparison();
         }
@@ -430,6 +443,11 @@ public sealed partial class ProjectWindow
                     lines.Add(new AgreementWork(row.Id, row.Code, row.Description, row.Get("unit"), row.SourceReference, row.Parents, SourceRate(row), null));
                     added++;
                 }
+                // The estimate's quantity is what was agreed, where the schedule does not already say otherwise.
+                var priced = AgreementComparer.Compare(source.Issue, new AgreementSchedule(contractor, baseVersion, 0, lines.ToArray())).Lines
+                    .Where(line => line.EstimateQuantity is not null).ToDictionary(line => line.SourceId, line => line.EstimateQuantity);
+                lines = lines.Select(item => item.Quantity is null && priced.TryGetValue(item.SourceId, out var quantity)
+                    ? item with { Quantity = quantity } : item).ToList();
                 DrawLines();
                 RefreshWorkMatches();
                 ReportStatus(skipped == 0 ? $"Added {added} work item(s) from the estimate."
@@ -471,6 +489,13 @@ public sealed partial class ProjectWindow
             CultureInfo.InvariantCulture, out var rate) && rate >= 0 ? rate : null;
 
     private static string FormatRate(decimal? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "";
+
+    private static decimal? ParseQuantity(string value, string code)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        return decimal.TryParse(value.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var quantity) && quantity >= 0
+            ? quantity : throw new ArgumentException($"Enter the agreed quantity for {code} as a number, or leave it blank.");
+    }
 
     private static decimal? ParseOverride(string value, string code)
     {

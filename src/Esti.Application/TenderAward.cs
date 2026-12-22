@@ -24,7 +24,7 @@ public static class TenderAward
             if (id is null || !used.Add(id)) used.Add(id = line.ItemId);
             var specification = line.ProposedSpecification.Length > 0 ? line.ProposedSpecification : item?.Specification ?? line.Sheet.Description;
             works.Add(new(id, item?.Code is { Length: > 0 } code ? code : $"ITEM-{works.Count + 1:000}", specification, line.Unit,
-                $"Bid by {bid.Bidder}", [], null, line.Rate));
+                $"Bid by {bid.Bidder}", [], null, line.Rate) { Quantity = item?.Quantity ?? line.Quantity() });
         }
         if (works.Count == 0) throw new ArgumentException("This bid has no priced items.");
         return new(bid.Bidder, baseVersion, 0, works);

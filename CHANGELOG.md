@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- RA bills show additional quantities beyond the agreed quantity, and can bill additional items outside the agreement with their own rate and reference.
+- The company and project dashboards list what needs attention: bids due, late tasks, quantities at or beyond the agreement and draft bills.
 - Projects open on their workflow, with steps suited to ESTI, to an ESTI-Builder project and to a received tender. **Continue** on the company dashboard goes to the next step.
 - A winning bid can be turned into a draft agreement schedule.
 - The company dashboard asks for the company profile until it has a name.

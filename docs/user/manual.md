@@ -62,6 +62,16 @@ If another save holds the workbook lock, retry when it finishes. If ESTI reports
 
 A project opens on its **Project dashboard**, which lists the steps and marks the next one. On **Company → Dashboard**, select a project and choose **Continue** to go straight to that step. After bids are in, choose the **Winning bidder** under **Tenders and bids** and **Set up agreement**: the bid rates become a draft agreement schedule to check and freeze.
 
+## Running bills
+
+An agreement schedule carries an **Agreed quantity** for each item. It is filled from an approved estimate or a winning bid, and can be typed. A bill's **Abstract** shows the quantity measured beyond it as **Additional**.
+
+For work outside the agreement, open the draft bill and, under **Bill details → Additional items**, enter the code, description, unit, rate and the instruction or approval reference, then measure it under **Measurements**. Later bills carry the item on.
+
+The exported bill is a running bill for work done, with the measurement record, for the contractor to attach to their own bill. It has no taxes, deductions or payment tracking; those belong to the accounts department.
+
+**Needs attention** on the company and project dashboards lists bids due, late tasks, items near or beyond the agreed quantity, additional items without a reference and draft bills.
+
 ## Companies and projects
 
 A company is a folder. ESTI starts with the one it has always used and reopens the company you used last. **New company…** sets one up in a folder you choose; **Open company…** switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.

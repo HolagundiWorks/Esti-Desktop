@@ -25,7 +25,7 @@ public sealed partial class SqliteProjectWorkbook
         if (contractor.Length == 0 || !RateCard.IsMainVersion(agreement.BaseVersion) || agreement.Revision < 0)
             throw new ArgumentException("Select a contractor and a quarterly base rate version.");
         if (agreement.Works.Any(work => string.IsNullOrWhiteSpace(work.SourceId) || string.IsNullOrWhiteSpace(work.Code)
-            || string.IsNullOrWhiteSpace(work.Unit) || work.BaseRate < 0 || work.OverrideRate < 0)
+            || string.IsNullOrWhiteSpace(work.Unit) || work.BaseRate < 0 || work.OverrideRate < 0 || work.Quantity < 0)
             || agreement.Works.Select(work => work.SourceId).Distinct().Count() != agreement.Works.Count)
             throw new ArgumentException("Use distinct work items with units and nonnegative rates.");
         if (freeze && (agreement.Works.Count == 0 || agreement.Works.Any(work => work.Rate is null)))

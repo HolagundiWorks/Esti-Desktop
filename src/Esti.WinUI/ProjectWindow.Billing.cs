@@ -149,8 +149,9 @@ public sealed partial class ProjectWindow
             ? DateOnly.FromDateTime(chosen.Date).ToString(RaBill.DateFormat, CultureInfo.InvariantCulture) : bill.BillDate;
 
         // Every agreement item is a measurement-book item; the template follows its unit.
-        var works = agreement.Works.ToDictionary(work => work.SourceId);
-        var items = agreement.Works.Select(work => bill.Items.FirstOrDefault(item => item.SourceId == work.SourceId)
+        var billable = BillPricing.Works(bill, agreement, earlier);
+        var works = billable.ToDictionary(work => work.SourceId);
+        var items = billable.Select(work => bill.Items.FirstOrDefault(item => item.SourceId == work.SourceId)
             ?? new BillItem(work.SourceId, MeasurementTemplate.Suggest(work.Unit, string.Join(" ", work.ParentSpecifications.Append(work.Specification))).Key, []))
             .Select(item => BillPricing.Sheet(item, MeasurementBook.Reflow(works[item.SourceId].Specification))).ToArray();
         RaBill Compose(DraftEstimate sheet) => bill with
@@ -170,6 +171,8 @@ public sealed partial class ProjectWindow
         var billFields = FormFields(details);
         date.HorizontalAlignment = HorizontalAlignment.Stretch;
         billFields.Children.Add(date);
+        if (editable) details.Children.Add(AdditionalItems(bill, path, owner.Id, () => Compose(book.Read())));
+        else if (bill.Additions.Count > 0) details.Children.Add(Label($"{bill.Additions.Count} additional item(s) first billed here."));
         TabView? billTabs = null;
         // Exports what is on screen: a draft's unsaved measurements are included and marked DRAFT.
         var exports = ReportButtons(() =>
@@ -256,10 +259,55 @@ public sealed partial class ProjectWindow
         DrawAbstract();
     }
 
+    /// <summary>Work outside the agreement, added to this draft with its own rate and then measured like any other item.</summary>
+    private StackPanel AdditionalItems(RaBill bill, string path, string projectId, Func<RaBill> draft)
+    {
+        var section = new StackPanel { Spacing = WorkspaceSpacing.Related };
+        section.Children.Add(SectionHeading("Additional items"));
+        section.Children.Add(Label("Work outside the agreement. Each is billed at its own rate, and later bills carry it on."));
+        void Store(IReadOnlyList<AdditionalItem> additions, IReadOnlyList<BillItem> items, string done)
+        {
+            var saved = workbook.SaveBill(path, projectId, draft() with { Additions = additions, Items = items });
+            ShowBill(saved);
+            ReportStatus(done);
+        }
+        foreach (var added in bill.Additions)
+        {
+            var line = new StackPanel { Spacing = WorkspaceSpacing.Micro };
+            line.Children.Add(Label($"{added.Code} · {added.Specification} · {added.Unit} at ₹{MeasurementBook.Money(added.Rate)}"
+                + (added.Reference.Length > 0 ? $" · {added.Reference}" : " · no reference")));
+            line.Children.Add(Action($"Remove {added.Code}", () =>
+            {
+                var current = draft();
+                Store(current.Additions.Where(item => item.SourceId != added.SourceId).ToArray(),
+                    current.Items.Where(item => item.SourceId != added.SourceId).ToArray(), $"{added.Code} removed.");
+                return Task.CompletedTask;
+            }));
+            section.Children.Add(line);
+        }
+        var fields = FormFields(section);
+        var code = AddText(fields, "Item code", "");
+        var description = AddText(fields, "Description", "");
+        var unit = AddText(fields, "Unit", "");
+        var rate = AddText(fields, "Rate (₹)", "");
+        var reference = AddText(fields, "Instruction or approval reference", "");
+        section.Children.Add(Action("Add additional item", () =>
+        {
+            if (code.Text.Trim().Length == 0 || description.Text.Trim().Length == 0 || unit.Text.Trim().Length == 0)
+                throw new ArgumentException("Enter the item code, description and unit.");
+            var price = ParseOverride(rate.Text, code.Text.Trim()) ?? throw new ArgumentException("Enter the rate.");
+            var current = draft();
+            Store([.. current.Additions, new(Guid.NewGuid().ToString("D"), code.Text.Trim(), description.Text.Trim(), unit.Text.Trim(),
+                price, reference.Text.Trim())], current.Items, $"{code.Text.Trim()} added. Measure it under Measurements.");
+            return Task.CompletedTask;
+        }));
+        return section;
+    }
+
     /// <summary>Code | Item | Unit | Rate | Previous, This bill and Up to date quantities and amounts, with totals.</summary>
     private static FrameworkElement BillAbstract(IReadOnlyList<BillLine> lines)
     {
-        GridLength[] widths = [new(64), new(1, GridUnitType.Star), new(48), new(84), new(80), new(80), new(80), new(104), new(104), new(104)];
+        GridLength[] widths = [new(64), new(1, GridUnitType.Star), new(48), new(84), new(80), new(80), new(80), new(104), new(104), new(104), new(80), new(80)];
         Grid TableRow()
         {
             var grid = new Grid();
@@ -271,9 +319,10 @@ public sealed partial class ProjectWindow
         groups.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(""), 0, header: true, span: 4));
         groups.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Quantity", true), 4, header: true, span: 3));
         groups.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Amount (₹)", true), 7, header: true, span: 3));
+        groups.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Against agreement", true), 10, header: true, span: 2));
         table.Children.Add(groups);
         var head = TableRow();
-        string[] titles = ["Code", "Item", "Unit", "Rate", "Previous", "This bill", "Up to date", "Previous", "This bill", "Up to date"];
+        string[] titles = ["Code", "Item", "Unit", "Rate", "Previous", "This bill", "Up to date", "Previous", "This bill", "Up to date", "Agreed", "Additional"];
         for (var column = 0; column < titles.Length; column++)
             head.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(titles[column], true), column, header: true, right: column >= 3));
         table.Children.Add(head);
@@ -281,6 +330,8 @@ public sealed partial class ProjectWindow
         {
             var row = TableRow();
             var text = new StackPanel { Spacing = 2, Children = { MeasurementBook.Text(MeasurementBook.Reflow(line.Specification)) } };
+            if (line.Additional)
+                text.Children.Add(MeasurementBook.Text(line.Reference.Length > 0 ? $"Additional item · {line.Reference}" : "Additional item · no reference", true));
             if (line.Status.Length > 0)
             {
                 var status = MeasurementBook.Text(line.Status);
@@ -289,7 +340,9 @@ public sealed partial class ProjectWindow
             }
             string[] cells = [line.Code, "", line.Unit, MeasurementBook.Money(line.Rate), MeasurementBook.Quantity(line.PreviousQuantity),
                 MeasurementBook.Quantity(line.ThisQuantity), MeasurementBook.Quantity(line.UpToDateQuantity()),
-                MeasurementBook.Money(line.PreviousAmount), MeasurementBook.Money(line.ThisAmount), MeasurementBook.Money(line.UpToDateAmount())];
+                MeasurementBook.Money(line.PreviousAmount), MeasurementBook.Money(line.ThisAmount), MeasurementBook.Money(line.UpToDateAmount()),
+                line.AgreedQuantity is { } agreed ? MeasurementBook.Quantity(agreed) : "",
+                line.ExcessQuantity > 0 ? MeasurementBook.Quantity(line.ExcessQuantity) : ""];
             for (var column = 0; column < cells.Length; column++)
                 row.Children.Add(MeasurementBook.Cell(column == 1 ? text : MeasurementBook.Text(cells[column], column == 0), column, right: column >= 3));
             table.Children.Add(row);
@@ -301,6 +354,9 @@ public sealed partial class ProjectWindow
         total.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(Sum(lines, line => line.UpToDateAmount())), true), 9, header: true, right: true));
         table.Children.Add(total);
         AutomationProperties.SetName(table, "Bill abstract");
-        return Wide(table, 900);
+        var panel = new StackPanel { Spacing = WorkspaceSpacing.Related, Children = { Wide(table, 1060) } };
+        panel.Children.Add(Label($"Up to date: additional quantities ₹{MeasurementBook.Money(lines.Sum(line => line.ExcessAmount))}, "
+            + $"additional items ₹{MeasurementBook.Money(lines.Where(line => line.Additional).Sum(line => line.UpToDateAmount() ?? 0))}. Both are within the totals above."));
+        return panel;
     }
 }

@@ -25,6 +25,19 @@ public sealed partial class ProjectWindow
         if (readOnly) page.Children.Add(Label("Read-only project"));
 
         var facts = ProjectOverview.Facts(workbook, path, saved, IsBuilder, TenderResult);
+        var notices = ProjectOverview.NeedsAttention(workbook, path, saved, DateOnly.FromDateTime(DateTime.Today), IsBuilder, TenderResult);
+        if (notices.Count > 0)
+        {
+            var attention = WorkspaceSection("Needs attention");
+            foreach (var notice in notices)
+            {
+                var open = OpenArea("Open", () => ShowStage(notice.Section));
+                AutomationProperties.SetName(open, $"Open: {notice.Text}");
+                attention.Children.Add(Label(notice.Text));
+                attention.Children.Add(open);
+            }
+            page.Children.Add(attention);
+        }
         page.Children.Add(WorkflowPanel(ProjectWorkflow.Stages(facts)));
 
         var design = WorkspaceSection("Design and measurements");

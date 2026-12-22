@@ -12,6 +12,8 @@ public sealed record ProjectSummary(string Path, string Code, string OwnCode, st
     int StagesDone, int Stages, string NextStep, int DraftBills, int FinalBills,
     IReadOnlyList<TenderRow> Tenders, IReadOnlyList<DocumentRow> Documents, IReadOnlyList<ProjectTask> Tasks, string ScheduleStart, string NextSection)
 {
+    public IReadOnlyList<AttentionItem> Attention { get; init; } = [];
+
     public int Bids => Tenders.Sum(item => item.Bids);
     public int Unanswered => Tenders.Count(item => item.Bids == 0);
     public int Unacknowledged => Documents.Count(item => item.Direction == "Sent" && item.Acknowledged.Length == 0);
@@ -57,6 +59,24 @@ public static class ProjectOverview
             tenders.Select(item => new TenderRow(item.Package.TenderId, $"{item.Package.EstimateName} · revision {item.Package.Revision}",
                 item.Package.DueDate, item.Bids.Count)).ToArray(),
             (profile.Transmittals ?? []).Select(item => new DocumentRow(item.Reference, item.Date, item.Direction, item.Party,
-                item.Subject, item.AcknowledgedBy)).ToArray(), profile.Tasks ?? [], profile.ScheduleStart, next?.Section ?? "");
+                item.Subject, item.AcknowledgedBy)).ToArray(), profile.Tasks ?? [], profile.ScheduleStart, next?.Section ?? "")
+        {
+            Attention = NeedsAttention(workbook, path, view, DateOnly.FromDateTime(DateTime.Today), builder, result)
+        };
+    }
+
+    public static IReadOnlyList<AttentionItem> NeedsAttention(IProjectWorkbook workbook, string path, WorkbookView view, DateOnly today,
+        bool builder = false, Func<string, string>? result = null)
+    {
+        var id = view.Project.Id;
+        var profile = view.Project.Details.Profile;
+        var bills = workbook.ReadBills(path, id);
+        var priced = bills.Select(bill => (bill, bill.Final ? bill.Lines : BillPricing.Calculate(bill,
+            workbook.BillAgreement(path, id, bill),
+            bills.Where(other => other.Contractor.Equals(bill.Contractor, StringComparison.OrdinalIgnoreCase))))).ToArray();
+        var tenders = workbook.ReadTenders(path, id).Select(item => new TenderState(item.Package.EstimateName, item.Package.DueDate,
+            builder ? item.Bids.Any(bid => bid.Version > 0) : item.Bids.Count > 0,
+            builder && result?.Invoke(item.Package.TenderId) is "Won" or "Lost"));
+        return Application.Attention.For(today, builder, tenders, profile.Tasks ?? [], profile.ScheduleStart, priced);
     }
 }

@@ -159,7 +159,24 @@ public static partial class ProjectReports
                 new("Previous amount", 11, ReportAlign.Right, Money), new("This bill amount", 11, ReportAlign.Right, Money),
                 new("Up to date amount", 11, ReportAlign.Right, Money)], abstractRows)
         };
-        var works = agreement.Works.ToDictionary(work => work.SourceId);
+        // What goes beyond the agreement, set out on its own for whoever checks the bill.
+        var beyond = lines.Where(line => line.Additional || line.ExcessQuantity > 0).ToArray();
+        if (beyond.Length > 0)
+            tables.Add(new("Additional quantities and items",
+                [new("Code", 8), new("Item", 34), new("Unit", 5), new("Kind", 14), new("Reference", 18), new("Agreed qty", 9, ReportAlign.Right, Qty),
+                    new("Up to date qty", 9, ReportAlign.Right, Qty), new("Additional qty", 9, ReportAlign.Right, Qty),
+                    new("Rate", 9, ReportAlign.Right, Money), new("Additional amount", 11, ReportAlign.Right, Money)],
+                beyond.Select(line => new ReportRow(
+                [
+                    line.Code, Clean(line.Specification), Unit(line.Unit), line.Additional ? "Additional item" : "Additional quantity", line.Reference,
+                    ReportCell.Quantity(line.AgreedQuantity), ReportCell.Quantity(line.UpToDateQuantity()),
+                    ReportCell.Quantity(line.Additional ? line.UpToDateQuantity() : line.ExcessQuantity), ReportCell.Money(line.Rate),
+                    ReportCell.Money(line.Additional ? line.UpToDateAmount() : line.ExcessAmount)
+                ])).ToList()));
+        var works = BillPricing.Works(bill, agreement, []).ToDictionary(work => work.SourceId);
+        // Items added by earlier bills are known only from the lines.
+        foreach (var line in lines.Where(line => !works.ContainsKey(line.SourceId)))
+            works[line.SourceId] = new(line.SourceId, line.Code, line.Specification, line.Unit, "", [], null, line.Rate);
         var measured = bill.Items.Where(item => item.Rows.Count > 0 && works.ContainsKey(item.SourceId))
             .Select(item => (works[item.SourceId].Code, BillPricing.Sheet(item, Clean(works[item.SourceId].Specification)))).ToArray();
         if (measured.Length > 0) tables.Add(Measurements("Measurements", measured));

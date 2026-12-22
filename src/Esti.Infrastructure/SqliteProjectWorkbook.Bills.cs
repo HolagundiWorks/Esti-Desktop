@@ -66,8 +66,9 @@ public sealed partial class SqliteProjectWorkbook
         CheckAgreementProject(connection, transaction, projectId);
         var current = RequireDraft(connection, transaction, bill);
         var agreement = AgreementFor(connection, transaction, current);
-        ValidateItems(bill.Items, agreement);
-        var saved = current with { BillDate = bill.BillDate, Items = bill.Items, Version = current.Version + 1 };
+        var proposed = current with { BillDate = bill.BillDate, Items = bill.Items, Additions = bill.Additions };
+        ValidateItems(proposed, agreement, ReadBills(connection, transaction));
+        var saved = proposed with { Version = current.Version + 1 };
         Update(connection, transaction, saved, current.Version);
         transaction.Commit();
         return saved;
@@ -83,8 +84,9 @@ public sealed partial class SqliteProjectWorkbook
         CheckAgreementProject(connection, transaction, projectId);
         var current = RequireDraft(connection, transaction, bill);
         var agreement = AgreementFor(connection, transaction, current);
-        ValidateItems(current.Items, agreement);
-        var earlier = ReadBills(connection, transaction).Where(item => item.Contractor.Equals(current.Contractor, StringComparison.OrdinalIgnoreCase));
+        var all = ReadBills(connection, transaction);
+        ValidateItems(current, agreement, all);
+        var earlier = all.Where(item => item.Contractor.Equals(current.Contractor, StringComparison.OrdinalIgnoreCase));
         var lines = BillPricing.Calculate(current, agreement, earlier);
         if (!BillPricing.Ready(lines)) throw new InvalidOperationException("Resolve measurement and rate issues before finalising the bill.");
         var saved = current with { Final = true, Lines = lines, CertifiedBy = certifiedBy.Trim(), FinalisedAt = DateTimeOffset.UtcNow,
@@ -136,13 +138,23 @@ public sealed partial class SqliteProjectWorkbook
         return current;
     }
 
-    private static void ValidateItems(IReadOnlyList<BillItem> items, AgreementSchedule agreement)
+    private static void ValidateItems(RaBill bill, AgreementSchedule agreement, IEnumerable<RaBill> all)
     {
+        if (bill.Additions.Any(item => string.IsNullOrWhiteSpace(item.SourceId) || string.IsNullOrWhiteSpace(item.Code)
+            || string.IsNullOrWhiteSpace(item.Specification) || string.IsNullOrWhiteSpace(item.Unit) || item.Rate < 0))
+            throw new ArgumentException("An additional item needs a code, description, unit and rate.");
+        var works = BillPricing.Works(bill, agreement,
+            all.Where(item => item.Contractor.Equals(bill.Contractor, StringComparison.OrdinalIgnoreCase)));
+        if (works.Select(work => work.Code.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() < works.Count
+            && bill.Additions.Any(added => works.Any(work => work.SourceId != added.SourceId
+                && work.Code.Trim().Equals(added.Code.Trim(), StringComparison.OrdinalIgnoreCase))))
+            throw new ArgumentException("Give each additional item a code that no other item uses.");
+        var items = bill.Items;
         if (items.Select(item => item.SourceId).Distinct().Count() != items.Count)
             throw new ArgumentException("Each agreement item can appear once in a bill.");
         foreach (var item in items)
         {
-            var work = agreement.Works.FirstOrDefault(entry => entry.SourceId == item.SourceId)
+            var work = works.FirstOrDefault(entry => entry.SourceId == item.SourceId)
                 ?? throw new ArgumentException("A bill item is not in this agreement version.");
             if (!MeasurementCalculator.Compatible(work.Unit, MeasurementTemplate.Find(item.Template)))
                 throw new ArgumentException($"The measurement template for {work.Code} does not match its unit {work.Unit}.");

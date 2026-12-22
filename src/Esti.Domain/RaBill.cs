@@ -5,6 +5,9 @@ namespace Esti.Domain;
 /// <summary>Executed work measured in one bill against one agreement item.</summary>
 public sealed record BillItem(string SourceId, string Template, IReadOnlyList<MeasurementRow> Rows);
 
+/// <summary>Work outside the agreement, billed at its own rate. <paramref name="Reference"/> records who instructed it.</summary>
+public sealed record AdditionalItem(string SourceId, string Code, string Specification, string Unit, decimal Rate, string Reference);
+
 /// <summary>
 /// A running account bill for a contractor, priced at one frozen agreement version. A draft can be edited;
 /// a final bill keeps the priced <see cref="Lines"/> it was certified with, which later bills use as their
@@ -18,6 +21,8 @@ public sealed record RaBill(string Id, string Contractor, string AgreementVersio
     public string CertifiedBy { get; init; } = "";
     public DateTimeOffset? FinalisedAt { get; init; }
     public IReadOnlyList<BillLine> Lines { get; init; } = [];
+    /// <summary>Additional items first billed here. Later bills carry them on.</summary>
+    public IReadOnlyList<AdditionalItem> Additions { get; init; } = [];
 
     public const string DateFormat = "yyyy-MM-dd";
 
@@ -31,6 +36,15 @@ public sealed record BillLine(string SourceId, string Code, string Specification
 {
     public decimal? UpToDateQuantity() => ThisQuantity is { } value ? PreviousQuantity + value : null;
     public decimal? UpToDateAmount() => ThisAmount is { } value ? PreviousAmount + value : null;
+
+    public decimal? AgreedQuantity { get; init; }
+    /// <summary>An additional item, not one of the agreement.</summary>
+    public bool Additional { get; init; }
+    public string Reference { get; init; } = "";
+
+    /// <summary>The up to date quantity beyond the agreed one.</summary>
+    public decimal ExcessQuantity => AgreedQuantity is { } agreed && UpToDateQuantity() is { } done && done > agreed ? done - agreed : 0;
+    public decimal ExcessAmount => Rate is { } rate ? MoneyRounding.Round(ExcessQuantity * rate) : 0;
 }
 
 public static class BillPricing
@@ -40,15 +54,29 @@ public static class BillPricing
         new(item.SourceId, "", "", description, item.Template, null, null, item.Rows);
 
     /// <summary>
+    /// What a bill can measure: the agreement's items, then the additional items of earlier final bills and of this one.
+    /// An additional item keeps the rate it was first certified at.
+    /// </summary>
+    public static IReadOnlyList<AgreementWork> Works(RaBill bill, AgreementSchedule agreement, IEnumerable<RaBill> earlierFinalBills) =>
+        agreement.Works.Concat(earlierFinalBills.Where(item => item.Final && item.Number < bill.Number).OrderBy(item => item.Number)
+                .SelectMany(item => item.Additions).Concat(bill.Additions)
+                .Select(item => new AgreementWork(item.SourceId, item.Code, item.Specification, item.Unit, item.Reference, [], null, item.Rate)))
+            .DistinctBy(work => work.SourceId).ToArray();
+
+    /// <summary>
     /// Prices a bill: this bill's measured quantity at the agreed rate, plus the totals of earlier final bills.
     /// Every agreement item appears, measured or not, followed by items only earlier bills carried.
     /// </summary>
     public static IReadOnlyList<BillLine> Calculate(RaBill bill, AgreementSchedule agreement, IEnumerable<RaBill> earlierFinalBills)
     {
-        var earlier = earlierFinalBills.Where(item => item.Final && item.Number < bill.Number)
-            .SelectMany(item => item.Lines).ToLookup(line => line.SourceId);
+        var certified = earlierFinalBills.Where(item => item.Final && item.Number < bill.Number).ToArray();
+        var earlier = certified.SelectMany(item => item.Lines).ToLookup(line => line.SourceId);
+        var works = Works(bill, agreement, certified);
+        var agreedItems = agreement.Works.Select(work => work.SourceId).ToHashSet();
+        var references = certified.SelectMany(item => item.Additions).Concat(bill.Additions)
+            .DistinctBy(item => item.SourceId).ToDictionary(item => item.SourceId, item => item.Reference);
         var lines = new List<BillLine>();
-        foreach (var work in agreement.Works)
+        foreach (var work in works)
         {
             var previous = earlier[work.SourceId].ToArray();
             var previousQuantity = previous.Sum(line => line.ThisQuantity ?? 0);
@@ -71,9 +99,11 @@ public static class BillPricing
             var amount = quantity is { } measured && work.Rate is { } rate
                 ? MoneyRounding.Round(measured * rate) : (decimal?)null;
             lines.Add(new BillLine(work.SourceId, work.Code, work.Specification, work.Unit, work.Rate,
-                previousQuantity, quantity, previousAmount, amount, status));
+                previousQuantity, quantity, previousAmount, amount, status)
+                { AgreedQuantity = work.Quantity, Additional = !agreedItems.Contains(work.SourceId),
+                    Reference = references.GetValueOrDefault(work.SourceId, "") });
         }
-        foreach (var group in earlier.Where(group => agreement.Works.All(work => work.SourceId != group.Key)))
+        foreach (var group in earlier.Where(group => works.All(work => work.SourceId != group.Key)))
         {
             var last = group.Last();
             lines.Add(last with { PreviousQuantity = group.Sum(line => line.ThisQuantity ?? 0),

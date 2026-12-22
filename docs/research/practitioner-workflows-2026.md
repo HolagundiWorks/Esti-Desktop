@@ -45,7 +45,7 @@ review flags and approve → call for tender → compare like with like and awar
 
 **ESTI-Builder:** Today → open tender → bid or no-bid → price from own rates and quotes → record assumptions and exclusions →
 submit → won: agreement, programme and material plan from the bid → daily issues and progress → measure once → bill, with
-deductions → close out against the bid.
+attach to their bill → close out against the bid.
 
 The change from today: the dashboard becomes a work queue, the stage list becomes a guide rather than the way in, and the
 record of **change** (deviations, extra items, variations) sits between agreement and bill.
@@ -63,9 +63,8 @@ Effort: S is one focused piece of work, M several, L a module.
 
 | Order | Feature | Edition | Why | Effort |
 | --- | --- | --- | --- | --- |
-| 1 | **Deviation and extra items**: executed against agreed quantity, warning near the limit, extra items with rate analysis and approval, deviation statement | Both | The main cause of stuck bills | L |
-| 2 | **Bill deductions**: retention, TDS, GST, advance recovery, other; net payable and payment received, with ageing | Both | A bill today stops at the work amount | M |
-| 3 | **Needs attention**: unpriced items, bids due, late tasks, deviations near limit, bills unpaid, stock to reorder | Both | Exceptions first | M |
+| 1 | **Additional quantities and items** on running bills (built) | Both | The main cause of stuck bills | L |
+| 3 | **Needs attention**: bids due, late tasks, quantities at or beyond the agreement, draft bills (built) | Both | Exceptions first | M |
 | 4 | **Start from a past job**: copy scope, items, specifications and rates from any project; show cost per m² beside earlier jobs | Both | Reuse and sanity check | M |
 | 5 | **Where did this come from**: from any amount open its quantity rows, rate build-up, rate version and approver | Both | Trust | M |
 | 6 | **Grid editing everywhere**: paste from a spreadsheet into estimate items, rates, order lines and tasks | Both | Speed for experts | M |
@@ -77,11 +76,11 @@ Effort: S is one focused piece of work, M several, L a module.
 | 12 | **Lookahead and progress**: three-week view, weekly progress entry, baseline against actual | Builder | Plans that stay current | M |
 | 13 | **Review and sign-off**: preparer and checker marks, comment on any line, changes since last revision | ESTI | Delegated work | M |
 
-Start with 1 to 3: they share one source of truth, executed quantity against agreed quantity, and address getting paid.
+Out of scope by decision: taxes, deductions, payments and reconciliation. A bill is a running record of work done, which the contractor attaches to their own bill for the accounts department.
 
 ## To confirm with practitioners
 
 - Do they mostly work item-rate (CPWD or state PWD), lump sum or percentage-rate contracts?
-- Which deductions appear on their bills, in what order?
+- What does their accounts department need on the bill record?
 - Is interior fit-out a large enough share to justify item 11?
 - Which spreadsheet would they refuse to give up, and why?
