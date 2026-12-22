@@ -22,11 +22,13 @@ public static class ProjectOverview
 {
     public static ProjectSummary Read(IProjectWorkbook workbook, string path)
     {
-        var project = workbook.OpenReadOnly(path).Project;
+        // The read-only view serves projects saved by earlier versions, which stay as they are until opened.
+        var view = workbook.OpenReadOnly(path);
+        var project = view.Project;
         var tenders = workbook.ReadTenders(path, project.Id);
         var bills = workbook.ReadBills(path, project.Id);
         var profile = project.Details.Profile;
-        var estimates = workbook.ListEstimates(path, project.Id).Count;
+        var estimates = view.Estimates.Count;
         var final = bills.Count(bill => bill.Final);
         var stages = ProjectWorkflow.Stages(new WorkflowFacts(project.Details, estimates,
             workbook.ReadAgreements(path, project.Id).Count(agreement => agreement.FrozenVersions().Any()), final));

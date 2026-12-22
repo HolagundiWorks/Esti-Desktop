@@ -56,5 +56,23 @@ public sealed class CompanyWorkspaceTests : IDisposable
         Assert.Equal("{broken", File.ReadAllText(file));
     }
 
+    [Fact]
+    public void AProjectFromAnEarlierVersionIsSummarisedAndLeftAsItIs()
+    {
+        var path = Path.Combine(root, "old.esti");
+        var workbook = new SqliteProjectWorkbook();
+        workbook.Create(path, new("P-1", "Synthetic old project", "", ""));
+        using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = "PRAGMA user_version=9;";
+            command.ExecuteNonQuery();
+        }
+        var before = File.ReadAllBytes(path);
+        Assert.Equal("Synthetic old project", ProjectOverview.Read(workbook, path).Name);
+        Assert.Equal(before, File.ReadAllBytes(path));
+    }
+
     public void Dispose() => Directory.Delete(root, recursive: true);
 }
