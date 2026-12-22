@@ -53,6 +53,12 @@ public sealed class RunningBillTests : IDisposable
         Assert.Equal("Site instruction 4", carried.Reference);
         Assert.True(BillPricing.Ready(lines));
 
+        var report = Reports.ProjectReports.Bill(new ProjectDetails("P1", "Synthetic hall", "", ""), second, lines,
+            store.BillAgreement(WorkbookPath, project, second));
+        var beyond = report.Tables.Single(table => table.Title == "Additional quantities and items");
+        Assert.Equal(2, beyond.Rows.Count);
+        Assert.Contains(report.Tables, table => table.Title == "Measurements");
+
         var notices = Attention.For(new DateOnly(2027, 1, 1), false, [], [], "",
             [(certified, certified.Lines), (second, lines)]);
         Assert.Contains(notices, item => item.Text.Contains("beyond the agreed quantity"));
