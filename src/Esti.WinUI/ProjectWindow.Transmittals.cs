@@ -63,8 +63,11 @@ public sealed partial class ProjectWindow
         var fields = FormFields(main);
         var date = AddText(fields, "Date (year-month-day)", existing?.Date ?? DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         var direction = AddChoice(fields, "Direction", existing?.Direction ?? "Sent", Transmittal.Directions);
-        var party = new ComboBox { Header = "Sent to or received from", ItemsSource = parties, IsEditable = true,
-            Text = existing?.Party ?? owner.Details.Client, HorizontalAlignment = HorizontalAlignment.Stretch };
+        // An editable ComboBox shows a value set before it loads only when that value is its selected item.
+        var recipient = existing?.Party ?? owner.Details.Client;
+        var choices = recipient.Length == 0 || parties.Contains(recipient) ? parties.ToArray() : [recipient, .. parties];
+        var party = new ComboBox { Header = "Sent to or received from", ItemsSource = choices, IsEditable = true,
+            SelectedItem = recipient.Length == 0 ? null : recipient, HorizontalAlignment = HorizontalAlignment.Stretch };
         fields.Children.Add(party);
         var attention = AddText(fields, "Attention", existing?.Attention ?? "");
         var method = AddChoice(fields, "Method", existing?.Method ?? "By hand", Transmittal.Methods);

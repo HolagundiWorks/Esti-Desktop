@@ -17,6 +17,9 @@ loses data, **S2** gives a wrong result or blocks a task, **S3** is cosmetic or 
 | B-010 | S3 | Help menu item cut off | Fixed |
 | B-011 | S3 | ESTI-Builder About says ESTI | Fixed |
 | B-012 | S3 | ESTI-Builder missing Project zoning in its menu | Fixed |
+| B-013 | S2 | Popup messages cut off mid-sentence | Fixed |
+| B-014 | S3 | Amounts broken across lines in estimate tables | Fixed |
+| B-015 | S2 | Editing a transmittal showed no party | Fixed |
 
 ## B-001 · Crash when a popup closes (S1)
 
@@ -77,3 +80,20 @@ Help topics showed headings, bold marks and link addresses as typed; they are no
 cut off and is now **Quick start**. ESTI-Builder's About heading uses its own name. Its dashboard links to Project zoning,
 which is now in its Projects menu. **Checked** by opening every screen of both apps with the demo data (52 screens, no
 crash and no error in the log).
+
+## B-013 · Popup messages cut off (S2)
+
+**Reproduce.** **Building and levels**, **Edit project datum**: the warning stopped at the popup's edge, so it could not be read
+before agreeing. Every popup whose message is plain text was affected. **Fix.** The popup helper wraps the message.
+**Checked** on screen.
+
+## B-014 · Amounts broken across lines (S3)
+
+Very large rates and amounts split inside the number in the measurement and pricing tables. A figure too long for its
+column is now drawn smaller. **Checked** with the demo estimate.
+
+## B-015 · Editing a transmittal showed no party (S2)
+
+**Reproduce.** **Transmittals**, select a saved one, **Edit transmittal**: **Sent to or received from** was empty, so the party had to
+be typed again. **Cause.** The text of an editable list box was set before the box had loaded. **Fix.** The value is set as the
+selected item. **Checked** on screen.

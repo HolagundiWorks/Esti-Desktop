@@ -225,6 +225,13 @@ public sealed partial class ProjectWindow
                 BorderThickness = new Thickness(column == 0 ? 1 : 0, 0, 1, 1)
             };
             if (content is FrameworkElement element && right) element.HorizontalAlignment = HorizontalAlignment.Right;
+            // A figure too long for its column is drawn smaller rather than broken across lines.
+            if (right && content is TextBlock figure && (!header || figure.Text.Any(char.IsDigit)))
+            {
+                figure.TextWrapping = TextWrapping.NoWrap;
+                border.Child = null;
+                border.Child = new Viewbox { Child = figure, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Right };
+            }
             Grid.SetColumn(border, column);
             Grid.SetColumnSpan(border, span);
             return border;

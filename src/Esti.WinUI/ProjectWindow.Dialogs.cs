@@ -15,6 +15,8 @@ public sealed partial class ProjectWindow
         // with a stowed exception when the dialog closes.
         var content = dialog.Content;
         dialog.Content = null;
+        // A message given as a string must wrap; inside the scroller it would otherwise be cut off at the edge.
+        if (content is string message) content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap };
         var body = content is null ? null : new ScrollViewer
         {
             Content = content,
