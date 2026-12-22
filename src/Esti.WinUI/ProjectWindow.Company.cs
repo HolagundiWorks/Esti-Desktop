@@ -100,7 +100,7 @@ public sealed partial class ProjectWindow
         {
             try
             {
-                if (File.Exists(file)) projects.Add(ProjectOverview.Read(workbook, file));
+                if (File.Exists(file)) projects.Add(ProjectOverview.Read(workbook, file, IsBuilder, TenderResult));
                 else missing.Add(file);
             }
             catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException
@@ -125,6 +125,36 @@ public sealed partial class ProjectWindow
             page.Children.Add(section);
         }
         return projects.OrderBy(item => item.Code, StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    /// <summary>The builder's recorded outcome of a tender; the engineer's office records none.</summary>
+    private string TenderResult(string tenderId)
+    {
+        if (!IsBuilder) return "";
+        try { return BidRegister.Read().FirstOrDefault(item => item.TenderId == tenderId)?.Status ?? ""; }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            App.Log.Error("bid-register", error);
+            return "";
+        }
+    }
+
+    /// <summary>Shows the page that completes a workflow stage.</summary>
+    private void ShowStage(string section)
+    {
+        if (project is null) return;
+        if (section == "details") ShowDetails(project.Details, false);
+        else if (section == "project-zoning") ShowProjectZoning();
+        else if (section == "levels") ShowBuildingSetup();
+        else if (section == "elements") ShowElements();
+        else if (section == "specifications") ShowSpecifications();
+        else if (section == "measured-elements") ShowMeasuredElements();
+        else if (section == "estimates") ShowEstimates();
+        else if (section == "tenders") ShowTenders();
+        else if (section == "agreement") ShowAgreement();
+        else if (section == "schedule") ShowSchedule();
+        else if (section == "billing") ShowBilling();
+        else ShowDashboard();
     }
 
     private async Task OpenFromCompany(string file, Action then)

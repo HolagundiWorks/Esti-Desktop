@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Projects open on their workflow, with steps suited to ESTI, to an ESTI-Builder project and to a received tender. **Continue** on the company dashboard goes to the next step.
+- A winning bid can be turned into a draft agreement schedule.
+- The company dashboard asks for the company profile until it has a name.
 - ESTI-Builder: project schedules with tasks, dependencies, critical path and timeline, and a company-wide list of unfinished work.
 - ESTI-Builder: stock items, warehouses, purchase orders with part receipts, issues, transfers, adjustments and reorder flags.
 - ESTI and ESTI-Builder open a company, with a dashboard, progress, and project, tender and document lists across it. Your existing data is the first company.

@@ -99,6 +99,13 @@ public sealed partial class ProjectWindow
         priced.Children.Add(SummaryRow("Status", entry?.Status ?? "Received"));
         priced.Children.Add(Actions(Action(readOnly ? "View bid" : "Price bid", () => { ShowBid(tender); return Task.CompletedTask; }, true)));
         page.Children.Add(Compose(WorkspaceComposition.Paired, details, priced));
+        if (!readOnly && entry?.Status == "Won" && bid is not null)
+        {
+            var next = WorkspaceSection("Start the work");
+            next.Children.Add(Label("Your bid rates become a draft agreement schedule for you to check and freeze."));
+            next.Children.Add(Actions(Action("Set up agreement", () => { Award(tender, bid); return Task.CompletedTask; }, true)));
+            page.Children.Add(next);
+        }
 
         if (readOnly || entry is null) return;
         var result = WorkspaceSection("Result");

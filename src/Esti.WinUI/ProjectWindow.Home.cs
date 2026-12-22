@@ -22,12 +22,27 @@ public sealed partial class ProjectWindow
         return page;
     }
 
+    private string OwnCompanyName()
+    {
+        try { return office.Read().Company.Name; }
+        // The page header already reports a profile that cannot be read.
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { return "-"; }
+    }
+
     private void ShowHome()
     {
         var page = CompanyPage("home", "Dashboard");
         page.Children.Add(IsBuilder
             ? Actions(Action("Open tender…", OpenTender, true), Action("New project", CreateProject))
             : Actions(Action("New project", CreateProject, true), Action("Add existing project…", () => ChooseProject(false))));
+        // Bids, tenders and reports all carry the company's name, so ask for it before it is missed.
+        if (OwnCompanyName().Length == 0)
+        {
+            var setup = WorkspaceSection("Set up your company");
+            setup.Children.Add(Label("Add your company's name and details. They appear on tenders, bids and reports."));
+            setup.Children.Add(Actions(Action("Set up company profile", () => { ShowOffice(CompanySection); return Task.CompletedTask; }, true)));
+            page.Children.Add(setup);
+        }
         var projects = CompanyProjects(page);
         if (IsBuilder) BuilderHome(page, projects);
         else OfficeHome(page, projects);
@@ -69,8 +84,10 @@ public sealed partial class ProjectWindow
         if (IsBuilder) columns.Insert(0, Column<ProjectSummary>("Our code", 1.2, item => item.OwnCode));
         AsTable(list, [.. columns]);
         page.Children.Add(list);
-        page.Children.Add(Actions(Action("Open project", () => list.SelectedItem is ProjectSummary item
-            ? OpenFromCompany(item.Path, ShowDashboard) : Task.CompletedTask)));
+        page.Children.Add(Actions(Action("Continue", () => list.SelectedItem is ProjectSummary item
+                ? OpenFromCompany(item.Path, () => ShowStage(item.NextSection)) : Task.CompletedTask),
+            Action("Open project", () => list.SelectedItem is ProjectSummary item
+                ? OpenFromCompany(item.Path, ShowDashboard) : Task.CompletedTask)));
     }
 
     private void ShowProjects()

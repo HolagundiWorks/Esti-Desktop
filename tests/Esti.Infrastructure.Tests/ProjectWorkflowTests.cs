@@ -17,7 +17,7 @@ public sealed class ProjectWorkflowTests
         Assert.Equal(WorkflowState.Next, stages[0].State);
         Assert.Equal("details", stages[0].Section);
         Assert.All(stages.Skip(1), stage => Assert.Equal(WorkflowState.Pending, stage.State));
-        Assert.Equal(["details", "zoning", "building", "scope", "specifications", "measurements", "estimate", "agreement", "billing"],
+        Assert.Equal(["details", "zoning", "building", "scope", "specifications", "measurements", "estimate", "approval", "tender", "agreement", "billing"],
             stages.Select(stage => stage.Key));
     }
 
@@ -31,7 +31,8 @@ public sealed class ProjectWorkflowTests
         var stages = ProjectWorkflow.Stages(new WorkflowFacts(Details(profile), 1, 0, 0));
 
         Assert.Equal(WorkflowState.Done, stages.Single(stage => stage.Key == "details").State);
-        Assert.Equal(WorkflowState.Next, stages.Single(stage => stage.Key == "zoning").State);
+        // Zoning is optional, so it is passed over for the next required step.
+        Assert.Equal(WorkflowState.Pending, stages.Single(stage => stage.Key == "zoning").State);
         Assert.Equal(WorkflowState.Done, stages.Single(stage => stage.Key == "building").State);
         Assert.Equal(WorkflowState.Done, stages.Single(stage => stage.Key == "estimate").State);
         Assert.Single(stages, stage => stage.State == WorkflowState.Next);

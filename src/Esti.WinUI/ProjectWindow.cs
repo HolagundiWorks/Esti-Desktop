@@ -359,7 +359,7 @@ public sealed partial class ProjectWindow : Window
         project = fileReadOnly ? snapshot.Project : workbook.Open(file);
         projectPath = file;
         readOnly = fileReadOnly;
-        ShowDetails(project.Details, false);
+        ShowDashboard();
         Status.Text = $"Opened{(readOnly ? " read-only" : "")} · {file}";
         if (checkpointFailed) Status.Text += " · Recovery copy failed. Use Create backup.";
         OpenLinkedDrawing();

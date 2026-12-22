@@ -375,6 +375,8 @@ public sealed partial class ProjectWindow
                 ReportStatus($"Revision {draft.RevisionNumber} approved.");
             }, true));
         }
+        if (!readOnly && !IsBuilder && draft.Approved)
+            page.Children.Add(Action("Call for tender", () => { ShowTenders(); return Task.CompletedTask; }, true));
         if (!readOnly && draft.Approved && issue?.Revision == draft.RevisionNumber)
             page.Children.Add(Action("Start next revision", () =>
             {

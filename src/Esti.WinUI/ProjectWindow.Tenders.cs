@@ -1,4 +1,5 @@
 using System.Globalization;
+using Esti.Application;
 using Esti.Domain;
 using Esti.Infrastructure;
 using Esti.Infrastructure.Reports;
@@ -11,6 +12,24 @@ namespace Esti.WinUI;
 public sealed partial class ProjectWindow
 {
     private sealed record TenderChoice(TenderRecord Record, string Label);
+
+    /// <summary>Carries the chosen bid's rates into a draft agreement schedule.</summary>
+    private void Award(TenderRecord tender, TenderBid bid)
+    {
+        if (project is not { } owner || projectPath is not { } path) return;
+        if (workbook.ReadAgreements(path, owner.Id).Any(item => item.Contractor.Equals(bid.Bidder, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException($"{bid.Bidder} already has an agreement schedule. Change it under Agreement schedule.");
+        // The approved estimate names the catalogue row behind each item, which keeps the two comparable.
+        // A builder's project holds the tender but not the estimate it was made from.
+        var issue = workbook.ListEstimates(path, owner.Id).Any(estimate => estimate.Id == tender.Package.EstimateId)
+            ? workbook.ReadApprovals(path, owner.Id, tender.Package.EstimateId).FirstOrDefault(item => item.Revision == tender.Package.Revision)
+            : null;
+        var schedule = TenderAward.Schedule(tender.Package, bid, rates.Versions().Last(), issue is null ? null : item =>
+            issue.Draft.Items.FirstOrDefault(value => value.Id == item.Sheet.Id) is { } source ? AgreementComparer.RowId(issue, source) : null);
+        workbook.SaveAgreement(path, owner.Id, schedule, freeze: false);
+        ShowAgreement(bid.Bidder);
+        ReportStatus($"Draft agreement made from the bid by {bid.Bidder}. Check it and freeze.");
+    }
 
     /// <summary>Invite bids on an approved estimate, collect the bid files, mark them and report the comparison.</summary>
     private void ShowTenders(string? selected = null)
@@ -28,7 +47,11 @@ public sealed partial class ProjectWindow
         if (!readOnly)
         {
             var create = WorkspaceSection("Call for tender");
-            if (approved.Length == 0) create.Children.Add(Label("Approve an estimate in Pricing and issue first. A tender is made from an approved revision."));
+            if (approved.Length == 0)
+            {
+                create.Children.Add(Label("Approve an estimate in Pricing and issue first. A tender is made from an approved revision."));
+                create.Children.Add(Actions(Action("Open estimates", () => { ShowEstimates(); return Task.CompletedTask; }, true)));
+            }
             else
             {
                 var fields = FormFields(create);
@@ -62,7 +85,7 @@ public sealed partial class ProjectWindow
             $"{record.Package.EstimateName} · revision {record.Package.Revision} · {record.Bids.Count} bid(s)" +
             (record.Package.DueDate.Length > 0 ? $" · due {record.Package.DueDate}" : ""))).ToArray();
         var picker = new ComboBox { Header = "Tender", ItemsSource = choices, DisplayMemberPath = "Label", MinWidth = 420 };
-        picker.SelectedItem = choices.FirstOrDefault(choice => choice.Record.Package.TenderId == selected) ?? choices[0];
+        picker.SelectedItem = choices.FirstOrDefault(choice => choice.Record.Package.TenderId == selected) ?? choices.FirstOrDefault(choice => choice.Record.Bids.Count > 0) ?? choices[0];
         picker.SelectionChanged += async (_, _) => await Run(async () =>
         {
             if (picker.SelectedItem is TenderChoice choice && await CanLeave()) ShowTenders(choice.Record.Package.TenderId);
@@ -118,6 +141,21 @@ public sealed partial class ProjectWindow
             standings.Select(item => new[] { item.Rank?.ToString(CultureInfo.InvariantCulture) ?? $"{item.Unpriced} unpriced", item.Bidder,
                 Two(item.Comparable), Two(item.PriceScore), Two(item.CriteriaScore), Two(item.Total), Two(item.Proposed) }), "Tender ranking"));
         page.Children.Add(Actions(ReportButtons(() => ProjectReports.Tender(tender), () => $"{owner.Details.Name} - Tender comparison")));
+
+        if (!readOnly)
+        {
+            var award = WorkspaceSection("Award");
+            var winner = new ComboBox { Header = "Winning bidder", ItemsSource = standings.Select(item => item.Bidder).ToArray(),
+                SelectedIndex = 0, MinWidth = 260 };
+            award.Children.Add(winner);
+            award.Children.Add(Label("Their rates become a draft agreement schedule for you to check and freeze."));
+            award.Children.Add(Actions(Action("Set up agreement", () =>
+            {
+                Award(tender, tender.Bids.First(bid => bid.Bidder == (string)winner.SelectedItem));
+                return Task.CompletedTask;
+            })));
+            page.Children.Add(award);
+        }
 
         if (!readOnly) page.Children.Add(TenderScoringEditor(tender, path, owner.Id));
 
