@@ -63,12 +63,13 @@ internal static class CarbonActionIcons
         var label = new TextBlock { Text = text, FontFamily = CarbonDesktop.Font, FontSize = CarbonDesktop.BodySize,
             TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         var icon = Create(key, label);
-        Grid.SetColumn(label, 1);
+        // Carbon places the icon after the label, at the trailing edge of a widened button.
+        Grid.SetColumn(icon, 1);
         button.Content = new Grid
         {
             ColumnSpacing = CarbonDesktop.CommandGap,
-            ColumnDefinitions = { new() { Width = GridLength.Auto }, new() },
-            Children = { icon, label }
+            ColumnDefinitions = { new(), new() { Width = GridLength.Auto } },
+            Children = { label, icon }
         };
         AutomationProperties.SetName(button, text);
     }

@@ -279,6 +279,7 @@ public sealed partial class ProjectWindow
                 describe.Children.Add(Text($"{template.Label} · {string.Join(" × ", template.Fields.Select(field => field.Label))}"
                     + (item.Package.Length + item.Chapter.Length > 0 ? $" · {string.Join(" / ", new[] { item.Package, item.Chapter }.Where(part => part.Length > 0))}" : "")));
                 describe.Children.Add(diagnostic);
+                CarbonButtons.Ghost(toggle);
                 toggle.Click += (_, _) => { if (details.Visibility == Visibility.Visible) Collapse(); else Expand(); };
                 toggle.HorizontalAlignment = HorizontalAlignment.Left;
                 describe.Children.Add(toggle);
@@ -361,10 +362,12 @@ public sealed partial class ProjectWindow
                         var add = new Button { MinHeight = CarbonDesktop.CompactControlHeight, Padding = CarbonDesktop.ControlPadding,
                             Margin = new Thickness(0, 8, 0, 0) };
                         CarbonActionIcons.SetLabel(add, "Add row");
+                        CarbonButtons.Ghost(add);
                         add.Click += (_, _) => AddRow(null).Focus();
                         AutomationProperties.SetName(add, $"Add measurement row to item {number}");
                         var paste = new Button { MinHeight = CarbonDesktop.CompactControlHeight, Padding = CarbonDesktop.ControlPadding };
                         CarbonActionIcons.SetLabel(paste, "Paste rows");
+                        CarbonButtons.Ghost(paste);
                         paste.Click += async (_, _) => await PasteRows();
                         AutomationProperties.SetName(paste, $"Paste measurement rows from the clipboard into item {number}");
                         ToolTipService.SetToolTip(paste, "Paste tab-separated spreadsheet rows: Item, Deduct, Nos, Length, Breadth, Height. Ctrl+D in a cell copies the cell above.");
@@ -374,6 +377,7 @@ public sealed partial class ProjectWindow
                         {
                             var assembly = new Button { MinHeight = CarbonDesktop.CompactControlHeight, Padding = CarbonDesktop.ControlPadding };
                             CarbonActionIcons.SetLabel(assembly, Item.Assembly is null ? "Add assembly" : "Edit assembly");
+                            CarbonButtons.Ghost(assembly);
                             assembly.Click += (_, _) => assemble(Item.Id);
                             AutomationProperties.SetName(assembly, $"Edit the measurement assembly of item {number}");
                             actions.Children.Add(assembly);
@@ -514,12 +518,13 @@ public sealed partial class ProjectWindow
                     Root.Children.Add(Cell(quantity, 7, right: true));
                     if (Editable)
                     {
-                        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = CarbonDesktop.CommandGap };
+                        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Micro };
                         Button Icon(string name, RoutedEventHandler click, bool remove = false)
                         {
-                            var button = new Button { Padding = new Thickness(CarbonDesktop.CommandGap),
+                            var button = new Button { Padding = new Thickness(WorkspaceSpacing.Micro),
                                 MinWidth = CarbonDesktop.CompactControlHeight, MinHeight = CarbonDesktop.CompactControlHeight };
                             CarbonActionIcons.SetMeasurementIcon(button, remove, name);
+                            CarbonButtons.Ghost(button, remove);
                             button.Click += click;
                             return button;
                         }

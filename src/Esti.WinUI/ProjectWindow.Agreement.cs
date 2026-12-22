@@ -326,6 +326,7 @@ public sealed partial class ProjectWindow
                     inputs[work.SourceId] = input;
                     row.Children.Add(MeasurementBook.Cell(input, 5));
                     var remove = new Button { Content = new FontIcon { Glyph = "", FontSize = 14 }, Padding = new Thickness(6), MinWidth = 0 };
+                    CarbonButtons.Ghost(remove, danger: true);
                     AutomationProperties.SetName(remove, $"Remove {work.Code}");
                     ToolTipService.SetToolTip(remove, $"Remove {work.Code}");
                     remove.Click += async (_, _) => await Run(() =>
@@ -432,7 +433,7 @@ public sealed partial class ProjectWindow
                 ReportStatus(skipped == 0 ? $"Added {added} work item(s) from the estimate."
                     : $"Added {added} work item(s). {skipped} item(s) are custom or not in the {baseVersion} SOR.");
                 return Task.CompletedTask;
-            }, true);
+            });
             add.IsEnabled = approved.Length > 0;
             page.Children.Add(new StackPanel { Spacing = 8, Children =
             {

@@ -10,6 +10,7 @@
 - Reinforcement: a bar mark can take approved spacing zones (length@spacing) and derive or check its bars per member. The counting rule is proposed as decision D-12.
 - Reinforcement: **IS detailing rules** (bar mass, development and lap lengths, bends, hooks and closed stirrup cutting length) with **Use as stirrup bar mark**, and **Reference → IS standards**, a list of BIS standards for material specifications. Both are proposals pending decision D-13.
 - Projects can adopt standards from **Reference → IS standards**; they print on estimate report covers. The bar editor can fill the unit mass from IS 1786 and add an IS lap allowance on request.
+- Buttons follow Carbon: clear kinds, one primary per view, 32 px controls, equal-width groups and consistent placement.
 - Tendering: make a tender from an approved estimate, price it in ESTI from a file with no rates (with remarks, specification proposals and editable measurement sheets), import the bids, score them on price and criteria and export the comparison. Projects upgrade to schema 10.
 - Contractors have versioned rate lists that can be applied to a project's agreement schedule.
 - Navigation: the main menus are now tabs along the top and their items are listed in the side panel.

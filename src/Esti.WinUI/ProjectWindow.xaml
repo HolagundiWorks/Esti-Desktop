@@ -74,7 +74,7 @@
                 <ContentControl x:Name="Workspace" Grid.Row="1"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                 AutomationProperties.LandmarkType="Main" AutomationProperties.Name="Workspace" />
-                <Border x:Name="FormCommandBand" Grid.Row="2" Visibility="Collapsed" Padding="8,2"
+                <Border x:Name="FormCommandBand" Grid.Row="2" Visibility="Collapsed" Padding="16,8"
                         Style="{StaticResource WorkspaceShellBand}">
                     <ContentControl x:Name="FormCommands" IsTabStop="False" HorizontalContentAlignment="Stretch"
                                     AutomationProperties.Name="Form commands" />

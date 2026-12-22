@@ -311,6 +311,7 @@ public sealed partial class ProjectWindow
                 remark.TextChanged += (_, _) => { row.Remark = remark.Text; changed(); };
                 Place(grid, remark, 8);
                 var remove = new Button { Content = new FontIcon { Glyph = "\uE74D", FontSize = 14 }, Padding = new Thickness(6), MinWidth = 0 };
+                CarbonButtons.Ghost(remove, danger: true);
                 AutomationProperties.SetName(remove, $"Remove row {number}");
                 remove.Click += (_, _) => { entry.Rows.Remove(row); DrawRows(); changed(); };
                 Place(grid, remove, 9);

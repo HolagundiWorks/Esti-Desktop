@@ -61,6 +61,7 @@ internal static class CityDwellingWindow
             Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         var calculate = new Button { Content = "Calculate", Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         var export = new Button { Content = "Export PDF…", IsEnabled = false };
+        CarbonButtons.Size(calculate, export);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related,
             Children = { calculate, export } };
         var body = new StackPanel { Padding = ToolWindows.PagePadding, Spacing = WorkspaceSpacing.Section,

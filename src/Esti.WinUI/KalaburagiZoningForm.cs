@@ -46,6 +46,7 @@ internal static class KalaburagiZoningForm
         var exception = new CheckBox { Content = "Road widening, special-control area or non-standard layout" };
         var calculate = new Button { Content = "Calculate", Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         var export = new Button { Content = "Export PDF…", IsEnabled = false };
+        CarbonButtons.Size(calculate, export);
         var message = ToolWindows.Caption("");
         message.TextWrapping = TextWrapping.Wrap;
         AutomationProperties.SetLiveSetting(message, AutomationLiveSetting.Polite);

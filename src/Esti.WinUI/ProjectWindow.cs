@@ -176,7 +176,7 @@ public sealed partial class ProjectWindow : Window
     private static Panel Actions(params Button[] buttons)
     {
         var bar = new ActionRow();
-        foreach (var button in buttons) bar.Children.Add(button);
+        foreach (var button in CarbonButtons.Ordered(buttons, primaryLast: false)) bar.Children.Add(button);
         return bar;
     }
 
@@ -626,7 +626,8 @@ public sealed partial class ProjectWindow : Window
 
     private void SetFormActions(params Button[] buttons)
     {
-        var row = Actions(buttons);
+        var row = new ActionRow();
+        foreach (var button in CarbonButtons.Ordered(buttons, primaryLast: true)) row.Children.Add(button);
         row.HorizontalAlignment = HorizontalAlignment.Right;
         FormCommands.Content = row;
         FormCommandBand.Visibility = Visibility.Visible;
@@ -747,7 +748,9 @@ public sealed partial class ProjectWindow : Window
         var button = new Button();
         CarbonActionIcons.SetLabel(button, text);
         carbonDesktop.StyleButton(button);
-        if (primary) button.Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"];
+        var kind = CarbonButtons.KindOf(text, primary);
+        CarbonButtons.Apply(button, kind);
+        if (kind == CarbonButtons.Kind.Secondary) button.Tag = "exit";
         return button;
     }
 

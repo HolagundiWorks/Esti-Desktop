@@ -11,7 +11,7 @@ namespace Esti.WinUI;
 
 internal sealed class CarbonDesktop : INotifyPropertyChanged
 {
-    public const double CommandGap = WorkspaceSpacing.Micro;
+    public const double CommandGap = 16;
     public const double CompactControlHeight = 24;
     public static readonly Thickness CellPadding = new(WorkspaceSpacing.Related, WorkspaceSpacing.Micro,
         WorkspaceSpacing.Related, WorkspaceSpacing.Micro);
@@ -24,11 +24,12 @@ internal sealed class CarbonDesktop : INotifyPropertyChanged
     public static FontFamily Font => (FontFamily)Resources["EstiFont"];
 
     public event PropertyChangedEventHandler? PropertyChanged;
-    public double ControlHeight { get; private set; } = 28;
+    /// <summary>Carbon small (32) pairs with 32 epx inputs; Comfortable uses medium (40). Table rows keep extra small (24).</summary>
+    public double ControlHeight { get; private set; } = 32;
 
     public void ApplyDensity(Density density)
     {
-        ControlHeight = density switch { Density.Standard => 28, Density.Comfortable => 32, _ => CompactControlHeight };
+        ControlHeight = density == Density.Comfortable ? 40 : 32;
         PropertyChanged?.Invoke(this, new(nameof(ControlHeight)));
     }
 

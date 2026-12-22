@@ -389,7 +389,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(withRates);
         if (!priced.CanApprove) page.Children.Add(Label("Rates and amounts can be exported once pricing and measurement issues are resolved."));
         page.Children.Add(Actions(
-            Action("Export to Excel…", () => Export(".xlsx"), true), Action("Export to PDF…", () => Export(".pdf")),
+            Action("Export to Excel…", () => Export(".xlsx")), Action("Export to PDF…", () => Export(".pdf")),
             Action("CSV…", () => Export(".csv")), Action("JSON…", () => Export(".json"))));
         async Task Export(string extension)
         {

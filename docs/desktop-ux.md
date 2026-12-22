@@ -24,7 +24,7 @@ Open **Settings → Component gallery** to inspect native command, input, select
 
 Carbon defines visual appearance, layout and custom motion. WinUI 3 supplies native templates, Fluent icons, navigation, Windows keyboard and focus behavior, accessibility, window management and compatible data visualization. System appearance follows Windows with Carbon Gray 10 light and Gray 100 dark. Primary command states use Carbon Blue. Semantic feedback uses shared success, warning, error and information roles with text or icons as appropriate. High Contrast uses Windows brushes. [Carbon color](https://www.carbondesignsystem.com/building-blocks/foundations/color/overview)
 
-The workspace uses 4 DIP for micro spacing, 8 for related controls, 12 for gutters, 16 for padding, 24 between sections and 32 at major transitions. IBM Plex Sans is the interface font for text and numeric values. Page titles use 20 DIP, section titles use 16 DIP, body text uses 14 DIP and captions use 12 DIP. Compact, Standard and Comfortable command settings use 24, 28 and 32 DIP minimums. The adaptive navigation pane is 200 DIP when expanded. [WinUI resources](../src/Esti.WinUI/App.xaml)
+The workspace uses 4 DIP for micro spacing, 8 for related controls, 12 for gutters, 16 for padding, 24 between sections and 32 at major transitions. IBM Plex Sans is the interface font for text and numeric values. Page titles use 20 DIP, section titles use 16 DIP, body text uses 14 DIP and captions use 12 DIP. Buttons and inputs are Carbon small, 32 DIP; the Comfortable command setting uses medium, 40 DIP; actions inside tables and measurement sheets are 24 DIP ghost buttons. The adaptive navigation pane is 200 DIP when expanded. [WinUI resources](../src/Esti.WinUI/App.xaml)
 
 The shared grid responds to the **available workspace width** after navigation and padding. It has 4 columns below 600 DIP, 8 from 600 DIP, and 16 from 840 DIP. Use full-width composition for a single section, paired composition for related forms, and a collection for repeated sections spanning four columns each. For overview pages, use a 10/6 main-and-aside split at expanded width and stack sections at smaller widths. Use typography and dividers for ordinary grouping. Reserve tonal cards for grouped actions or records that need a distinct surface. [Shared WinUI layout](../src/Esti.WinUI/WorkspaceLayout.cs)
 
@@ -90,6 +90,20 @@ Plan for a menu, primary navigation, document tabs, contextual toolbar, optional
 Scope commands to the active document and preserve normal text editing. The measurement grid needs virtual rows and columns, visible frozen headers, resize, grouping, range selection, a formula bar, TSV clipboard support, fill-down and actionable cell-level validation. Computed cells display their provenance and have a readable reason for being read-only. Verify keyboard-only completion, focus visibility and restoration, UI Automation names and roles, high contrast, text scaling and DPI behavior. Use text or accessible status announcements alongside color.
 
 The shipped shell exposes project details, an Estimates tab and backup commands. The larger workspaces and component states above are implementation targets.
+
+## Buttons
+
+Buttons follow Carbon's [button](https://carbondesignsystem.com/components/button/usage/) and [forms](https://carbondesignsystem.com/patterns/forms-pattern/) guidance. Create them with `Action`, which picks the kind from the role; `CarbonButtons` holds the rules.
+
+| Kind | Use |
+| --- | --- |
+| Primary (filled blue) | The one main action of a page or form bar |
+| Secondary (filled gray) | Cancel or Back beside a primary |
+| Tertiary (outlined) | Other standalone actions |
+| Ghost (text) | Actions in tables and measurement sheets, Undo and Redo |
+| Danger ghost (red text) | Remove, Delete, Discard, Unlink |
+
+Labels are left-aligned with 16 DIP padding and any icon at the trailing edge. A group of two or three is 16 DIP apart and equally wide. Page rows put the primary first; the bottom-right form bar puts Cancel first and the primary last. Exceptions: native `ContentDialog` buttons keep the Windows order and sizing, and rows of four or more keep natural widths.
 
 ## Field widths, view and edit, and command placement
 

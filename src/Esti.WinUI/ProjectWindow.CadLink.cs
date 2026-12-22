@@ -117,7 +117,7 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             })
         };
-        if (batch is not null) buttons.Insert(0, Action("Review pushed changes", () => { ReviewCadPush(batch); return Task.CompletedTask; }, true));
+        if (batch is not null) buttons.Insert(0, Action("Review pushed changes", () => { ReviewCadPush(batch); return Task.CompletedTask; }));
         section.Children.Add(Actions([.. buttons]));
         return section;
     }

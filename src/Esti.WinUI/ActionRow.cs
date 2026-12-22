@@ -4,14 +4,22 @@ using Windows.Foundation;
 
 namespace Esti.WinUI;
 
+/// <summary>A Carbon button group: 16 epx apart and, apart from ghost buttons, as wide as the longest label.</summary>
 internal sealed class ActionRow : Panel
 {
     private const double Gap = CarbonDesktop.CommandGap;
+    // Carbon groups hold two or three actions; a longer row keeps natural widths so it does not sprawl.
+    private const int LargestEqualGroup = 3;
+    private double shared;
 
     protected override Size MeasureOverride(Size availableSize)
     {
+        // Buttons fill the slot they are given, so equal widths and 16 epx gaps are what is seen.
+        foreach (var button in Children.OfType<Button>()) button.HorizontalAlignment = HorizontalAlignment.Stretch;
         foreach (var child in Children)
             child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+        var peers = Children.OfType<Button>().Where(button => button.Visibility == Visibility.Visible && !CarbonButtons.IsGhost(button)).ToArray();
+        shared = peers.Length is > 1 and <= LargestEqualGroup ? peers.Max(button => button.DesiredSize.Width) : 0;
         return Layout(availableSize.Width, arrange: false);
     }
 
@@ -31,7 +39,8 @@ internal sealed class ActionRow : Panel
         {
             if (child.Visibility == Visibility.Collapsed) continue;
             var size = child.DesiredSize;
-            var buttonWidth = Math.Min(size.Width, width);
+            var wanted = child is Button button && !CarbonButtons.IsGhost(button) ? Math.Max(size.Width, shared) : size.Width;
+            var buttonWidth = Math.Min(wanted, width);
             if (x > 0 && x + buttonWidth > width)
             {
                 x = 0;

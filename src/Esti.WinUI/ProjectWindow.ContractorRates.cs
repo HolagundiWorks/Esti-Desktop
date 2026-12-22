@@ -35,7 +35,7 @@ public sealed partial class ProjectWindow
         }
         var buttons = new List<Button>
         {
-            Action("Edit rates", () => { EditContractorRates(contact, latest); return Task.CompletedTask; }, true),
+            Action("Edit rates", () => { EditContractorRates(contact, latest); return Task.CompletedTask; }),
             Action("Import rates CSV…", Import),
             Action("Export blank SOR template…", async () =>
             {

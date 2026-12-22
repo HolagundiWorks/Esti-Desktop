@@ -95,7 +95,7 @@ public sealed partial class ProjectWindow
                 if (editable)
                 {
                     var remove = new Button { MinWidth = CarbonDesktop.CompactControlHeight, MinHeight = CarbonDesktop.CompactControlHeight,
-                        Padding = new Thickness(CarbonDesktop.CommandGap) };
+                        Padding = new Thickness(WorkspaceSpacing.Micro) };
                     CarbonActionIcons.SetMeasurementIcon(remove, true, $"Remove node {name}");
                     remove.Click += (_, _) => { nodes.Remove(node); Draw(); };
                     row.Children.Add(MeasurementBook.Cell(remove, 7));

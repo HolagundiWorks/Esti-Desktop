@@ -8,6 +8,8 @@
             <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource CarbonGray20}" />
             <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource CarbonRed60}" />
             <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="EstiInteractiveText" Color="{ThemeResource CarbonBlue60}" />
+            <SolidColorBrush x:Key="EstiDangerForeground" Color="{ThemeResource CarbonRed60}" />
             <SolidColorBrush x:Key="EstiText" Color="{ThemeResource CarbonGray100}" />
             <SolidColorBrush x:Key="EstiTextSecondary" Color="{ThemeResource CarbonGray70}" />
             <SolidColorBrush x:Key="EstiChartSeries" Color="{ThemeResource CarbonBlue60}" />
@@ -64,6 +66,8 @@
             <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource CarbonGray80}" />
             <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource CarbonRed60}" />
             <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource CarbonWhite}" />
+            <SolidColorBrush x:Key="EstiInteractiveText" Color="{ThemeResource CarbonBlue40}" />
+            <SolidColorBrush x:Key="EstiDangerForeground" Color="{ThemeResource CarbonRed40}" />
             <SolidColorBrush x:Key="EstiText" Color="{ThemeResource CarbonGray10}" />
             <SolidColorBrush x:Key="EstiTextSecondary" Color="{ThemeResource CarbonGray30}" />
             <SolidColorBrush x:Key="EstiChartSeries" Color="{ThemeResource CarbonBlue40}" />
@@ -120,6 +124,8 @@
             <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="EstiInteractiveText" Color="{ThemeResource SystemColorButtonTextColor}" />
+            <SolidColorBrush x:Key="EstiDangerForeground" Color="{ThemeResource SystemColorButtonTextColor}" />
             <SolidColorBrush x:Key="EstiText" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="EstiTextSecondary" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="EstiChartSeries" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -149,6 +155,7 @@
     <Color x:Key="CarbonYellow30">#F1C21B</Color>
     <Color x:Key="CarbonRed60">#DA1E28</Color>
     <Color x:Key="CarbonRed50">#FA4D56</Color>
+    <Color x:Key="CarbonRed40">#FF8389</Color>
     <FontFamily x:Key="EstiFont">ms-appx:///Assets/IBMPlexSans-Regular.ttf#IBM Plex Sans</FontFamily>
     <FontFamily x:Key="EstiCondensedFont">ms-appx:///Assets/IBMPlexSansCondensed-Regular.ttf#IBM Plex Sans Condensed</FontFamily>
     <StaticResource x:Key="ContentControlThemeFontFamily" ResourceKey="EstiFont" />

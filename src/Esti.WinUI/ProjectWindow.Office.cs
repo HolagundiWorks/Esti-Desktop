@@ -345,6 +345,7 @@ public sealed partial class ProjectWindow
     {
         var preview = new ContentControl();
         var remove = new Button { Content = "Remove logo", MinHeight = 32 };
+        CarbonButtons.Ghost(remove, danger: true);
         remove.Click += (_, _) => { update(""); Refresh(); };
         var choose = Action("Choose logo…", async () =>
         {

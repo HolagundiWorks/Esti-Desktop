@@ -44,7 +44,7 @@ public sealed partial class ProjectWindow
                     ShowTenders(package.TenderId);
                     ReportStatus("Tender created. Export the tender file and send it to each bidder.");
                     return Task.CompletedTask;
-                }, true)));
+                }, tenders.Count == 0)));
             }
             page.Children.Add(create);
         }
@@ -76,7 +76,7 @@ public sealed partial class ProjectWindow
                 if (output is null) return;
                 TenderFiles.WriteTender(output, tender.Package);
                 Exported(output);
-            }, true)
+            }, tender.Bids.Count == 0)
         };
         if (!readOnly) files.Add(Action("Import bid…", async () =>
         {

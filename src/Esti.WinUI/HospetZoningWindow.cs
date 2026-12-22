@@ -91,6 +91,7 @@ internal sealed class HospetZoningWindow : Window
         var readouts = new List<StackPanel>();
         ReportDocument? calculatedReport = null;
         var exportPdf = new Button { Content = "Export PDF…", IsEnabled = false };
+        CarbonButtons.Size(exportPdf);
         var exportStatus = Regular(ToolWindows.Caption(""));
         AutomationProperties.SetLiveSetting(exportStatus, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         var exporting = false;

@@ -56,6 +56,7 @@ internal sealed class KarnatakaZoningWindow : Window
         var evSource = Field("EV notification reference");
         var calculate = new Button { Content = "Calculate", Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         var export = new Button { Content = "Export PDF…", IsEnabled = false };
+        CarbonButtons.Size(calculate, export);
         var status = ToolWindows.Caption("");
         status.TextWrapping = TextWrapping.Wrap;
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);

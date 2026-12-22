@@ -47,6 +47,7 @@ internal sealed class RegionalZoningWindow : Window
         var results = new ZoningResults();
         var calculate = new Button { Content = "Calculate", Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         var export = new Button { Content = "Export PDF…", IsEnabled = false };
+        CarbonButtons.Size(calculate, export);
         ReportDocument? report = null;
         IReadOnlyList<RegionalBuildingUse> allowed = [];
         var inputs = Card("Site inputs", reference, Pair(density, zone), usage, Pair(ns, ew), Pair(area, height),
