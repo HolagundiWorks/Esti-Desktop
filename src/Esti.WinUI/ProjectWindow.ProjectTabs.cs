@@ -19,7 +19,7 @@ public sealed partial class ProjectWindow
         "details" => "details", "project-zoning" => "project-zoning",
         "levels" or "elements" or "specifications" or "level-specifications" or "measured-elements" or "room-finishes" => "levels",
         "estimates" or "estimate-edit" or "draft" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
-        "agreement" or "billing" or "bill" or "tenders" => "agreement",
+        "agreement" or "billing" or "bill" or "tenders" or "transmittals" or "transmittal-edit" => "agreement",
         _ => null
     };
 

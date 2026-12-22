@@ -44,8 +44,13 @@ public sealed partial class ProjectWindow : Window
     {
         InitializeComponent();
         BuildMenus();
+        if (IsBuilder)
+        {
+            ShellTitleBar.Title = BrandLabel.Text = ProductName;
+            AutomationProperties.SetName(BrandLabel, ProductName);
+        }
         Activated += CheckCadPush;
-        Title = "ESTI · WinUI 3 preview";
+        Title = IsBuilder ? ProductName : "ESTI · WinUI 3 preview";
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
                 DoNotRoundWindow, sizeof(int));
@@ -68,7 +73,8 @@ public sealed partial class ProjectWindow : Window
         AppWindow.Closing += GuardClose;
         Closed += (_, _) => sorReference?.Close();
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
-        ShowProjects();
+        if (IsBuilder) ShowBidRegister();
+        else ShowProjects();
         InitializeAppearance();
     }
 
@@ -88,7 +94,7 @@ public sealed partial class ProjectWindow : Window
         var folder = AppContext.BaseDirectory;
         return File.Exists(Path.Combine(folder, "ESTI.portable"))
             ? Path.Combine(folder, "Data")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ESTI");
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductName);
     }
 
     /// <summary>Logs the time from starting a page to its first rendered frame, which includes build and layout.</summary>
@@ -272,6 +278,9 @@ public sealed partial class ProjectWindow : Window
             else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
             else if (section == "rates") ShowRateCard();
             else if (section == "settings") ShowAppearance();
+            else if (section == "bid-register") ShowBidRegister();
+            else if (section == "my-rates") ShowMyRates();
+            else if (section == "transmittals" && project is not null) ShowTransmittals();
             else if (section == "zoning")
             {
                 Show("zoning", "Zoning", showProjectTabs: false);
@@ -432,7 +441,10 @@ public sealed partial class ProjectWindow : Window
     private async Task CreateProject()
     {
         if (!await CanLeave()) return;
-        ShowDetails(new ProjectDetails("", "", "", ""), true, creating: true);
+        var details = new ProjectDetails("", "", "", "");
+        // A builder is the contractor on their own projects.
+        if (IsBuilder) details = details with { Profile = details.Profile with { Contractor = office.Read().Company.Name } };
+        ShowDetails(details, true, creating: true);
     }
 
     private void ShowDetails(ProjectDetails details, bool editing, bool creating = false)
@@ -479,6 +491,7 @@ public sealed partial class ProjectWindow : Window
         }
 
         var profile = office.Read();
+        var contractors = IsBuilder && profile.Company.Name.Length > 0 ? [.. profile.Contractors, profile.Company] : profile.Contractors;
         var identity = WorkspaceSection("Identity and site");
         var description = WorkspaceSection("Description");
         var clientFields = WorkspaceSection("Client");
@@ -521,13 +534,13 @@ public sealed partial class ProjectWindow : Window
             if (contact is not null) contact.Text = clientDetails?.Contact ?? "";
         };
         var reference = AddText(clientFields, "Client requisition reference", details.Profile.ClientReference);
-        var contractor = AddChoice(contractorFields, "Contractor", details.Profile.Contractor, profile.Contractors.Select(item => item.Name));
+        var contractor = AddChoice(contractorFields, "Contractor", details.Profile.Contractor, contractors.Select(item => item.Name));
         var contractorDetails = details.Profile.ContractorDirectoryDetails;
         var contractorSummary = Label(FormatPartyDetails(contractorDetails));
         contractorFields.Children.Add(contractorSummary);
         contractor.SelectionChanged += (_, _) =>
         {
-            contractorDetails = FindPartyDetails(profile.Contractors, contractor.SelectedItem as string);
+            contractorDetails = FindPartyDetails(contractors, contractor.SelectedItem as string);
             contractorSummary.Text = FormatPartyDetails(contractorDetails);
         };
         // Engineers come from Company settings. Their designation, discipline, registration and credentials are copied in.

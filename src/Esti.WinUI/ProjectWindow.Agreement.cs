@@ -20,8 +20,9 @@ public sealed partial class ProjectWindow
         var owner = project;
         var schedules = workbook.ReadAgreements(path, owner.Id);
         var parties = office.Read().Contractors.Select(item => item.Name).Concat(schedules.Select(item => item.Contractor))
-            .Append(owner.Details.Profile.Contractor).Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        var contractor = selected ?? owner.Details.Profile.Contractor;
+            .Append(owner.Details.Profile.Contractor).Append(IsBuilder ? OwnCompany().Name : "").Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var contractor = selected ?? (owner.Details.Profile.Contractor.Length == 0 && IsBuilder
+            ? OwnCompany().Name : owner.Details.Profile.Contractor);
         var record = schedules.FirstOrDefault(item => item.Contractor.Equals(contractor, StringComparison.OrdinalIgnoreCase));
         var versions = rates.Versions();
         var baseVersion = record?.BaseVersion ?? versions.Last();
@@ -60,8 +61,8 @@ public sealed partial class ProjectWindow
         var lines = (record?.Works ?? []).ToList();
         var inputs = new Dictionary<string, TextBox>();
         var rateList = record?.RateList;
-        var contractorId = office.Read().Contractors
-            .FirstOrDefault(item => item.Name.Equals(contractor, StringComparison.OrdinalIgnoreCase))?.Id ?? "";
+        var contractorId = IsBuilder && contractor.Equals(OwnCompany().Name, StringComparison.OrdinalIgnoreCase) ? OwnRatesId
+            : office.Read().Contractors.FirstOrDefault(item => item.Name.Equals(contractor, StringComparison.OrdinalIgnoreCase))?.Id ?? "";
         var rateVersions = contractorRates.Versions(contractorId).Reverse().ToArray();
         var rateCaption = Label(rateList is null ? "" : $"Contractor rates applied: {rateList}");
         var schedule = new StackPanel { Spacing = 12 };
@@ -151,7 +152,8 @@ public sealed partial class ProjectWindow
         if (editable)
         {
             if (rateVersions.Length == 0)
-                details.Children.Add(Label("This contractor has no rate list. Add one under Office, Contractors."));
+                details.Children.Add(Label(IsBuilder ? "No rate list yet. Publish one under Rates, My rate lists."
+                    : "This contractor has no rate list. Add one under Office, Contractors."));
             else
             {
                 var picker = new ComboBox { Header = "Contractor rate list", ItemsSource = rateVersions,

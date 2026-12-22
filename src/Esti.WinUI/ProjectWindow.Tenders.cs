@@ -105,7 +105,7 @@ public sealed partial class ProjectWindow
 
         page.Children.Add(SectionHeading("Ranking"));
         var standings = TenderEvaluation.Rank(tender);
-        static string Two(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+        static string Two(decimal value) => MeasurementBook.Money(value);
         page.Children.Add(ReviewTable(["Rank", "Bidder", "Tender amount (₹)", "Price score", "Criteria score", "Total", "As proposed (₹)"],
             standings.Select(item => new[] { item.Rank?.ToString(CultureInfo.InvariantCulture) ?? $"{item.Unpriced} unpriced", item.Bidder,
                 Two(item.Comparable), Two(item.PriceScore), Two(item.CriteriaScore), Two(item.Total), Two(item.Proposed) }), "Tender ranking"));

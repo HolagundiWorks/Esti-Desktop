@@ -1,0 +1,50 @@
+using System.Text.Json;
+
+namespace Esti.Infrastructure;
+
+/// <summary>One tender a builder is pricing: where its latest file is, and how far it has gone.</summary>
+public sealed record BidRegisterEntry(string TenderId, string Project, string Estimate, int Revision, string IssuedBy,
+    string DueDate, string Status, decimal Amount, string Path, DateTimeOffset UpdatedAt)
+{
+    public static readonly string[] Statuses = ["Received", "Draft", "Submitted", "Won", "Lost"];
+}
+
+/// <summary>The builder's list of tenders, one entry per tender. It points at tender and bid files and holds no rates.</summary>
+public sealed class BidRegisterStore(string path)
+{
+    public IReadOnlyList<BidRegisterEntry> Read() => !File.Exists(path) ? []
+        : JsonSerializer.Deserialize<BidRegisterEntry[]>(File.ReadAllText(path))
+            ?? throw new InvalidDataException("The bid register file is invalid.");
+
+    /// <summary>
+    /// Adds or replaces the tender's entry. A null status keeps the recorded one, so reopening a submitted or decided bid
+    /// does not move it back.
+    /// </summary>
+    public void Record(BidRegisterEntry entry, string? status)
+    {
+        if (status is not null && !BidRegisterEntry.Statuses.Contains(status))
+            throw new ArgumentException("Choose a bid status from the list.");
+        var entries = Read().ToList();
+        var index = entries.FindIndex(item => item.TenderId == entry.TenderId);
+        var saved = entry with { Status = status ?? (index < 0 ? "Received" : entries[index].Status), UpdatedAt = DateTimeOffset.UtcNow };
+        if (index < 0) entries.Add(saved); else entries[index] = saved;
+        Write(entries);
+    }
+
+    public void Remove(string tenderId) => Write(Read().Where(item => item.TenderId != tenderId).ToList());
+
+    private void Write(IReadOnlyList<BidRegisterEntry> entries)
+    {
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!);
+        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(entries));
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
+    }
+}

@@ -58,11 +58,11 @@ public sealed partial class ProjectWindow
     private void ShowOffice(string section, OfficeContact? selected = null)
     {
         var profile = office.Read();
-        var page = Show(section, section);
+        var page = Show(section, IsBuilder && section == "Company settings" ? "Company profile" : section);
         var kind = KindOf(section);
         if (kind == OfficeKind.Company)
         {
-            page.Children.Add(Action("Edit company settings", () =>
+            page.Children.Add(Action(IsBuilder ? "Edit company profile" : "Edit company settings", () =>
             {
                 EditOffice(section, profile, profile.Company);
                 return Task.CompletedTask;

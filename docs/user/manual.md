@@ -348,6 +348,12 @@ Excel reports use one sheet per table, with number formats, a frozen header and 
 
 Ranking uses the tender quantities. A bid with an unpriced item is not ranked, and the "as proposed" amount (the bidder's quantities, omissions and added items) is shown but not scored. Bid files are not sealed or signed.
 
+## Record transmittals
+
+**Project > Transmittals** records documents you send or receive: date, party, method, purpose, subject, the documents with their
+revisions and copies, and who acknowledged them. Numbers (TR-0001) are assigned in order and are kept in the project file.
+Select a transmittal to export its covering note as PDF or Excel.
+
 ## Link measurements from drawings
 
 This section describes the legacy WPF host. WinUI no longer imports PDF or DXF drawings; see [Esti CAD Kit takeoff](#esti-cad-kit-takeoff).

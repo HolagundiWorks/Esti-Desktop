@@ -53,11 +53,26 @@ public sealed partial class ProjectWindow
         if (Path.GetExtension(path).Equals(TenderFiles.TenderExtension, StringComparison.OrdinalIgnoreCase))
         {
             var tender = TenderFiles.ReadTender(path);
+            RegisterBid(tender, path, 0, null);
+            ShowBid(tender, TenderBid.Blank(tender), null);
+        }
+        else OpenBidFile(path);
+    }
+
+    /// <summary>Opens a bid file, or the tender file behind a register entry.</summary>
+    private void OpenBidFile(string path)
+    {
+        if (Path.GetExtension(path).Equals(TenderFiles.TenderExtension, StringComparison.OrdinalIgnoreCase))
+        {
+            var tender = TenderFiles.ReadTender(path);
             ShowBid(tender, TenderBid.Blank(tender), null);
         }
         else
         {
             var (tender, bid) = TenderFiles.ReadBid(path);
+            var amount = tender.Items.Sum(item => TenderEvaluation.Money(
+                (bid.Lines.FirstOrDefault(line => line.ItemId == item.Sheet.Id)?.Rate ?? 0) * item.Quantity));
+            RegisterBid(tender, path, amount, null);
             ShowBid(tender, bid with { SubmittedAt = null }, path);
         }
     }
@@ -74,7 +89,8 @@ public sealed partial class ProjectWindow
             .Where(part => part.Length > 0))));
         if (tender.Instructions.Length > 0) page.Children.Add(Label(tender.Instructions));
         var head = FormFields(page);
-        var bidder = AddText(head, "Bidder name", bid.Bidder);
+        var bidder = AddText(head, "Bidder name",
+            bid.Bidder.Length == 0 && IsBuilder ? office.Read().Company.Name : bid.Bidder);
         var remarks = AddText(head, "General remarks", bid.Remarks);
         remarks.AcceptsReturn = true;
         remarks.TextWrapping = TextWrapping.Wrap;
@@ -85,6 +101,19 @@ public sealed partial class ProjectWindow
         page.Children.Add(total);
         var list = new StackPanel { Spacing = WorkspaceSpacing.Related };
         page.Children.Add(list);
+        if (IsBuilder) page.Children.Insert(page.Children.IndexOf(total), OwnRatesSection(version =>
+        {
+            var applied = 0;
+            foreach (var entry in entries.Where(entry => entry.Rate.Trim().Length == 0 && entry.Item is not null))
+                if (ContractorRates.Find(version.Lines, entry.Item!.Code, entry.Line.Unit) is { } found)
+                {
+                    entry.Rate = found.ToString(CultureInfo.InvariantCulture);
+                    applied++;
+                }
+            dirty |= applied > 0;
+            DrawList();
+            ReportStatus($"{applied} rate(s) applied from version {version.Number}. Rates already entered were kept.");
+        }));
 
         void Totals()
         {
@@ -193,6 +222,8 @@ public sealed partial class ProjectWindow
                 : await PickSave(TenderFiles.BidExtension, "ESTI tender bid", $"{tender.ProjectName} - bid {value.Bidder}");
             if (target is null) return false;
             TenderFiles.WriteBid(target, tender, value);
+            RegisterBid(tender, target, value.Lines.Where(line => issued.ContainsKey(line.ItemId))
+                .Sum(line => TenderEvaluation.Money((line.Rate ?? 0) * issued[line.ItemId].Quantity)), submitting ? "Submitted" : "Draft");
             bidPath = target;
             dirty = false;
             return true;

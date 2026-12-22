@@ -15,7 +15,8 @@ public sealed partial class ProjectWindow
 
     private void BuildMenus()
     {
-        foreach (var title in new[] { "File", "Project", "Office", "Reference", "Help" })
+        foreach (var title in IsBuilder ? new[] { "Bids", "Projects", "Company", "Rates", "Help" }
+            : ["File", "Project", "Office", "Reference", "Help"])
             ShellMenu.Items.Add(new SelectorBarItem { Text = title, Tag = title });
 
         var settingsKey = new KeyboardAccelerator { Key = (Windows.System.VirtualKey)188, Modifiers = Windows.System.VirtualKeyModifiers.Control };
@@ -31,6 +32,7 @@ public sealed partial class ProjectWindow
         menuCommands.Clear();
         var items = Sidebar.MenuItems;
         void Separator() => items.Add(new NavigationViewItemSeparator());
+        if (IsBuilder) { BuildBuilderMenu(menu, items); return; }
         switch (menu)
         {
             case "File":
@@ -56,7 +58,7 @@ public sealed partial class ProjectWindow
                     ("Dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
                     ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
                     ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-                    ("Estimates", "estimates"), ("Tenders", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing")
+                    ("Estimates", "estimates"), ("Tenders", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
                 })
                 {
                     if (section is "levels" or "estimates" or "tenders") Separator();
@@ -104,8 +106,9 @@ public sealed partial class ProjectWindow
         ["Dashboard"] = "dashboard", ["Project details"] = "information", ["Project zoning"] = "map",
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
-        ["Tenders"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt",
-        ["Company settings"] = "enterprise", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
+        ["Tenders"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Transmittals"] = "document", ["Contract and rates"] = "license",
+        ["Company settings"] = "enterprise", ["Company profile"] = "enterprise", ["Bid register"] = "list",
+        ["My rate lists"] = "money", ["ESTI-Builder guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["RateCard"] = "money",
         ["How to use ESTI (quick start)"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
@@ -155,6 +158,8 @@ public sealed partial class ProjectWindow
         RefreshMenus();
         var first = menu switch
         {
+            "Projects" => HasWorkbook ? "dashboard" : "projects",
+            "Bids" => "bid-register", "Company" => "Company settings", "Rates" => "my-rates",
             "File" => "projects", "Project" => HasWorkbook ? "dashboard" : null, "Office" => "Company settings",
             "Reference" => "zoning", _ => "support"
         };
@@ -170,12 +175,22 @@ public sealed partial class ProjectWindow
             "support" => "Help",
             _ => HasWorkbook && ProjectTab(section) is not null ? "Project" : "File"
         };
+        if (IsBuilder)
+            menu = section switch
+            {
+                "Company settings" or "Clients" => "Company",
+                "my-rates" or "library" or "is-standards" or "rates" or "rate-card-unavailable" => "Rates",
+                "support" => "Help",
+                "bid-register" or "bid" or "settings" => "Bids",
+                _ => "Projects"
+            };
         var tag = section switch
         {
             "specifications" => "elements",
             "estimate-edit" or "draft" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
             "bill" => "billing",
-            "bid" => "command:Open tender or bid…",
+            "transmittal-edit" => "transmittals",
+            "bid" => IsBuilder ? "bid-register" : "command:Open tender or bid…",
             "rates" => $"rates:{rateCategory}",
             "support" => helpTopic is null ? "support" : "help:" + helpTopic,
             _ => section

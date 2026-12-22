@@ -420,7 +420,7 @@ public sealed partial class ProjectWindow
         {
             var footer = Row();
             footer.Children.Add(MeasurementBook.Cell(MeasurementBook.Text("Total", true), 0, header: true, span: 5));
-            footer.Children.Add(MeasurementBook.Cell(MeasurementBook.Text($"₹ {total:N2}", true), 5,
+            footer.Children.Add(MeasurementBook.Cell(MeasurementBook.Text($"₹ {MeasurementBook.Money(total)}", true), 5,
                 header: true, span: 2, right: true));
             table.Children.Add(footer);
         }
@@ -444,8 +444,8 @@ public sealed partial class ProjectWindow
             table.Children.Add(row);
         }
 
-        static string Number(decimal? value) => value is { } number ? $"{number:N2}" : "—";
-        static string Quantity(decimal? value, string unit) => value is { } number ? $"{number:N2} {unit}" : "—";
+        static string Number(decimal? value) => MeasurementBook.Money(value);
+        static string Quantity(decimal? value, string unit) => value is { } number ? $"{MeasurementBook.Money(number)} {unit}" : "—";
     }
 
     private void EditRate(Estimate estimate, DraftEstimate draft, DraftItem item, IReadOnlyList<WorkDefinition> resources)

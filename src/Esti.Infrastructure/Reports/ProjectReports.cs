@@ -4,7 +4,7 @@ using Esti.Domain;
 namespace Esti.Infrastructure.Reports;
 
 /// <summary>Builds the estimate, RA bill and agreement schedule reports.</summary>
-public static class ProjectReports
+public static partial class ProjectReports
 {
     private static readonly ReportColumn Sl = new("Sl", 4, ReportAlign.Right);
     private static readonly string Money = "#,##0.00";
@@ -79,7 +79,7 @@ public static class ProjectReports
         var package = tender.Package;
         var standings = TenderEvaluation.Rank(tender);
         var bids = standings.Select(standing => tender.Bids.Single(bid => bid.Bidder == standing.Bidder)).ToArray();
-        static ReportCell Number(decimal value) => new(value.ToString("N2", CultureInfo.InvariantCulture), value);
+        static ReportCell Number(decimal value) => new(value.ToString("N2", CultureInfo.GetCultureInfo("en-IN")), value);
         var tables = new List<ReportTable>
         {
             new("Ranking", [new("Rank", 6, ReportAlign.Right), new("Bidder", 26), new("Amount on issued quantities", 18, ReportAlign.Right, Money),

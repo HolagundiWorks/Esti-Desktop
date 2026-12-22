@@ -86,7 +86,7 @@ public sealed partial class ProjectWindow
 
     private void ReviewContractorRates(OfficeContact contact, ContractorRateVersion? latest, IReadOnlyList<ContractorRateLine> lines)
     {
-        var page = Show("Contractors", $"Publish rates · {contact.Name}", [new("Contractors", () => ShowOffice("Contractors", contact))]);
+        var page = Show(contact.Id == OwnRatesId ? "my-rates" : "Contractors", $"Publish rates · {contact.Name}", RateParents(contact));
         var before = (latest?.Lines ?? []).ToDictionary(line => line.Key, StringComparer.OrdinalIgnoreCase);
         var added = lines.Count(line => !before.ContainsKey(line.Key));
         var changed = lines.Count(line => before.TryGetValue(line.Key, out var old) && old.Rate != line.Rate);
@@ -101,15 +101,15 @@ public sealed partial class ProjectWindow
         page.Children.Add(Actions(Action($"Publish version {(latest?.Number ?? 0) + 1}", () =>
         {
             var published = contractorRates.Publish(contact.Id, note.Text, lines, latest?.Number ?? 0);
-            ShowOffice("Contractors", contact);
+            ReturnFromRates(contact);
             ReportStatus($"Published rate list version {published.Number}.");
             return Task.CompletedTask;
-        }, true), Action("Cancel", () => { ShowOffice("Contractors", contact); return Task.CompletedTask; })));
+        }, true), Action("Cancel", () => { ReturnFromRates(contact); return Task.CompletedTask; })));
     }
 
     private void EditContractorRates(OfficeContact contact, ContractorRateVersion? latest)
     {
-        var page = Show("Contractors", $"Edit rates · {contact.Name}", [new("Contractors", () => ShowOffice("Contractors", contact))]);
+        var page = Show(contact.Id == OwnRatesId ? "my-rates" : "Contractors", $"Edit rates · {contact.Name}", RateParents(contact));
         var lines = (latest?.Lines ?? []).ToList();
         var list = new ListView { Header = "Rates (select one to change it)", MaxHeight = 320 };
         AsTable(list, Column<ContractorRateLine>("Code", 1, line => line.Code), Column<ContractorRateLine>("Description", 4, line => line.Description), Column<ContractorRateLine>("Unit", 1, line => line.Unit), Column<ContractorRateLine>("Rate (₹)", 1, line => MeasurementBook.Money(line.Rate), true));
@@ -154,12 +154,12 @@ public sealed partial class ProjectWindow
         {
             var published = contractorRates.Publish(contact.Id, note.Text, lines, latest?.Number ?? 0);
             hasPendingEdit = null;
-            ShowOffice("Contractors", contact);
+            ReturnFromRates(contact);
             ReportStatus($"Published rate list version {published.Number}.");
             return Task.CompletedTask;
         }
         SaveEditor = Publish;
-        SetFormActions(Action("Cancel", async () => { if (await CanLeave()) ShowOffice("Contractors", contact); }),
+        SetFormActions(Action("Cancel", async () => { if (await CanLeave()) ReturnFromRates(contact); }),
             Action($"Publish version {(latest?.Number ?? 0) + 1}", Publish, true));
     }
 }

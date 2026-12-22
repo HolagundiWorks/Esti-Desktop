@@ -1,5 +1,9 @@
 Unicode true
-!ifdef ZONING
+!ifdef BUILDER
+  !define APPNAME "ESTI-Builder"
+  !define APPKEY "HolagundiWorks.EstiBuilder"
+  !define APPEXE "Esti.WinUI.exe"
+!else ifdef ZONING
   !define APPNAME "BYLO Calc"
   !define APPKEY "HolagundiWorks.Zoning"
   !define APPEXE "Esti.WinUI.exe"

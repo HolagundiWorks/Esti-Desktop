@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = "Installer")][string]$MakeNsis,
     [Parameter(Mandatory = $true, ParameterSetName = "Portable")][switch]$Portable,
     [switch]$WinUIPreview,
-    [ValidateSet('Esti', 'Zoning', 'HospetZoning', 'HampiZoning', 'BbmpZoning', 'BelagaviZoning', 'HubballiZoning', 'KarnatakaZoning')][string]$Product = 'Esti',
+    [ValidateSet('Esti', 'Builder', 'Zoning', 'HospetZoning', 'HampiZoning', 'BbmpZoning', 'BelagaviZoning', 'HubballiZoning', 'KarnatakaZoning')][string]$Product = 'Esti',
     [Parameter(Mandatory = $true)][string]$Output,
     [string]$Dotnet = "dotnet",
     [ValidatePattern('^\d{1,4}\.\d{1,4}\.\d{1,4}(-[A-Za-z0-9]+(\.[A-Za-z0-9]+)*)?$')][string]$Version,
@@ -25,7 +25,8 @@ $companion = $Product -ne "Esti"
 if ($companion -and ($Portable -or $CadKitBundle.Count -gt 0)) {
     throw "Companion releases use separate installers and do not include CAD Kit."
 }
-$catalogueOmitted = $OmitCatalogue.IsPresent -or $companion
+# ESTI-Builder is a companion installer that still needs the rate card for its own rate lists.
+$catalogueOmitted = $OmitCatalogue.IsPresent -or ($companion -and $Product -ne "Builder")
 $desktop = if ($WinUIPreview -or $companion) { "Esti.WinUI" } else { "Esti.Desktop" }
 $project = Join-Path $repo "src/$desktop/$desktop.csproj"
 $cadComponents = @()
@@ -71,6 +72,7 @@ foreach ($notice in "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md") {
 Copy-Item -LiteralPath (Join-Path $repo "src/Esti.UI.Carbon/Fonts/OFL.txt") -Destination (Join-Path $publish "IBM-Plex-OFL.txt")
 if ($companion) {
     $mode = switch ($Product) {
+        "Builder" { "builder.mode" }
         "Zoning" { "zoning.mode" }
         "HospetZoning" { "hospet-zoning.mode" }
         "HampiZoning" { "hampi-zoning.mode" }
@@ -155,7 +157,8 @@ $commands += foreach ($folder in Get-ChildItem -LiteralPath $publish -Directory 
 Set-Content -LiteralPath $uninstall -Value $commands -Encoding utf8
 $fileVersion = ($Version -split "-", 2)[0] + ".0"
 $nsisArguments = @("/DPAYLOAD=$publish", "/DSETUP=$setup", "/DFILES=$uninstall", "/DAPPVERSION=$Version", "/DFILEVERSION=$fileVersion")
-if ($Product -eq "HospetZoning") { $nsisArguments += "/DHOSPETZONING=1" }
+if ($Product -eq "Builder") { $nsisArguments += "/DBUILDER=1" }
+elseif ($Product -eq "HospetZoning") { $nsisArguments += "/DHOSPETZONING=1" }
 elseif ($Product -eq "HampiZoning") { $nsisArguments += "/DHAMPIZONING=1" }
 elseif ($Product -eq "BbmpZoning") { $nsisArguments += "/DBBMPZONING=1" }
 elseif ($Product -eq "BelagaviZoning") { $nsisArguments += "/DBELAGAVIZONING=1" }

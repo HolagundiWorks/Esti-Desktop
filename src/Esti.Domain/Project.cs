@@ -70,6 +70,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     /// <summary>BIS standards (numbers from <see cref="IsMaterialStandards"/>) the project's material specifications adopt.</summary>
     public IReadOnlyList<string>? AdoptedStandards { get; init; }
     public DateTimeOffset? SpecificationsFrozenAt { get; init; }
+    public IReadOnlyList<Transmittal>? Transmittals { get; init; }
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
     public ProjectPartyDetails? ContractorDirectoryDetails { get; init; }
     /// <summary>Preparing-office details copied from company settings when the project is saved.</summary>
@@ -101,6 +102,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             CadTakeoffDrawings = CadTakeoffDrawings,
             AdoptedStandards = ValidateStandards(AdoptedStandards),
             SpecificationsFrozenAt = SpecificationsFrozenAt,
+            Transmittals = Transmittal.Validate(Transmittals),
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),
             CompanyDirectoryDetails = CompanyDirectoryDetails?.Trimmed(),

@@ -42,11 +42,11 @@ public sealed partial class ProjectWindow
                 var rows = IssueComparison.Compare(before, issue);
                 Show(["Work item", "Change", "Quantity before", "Quantity after", $"Amount change ({currency})"],
                     rows.Select(row => new[] { row.Description, row.Change, Number(row.QuantityBefore), Number(row.QuantityAfter),
-                        row.AmountChange.ToString("N2", CultureInfo.InvariantCulture) }), "Revision comparison table");
+                        MeasurementBook.Money(row.AmountChange) }), "Revision comparison table");
                 var net = rows.Sum(row => row.AmountChange);
                 report = new { Type = "Revision comparison", From = before.Revision, To = issue.Revision, Currency = Rupee.Code,
                     Rows = rows, NetChange = net };
-                note.Text = $"Revision {before.Revision} to {issue.Revision} · {currency} {net:N2} net change";
+                note.Text = $"Revision {before.Revision} to {issue.Revision} · {currency} {MeasurementBook.Money(net)} net change";
                 return Task.CompletedTask;
             }), Action("Import tender rates…", async () =>
             {
@@ -62,7 +62,7 @@ public sealed partial class ProjectWindow
                 var subtotal = rows.Sum(row => row.Amount ?? 0m);
                 report = new { Type = "Tender return", issue.EstimateId, issue.Revision, Currency = Rupee.Code, Rows = rows,
                     MatchedSubtotal = subtotal, Exceptions = exceptions };
-                note.Text = $"Matched subtotal {currency} {subtotal:N2}" +
+                note.Text = $"Matched subtotal {currency} {MeasurementBook.Money(subtotal)}" +
                     (exceptions == 0 ? " · Complete return" : $" · {exceptions} unmatched or missing rows");
             }), Action("Approval history", () =>
             {
@@ -92,7 +92,7 @@ public sealed partial class ProjectWindow
         section.Children.Add(result);
         return section;
 
-        static string Number(decimal? value) => value is { } number ? number.ToString("N2", CultureInfo.InvariantCulture) : "—";
+        static string Number(decimal? value) => MeasurementBook.Money(value);
     }
 
     private static ScrollViewer ReviewTable(string[] headers, IEnumerable<string[]> rows, string name)

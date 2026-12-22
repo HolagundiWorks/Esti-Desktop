@@ -30,3 +30,11 @@ public sealed record ContractorRateVersion(int Number, string Note, DateTimeOffs
         return trimmed;
     }
 }
+
+public static class ContractorRates
+{
+    /// <summary>The rate for a tender item, matched on work code and billing unit, or null when the list has none.</summary>
+    public static decimal? Find(IReadOnlyList<ContractorRateLine> lines, string code, string unit) => code.Length == 0 ? null
+        : lines.FirstOrDefault(line => line.Code.Equals(code, StringComparison.OrdinalIgnoreCase)
+            && line.Unit.Equals(unit, StringComparison.OrdinalIgnoreCase))?.Rate;
+}

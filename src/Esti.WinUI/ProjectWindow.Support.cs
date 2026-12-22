@@ -15,7 +15,7 @@ public sealed partial class ProjectWindow
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "Development build";
     private static readonly (string Title, string File)[] HelpTopics =
     [
-        ("Quick start", "quick-start.md"), ("User manual", "manual.md"),
+        ("ESTI-Builder guide", "builder.md"), ("Quick start", "quick-start.md"), ("User manual", "manual.md"),
         ("Keyboard shortcuts", "desktop-ux.md"), ("Install and migrate", "installation.md"),
         ("Backup and recovery", "backup-and-recovery.md"), ("Troubleshooting", "troubleshooting.md"),
         ("Support policy", "SUPPORT.md"), ("What's new", "CHANGELOG.md"), ("Privacy", "PRIVACY.md"),
@@ -48,7 +48,7 @@ public sealed partial class ProjectWindow
                     { UseShellExecute = true });
                 return Task.CompletedTask;
             }));
-        var title = initial ?? "Quick start";
+        var title = initial ?? (IsBuilder ? "ESTI-Builder guide" : "Quick start");
         var picker = AddChoice(page, "Offline help topic", title, HelpTopics.Select(topic => topic.Title));
         var contents = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
             Header = "Documentation", HorizontalAlignment = HorizontalAlignment.Stretch, MinHeight = 280 };
@@ -71,7 +71,7 @@ public sealed partial class ProjectWindow
         args.Handled = true;
         await Run(async () =>
         {
-            if (await CanLeave()) ShowSupport(activeSection == "projects" ? "Quick start" : "User manual");
+            if (await CanLeave()) ShowSupport(IsBuilder ? "ESTI-Builder guide" : activeSection == "projects" ? "Quick start" : "User manual");
         });
     }
 
