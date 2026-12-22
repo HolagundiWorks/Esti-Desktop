@@ -72,6 +72,12 @@ The exported bill is a running bill for work done, with the measurement record, 
 
 **Needs attention** on the company and project dashboards lists bids due, late tasks, items near or beyond the agreed quantity, additional items without a reference and draft bills.
 
+## Estimates by kind of work
+
+Under **Project → Estimates**, open **Estimates by kind of work**, tick what the project needs and **Create estimates**. Each has its own measurements, total and tender. In a draft, open **Add main and sub items**, choose the main item and tick its sub items. Sub items that have a market rate are priced; price the others under **Pricing and issue**.
+
+To divide an estimate you already have, select it and choose **Split by kind of work**, check the kind suggested for each item and **Create separate estimates**. The original is kept unchanged.
+
 ## Market rates
 
 **PWD rates** holds the schedule of rates. **Market rates**, under **Reference** (**Rates** in ESTI-Builder), holds interior finishing items priced from the market: carpentry, painting, polishing and stone or tile laying as labour only, and false ceiling with material. Select an item to read its specification, scope and exclusions, and to save your own rate. Items shown as **Quote** need a rate before they can be used.

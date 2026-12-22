@@ -48,8 +48,14 @@ public sealed partial class ProjectWindow
             open.IsEnabled = price.IsEnabled = list.SelectedItem is EstimateChoice;
             edit.IsEnabled = open.IsEnabled && !readOnly;
         }
-        list.SelectionChanged += (_, _) => UpdateActions();
+        var split = Action("Split by kind of work", () =>
+        {
+            if (list.SelectedItem is EstimateChoice item) ShowSplit(item.Estimate);
+            return Task.CompletedTask;
+        });
+        list.SelectionChanged += (_, _) => { UpdateActions(); split.IsEnabled = edit.IsEnabled; };
         UpdateActions();
+        split.IsEnabled = edit.IsEnabled;
         if (!readOnly)
         {
             page.Children.Add(Actions(add, Action("Import takeoff…", ImportCadTakeoff)));
@@ -62,10 +68,11 @@ public sealed partial class ProjectWindow
                     return Task.CompletedTask;
                 }));
             page.Children.Add(alternate);
+            page.Children.Add(TradeEstimates(entries.Select(item => item.Estimate).ToArray()));
         }
         var register = WorkspaceSection("Estimate register");
         register.Children.Add(entries.Length == 0 ? EmptyState("documentation", "No estimates yet.") : list);
-        if (entries.Length > 0) register.Children.Add(readOnly ? Actions(open, price) : Actions(open, price, edit));
+        if (entries.Length > 0) register.Children.Add(readOnly ? Actions(open, price) : Actions(open, price, edit, split));
         page.Children.Add(register);
         page.Children.Add(CadDrawingSection());
         estimateRegisterPage = Workspace.Content;
@@ -238,6 +245,13 @@ public sealed partial class ProjectWindow
         if (focusWorkItem && book.FirstInput(selected) is { } first) FocusWhenLoaded(first);
         if (editable)
         {
+            page.Children.Add(TradePicker(estimate, items =>
+            {
+                // Keep unsaved measurement edits when adding items.
+                var current = Current();
+                SaveTracked(current with { Items = current.Items.Concat(items).ToArray() });
+                ShowDraft(estimate, items[0].Id, focusWorkItem: true);
+            }));
             page.Children.Add(MarketPicker("Add to estimate", market =>
             {
                 var item = new DraftItem(Guid.NewGuid().ToString("N"), "Interiors", market.Trade, market.Description, market.Template,
