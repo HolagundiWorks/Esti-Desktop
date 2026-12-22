@@ -19,10 +19,10 @@ internal sealed class WorkspaceGrid(WorkspaceComposition composition, double row
     private int ColumnsFor(double width)
     {
         if (!double.IsFinite(width)) return 4;
-        var wanted = width switch { < 600 => 4, < 840 => 8, _ => 16 };
+        var wanted = width switch { < 672 => 4, < 1056 => 8, _ => 16 };
         if (columns == 0 || wanted > columns) return wanted;
         if (wanted == columns) return columns;
-        var breakpoint = columns == 16 ? 840 : 600;
+        var breakpoint = columns == 16 ? 1056 : 672;
         return width < breakpoint - Hysteresis ? wanted : columns;
     }
 

@@ -22,6 +22,7 @@ public sealed partial class ProjectWindow
         var search = AddText(fields, "Search number, title or class", "");
         fields.Children.Insert(0, category);
         var list = new ListView { DisplayMemberPath = nameof(IsStandardRow.Label), MaxHeight = 360, Header = "Standards" };
+        AsTable(list, Column<IsStandardRow>("Number", 2, item => item.Standard.Number), Column<IsStandardRow>("Title", 6, item => item.Standard.Title), Column<IsStandardRow>("Group", 2, item => item.Standard.Category));
         AutomationProperties.SetName(list, "IS standards");
         var detail = Label("");
         var count = Label("");

@@ -38,7 +38,7 @@ public sealed partial class ProjectWindow
                 Save(element with { LengthEvidence = null });
                 ReportStatus("Drawing link cleared. The saved length is retained.");
             }));
-        page.Children.Add(Action("Back to measured elements", () => { ShowMeasuredElements(); return Task.CompletedTask; }));
+        page.Children.Add(Action("Back", () => { ShowMeasuredElements(); return Task.CompletedTask; }));
 
         void Save(MeasuredElement updated)
         {

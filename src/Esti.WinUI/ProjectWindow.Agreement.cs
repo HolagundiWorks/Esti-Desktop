@@ -109,7 +109,7 @@ public sealed partial class ProjectWindow
             if (rates.HasVersion(baseVersion)) available = LoadWork(baseVersion);
             AddFromEstimate();
             if (record is null) lines.AddRange(ProjectWorks());
-            page.Children.Add(Action("Add missing project specifications", () =>
+            page.Children.Add(Action("Add missing specifications", () =>
             {
                 CaptureRates();
                 var included = lines.Select(item => item.SourceId).ToHashSet();
@@ -221,14 +221,14 @@ public sealed partial class ProjectWindow
             !lines.SequenceEqual(initialLines) ||
             lines.Any(item => inputs.TryGetValue(item.SourceId, out var input) && input.Text.Trim() != FormatRate(item.OverrideRate));
         SaveEditor = () => Save(false);
-        reports.Children.Add(Actions(Action("Export contractor quote request…", async () =>
+        reports.Children.Add(Actions(Action("Quote request…", async () =>
         {
             if (lines.Count == 0) throw new ArgumentException("Add work items before exporting a quote request.");
             var output = await PickSave(".csv", "Contractor quote CSV", "Contractor quote request");
             if (output is null) return;
             ContractorQuoteCsv.Export(output, owner.Id, contractor, lines);
             ReportStatus("Quote request exported with blank rate cells.");
-        }), Action("Import contractor quote…", async () =>
+        }), Action("Import quote…", async () =>
         {
             var input = await PickOpen(".csv");
             if (input is null) return;

@@ -111,6 +111,10 @@
                 <Setter Property="Foreground" Value="{ThemeResource EstiText}" />
                 <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
+            <Style x:Key="StructuredRow" TargetType="Border">
+                <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />
+                <Setter Property="BorderThickness" Value="0,0,0,1" />
+            </Style>
             <Style x:Key="RateTableHeader" TargetType="Grid">
                 <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
             </Style>

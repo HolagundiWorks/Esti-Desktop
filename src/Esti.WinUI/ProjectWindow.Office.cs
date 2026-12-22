@@ -75,6 +75,7 @@ public sealed partial class ProjectWindow
         var entries = kind == OfficeKind.Client ? profile.Clients : profile.Contractors;
         var list = new ListView { ItemsSource = entries,
             DisplayMemberPath = nameof(OfficeContact.DisplayLabel), MaxHeight = 230, SelectedItem = selected };
+        AsTable(list, Column<OfficeContact>("Number", 1, item => item.Number), Column<OfficeContact>("Name", 3, item => item.Name));
         AutomationProperties.SetName(list, section);
         var edit = Action($"Edit {singular}", () =>
         {
@@ -132,8 +133,14 @@ public sealed partial class ProjectWindow
         target.Children.Add(Compose(WorkspaceComposition.FullWidth, sections));
     }
 
-    private StackPanel SummaryRow(string label, string value) =>
-        new() { Spacing = 2, Children = { SummaryLabel(label), Label(string.IsNullOrWhiteSpace(value) ? "—" : value) } };
+    private Border SummaryRow(string label, string value)
+    {
+        var name = SummaryLabel(label);
+        var text = Label(string.IsNullOrWhiteSpace(value) ? "—" : value);
+        var row = new WorkspaceGrid(WorkspaceComposition.ListDetail, WorkspaceSpacing.Micro) { Children = { name, text } };
+        return new Border { Child = row, Padding = new Thickness(0, 0, 0, WorkspaceSpacing.Related),
+            Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["StructuredRow"] };
+    }
 
     private TextBlock SummaryLabel(string label)
     {
@@ -257,6 +264,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(heading);
         page.Children.Add(Label("Engineers listed here can be chosen as Prepared by and Checked by in a project."));
         var list = new ListView { ItemsSource = engineers, DisplayMemberPath = nameof(OfficeEngineer.Name), MaxHeight = 230 };
+        AsTable(list, Column<OfficeEngineer>("Name", 2, item => item.Name), Column<OfficeEngineer>("Designation", 2, item => item.Designation), Column<OfficeEngineer>("Discipline", 2, item => item.Discipline));
         AutomationProperties.SetLabeledBy(list, heading);
         var summary = new StackPanel { Spacing = 8 };
         var edit = Action("Edit engineer", () =>

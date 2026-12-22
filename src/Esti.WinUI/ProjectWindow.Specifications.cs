@@ -30,7 +30,7 @@ public sealed partial class ProjectWindow
         {
             page.Children.Insert(1, Label($"Frozen {frozen.ToLocalTime():d} · {selected.Count} specifications"));
             if (!readOnly)
-                page.Children.Add(Action("New estimate from frozen specifications", () =>
+                page.Children.Add(Action("New estimate", () =>
                 {
                     EditEstimate(null, EstimateStart.FrozenSpecifications);
                     return Task.CompletedTask;
@@ -82,7 +82,7 @@ public sealed partial class ProjectWindow
         {
             if (picker.SelectedItem is SpecificationChoice item) Add(item.Item);
             return Task.CompletedTask;
-        }), Action("Remove selected specification", () =>
+        }), Action("Remove", () =>
         {
             if (list.SelectedItem is SpecificationChoice item) selected.Remove(item.Item);
             Refresh(); Filter();
@@ -158,7 +158,7 @@ public sealed partial class ProjectWindow
             else ShowSpecifications();
             ReportStatus("Project specifications frozen.");
         }, true);
-        SetFormActions(Action("Back to selection", () =>
+        SetFormActions(Action("Back", () =>
         {
             ShowSpecifications(startEstimate, selected);
             return Task.CompletedTask;

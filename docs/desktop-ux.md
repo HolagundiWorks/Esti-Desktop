@@ -103,6 +103,10 @@ A button has one of three places, plus the dialog that asked for it:
 
 Page content sits in Carbon tiles (`WorkspaceTile`, the background colour on the page layer, 16 DIP padding). Build sections with `WorkspaceSection` or `Card`. `LayoutPage` runs after each page is built: it moves loose page-level buttons to the top bar, puts other loose content into cards, and keeps a Cancel pair in the bottom bar. The measurement book is not carded, so it keeps its width.
 
+## Grid, tables and icon buttons
+
+Spacing follows the Carbon 2x grid: an 8 DIP mini unit, 16 DIP gutters and margins, and 4, 8 or 16 columns at the 672 and 1056 DIP breakpoints. Selectable records use `AsTable` (header row, ruled 32 DIP rows, right-aligned figures). Read-only key and value pairs use a structured list. Back, Edit and Remove are icon buttons with a tooltip; other buttons keep short text labels, with an ellipsis where a file dialog follows.
+
 ## Buttons
 
 Buttons follow Carbon's [button](https://carbondesignsystem.com/components/button/usage/) and [forms](https://carbondesignsystem.com/patterns/forms-pattern/) guidance. Create them with `Action`, which picks the kind from the role; `CarbonButtons` holds the rules.

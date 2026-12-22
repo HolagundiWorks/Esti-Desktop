@@ -105,8 +105,8 @@ public sealed partial class ProjectWindow
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollMode = ScrollMode.Disabled,
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled
         });
-        previousRatePage = Action("Previous page", () => { ratePage--; RenderRatePage(); return Task.CompletedTask; });
-        nextRatePage = Action("Next page", () => { ratePage++; RenderRatePage(); return Task.CompletedTask; });
+        previousRatePage = Action("Previous", () => { ratePage--; RenderRatePage(); return Task.CompletedTask; });
+        nextRatePage = Action("Next", () => { ratePage++; RenderRatePage(); return Task.CompletedTask; });
         page.Children.Add(Actions(previousRatePage, nextRatePage));
         RateVersions.ItemsSource = list;
         RateVersions.SelectedItem = list.FirstOrDefault(item => item.Name == (version ?? prior?.Name)) ?? list[0];
@@ -250,6 +250,6 @@ public sealed partial class ProjectWindow
             review = await Task.Run(() => rates.Review(value, basis, file));
             create.IsEnabled = name.Text == value;
             Status.Text = $"{review.ChangedRows:N0} records changed.";
-        }), create, Action("Back to RateCard", () => { ShowRateCard(basis); return Task.CompletedTask; })));
+        }), create, Action("Back", () => { ShowRateCard(basis); return Task.CompletedTask; })));
     }
 }

@@ -18,8 +18,11 @@ public sealed partial class ProjectWindow
         var review = CadTakeoffReview.Build(batch, owner.Details.Profile);
         page.Children.Add(Label("Review the draft quantities and their source before creating an unpriced estimate."));
         page.Children.Add(Label(review.Describe()));
-        page.Children.Add(new ListView { Header = "CAD takeoff rows", MaxHeight = 360,
-            ItemsSource = batch.Rows.Select(row => $"{row.Mark} · {row.Floor} · {row.Work} · {row.Type} · {row.Quantity} {row.Unit} · {row.Basis}").ToArray() });
+        var takeoff = new ListView { Header = "CAD takeoff rows", MaxHeight = 360, ItemsSource = batch.Rows.ToArray() };
+        page.Children.Add(AsTable(takeoff, Column<CadTakeoffRow>("Mark", 1, row => row.Mark), Column<CadTakeoffRow>("Floor", 1, row => row.Floor),
+            Column<CadTakeoffRow>("Work", 2, row => row.Work), Column<CadTakeoffRow>("Type", 1, row => row.Type),
+            Column<CadTakeoffRow>("Quantity", 1, row => $"{row.Quantity}", true), Column<CadTakeoffRow>("Unit", 1, row => row.Unit),
+            Column<CadTakeoffRow>("Basis", 3, row => row.Basis)));
         var name = AddText(page, "Estimate name (required)", Path.GetFileNameWithoutExtension(source));
         var create = Action("Create CAD takeoff draft", () =>
         {

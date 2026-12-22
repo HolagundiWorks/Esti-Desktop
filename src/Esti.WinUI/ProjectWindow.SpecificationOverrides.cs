@@ -98,7 +98,7 @@ public sealed partial class ProjectWindow
             ShowEffective();
         };
         Refresh();
-        page.Children.Add(Action("Back to element families", async () =>
+        page.Children.Add(Action("Back", async () =>
         {
             if (await CanLeave()) ShowElements();
         }));

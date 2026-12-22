@@ -39,7 +39,7 @@ public sealed partial class ProjectWindow
             ReportStatus("Element specifications saved.");
             return Task.CompletedTask;
         };
-        SetFormActions(Action("Back to measured elements", async () =>
+        SetFormActions(Action("Back", async () =>
         {
             if (await CanLeave()) ShowMeasuredElements();
         }), Action("Save element specifications", SaveEditor, true));

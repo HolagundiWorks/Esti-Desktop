@@ -24,6 +24,7 @@ public sealed partial class ProjectWindow
         var page = Show("estimates", "Estimates", ProjectBreadcrumbs());
         var list = new ListView { ItemsSource = entries, DisplayMemberPath = "Label", MaxHeight = 330,
             SelectedItem = entries.FirstOrDefault(item => item.Estimate.Id == selectedId) };
+        AsTable(list, Column<EstimateChoice>("Estimate", 3, item => item.Estimate.Details.Name), Column<EstimateChoice>("Type", 1, item => item.Estimate.Details.Type.ToString()), Column<EstimateChoice>("Purpose", 3, item => item.Estimate.Details.Purpose));
         AutomationProperties.SetName(list, "Project estimates");
         var edit = Action("Edit estimate", () =>
         {
@@ -40,7 +41,7 @@ public sealed partial class ProjectWindow
             if (list.SelectedItem is EstimateChoice item) ShowPrice(item.Estimate);
             return Task.CompletedTask;
         });
-        var add = Action("New building-item estimate", () => { EditEstimate(null); return Task.CompletedTask; }, true);
+        var add = Action("New estimate", () => { EditEstimate(null); return Task.CompletedTask; }, true);
         var manual = Action("New manual estimate", () => { EditEstimate(null, EstimateStart.Manual); return Task.CompletedTask; });
         void UpdateActions()
         {
@@ -51,11 +52,11 @@ public sealed partial class ProjectWindow
         UpdateActions();
         if (!readOnly)
         {
-            page.Children.Add(Actions(add, Action("Import Esti CAD Kit takeoff…", ImportCadTakeoff)));
+            page.Children.Add(Actions(add, Action("Import takeoff…", ImportCadTakeoff)));
             var alternate = new Expander { Header = "Other estimate routes",
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             alternate.Content = Actions(manual,
-                Action("New estimate from frozen specifications", () =>
+                Action("New estimate", () =>
                 {
                     EditEstimate(null, EstimateStart.FrozenSpecifications);
                     return Task.CompletedTask;
@@ -389,7 +390,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(withRates);
         if (!priced.CanApprove) page.Children.Add(Label("Rates and amounts can be exported once pricing and measurement issues are resolved."));
         page.Children.Add(Actions(
-            Action("Export to Excel…", () => Export(".xlsx")), Action("Export to PDF…", () => Export(".pdf")),
+            Action("Excel…", () => Export(".xlsx")), Action("PDF…", () => Export(".pdf")),
             Action("CSV…", () => Export(".csv")), Action("JSON…", () => Export(".json"))));
         async Task Export(string extension)
         {
@@ -487,13 +488,13 @@ public sealed partial class ProjectWindow
         var componentUnit = AddText(componentFields, "Component billing unit", "");
         var consumption = AddText(componentFields, "Component consumption", "");
         Button removeComponent = null!, removeMarkup = null!;
-        removeComponent = Action("Remove selected component", () =>
+        removeComponent = Action("Remove", () =>
         {
             if (componentList.SelectedIndex >= 0) components.RemoveAt(componentList.SelectedIndex);
             UpdateLists();
             return Task.CompletedTask;
         });
-        removeMarkup = Action("Remove selected markup", () =>
+        removeMarkup = Action("Remove", () =>
         {
             if (markupList.SelectedIndex >= 0) markups.RemoveAt(markupList.SelectedIndex);
             UpdateLists();

@@ -130,7 +130,7 @@ public sealed partial class ProjectWindow
         if (readOnly) return;
         var remove = new ComboBox { Header = "Remove a bid", ItemsSource = tender.Bids.Select(bid => bid.Bidder).ToArray(), MinWidth = 260 };
         page.Children.Add(remove);
-        page.Children.Add(Action("Remove selected bid", async () =>
+        page.Children.Add(Action("Remove", async () =>
         {
             if (remove.SelectedItem is not string name) throw new ArgumentException("Choose the bid to remove.");
             var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Remove the bid from {name}?",

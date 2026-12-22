@@ -18,15 +18,15 @@ public sealed partial class ProjectWindow
         var page = Show("measured-elements", "Measured elements", ProjectBreadcrumbs());
         page.Children.Add(Label("Geometric quantities from saved measurements"));
         if (!readOnly && profile.ElementSetup is not null)
-            page.Children.Add(Action("Enter measurements in table", () =>
+            page.Children.Add(Action("Enter measurements", () =>
             {
                 ShowMeasurementTable();
                 return Task.CompletedTask;
             }));
         if (!readOnly && profile.BuildingSetup is not null)
-            page.Children.Add(Actions(Action("Import worksheet CSV", ImportElementWorksheet), Action("Save blank worksheet", SaveWorksheetTemplate)));
+            page.Children.Add(Actions(Action("Import worksheet…", ImportElementWorksheet), Action("Blank worksheet…", SaveWorksheetTemplate)));
         if (!readOnly && ElementEstimateDraft.HasMeasuredScope(profile))
-            page.Children.Add(Action("New building-item estimate", () => { EditEstimate(null); return Task.CompletedTask; }, true));
+            page.Children.Add(Action("New estimate", () => { EditEstimate(null); return Task.CompletedTask; }, true));
         var elements = profile.MeasuredElements ?? [];
         var catalogue = ReadElementCatalogue(profile.ElementSetup);
         var enabled = (profile.ElementSetup?.Families ?? []).Where(family => family.Enabled).Select(family => family.FamilyId)
@@ -46,6 +46,7 @@ public sealed partial class ProjectWindow
             }));
         var list = new ListView { DisplayMemberPath = nameof(QuantityRow.Label), MaxHeight = 280,
             SelectionMode = ListViewSelectionMode.Single };
+        AsTable(list, Column<QuantityRow>("Element", 1, item => item.Label));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, "Element quantities");
         var register = WorkspaceSection("Element quantities");
         var empty = Label("No saved measurements for this family.");
@@ -128,7 +129,7 @@ public sealed partial class ProjectWindow
         if (!readOnly)
         {
             var edit = Actions(
-                Action("Edit selected element", () =>
+                Action("Edit", () =>
                 {
                     if (list.SelectedItem is QuantityRow row) EditMeasuredElement(row.Element.Kind, row.Element);
                     return Task.CompletedTask;
@@ -147,7 +148,7 @@ public sealed partial class ProjectWindow
         }
         selectedCommands.Children.Add(Actions(reinforcement, openings, finishes));
         if (!readOnly)
-            selectedCommands.Children.Add(Action("Remove selected element", async () =>
+            selectedCommands.Children.Add(Action("Remove", async () =>
                 {
                     if (list.SelectedItem is not QuantityRow row) return;
                     var confirmation = new ContentDialog { Title = "Remove measured element?", XamlRoot = ShellRoot.XamlRoot,
@@ -162,7 +163,7 @@ public sealed partial class ProjectWindow
         list.SelectionChanged += (_, _) =>
             selectedCommands.Visibility = list.SelectedItem is null ? Visibility.Collapsed : Visibility.Visible;
         page.Children.Add(Compose(WorkspaceComposition.ListDetail, register, inspector));
-        page.Children.Add(Action("Back to element families", () => { ShowElements(); return Task.CompletedTask; }));
+        page.Children.Add(Action("Back", () => { ShowElements(); return Task.CompletedTask; }));
         familyPicker.SelectionChanged += (_, _) => RefreshFamily();
         RefreshFamily();
 
@@ -413,7 +414,7 @@ public sealed partial class ProjectWindow
             ReportStatus("Measured element saved.");
             return Task.CompletedTask;
         };
-        SetFormActions(Action("Back to measured elements", async () =>
+        SetFormActions(Action("Back", async () =>
         {
             if (await CanLeave()) ShowMeasuredElements();
         }), Action("Save measured element", SaveEditor, true));

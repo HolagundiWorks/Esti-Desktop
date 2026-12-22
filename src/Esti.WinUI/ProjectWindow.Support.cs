@@ -40,9 +40,9 @@ public sealed partial class ProjectWindow
         page.Children.Add(Actions(Action("Export diagnostics…", ExportDiagnostics),
             Action("Verify update checksum…", VerifyUpdateChecksum),
             Action("Open release page", () => Launch("https://github.com/HolagundiWorks/Esti-Desktop/releases")),
-            Action("Report a bug or request a feature", () => Launch("https://github.com/HolagundiWorks/Esti-Desktop/issues/new/choose"))));
+            Action("Report a problem", () => Launch("https://github.com/HolagundiWorks/Esti-Desktop/issues/new/choose"))));
         if (Directory.Exists(Path.Combine(AppContext.BaseDirectory, "licenses")))
-            page.Children.Add(Action("Browse bundled dependency licences", () =>
+            page.Children.Add(Action("Licences", () =>
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "licenses"))
                     { UseShellExecute = true });

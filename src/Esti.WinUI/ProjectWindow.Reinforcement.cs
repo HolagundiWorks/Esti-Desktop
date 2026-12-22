@@ -37,6 +37,7 @@ public sealed partial class ProjectWindow
         else page.Children.Add(Label("No bar marks have been recorded."));
         var list = new ListView { Header = "Bar bending schedule", DisplayMemberPath = nameof(BarQuantityRow.Label),
             ItemsSource = quantities.Select(item => new BarQuantityRow(item)).ToArray(), MaxHeight = 300 };
+        AsTable(list, Column<BarQuantityRow>("Mark", 1, item => item.Quantity.Bar.Mark), Column<BarQuantityRow>("Grade", 1, item => item.Quantity.Bar.Grade), Column<BarQuantityRow>("Diameter (mm)", 1, item => $"{item.Quantity.Bar.DiameterMillimetres}", true), Column<BarQuantityRow>("Bars", 1, item => $"{item.Quantity.TotalCount}", true), Column<BarQuantityRow>("Mass (kg)", 1, item => $"{item.Quantity.TotalMassKg}", true));
         var detail = Label("");
         list.SelectionChanged += (_, _) =>
         {
@@ -53,12 +54,12 @@ public sealed partial class ProjectWindow
         page.Children.Add(detail);
         if (!readOnly)
         {
-            var edit = Action("Edit selected bar mark", () =>
+            var edit = Action("Edit", () =>
             {
                 if (list.SelectedItem is BarQuantityRow row) EditReinforcementBar(element, row.Quantity.Bar);
                 return Task.CompletedTask;
             });
-            var remove = Action("Remove selected bar mark", async () =>
+            var remove = Action("Remove", async () =>
             {
                 if (list.SelectedItem is not BarQuantityRow row || element.Reinforcement is not { } saved) return;
                 var confirmation = new ContentDialog { Title = "Remove bar mark?", XamlRoot = ShellRoot.XamlRoot,
@@ -76,13 +77,13 @@ public sealed partial class ProjectWindow
             {
                 page.Children.Add(Actions(Action("Add bar mark", () => { EditReinforcementBar(element, null); return Task.CompletedTask; }),
                     edit, remove));
-                page.Children.Add(Action("Import approved BBS CSV", () => ImportReinforcement(element)));
+                page.Children.Add(Action("Import BBS…", () => ImportReinforcement(element)));
             }
             if (element.Reinforcement is null)
                 page.Children.Add(Action("Preliminary steel allowance", () => { EditSteelAllowance(element); return Task.CompletedTask; }));
         }
         page.Children.Add(Action("IS detailing rules", () => { ShowIsDetailing(element); return Task.CompletedTask; }));
-        page.Children.Add(Action("Back to measured elements", () => { ShowMeasuredElements(); return Task.CompletedTask; }));
+        page.Children.Add(Action("Back", () => { ShowMeasuredElements(); return Task.CompletedTask; }));
     }
 
     private void ShowIsDetailing(MeasuredElement element)
@@ -137,7 +138,7 @@ public sealed partial class ProjectWindow
         concrete.SelectionChanged += (_, _) => Refresh();
         Refresh();
         page.Children.Add(Actions(
-            Action("Back to reinforcement schedule", () => { ShowReinforcement(element); return Task.CompletedTask; }),
+            Action("Back", () => { ShowReinforcement(element); return Task.CompletedTask; }),
             Action("Use as stirrup bar mark", () =>
             {
                 var length = Stirrup() ?? throw new ArgumentException("Enter the member width, depth and clear cover in millimetres.");
@@ -288,7 +289,7 @@ public sealed partial class ProjectWindow
             ReportStatus("Reinforcement schedule saved.");
             return Task.CompletedTask;
         };
-        SetFormActions(Action("Back to reinforcement schedule", async () =>
+        SetFormActions(Action("Back", async () =>
         {
             if (await CanLeave()) ShowReinforcement(element);
         }), Action("Save bar mark", SaveEditor, true));
@@ -320,7 +321,7 @@ public sealed partial class ProjectWindow
             ReportStatus("Preliminary allowance saved.");
             return Task.CompletedTask;
         };
-        SetFormActions(Action("Back to reinforcement schedule", async () =>
+        SetFormActions(Action("Back", async () =>
         {
             if (await CanLeave()) ShowReinforcement(element);
         }), Action("Save allowance", SaveEditor, true));

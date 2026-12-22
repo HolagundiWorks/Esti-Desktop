@@ -25,17 +25,18 @@ public sealed partial class ProjectWindow
             ItemsSource = (profile.RoomFinishes ?? []).Select(item => new RoomFinishRow(item,
                 $"{item.Room} · {item.Surface} · Gross {item.GrossArea} · Excluded {item.ExcludedArea} · Net {item.NetArea} m²" +
                 (item.Layers is { Count: > 0 } added ? $" · also {string.Join(", ", added.Select(layer => layer.Name))}" : ""))).ToArray() };
+        AsTable(list, Column<RoomFinishRow>("Room", 3, item => item.Item.Room), Column<RoomFinishRow>("Surface", 2, item => item.Item.Surface.ToString()), Column<RoomFinishRow>("Gross (m²)", 1, item => $"{item.Item.GrossArea}", true), Column<RoomFinishRow>("Excluded (m²)", 1, item => $"{item.Item.ExcludedArea}", true), Column<RoomFinishRow>("Net (m²)", 1, item => $"{item.Item.NetArea}", true), Column<RoomFinishRow>("Added layers", 3, item => string.Join(", ", item.Item.Layers?.Select(layer => layer.Name) ?? [])));
         page.Children.Add(list);
         if (!readOnly)
         {
             page.Children.Add(Actions(Action("Add room finish", () => { EditRoomFinish(null); return Task.CompletedTask; }),
-                Action("Edit selected room finish", () =>
+                Action("Edit", () =>
                 {
                     if (list.SelectedItem is RoomFinishRow row) EditRoomFinish(row.Item);
                     return Task.CompletedTask;
                 })));
         }
-        page.Children.Add(Action("Back to element families", () => { ShowElements(); return Task.CompletedTask; }));
+        page.Children.Add(Action("Back", () => { ShowElements(); return Task.CompletedTask; }));
     }
 
     private void EditRoomFinish(RoomFinish? current)
@@ -93,7 +94,7 @@ public sealed partial class ProjectWindow
                 ShowLayers();
                 return Task.CompletedTask;
             }),
-            Action("Remove selected layer", () =>
+            Action("Remove", () =>
             {
                 if (layerList.SelectedItem is not RoomLayerRow row) throw new ArgumentException("Select a layer to remove.");
                 layers.Remove(row.Layer);
@@ -119,7 +120,7 @@ public sealed partial class ProjectWindow
             ReportStatus("Room finish saved.");
             return Task.CompletedTask;
         };
-        SetFormActions(Action("Back to room finishes", async () =>
+        SetFormActions(Action("Back", async () =>
         {
             if (await CanLeave()) ShowRoomFinishes();
         }), Action("Save room finish", SaveEditor, true));

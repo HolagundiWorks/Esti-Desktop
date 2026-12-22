@@ -38,8 +38,8 @@ public sealed partial class ProjectWindow
         var buttons = new List<Button>
         {
             Action("Edit rates", () => { EditContractorRates(contact, latest); return Task.CompletedTask; }),
-            Action("Import rates CSV…", Import),
-            Action("Export blank SOR template…", async () =>
+            Action("Import CSV…", Import),
+            Action("Blank template…", async () =>
             {
                 var version = rates.Versions().Last();
                 var output = await PickSave(".csv", "Rate list CSV", $"{contact.Name} rates");
@@ -59,16 +59,17 @@ public sealed partial class ProjectWindow
             SelectedIndex = 0, MinWidth = 260 };
         var count = Label("");
         var list = new ListView { MaxHeight = 280 };
+        AsTable(list, Column<ContractorRateLine>("Code", 1, line => line.Code), Column<ContractorRateLine>("Description", 4, line => line.Description), Column<ContractorRateLine>("Unit", 1, line => line.Unit), Column<ContractorRateLine>("Rate (₹)", 1, line => MeasurementBook.Money(line.Rate), true));
         AutomationProperties.SetName(list, "Contractor rates");
         void Refresh()
         {
             if (picker.SelectedItem is not ContractorRateVersion shown) return;
             count.Text = $"{shown.Lines.Count} rates" + (shown.Number == latest.Number ? " · current version" : " · earlier version");
-            list.ItemsSource = shown.Lines.Select(RateText).ToArray();
+            list.ItemsSource = shown.Lines.ToArray();
         }
         picker.SelectionChanged += (_, _) => Refresh();
         Refresh();
-        buttons.Add(Action("Export this version…", async () =>
+        buttons.Add(Action("Export…", async () =>
         {
             if (picker.SelectedItem is not ContractorRateVersion shown) return;
             var output = await PickSave(".csv", "Rate list CSV", $"{contact.Name} rates v{shown.Number}");
@@ -92,7 +93,10 @@ public sealed partial class ProjectWindow
         var removed = before.Count - (lines.Count - added);
         page.Children.Add(Label($"{lines.Count} rates · {added} added · {changed} changed · {removed} removed. " +
             "Publishing adds a new version; earlier versions are kept."));
-        page.Children.Add(new ListView { Header = "Rates to publish", MaxHeight = 360, ItemsSource = lines.Select(RateText).ToArray() });
+        var publishing = new ListView { Header = "Rates to publish", MaxHeight = 360, ItemsSource = lines.ToArray() };
+        page.Children.Add(AsTable(publishing, Column<ContractorRateLine>("Code", 1, line => line.Code),
+            Column<ContractorRateLine>("Description", 4, line => line.Description), Column<ContractorRateLine>("Unit", 1, line => line.Unit),
+            Column<ContractorRateLine>("Rate (₹)", 1, line => MeasurementBook.Money(line.Rate), true)));
         var note = AddText(page, "Version note (optional)", "");
         page.Children.Add(Actions(Action($"Publish version {(latest?.Number ?? 0) + 1}", () =>
         {
@@ -108,13 +112,14 @@ public sealed partial class ProjectWindow
         var page = Show("Contractors", $"Edit rates · {contact.Name}", [new("Contractors", () => ShowOffice("Contractors", contact))]);
         var lines = (latest?.Lines ?? []).ToList();
         var list = new ListView { Header = "Rates (select one to change it)", MaxHeight = 320 };
+        AsTable(list, Column<ContractorRateLine>("Code", 1, line => line.Code), Column<ContractorRateLine>("Description", 4, line => line.Description), Column<ContractorRateLine>("Unit", 1, line => line.Unit), Column<ContractorRateLine>("Rate (₹)", 1, line => MeasurementBook.Money(line.Rate), true));
         var form = FormFields(page);
         var code = AddText(form, "Work code", "");
         var description = AddText(form, "Description", "");
         var unit = AddText(form, "Unit", "");
         var rate = AddText(form, "Rate (₹)", "");
         var note = AddText(page, "Version note (optional)", "");
-        void Refresh() => list.ItemsSource = lines.Select(RateText).ToArray();
+        void Refresh() => list.ItemsSource = lines.ToArray();
         list.SelectionChanged += (_, _) =>
         {
             if (list.SelectedIndex < 0) return;
@@ -137,7 +142,7 @@ public sealed partial class ProjectWindow
             (code.Text, description.Text, unit.Text, rate.Text) = ("", "", "", "");
             Refresh();
             return Task.CompletedTask;
-        }), Action("Remove selected rate", () =>
+        }), Action("Remove", () =>
         {
             if (list.SelectedIndex < 0) throw new ArgumentException("Select a rate to remove.");
             lines.RemoveAt(list.SelectedIndex);

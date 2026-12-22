@@ -88,7 +88,7 @@ public sealed partial class ProjectWindow
                     new WallFinish(side, finishLayer, rule.Value, specification.Id, reference.Text.Trim())
                         { RevealDepthMetres = depth, RevealsIncludeSill = depth is not null && sill.IsChecked == true }).ToArray());
             };
-            var remove = Action("Remove selected finish", async () =>
+            var remove = Action("Remove", async () =>
             {
                 if (list.SelectedItem is not FinishRow row || !await CanLeave()) return;
                 var confirm = new ContentDialog { Title = "Remove selected finish?", XamlRoot = ShellRoot.XamlRoot,
@@ -101,7 +101,7 @@ public sealed partial class ProjectWindow
             page.Children.Insert(page.Children.IndexOf(list) + 1, Actions(remove));
             SetFormActions(Action("Save finish", SaveEditor, true));
         }
-        page.Children.Add(Action("Back to measured elements", async () =>
+        page.Children.Add(Action("Back", async () =>
         {
             if (await CanLeave()) ShowMeasuredElements();
         }));

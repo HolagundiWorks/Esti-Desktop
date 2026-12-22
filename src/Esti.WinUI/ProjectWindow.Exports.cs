@@ -16,8 +16,8 @@ public sealed partial class ProjectWindow
     /// <summary>Export to Excel and Export to PDF buttons for a report built when the user exports.</summary>
     private Button[] ReportButtons(Func<ReportDocument> build, Func<string> suggestedName) =>
     [
-        Action("Export to Excel…", () => ExportReport(build, suggestedName(), ".xlsx")),
-        Action("Export to PDF…", () => ExportReport(build, suggestedName(), ".pdf"))
+        Action("Excel…", () => ExportReport(build, suggestedName(), ".xlsx")),
+        Action("PDF…", () => ExportReport(build, suggestedName(), ".pdf"))
     ];
 
     private async Task ExportReport(Func<ReportDocument> build, string suggestedName, string extension)

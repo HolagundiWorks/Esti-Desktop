@@ -131,7 +131,7 @@ public sealed partial class ProjectWindow
             ShowSpecificationTable();
             return Task.CompletedTask;
         }, true));
-        page.Children.Add(Action("Project specification library", async () =>
+        page.Children.Add(Action("Specification library", async () =>
         {
             if (await CanLeave()) ShowSpecifications();
         }));
@@ -190,7 +190,7 @@ public sealed partial class ProjectWindow
             return new MappingItem(family, selection, count, count < choices.Length,
                 kinds.Length > 0 && !kinds.Any(kind => MappedMeasurementSpecifications(profile, family.Id, kind).Length > 0));
         }).ToArray();
-        page.Children.Add(Action("Back to specification table", async () => { if (await CanLeave()) ShowSpecificationTable(); }));
+        page.Children.Add(Action("Back", async () => { if (await CanLeave()) ShowSpecificationTable(); }));
         if (items.Length == 0)
         {
             page.Children.Add(Label("Select at least one BIM item to start mapping specifications."));
@@ -293,7 +293,7 @@ public sealed partial class ProjectWindow
             {
                 if (await CanLeave()) ShowSpecificationOverrides(catalogue, selectedFamilyId: family.Id);
             }));
-        page.Children.Add(Action("Project specification library", async () =>
+        page.Children.Add(Action("Specification library", async () =>
         {
             if (await CanLeave()) ShowSpecifications();
         }));

@@ -122,7 +122,7 @@ public sealed partial class ProjectWindow
             ReportStatus("Specification selections saved.");
             return Task.CompletedTask;
         };
-        var back = Action("Back to item selection", async () => { if (await CanLeave()) ShowElements(); });
+        var back = Action("Back", async () => { if (await CanLeave()) ShowElements(); });
         if (readOnly)
         {
             SetFormActions(back);
@@ -163,7 +163,7 @@ public sealed partial class ProjectWindow
             .Where(kind => MappedMeasurementSpecifications(profile, family.Id, kind).Length > 0)
             .Select(kind => new MeasurementTableItem(family, kind, $"{family.Name} · {kind}"))).ToArray();
         var buildings = profile.BuildingSetup?.Buildings.Where(item => item.Levels.Count > 0).ToArray() ?? [];
-        var back = Action("Back to specification table", async () => { if (await CanLeave()) ShowSpecificationTable(); });
+        var back = Action("Back", async () => { if (await CanLeave()) ShowSpecificationTable(); });
         var review = Action("Review saved measurements", async () => { if (await CanLeave()) ShowMeasuredElements(); });
         if (readOnly || choices.Length == 0 || buildings.Length == 0)
         {

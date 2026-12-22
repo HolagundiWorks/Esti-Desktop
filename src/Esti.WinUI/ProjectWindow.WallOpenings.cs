@@ -32,15 +32,16 @@ public sealed partial class ProjectWindow
         }
         var list = new ListView { Header = "Positioned openings", DisplayMemberPath = nameof(OpeningRow.Label),
             ItemsSource = items.Select(item => new OpeningRow(item)).ToArray(), MaxHeight = 300 };
+        AsTable(list, Column<OpeningRow>("Mark", 1, item => item.Opening.Mark), Column<OpeningRow>("Width (m)", 1, item => $"{item.Opening.RoughWidthMetres}", true), Column<OpeningRow>("Height (m)", 1, item => $"{item.Opening.RoughHeightMetres}", true), Column<OpeningRow>("Offset (m)", 1, item => $"{item.Opening.OffsetMetres}", true), Column<OpeningRow>("Sill (m)", 1, item => $"{item.Opening.SillMetres}", true), Column<OpeningRow>("Source", 2, item => $"{item.Opening.MeasurementSource}"));
         page.Children.Add(list);
         if (!readOnly)
         {
-            var edit = Action("Edit selected opening", () =>
+            var edit = Action("Edit", () =>
             {
                 if (list.SelectedItem is OpeningRow row) EditWallOpening(wall, row.Opening);
                 return Task.CompletedTask;
             });
-            var remove = Action("Remove selected opening", async () =>
+            var remove = Action("Remove", async () =>
             {
                 if (list.SelectedItem is not OpeningRow row) return;
                 var confirmation = new ContentDialog { Title = "Remove opening?", XamlRoot = ShellRoot.XamlRoot,
@@ -64,7 +65,7 @@ public sealed partial class ProjectWindow
                     return Task.CompletedTask;
                 }));
         }
-        page.Children.Add(Action("Back to measured elements", () => { ShowMeasuredElements(); return Task.CompletedTask; }));
+        page.Children.Add(Action("Back", () => { ShowMeasuredElements(); return Task.CompletedTask; }));
     }
 
     private void EditWallOpening(MeasuredElement wall, WallOpening? existing)
@@ -137,7 +138,7 @@ public sealed partial class ProjectWindow
             ShowWallOpenings(updated);
             ReportStatus("Wall opening saved.");
         };
-        SetFormActions(Action("Back to wall opening schedule", async () =>
+        SetFormActions(Action("Back", async () =>
         {
             if (await CanLeave()) ShowWallOpenings(wall);
         }), Action("Save wall opening", SaveEditor, true));

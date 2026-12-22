@@ -40,7 +40,7 @@ public sealed partial class ProjectWindow
             return Task.CompletedTask;
         }, true);
         import1.IsEnabled = import.CanImport;
-        SetFormActions(Action("Back to measured elements", () => { ShowMeasuredElements(); return Task.CompletedTask; }), import1);
+        SetFormActions(Action("Back", () => { ShowMeasuredElements(); return Task.CompletedTask; }), import1);
     }
 
     private async Task SaveWorksheetTemplate()

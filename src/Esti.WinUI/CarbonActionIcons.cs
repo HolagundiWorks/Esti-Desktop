@@ -38,7 +38,8 @@ internal static class CarbonActionIcons
             "Save project as…" or "Create backup…" => Kind.Copy,
             "Open as read-only…" => Kind.View,
             "Quick start" => Kind.Help,
-            _ => text.Split(' ', 2)[0] switch
+            "Excel…" or "PDF…" or "Blank template…" or "Quote request…" or "Blank worksheet…" => Kind.Export,
+            _ => text.Split(' ', 2)[0].TrimEnd('…') switch
             {
                 "New" or "Create" or "Add" => Kind.Add,
                 "Open" => Kind.Open,
@@ -72,6 +73,17 @@ internal static class CarbonActionIcons
             Children = { label, icon }
         };
         AutomationProperties.SetName(button, text);
+    }
+
+    /// <summary>Carbon icon-only button: the label stays as the accessible name and tooltip.</summary>
+    public static bool SetIconOnly(Button button, string text)
+    {
+        Kind? kind = text switch { "Back" => Kind.Back, "Edit" => Kind.Edit, "Remove" => Kind.Remove, _ => null };
+        if (kind is not { } key) return false;
+        button.Content = Create(key, button);
+        AutomationProperties.SetName(button, text);
+        ToolTipService.SetToolTip(button, text);
+        return true;
     }
 
     public static void SetMeasurementIcon(Button button, bool remove, string label)
