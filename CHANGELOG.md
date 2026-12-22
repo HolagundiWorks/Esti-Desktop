@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Esti Admin**: a separate application for the company profile, users and company backup, which ESTI and ESTI-Builder no longer edit.
 - **DXF takeoff**: load a DXF on an estimate and add lengths, areas and counts to its measurements. The CAD Kit link now points at the pushed file, and ESTI no longer opens DWG drawings.
 - Optional **sign-in** for a company, with viewer, estimator, manager and administrator roles, and **Lock**. It controls access in ESTI and does not encrypt the files.
 - **Additional work** approval: the contractor raises and submits a request, the office checks it and records the client's decision, and only approved work can be billed. A `.estiwork` file carries it between ESTI-Builder and ESTI.

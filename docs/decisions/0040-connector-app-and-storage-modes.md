@@ -1,6 +1,7 @@
 # ADR 0040: Esti Admin
 
-Status: proposed, December 2026. Once accepted it supersedes ADR 0035 and ADR 0039. Nothing here is built yet.
+Status: accepted, December 2026; supersedes ADR 0035 and ADR 0039. Built: the Esti Admin application with company profile, users
+and company backup, on the same PC as ESTI. Not built: the network service, project check-out, automatic backup and signed files.
 
 ## Context
 
@@ -16,7 +17,7 @@ managed in one place, on the office's own computers, with no cloud service.
 - ESTI and ESTI-Builder connect with the PC name or IP address, port and their user credentials, over encrypted traffic.
 - One person edits a project at a time; others open it read-only. A project can be taken out to work away from the office.
 - The service backs up daily to a second drive.
-- A single PC works without Esti Admin.
+- The company profile and users are changed only in Esti Admin. ESTI works without it, but those cannot be entered there.
 - Supabase and every other cloud service are dropped.
 
 ### Signed files between companies

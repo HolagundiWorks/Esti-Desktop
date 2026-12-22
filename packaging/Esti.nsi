@@ -3,6 +3,10 @@ Unicode true
   !define APPNAME "ESTI-Builder"
   !define APPKEY "HolagundiWorks.EstiBuilder"
   !define APPEXE "Esti.WinUI.exe"
+!else ifdef ADMIN
+  !define APPNAME "Esti Admin"
+  !define APPKEY "HolagundiWorks.EstiAdmin"
+  !define APPEXE "Esti.WinUI.exe"
 !else ifdef ZONING
   !define APPNAME "BYLO Calc"
   !define APPKEY "HolagundiWorks.Zoning"

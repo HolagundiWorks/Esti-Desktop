@@ -44,13 +44,14 @@ public sealed partial class ProjectWindow : Window
     {
         InitializeComponent();
         BuildMenus();
-        if (IsBuilder)
+        if (IsBuilder || IsAdmin)
         {
             ShellTitleBar.Title = BrandLabel.Text = ProductName;
             AutomationProperties.SetName(BrandLabel, ProductName);
         }
         Activated += CheckCadPush;
-        Title = IsBuilder ? ProductName : "ESTI · WinUI 3 preview";
+        Title = IsBuilder || IsAdmin ? ProductName : "ESTI · WinUI 3 preview";
+        if (IsAdmin) ReferenceTool.Visibility = Visibility.Collapsed;
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
                 DoNotRoundWindow, sizeof(int));
@@ -90,7 +91,7 @@ public sealed partial class ProjectWindow : Window
         var folder = AppContext.BaseDirectory;
         return File.Exists(Path.Combine(folder, "ESTI.portable"))
             ? Path.Combine(folder, "Data")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductName);
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataName);
     }
 
     /// <summary>Logs the time from starting a page to its first rendered frame, which includes build and layout.</summary>

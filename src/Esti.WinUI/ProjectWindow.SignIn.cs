@@ -97,7 +97,16 @@ public sealed partial class ProjectWindow
                     password.Password = "";
                     args.Cancel = true;
                 }
-                else failedSignIns = 0;
+                else
+                {
+                    failedSignIns = 0;
+                    if (IsAdmin && user.Role != UserRole.Administrator)
+                    {
+                        message.Text = "Only an administrator can open Esti Admin.";
+                        user = null;
+                        args.Cancel = true;
+                    }
+                }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or FormatException)
             {
@@ -112,7 +121,7 @@ public sealed partial class ProjectWindow
     private async Task Lock()
     {
         if (!new CompanyAccounts(company.Folder).Required)
-            throw new InvalidOperationException("Turn sign-in on under Company, Users and sign-in first.");
+            throw new InvalidOperationException("Turn sign-in on in Esti Admin first.");
         if (!await CanLeave()) return;
         hasPendingEdit = null;
         sorReference?.Close();

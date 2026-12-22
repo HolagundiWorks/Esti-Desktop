@@ -15,7 +15,8 @@ public sealed partial class ProjectWindow
 
     private void BuildMenus()
     {
-        foreach (var title in IsBuilder ? new[] { "Company", "Project", "Stores", "Rates", "Help" }
+        foreach (var title in IsAdmin ? new[] { "Company", "Help" }
+            : IsBuilder ? ["Company", "Project", "Stores", "Rates", "Help"]
             : ["Company", "Project", "Reference", "Help"])
             ShellMenu.Items.Add(new SelectorBarItem { Text = title, Tag = title });
 
@@ -32,6 +33,7 @@ public sealed partial class ProjectWindow
         menuCommands.Clear();
         var items = Sidebar.MenuItems;
         void Separator() => items.Add(new NavigationViewItemSeparator());
+        if (IsAdmin) { BuildAdminMenu(menu, items); return; }
         if (IsBuilder) { BuildBuilderMenu(menu, items); return; }
         switch (menu)
         {
@@ -43,7 +45,7 @@ public sealed partial class ProjectWindow
                 items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
                 items.Add(Command("Open project read-only…", null, () => OpenReadOnly(this, new RoutedEventArgs())));
                 Separator();
-                AddCompanyGroups(items, "Company profile", "Clients", "Contractors");
+                AddCompanyItems(items, "Clients", "Contractors");
                 break;
             case "Project":
                 items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
@@ -94,21 +96,13 @@ public sealed partial class ProjectWindow
         }
     }
 
-    /// <summary>The less frequent company pages, grouped so that the menu stays short.</summary>
-    private void AddCompanyGroups(IList<object> items, params string[] records)
+    /// <summary>The company's records and commands. Its profile and users are managed in Esti Admin.</summary>
+    private void AddCompanyItems(IList<object> items, params string[] records)
     {
-        var details = Group("Records");
-        foreach (var title in records) details.MenuItems.Add(Page(title, title == "Company profile" ? "Company settings" : title));
-        details.IsExpanded = true;
-        items.Add(details);
-        var access = Group("Sign-in");
-        access.MenuItems.Add(Page("Users and sign-in", "users"));
-        access.MenuItems.Add(Command("Lock", null, async () => await Run(Lock)));
-        items.Add(access);
-        var other = Group("Switch company");
-        other.MenuItems.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
-        other.MenuItems.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
-        items.Add(other);
+        foreach (var title in records) items.Add(Page(title, title));
+        items.Add(new NavigationViewItemSeparator());
+        items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
+        items.Add(Command("Lock", null, async () => await Run(Lock)));
         items.Add(new NavigationViewItemSeparator());
         items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
         items.Add(Command("Exit", "Alt+F4", Close));
@@ -129,7 +123,7 @@ public sealed partial class ProjectWindow
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
-        ["More help topics"] = "information", ["Records"] = "user--multiple", ["Sign-in"] = "partnership", ["Switch company"] = "enterprise", ["Support and about"] = "information"
+        ["More help topics"] = "information", ["Database"] = "catalog", ["Support and about"] = "information"
     };
 
     private static NavigationViewItem Group(string text) => new()

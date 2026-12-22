@@ -17,7 +17,10 @@ public sealed partial class ProjectWindow
     internal static bool IsBuilder { get; } = Environment.GetCommandLineArgs().Skip(1).Contains("--builder")
         || File.Exists(Path.Combine(AppContext.BaseDirectory, "builder.mode"));
 
-    private static string ProductName => IsBuilder ? "ESTI-Builder" : "ESTI";
+    private static string ProductName => IsAdmin ? "Esti Admin" : IsBuilder ? "ESTI-Builder" : "ESTI";
+
+    // Esti Admin works on the same company folders as ESTI.
+    private static string DataName => IsBuilder ? "ESTI-Builder" : "ESTI";
 
     private BidRegisterStore BidRegister => new(Path.Combine(company.Folder, "bid-register.json"));
 
@@ -249,7 +252,7 @@ public sealed partial class ProjectWindow
                 items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
                 items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
                 items.Add(new NavigationViewItemSeparator());
-                AddCompanyGroups(items, "Company profile", "Clients");
+                AddCompanyItems(items, "Clients");
                 break;
             case "Project":
                 items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));

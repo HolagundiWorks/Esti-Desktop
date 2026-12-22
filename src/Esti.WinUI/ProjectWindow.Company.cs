@@ -13,12 +13,12 @@ public sealed partial class ProjectWindow
 {
     private CompanyWorkspace company = null!;
 
-    private static string LastCompanyFile => Path.Combine(DataFolder(), "company.txt");
+    private static string LastCompanyFile => Path.Combine(DataFolder(), IsAdmin ? "admin-company.txt" : "company.txt");
 
     // A portable copy keeps the first company's projects with its data; an installed one keeps them where they can be seen.
     private static string FirstProjectsFolder() => File.Exists(Path.Combine(AppContext.BaseDirectory, "ESTI.portable"))
         ? Path.Combine(DataFolder(), "Projects")
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"{ProductName} Projects");
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"{DataName} Projects");
 
     private static CompanyWorkspace WorkspaceFor(string folder) => new(folder,
         Path.GetFullPath(folder).Equals(Path.GetFullPath(DataFolder()), StringComparison.OrdinalIgnoreCase)
@@ -72,6 +72,12 @@ public sealed partial class ProjectWindow
             if (CompanyWorkspace.IsCompany(folder)) throw new InvalidDataException("That folder already holds a company. Choose Open company…");
             WorkspaceFor(folder).Create();
         }
+        await UseCompany(folder);
+        if (create) ShowOffice(CompanySection);
+    }
+
+    private async Task UseCompany(string folder)
+    {
         // A protected company is signed in to before it replaces the open one.
         CompanyUser? user = null;
         if (new CompanyAccounts(folder).Required && (user = await SignIn(folder, "Cancel")) is null) return;
@@ -84,8 +90,7 @@ public sealed partial class ProjectWindow
         Directory.CreateDirectory(DataFolder());
         File.WriteAllText(LastCompanyFile, company.Folder);
         Status.Text = $"Company · {company.Folder}";
-        if (create) ShowOffice("Company settings");
-        else ShowHome();
+        ShowHome();
     }
 
     /// <summary>Reads every project of the company. One that is missing or damaged is counted and left out.</summary>
