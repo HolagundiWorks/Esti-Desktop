@@ -50,7 +50,7 @@ public sealed partial class ProjectWindow
         }
         if (tenders.Count == 0)
         {
-            page.Children.Add(Label("No tenders yet."));
+            page.Children.Add(EmptyState("handshake", "No tenders yet."));
             return;
         }
 

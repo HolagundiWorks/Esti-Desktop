@@ -105,7 +105,7 @@ Page content sits in Carbon tiles (`WorkspaceTile`, the background colour on the
 
 ## Grid, tables and icon buttons
 
-Spacing follows the Carbon 2x grid: an 8 DIP mini unit, 16 DIP gutters and margins, and 4, 8 or 16 columns at the 672 and 1056 DIP breakpoints. Selectable records use `AsTable` (header row, ruled 32 DIP rows, right-aligned figures). Read-only key and value pairs use a structured list. Back, Edit and Remove are icon buttons with a tooltip; other buttons keep short text labels, with an ellipsis where a file dialog follows.
+Spacing follows the Carbon 2x grid: an 8 DIP mini unit, 16 DIP gutters and margins, and 4, 8 or 16 columns at the 672 and 1056 DIP breakpoints. Selectable records use `AsTable` (header row, ruled 32 DIP rows, right-aligned figures). Read-only key and value pairs use a structured list. Back, Edit, Remove, Undo, Redo, Previous and Next are icon buttons with a tooltip; other buttons keep short text labels, with an ellipsis where a file dialog follows. Icons and empty-state pictograms are Carbon artwork ([ADR 0029](decisions/0029-carbon-artwork.md)); side panel items carry a 16 DIP icon.
 
 ## Buttons
 

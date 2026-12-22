@@ -48,6 +48,15 @@ public sealed partial class ProjectWindow
         return list;
     }
 
+    /// <summary>Carbon empty state: a pictogram above the sentence that says what to do next.</summary>
+    private StackPanel EmptyState(string pictogram, string message)
+    {
+        var text = Label(message);
+        var art = CarbonActionIcons.Pictogram(pictogram, text);
+        art.HorizontalAlignment = HorizontalAlignment.Left;
+        return new() { Spacing = WorkspaceSpacing.Section, Children = { art, text } };
+    }
+
     private static Grid TableRow(string style, TableColumn[] columns, Func<TableColumn, string> value, bool strong)
     {
         var grid = new Grid { Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources[style] };

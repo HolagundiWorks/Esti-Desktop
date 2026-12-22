@@ -95,11 +95,30 @@ public sealed partial class ProjectWindow
         }
     }
 
-    private static NavigationViewItem Group(string text) => new() { Content = text, SelectsOnInvoked = false };
+    // Items inside a group (rate card categories, further help topics) carry no icon.
+    private static readonly Dictionary<string, string> MenuIcons = new()
+    {
+        ["New project"] = "document--add", ["Open project…"] = "folder--open", ["Open project read-only…"] = "view",
+        ["Open tender or bid…"] = "document", ["Save"] = "save", ["Duplicate project…"] = "copy", ["Close project"] = "close",
+        ["Projects list"] = "list", ["Settings"] = "settings", ["Exit"] = "logout",
+        ["Dashboard"] = "dashboard", ["Project details"] = "information", ["Project zoning"] = "map",
+        ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
+        ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
+        ["Tenders"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt",
+        ["Company settings"] = "enterprise", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
+        ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
+        ["IS standards"] = "book", ["RateCard"] = "money",
+        ["How to use ESTI (quick start)"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
+        ["More help topics"] = "information", ["Support and about"] = "information"
+    };
+
+    private static NavigationViewItem Group(string text) => new()
+        { Content = text, SelectsOnInvoked = false, Icon = MenuIcons.TryGetValue(text, out var icon) ? CarbonActionIcons.NavigationIcon(icon) : null };
 
     private NavigationViewItem Page(string text, string tag, Func<bool>? enabled = null, string? shortcut = null)
     {
         var item = new NavigationViewItem { Content = text, Tag = tag };
+        if (MenuIcons.TryGetValue(text, out var icon)) item.Icon = CarbonActionIcons.NavigationIcon(icon);
         AutomationProperties.SetName(item, text);
         if (shortcut is not null) ToolTipService.SetToolTip(item, shortcut);
         if (enabled is not null) menuStates.Add((item, enabled));

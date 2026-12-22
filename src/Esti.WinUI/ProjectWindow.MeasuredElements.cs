@@ -49,7 +49,7 @@ public sealed partial class ProjectWindow
         AsTable(list, Column<QuantityRow>("Element", 1, item => item.Label));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, "Element quantities");
         var register = WorkspaceSection("Element quantities");
-        var empty = Label("No saved measurements for this family.");
+        var empty = EmptyState("construct", "No saved measurements for this family.");
         var addButtons = new List<(Button Button, string Family)>();
         void RefreshFamily()
         {

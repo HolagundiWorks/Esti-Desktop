@@ -20,6 +20,8 @@
     <PackageReference Include="SkiaSharp.HarfBuzz" />
     <Content Include="../../docs/release/licenses/LiveCharts2-MIT.txt" Link="licenses/LiveCharts2-MIT.txt"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../docs/release/licenses/Carbon-icons-Apache-2.0.txt" Link="licenses/Carbon-icons-Apache-2.0.txt"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Catalogues/esti-elements-v1.json;Catalogues/esti-elements-v2.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Catalogues/kalaburagi-definitions.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../docs/user/quick-start.md;../../docs/user/manual.md;../../docs/desktop-ux.md;../../docs/user/installation.md;../../docs/user/backup-and-recovery.md;../../docs/user/troubleshooting.md;../../SUPPORT.md;../../CHANGELOG.md;../../PRIVACY.md;../../LICENSE;../../NOTICE;../../THIRD-PARTY-NOTICES.md;../../AUTHORS.md"

@@ -18,7 +18,7 @@ public sealed partial class ProjectWindow
         var agreements = workbook.ReadAgreements(path, owner.Id).Where(item => item.FrozenVersions().Any()).ToArray();
         if (agreements.Length == 0)
         {
-            page.Children.Add(Label("Bills are priced at a contractor's frozen agreement. Freeze an agreement first."));
+            page.Children.Add(EmptyState("receipt", "Bills are priced at a contractor's frozen agreement. Freeze an agreement first."));
             page.Children.Add(Action("Open agreement", () => { ShowAgreement(); return Task.CompletedTask; }, true));
             return;
         }
@@ -58,7 +58,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(SectionHeading("Bills"));
         if (bills.Length == 0)
         {
-            page.Children.Add(Label("No bills yet."));
+            page.Children.Add(EmptyState("receipt", "No bills yet."));
             return;
         }
         // No. | Date | Agreement | Status | This bill | Up to date | (open)

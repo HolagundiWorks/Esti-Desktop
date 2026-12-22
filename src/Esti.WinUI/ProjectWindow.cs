@@ -330,7 +330,7 @@ public sealed partial class ProjectWindow : Window
             var remember = new CheckBox { Content = "Remember recent projects", IsChecked = history.RememberProjects };
             var recent = new ListView { DisplayMemberPath = "Name", MaxHeight = 260 };
             AsTable(recent, Column<RecentProject>("Project", 1, item => item.Name));
-            var empty = Label("");
+            var empty = EmptyState("folder", "");
             AutomationProperties.SetName(recent, "Recent projects");
             var open = Action("Open or locate…", async () =>
             {
@@ -368,7 +368,7 @@ public sealed partial class ProjectWindow : Window
                 recent.ItemsSource = items;
                 recent.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
                 empty.Visibility = items.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
-                empty.Text = remember.IsChecked == true ? "No recent projects." : "Recent projects are turned off.";
+                ((TextBlock)empty.Children[1]).Text = remember.IsChecked == true ? "No recent projects." : "Recent projects are turned off.";
             }
 
             void UpdateActions() => open.IsEnabled = archive.IsEnabled = recent.SelectedItem is RecentProject;

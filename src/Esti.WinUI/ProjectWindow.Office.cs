@@ -89,7 +89,7 @@ public sealed partial class ProjectWindow
         }, true) } });
         if (entries.Length == 0)
         {
-            page.Children.Add(Label($"No {section.ToLowerInvariant()} yet. Select New {singular} to add one."));
+            page.Children.Add(EmptyState("user", $"No {section.ToLowerInvariant()} yet. Select New {singular} to add one."));
             return;
         }
         var directory = WorkspaceSection($"{section} directory");
@@ -291,7 +291,7 @@ public sealed partial class ProjectWindow
             EditEngineer(profile, null);
             return Task.CompletedTask;
         })));
-        page.Children.Add(engineers.Count == 0 ? Label("No engineers yet. Select New engineer to add one.") : list);
+        page.Children.Add(engineers.Count == 0 ? EmptyState("user", "No engineers yet. Select New engineer to add one.") : list);
         if (engineers.Count > 0) page.Children.Add(Actions(edit, remove));
         page.Children.Add(summary);
         void Refresh()

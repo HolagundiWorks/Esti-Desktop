@@ -64,7 +64,7 @@ public sealed partial class ProjectWindow
             page.Children.Add(alternate);
         }
         var register = WorkspaceSection("Estimate register");
-        register.Children.Add(entries.Length == 0 ? Label("No estimates in this workbook.") : list);
+        register.Children.Add(entries.Length == 0 ? EmptyState("documentation", "No estimates yet.") : list);
         if (entries.Length > 0) register.Children.Add(readOnly ? Actions(open, price) : Actions(open, price, edit));
         page.Children.Add(register);
         page.Children.Add(CadDrawingSection());
