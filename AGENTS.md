@@ -23,7 +23,7 @@
 
 ## Data and drawing rules
 
-These apply to new work in every ESTI application, including the Connector and the Android site app.
+These apply to new work in every ESTI application, including Esti Admin.
 
 - Store only data entered or generated in an ESTI application. Do not attach or store outside documents, PDFs or site photos. The company logo is the one image kept.
 - Bring outside data in from CSV only, validated and written into the database. Do not keep the CSV as a record. Files that ESTI applications produce for each other are app data.

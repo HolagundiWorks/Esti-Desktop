@@ -232,23 +232,20 @@ ESTI-Builder only.
 
 Decisions: [ADR 0032](decisions/0032-schedule-and-stores.md).
 
-## Connector and site app
+## Esti Admin
 
-Next in line, in this order. Neither is started.
+Next in line. Not started. The design in [ADR 0040](decisions/0040-connector-app-and-storage-modes.md) is to be approved.
 
 | Item | Status | Work |
 | --- | --- | --- |
-| C1 Connector application | Proposed, design to be approved | Company creation, sign-in, users and roles, local or mirrored storage and file exchange, for ESTI and ESTI-Builder. See [ADR 0040](decisions/0040-connector-app-and-storage-modes.md). |
-| M1 Android site app | Planned, after C1 | View project items, specifications and quantities on site and record measurements there, offline. |
+| A1 Esti Admin | Proposed | Company, users, database and daily backup on the office's main PC, served over the office network. |
+| A2 Signed files | Proposed | Company signatures on tender, bid, additional work and running bill files. |
+| A3 Server version | Later | The same service on a hosted server. |
 
-M1 moves projects to the phone and measurements back through the connected database: the phone keeps a copy, works offline and
-sends when it is online. It needs its own decision before work starts: the Android technology; review in ESTI or ESTI-Builder before site measurements enter a measurement sheet or running
-bill; which rates, if any, the phone shows; and photos. Calculations must give the same results as the Windows apps.
-
-The [data and drawing rules](../AGENTS.md#data-and-drawing-rules) apply to both: no site photos or attached documents, outside data
+The [data and drawing rules](../AGENTS.md#data-and-drawing-rules) apply to all of them: no site photos or attached documents, outside data
 from CSV only, and drawings in DXF only. Existing features that do not yet follow them:
 
-- Connector document exchange accepts any PDF or Excel file, not only files made by ESTI.
+- The Connector pages and Supabase code are still in both apps, and accept any PDF or Excel file.
 - The legacy WPF app still imports PDF drawings.
 ## Evidence
 

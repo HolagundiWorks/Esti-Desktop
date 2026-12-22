@@ -1,47 +1,40 @@
-# ADR 0040: Connector app and storage modes
+# ADR 0040: Esti Admin
 
 Status: proposed, December 2026. Once accepted it supersedes ADR 0035 and ADR 0039. Nothing here is built yet.
 
 ## Context
 
-Sign-in, roles and cloud features inside ESTI and ESTI-Builder made setup and daily use complicated. Security and storage
-should be set up once, in one place, for every ESTI application.
+Sign-in, roles and cloud features inside ESTI and ESTI-Builder made setup and daily use complicated. Company data should be
+managed in one place, on the office's own computers, with no cloud service.
 
 ## Decision
 
-### One Connector application
+### One administration application
 
-- It serves ESTI, ESTI-Builder and later ESTI applications.
-- It creates companies and holds the company profile, engineers, users and roles.
-- Opening the Connector always requires sign-in.
-- ESTI applications run without a sign-in and use the role of the person signed in to the Connector. Each may have an
-  optional lock password.
-- Without the Connector, every ESTI application works fully, locally and without restrictions.
+- **Esti Admin** is installed on the office's main PC. It manages the database, company profile, users and roles.
+- A Windows service serves the office network, so other PCs stay connected while the Admin window is closed.
+- ESTI and ESTI-Builder connect with the PC name or IP address, port and their user credentials, over encrypted traffic.
+- One person edits a project at a time; others open it read-only. A project can be taken out to work away from the office.
+- The service backs up daily to a second drive.
+- A single PC works without Esti Admin.
+- Supabase and every other cloud service are dropped.
 
-### Storage, chosen for each company
+### Signed files between companies
 
-| Mode | Working files | Cloud | Without internet |
-| --- | --- | --- | --- |
-| Local (default) | On the PC | Nothing | Works |
-| Mirrored | On the PC | One-way encrypted copy, to restore from | Works; the copy catches up later |
+`.estitender` (tender), `.estibid` (submitted bid), `.estiwork` (additional work) and `.estibill` (running bill, new).
 
-### Exchange, a separate switch in either mode
+- Each company has its own signing key. The receiving application checks the signature and, the first time, asks the user to
+  confirm the sender's fingerprint with them.
+- A bid records the tender revision it answers and is encrypted for the office that issued the tender.
+- ESTI-Builder can hold its company's key without Esti Admin.
+- This is not a digital signature under the IT Act.
 
-Sends and receives only the files passed between applications: tenders, bids, bills and additional work.
+### Later: a server version
 
-### Cloud-only storage is left out
-
-A project is a database file that must be on the PC to be opened, so "cloud-only" would mean downloading and uploading it
-around every session, and no work without internet. Several PCs editing the same files needs its own decision.
-
-### Encryption
-
-- The mirror is encrypted on the PC before upload, with a company recovery passphrase. The cloud provider cannot read it.
-  If the passphrase is lost, the copy cannot be read; the files on the PC are unaffected.
-- Files on the PC are not encrypted by ESTI; use Windows disk encryption. Sign-in and lock passwords control access only.
-- Exchanged files are protected by the database's access rules.
+The same service, installable on a hosted server. It remains ESTI's own server, not a general database service. The first
+version keeps the network boundary (an authenticated, encrypted API, no file shares) and storage behind it replaceable, so
+that hosting does not change the applications.
 
 ## Consequences
 
-The sign-in and Connector pages leave ESTI and ESTI-Builder, as do online project check-out and company record sync. A
-mirror is not a way for two PCs to work on the same company at once.
+The sign-in and Connector pages leave ESTI and ESTI-Builder. The Android site app is dropped.
