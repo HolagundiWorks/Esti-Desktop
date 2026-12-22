@@ -134,3 +134,16 @@ scaffolding above 3 m.
 9. [myNivasa, false ceiling cost](https://mynivasa.com/false-ceiling-cost-bangalore-2026/)
 10. Calcium silicate: search summaries of 2026 price guides, pages not checked individually.
 11. [Studio Matrx, false ceiling guide](https://www.studiomatrx.org/guides/false-ceiling-guide) and tender BOQ entries (search summaries only)
+
+## Electrical and plumbing labour (added December 2026)
+
+Labour only, billed per wired or plumbed point, or per item fixed. No authoritative Bengaluru rate card was found; the sources disagree and are
+forum posts, booking-platform starting prices and contractor blogs. Confirm every figure with local quotes.
+
+| Item | Range found (₹) | Source |
+| --- | --- | --- |
+| Light, fan or socket point wiring | 70–300 per point | [NoBroker forum](https://www.nobroker.in/forum/how-much-do-electrician-charge-in-bangalore/), [Studio Matrx](https://www.studiomatrx.org/guides/bathroom-electrical-cost-india) |
+| Ceiling fan fixing | 150–550 each | [Mumbai guide](https://profixer.vercel.app/blog/electrician-costs-in-mumbai-2026-a-pricing-guide) |
+| MCB, switch box fixing | 120–250 each | [Urban Company](https://www.urbancompany.com/delhi-ncr-electrician-density) |
+| Water supply or drain point | 360–1,200 per point | [Studio Matrx](https://www.studiomatrx.org/guides/bathroom-plumbing-cost-india), [HouseYog](https://www.houseyog.com/blog/cost-of-plumbing-in-new-construction-per-bathroom-amp-whole-house-india-2025-guide/) |
+| Wash basin, water closet, shower, tap fixing | 80–700 each | [NoBroker](https://www.nobroker.in/plumbing-services-in-bangalore), [Urban Company](https://www.urbancompany.com/bangalore-plumbers-density) |

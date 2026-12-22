@@ -21,7 +21,7 @@ public sealed partial class ProjectWindow
     {
         var all = MarketRates.Items();
         var page = Show("market-rates", "Market rates");
-        page.Children.Add(Label("Rates from the market, not the PWD schedule. The starting figures are Bengaluru web guides of December 2026: confirm them with local quotes, then save your own."));
+        page.Children.Add(Label("Rates from the market, not the PWD schedule. The starting figures are web price guides read in December 2026: confirm them with local quotes, then save your own."));
         var trades = all.Select(item => item.Trade).Distinct().Prepend("All trades").ToArray();
         var filter = new ComboBox { Header = "Trade", ItemsSource = trades, SelectedItem = trades.Contains(trade) ? trade : trades[0], MinWidth = 260 };
         page.Children.Add(filter);
@@ -55,7 +55,7 @@ public sealed partial class ProjectWindow
             var code = AddText(fields, "Code", "");
             var group = AddText(fields, "Trade", trade == "All trades" ? "" : trade);
             var name = AddText(fields, "Item", "");
-            var unit = AddChoice(fields, "Quoted per", MarketItem.SquareFoot, [MarketItem.SquareFoot, MarketItem.RunningFoot, MarketItem.Each]);
+            var unit = AddChoice(fields, "Quoted per", MarketItem.SquareFoot, [MarketItem.SquareFoot, MarketItem.RunningFoot, MarketItem.Each, MarketItem.Point]);
             var type = AddChoice(fields, "Rate type", "Labour only", ["Labour only", "With material"]);
             var rate = AddText(fields, "Rate (₹)", "");
             var specification = AddText(panel, "Specification", "");

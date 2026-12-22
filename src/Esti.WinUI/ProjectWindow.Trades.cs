@@ -128,9 +128,10 @@ public sealed partial class ProjectWindow
             var market = MarketRates.Items().ToDictionary(item => item.Code, StringComparer.OrdinalIgnoreCase);
             var items = boxes.Where(entry => entry.Box.IsChecked == true).Select(entry =>
             {
-                var priced = entry.Item.Market is { } code && market.GetValueOrDefault(code) is { BillingRate: not null } found ? found : null;
+                var found = entry.Item.Market is { } code ? market.GetValueOrDefault(code) : null;
+                var priced = found?.BillingRate is null ? null : found;
                 return new DraftItem(Guid.NewGuid().ToString("N"), (string)trade.SelectedItem, (string)main.SelectedItem,
-                    priced is null ? entry.Item.Name : $"{entry.Item.Name}. {priced.Specification}", entry.Item.Template, null, null, [])
+                    found is null ? entry.Item.Name : $"{entry.Item.Name} ({found.RateType.ToLowerInvariant()}). {found.Specification}", entry.Item.Template, null, null, [])
                 {
                     Pricing = priced is null ? null
                         : new ItemPricing(priced.BillingRate, MarketSource(priced), 1, [], []) { ManualUnit = priced.Unit }

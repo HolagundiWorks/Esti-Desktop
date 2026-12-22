@@ -6,7 +6,7 @@ namespace Esti.Infrastructure;
 
 /// <summary>
 /// An item priced from the market rather than the PWD schedule. The rate is held in the unit the trade quotes
-/// (sq ft, running ft or each) and converted to the metric unit the item is measured in.
+/// (sq ft, running ft, each or per point) and converted to the metric unit the item is measured in.
 /// </summary>
 public sealed record MarketItem(string Code, string Trade, string Name, string QuotedUnit, decimal? Rate, string Range,
     bool WithMaterial, string Template, string Specification, string Scope, string Excluded, string Source)
@@ -14,6 +14,8 @@ public sealed record MarketItem(string Code, string Trade, string Name, string Q
     public const string SquareFoot = "sq ft";
     public const string RunningFoot = "running ft";
     public const string Each = "each";
+    /// <summary>One wired or plumbed outlet; counted like any other item.</summary>
+    public const string Point = "point";
 
     [JsonIgnore] public string RateType => WithMaterial ? "With material" : "Labour only";
 
@@ -45,8 +47,8 @@ public sealed class MarketRateStore(string path)
     {
         if (string.IsNullOrWhiteSpace(item.Code) || string.IsNullOrWhiteSpace(item.Trade) || string.IsNullOrWhiteSpace(item.Name))
             throw new ArgumentException("Enter the code, trade and item name.");
-        if (item.QuotedUnit is not (MarketItem.SquareFoot or MarketItem.RunningFoot or MarketItem.Each))
-            throw new ArgumentException("Quote the rate per sq ft, running ft or each.");
+        if (item.QuotedUnit is not (MarketItem.SquareFoot or MarketItem.RunningFoot or MarketItem.Each or MarketItem.Point))
+            throw new ArgumentException("Quote the rate per sq ft, running ft, each or point.");
         if (item.Rate < 0) throw new ArgumentException("Enter a nonnegative rate.");
         var own = Load();
         own[item.Code.Trim()] = item;
@@ -101,6 +103,29 @@ public sealed class MarketRateStore(string path)
         string unit = MarketItem.SquareFoot, string template = "floor") =>
         new(code, Ceiling, name, unit, rate, range, true, template, specification, CeilingScope, CeilingOut, "myNivasa 2026 guide and price summaries");
 
+    private const string Electrical = "Electrical", Plumbing = "Plumbing";
+    private const string WiringSpec = "Concealed PVC conduit to IS 9537 and copper conductors to IS 694 of the drawn size, with earth wire, to IS 732; boxes set flush and level; circuits labelled and tested for continuity, polarity and insulation.";
+    private const string WiringScope = "Marking, chasing, conduit and box fixing, wire pulling, termination, fixing the switch or socket and testing. One point is one outlet with its control.";
+    private const string WiringOut = "Conduit, wire, boxes, switches, sockets, plates, distribution board, light fittings, fans and making good plaster or paint.";
+    private const string DeviceSpec = "Fixed firm and level to the maker's instructions, earthed where required, connected to the existing point and tested.";
+    private const string DeviceScope = "Unpacking, assembling, fixing, connecting, testing and clearing packing.";
+    private const string DeviceOut = "The fitting or device, new wiring or points, false ceiling cut-outs and scaffolding above 3 m.";
+    private const string PipeSpec = "Water lines in the named pipe (CPVC to IS 15778 or equal) and drains in PVC to IS 13592, laid to falls, supported, and pressure or flow tested before closing; to IS 2065 and IS 1742.";
+    private const string PipeScope = "Marking, chasing, cutting and jointing pipe, fixing clamps and ending at the outlet or trap, with testing. One point is one water outlet or one drain connection.";
+    private const string PipeOut = "Pipes, fittings, valves, traps, sanitary ware, taps, waterproofing and making good.";
+    private const string SanitarySpec = "Set level and firm, connected without leaks, sealed at the wall or floor and flush or flow tested.";
+    private const string SanitaryScope = "Fixing brackets or screws, connecting supply and waste, sealing and testing.";
+    private const string SanitaryOut = "Sanitary ware, taps, connectors, waste pipes, new points and civil or tiling work.";
+
+    private static MarketItem Wire(string code, string name, decimal? rate, string range) =>
+        new(code, Electrical, name, MarketItem.Point, rate, range, false, "count", WiringSpec, WiringScope, WiringOut, "Web forum and price guides, undated to 2026");
+    private static MarketItem Device(string code, string name, decimal? rate, string range) =>
+        new(code, Electrical, name, MarketItem.Each, rate, range, false, "count", DeviceSpec, DeviceScope, DeviceOut, "Booking-platform starting prices and a 2026 Mumbai guide");
+    private static MarketItem Pipe(string code, string name, decimal? rate, string range) =>
+        new(code, Plumbing, name, MarketItem.Point, rate, range, false, "count", PipeSpec, PipeScope, PipeOut, "National plumbing cost guides, 2026");
+    private static MarketItem Fit(string code, string name, decimal? rate, string range) =>
+        new(code, Plumbing, name, MarketItem.Each, rate, range, false, "count", SanitarySpec, SanitaryScope, SanitaryOut, "Bengaluru booking-platform starting prices");
+
     public static IReadOnlyList<MarketItem> Defaults { get; } =
     [
         Wood("INT-CP-01", "Wardrobe, box and shutters", 220, "150–250"),
@@ -139,6 +164,31 @@ public sealed class MarketRateStore(string path)
         Roof("INT-FC-04", "POP ceiling", 75, "55–90", "Plaster of Paris on a galvanised frame and mesh, finished true to level."),
         Roof("INT-FC-05", "PVC panel ceiling", 170, "160–185", "PVC panels on a concealed frame with matching trims."),
         Roof("INT-FC-06", "Wood veneer or laminate feature ceiling", null, "700–1,200", "Plywood backing with the approved veneer or laminate on a fixed frame."),
-        Roof("INT-FC-07", "Cove", 35, "25–45", "Cove formed in the ceiling material, finished ready for paint.", MarketItem.RunningFoot, "length")
+        Roof("INT-FC-07", "Cove", 35, "25–45", "Cove formed in the ceiling material, finished ready for paint.", MarketItem.RunningFoot, "length"),
+        Wire("MEP-EL-01", "Light point wiring", 150, "70–300"),
+        Wire("MEP-EL-02", "Fan point wiring", 150, "70–300"),
+        Wire("MEP-EL-03", "Socket point wiring, 6 A", 150, "70–300"),
+        Wire("MEP-EL-04", "Power point wiring, 16 A", null, "Quote"),
+        Wire("MEP-EL-05", "Air conditioner point wiring", null, "Quote"),
+        Wire("MEP-EL-06", "Data or television point wiring", null, "Quote"),
+        Device("MEP-EL-07", "Light fitting fixing", null, "Quote"),
+        Device("MEP-EL-08", "Ceiling fan fixing", 300, "150–550"),
+        Device("MEP-EL-09", "Exhaust fan fixing", null, "Quote"),
+        Device("MEP-EL-10", "Switch box fixing", 130, "from 129"),
+        Device("MEP-EL-11", "MCB or RCCB fixing", 150, "120–250"),
+        Device("MEP-EL-12", "Distribution board fixing", null, "Quote"),
+        Device("MEP-EL-13", "Earthing", null, "Quote"),
+        Pipe("MEP-PB-01", "Water supply point", 600, "360–1,200"),
+        Pipe("MEP-PB-02", "Drainage point", 600, "450–1,200"),
+        Fit("MEP-PB-03", "Water closet fixing", 700, "from 699"),
+        Fit("MEP-PB-04", "Wash basin fixing", 460, "455–470"),
+        Fit("MEP-PB-05", "Shower or mixer fixing", 230, "100–350"),
+        Fit("MEP-PB-06", "Tap fixing", 90, "80–100"),
+        Fit("MEP-PB-07", "Kitchen sink fixing", null, "Quote"),
+        Fit("MEP-PB-08", "Floor trap fixing", null, "Quote"),
+        Fit("MEP-PB-09", "Geyser fixing", null, "Quote"),
+        Fit("MEP-PB-10", "Water tank fixing", null, "Quote"),
+        Fit("MEP-PB-11", "Pump fixing", null, "Quote"),
+        Fit("MEP-PB-12", "Valve fixing", null, "Quote")
     ];
 }

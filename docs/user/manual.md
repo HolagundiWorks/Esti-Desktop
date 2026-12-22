@@ -80,9 +80,9 @@ To divide an estimate you already have, select it and choose **Split by kind of 
 
 ## Market rates
 
-**PWD rates** holds the schedule of rates. **Market rates**, under **Reference** (**Rates** in ESTI-Builder), holds interior finishing items priced from the market: carpentry, painting, polishing and stone or tile laying as labour only, and false ceiling with material. Select an item to read its specification, scope and exclusions, and to save your own rate. Items shown as **Quote** need a rate before they can be used.
+**PWD rates** holds the schedule of rates. **Market rates**, under **Reference** (**Rates** in ESTI-Builder), holds interior finishing items priced from the market: carpentry, painting, polishing and stone or tile laying as labour only, and false ceiling with material. Electrical and plumbing labour is priced per **point** (one wired or plumbed outlet) or per item fixed, with material priced apart. Select an item to read its specification, scope and exclusions, and to save your own rate. Items shown as **Quote** need a rate before they can be used.
 
-In a draft estimate or agreement, open **Add from market rates**. Rates quoted per sq ft or running ft are converted to m² and m. The starting figures are indicative web guides, not a published schedule.
+In a draft estimate or agreement, open **Add from market rates**. Rates quoted per sq ft or running ft are converted to m² and m; points are counted. The starting figures are indicative web guides, not a published schedule.
 
 ## Companies and projects
 

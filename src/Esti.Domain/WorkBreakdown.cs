@@ -55,15 +55,16 @@ public static class WorkBreakdown
         ], "curtain", "blind", "fabric", "upholster", "carpet", "wallpaper"),
         new("Electrical works", Services, EstimateType.Services,
         [
-            Main("Wiring and points", Count("Light points"), Count("Fan points"), Count("Power sockets"), Run("Sub-main wiring"), Run("Conduits")),
-            Main("Distribution", Count("Distribution board"), Count("MCB and RCCB"), Count("Earthing")),
-            Main("Fixtures", Count("Light fittings"), Count("Fans"), Count("Switches and plates"), Count("Data and television points"))
+            Main("Wiring points", Count("Light point", "MEP-EL-01"), Count("Fan point", "MEP-EL-02"), Count("Socket point", "MEP-EL-03"), Count("Power point", "MEP-EL-04"), Count("Air conditioner point", "MEP-EL-05"), Count("Data and television point", "MEP-EL-06")),
+            Main("Item fixing", Count("Light fitting", "MEP-EL-07"), Count("Ceiling fan", "MEP-EL-08"), Count("Exhaust fan", "MEP-EL-09"), Count("Switch box", "MEP-EL-10"), Count("MCB or RCCB", "MEP-EL-11"), Count("Distribution board", "MEP-EL-12"), Count("Earthing", "MEP-EL-13")),
+            Main("Mains and conduits", Run("Sub-main wiring"), Run("Conduits"))
         ], "wiring", "electric", "light", "fan", "socket", "switch", "conduit", "earthing", "mcb", "cable"),
         new("Plumbing and sanitary works", Services, EstimateType.Services,
         [
-            Main("Water supply", Run("CPVC water supply pipes"), Count("Valves"), Count("Water tank"), Count("Pumps")),
-            Main("Drainage", Run("Soil, waste and vent pipes"), Run("External drainage pipes"), Count("Inspection chambers")),
-            Main("Sanitary fittings", Count("Water closet"), Count("Wash basin"), Count("Shower and taps"), Count("Kitchen sink"), Count("Floor traps"))
+            Main("Plumbing points", Count("Water supply point", "MEP-PB-01"), Count("Drainage point", "MEP-PB-02")),
+            Main("Sanitary fixing", Count("Water closet", "MEP-PB-03"), Count("Wash basin", "MEP-PB-04"), Count("Shower or mixer", "MEP-PB-05"), Count("Tap", "MEP-PB-06"), Count("Kitchen sink", "MEP-PB-07"), Count("Floor trap", "MEP-PB-08"), Count("Geyser", "MEP-PB-09")),
+            Main("Tanks, pumps and valves", Count("Water tank", "MEP-PB-10"), Count("Pump", "MEP-PB-11"), Count("Valve", "MEP-PB-12")),
+            Main("Pipe runs", Run("CPVC water supply pipes"), Run("Soil, waste and vent pipes"), Run("External drainage pipes"), Count("Inspection chambers"))
         ], "plumb", "sanitary", "drain", "water closet", "basin", "cpvc", "upvc pipe", "sewer", "tap", "trap", "tank"),
         new("False ceiling works", Interiors, EstimateType.Interior,
         [

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Electrical and plumbing labour is billed per point or per item fixed, as labour-only market rates.
 - Estimates can be made by kind of work (civil, finishing, carpentry, furniture, fabrics, electrical, plumbing, false ceiling, wood, ACP, uPVC and aluminium, flooring) from main items and sub items, and an existing estimate can be split into them.
 - Rates are split into **PWD rates** and **Market rates**. Market rates hold interior finishing items with specification, scope of work and rate type, and can be added to estimates and agreements.
 - RA bills show additional quantities beyond the agreed quantity, and can bill additional items outside the agreement with their own rate and reference.
