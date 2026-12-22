@@ -10,10 +10,10 @@ A company folder holds client data that not everyone using the computer should o
 ## Decision
 
 - Sign-in is off until a company creates its first administrator, and works offline.
-- Users are kept in `users.json` in the company folder with salted PBKDF2-SHA256 password hashes (600,000 iterations).
+- Users are kept in `company.db`, the company's SQLite database, with salted PBKDF2-SHA256 password hashes (600,000 iterations).
 - Administrators add and remove users. Anyone signed in can change their password or lock the company.
 
 ## Consequences
 
 This controls who may use a company in ESTI. It does not encrypt project files, and someone who can write to the folder can
-remove `users.json`. That file is also the way back in if every password is lost. Encryption needs a separate decision.
+remove `company.db`. Removing that file is also the way back in if every password is lost; it loses the users, check-outs and activity, not the projects. Encryption needs a separate decision.

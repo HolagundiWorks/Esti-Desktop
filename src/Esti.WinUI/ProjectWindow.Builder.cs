@@ -17,7 +17,7 @@ public sealed partial class ProjectWindow
     internal static bool IsBuilder { get; } = Environment.GetCommandLineArgs().Skip(1).Contains("--builder")
         || File.Exists(Path.Combine(AppContext.BaseDirectory, "builder.mode"));
 
-    private static string ProductName => IsBuilder ? "ESTI-Builder" : "ESTI";
+    private static string ProductName => IsServer ? "ESTI-Server" : IsBuilder ? "ESTI-Builder" : "ESTI";
 
     private BidRegisterStore BidRegister => new(Path.Combine(company.Folder, "bid-register.json"));
 

@@ -109,7 +109,18 @@ In a draft estimate or agreement, open **Add from market rates**. Rates quoted p
 
 A company opens without a password until you turn sign-in on under **Company → Users and sign-in** by creating an administrator. Administrators add and remove users; **Lock** closes the company until someone signs in again.
 
-Sign-in does not encrypt the files: anyone who can read the company folder can still read them, so also protect the Windows account and disk. If every password is lost, someone with access to the folder can delete `users.json` to turn sign-in off.
+Sign-in does not encrypt the files: anyone who can read the company folder can still read them, so also protect the Windows account and disk. If every password is lost, someone with access to the folder can delete `company.db`. That turns sign-in off and clears check-outs and activity; projects are not affected.
+
+## Working with several PCs
+
+Install **ESTI DB Manager** on one office PC and keep it running. It holds the company, its users and its projects.
+
+1. In the DB Manager, create the company's users under **Users and sign-in**, then on **Server** choose **Add project…** for each project the office shares.
+2. Choose **Start server**. Note the server address, port and server code. If Windows asks, allow it on private networks only.
+3. In each ESTI app, open **Company → Office projects**, enter those three with your user name and password, and choose **Connect**.
+4. **Check out** a project to work on it, and **Check in** to send it back. While you hold it, nobody else can change it.
+
+An administrator can **Release** a project whose holder cannot check it in; their changes are then not sent. The DB Manager keeps the previous file of every check-in in `Office backups`. Projects do not reach the server until someone adds them there.
 
 ## Companies and projects
 

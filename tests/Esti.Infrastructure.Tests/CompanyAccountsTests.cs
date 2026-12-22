@@ -17,7 +17,7 @@ public sealed class CompanyAccountsTests : IDisposable
         Assert.True(accounts.SignIn("owner", "synthetic-pass-1")!.Administrator);
         Assert.Null(accounts.SignIn("Owner", "synthetic-pass-2"));
         Assert.Null(accounts.SignIn("Nobody", "synthetic-pass-1"));
-        Assert.DoesNotContain("synthetic-pass-1", File.ReadAllText(Path.Combine(directory, CompanyAccounts.FileName)));
+        Assert.DoesNotContain("synthetic-pass-1", System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(Path.Combine(directory, CompanyDatabase.FileName))));
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class CompanyAccountsTests : IDisposable
     [Fact]
     public void ADamagedUserListDoesNotOpenTheCompany()
     {
-        File.WriteAllText(Path.Combine(directory, CompanyAccounts.FileName), "[]");
+        File.WriteAllText(Path.Combine(directory, CompanyDatabase.FileName), new string('x', 4096));
         Assert.Throws<InvalidDataException>(() => new CompanyAccounts(directory).Users());
     }
 

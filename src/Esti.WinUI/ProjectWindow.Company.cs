@@ -80,11 +80,13 @@ public sealed partial class ProjectWindow
         projectPath = null;
         readOnly = false;
         sorReference?.Close();
+        StopSharing();
+        officePassword = "";
         LoadCompany(folder);
         Directory.CreateDirectory(DataFolder());
         File.WriteAllText(LastCompanyFile, company.Folder);
         Status.Text = $"Company · {company.Folder}";
-        if (create) ShowOffice("Company settings");
+        if (create && !IsServer) ShowOffice("Company settings");
         else ShowHome();
     }
 

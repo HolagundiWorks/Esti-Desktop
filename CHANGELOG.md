@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **ESTI DB Manager**, a separate server application for offices with several PCs: ESTI apps check projects out and in over the office network, with encrypted traffic and a server code.
 - Optional **sign-in** for a company, with administrators and users, and **Lock**. It controls access in ESTI and does not encrypt the files.
 - **Additional work** approval: the contractor raises and submits a request, the office checks it and records the client's decision, and only approved work can be billed. A `.estiwork` file carries it between ESTI-Builder and ESTI.
 - Work items have a rate type: **Complete** (as a PWD SOR item, with transport, scaffolding, curing and other incidentals), **With material** or **Labour only**. Market items hold a rate for each.

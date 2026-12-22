@@ -1,34 +1,31 @@
 using System.Security.Cryptography;
-using System.Text.Json;
+using Dapper;
 
 namespace Esti.Infrastructure;
 
 /// <summary>A person who may open a company. Only a salted PBKDF2 hash of the password is kept.</summary>
-public sealed record CompanyUser(string Name, bool Administrator, string Salt, string Hash, int Iterations);
+public sealed record CompanyUser(string Name, bool Administrator, string Salt, string Hash, int Iterations)
+{
+    public CompanyUser() : this("", false, "", "", 0) { }
+}
 
 /// <summary>
-/// The sign-in of one company, in users.json in its folder. A company with no users opens without sign-in. This controls
-/// who may use the company in ESTI; it does not encrypt the files.
+/// The sign-in of one company, kept in its database. A company with no users opens without sign-in. This controls who may
+/// use the company in ESTI; it does not encrypt the files.
 /// </summary>
 public sealed class CompanyAccounts(string companyFolder)
 {
-    public const string FileName = "users.json";
     public const int MinimumPassword = 8;
     public const int MaximumUsers = 200;
     private const int Iterations = 600_000;
 
-    private readonly string path = Path.Combine(companyFolder, FileName);
+    private readonly CompanyDatabase database = new(companyFolder);
 
-    public bool Required => File.Exists(path);
+    public bool Required => Users().Count > 0;
 
-    public IReadOnlyList<CompanyUser> Users()
-    {
-        if (!Required) return [];
-        // A damaged list must not open the company to anyone.
-        var users = JsonData.Read<CompanyUser[]>(path, "user list");
-        return users.Length > 0 && users.All(user => user is { Name.Length: > 0, Salt.Length: > 0, Hash.Length: > 0, Iterations: > 0 })
-            ? users : throw new InvalidDataException($"{FileName} is damaged. Restore it from a backup.");
-    }
+    public IReadOnlyList<CompanyUser> Users() => database.Read<IReadOnlyList<CompanyUser>>(db => db.Query<CompanyUser>(
+        "SELECT name AS Name, administrator AS Administrator, salt AS Salt, hash AS Hash, iterations AS Iterations FROM user ORDER BY rowid")
+        .ToArray(), []);
 
     public CompanyUser? SignIn(string name, string password)
     {
@@ -67,7 +64,7 @@ public sealed class CompanyAccounts(string companyFolder)
         Write(users);
     }
 
-    public void TurnOff() => File.Delete(path);
+    public void TurnOff() => database.Write((db, transaction) => db.Execute("DELETE FROM user", transaction: transaction));
 
     private static CompanyUser? Find(IEnumerable<CompanyUser> users, string name) =>
         users.FirstOrDefault(user => user.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -83,17 +80,9 @@ public sealed class CompanyAccounts(string companyFolder)
         return new(name, administrator, Convert.ToBase64String(salt), Convert.ToBase64String(Derive(password, salt, Iterations)), Iterations);
     }
 
-    private void Write(IReadOnlyList<CompanyUser> users)
+    private void Write(IReadOnlyList<CompanyUser> users) => database.Write((db, transaction) =>
     {
-        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            File.WriteAllText(temporary, JsonSerializer.Serialize(users));
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary)) File.Delete(temporary);
-        }
-    }
+        db.Execute("DELETE FROM user", transaction: transaction);
+        db.Execute("INSERT INTO user VALUES(@Name, @Administrator, @Salt, @Hash, @Iterations)", users, transaction);
+    });
 }

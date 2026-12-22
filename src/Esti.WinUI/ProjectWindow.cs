@@ -50,7 +50,13 @@ public sealed partial class ProjectWindow : Window
             AutomationProperties.SetName(BrandLabel, ProductName);
         }
         Activated += CheckCadPush;
-        Title = IsBuilder ? ProductName : "ESTI · WinUI 3 preview";
+        if (IsServer)
+        {
+            ShellTitleBar.Title = BrandLabel.Text = "ESTI DB Manager";
+            AutomationProperties.SetName(BrandLabel, BrandLabel.Text);
+            ReferenceTool.Visibility = Visibility.Collapsed;
+        }
+        Title = IsServer ? "ESTI DB Manager" : IsBuilder ? ProductName : "ESTI · WinUI 3 preview";
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
                 DoNotRoundWindow, sizeof(int));
@@ -66,7 +72,7 @@ public sealed partial class ProjectWindow : Window
         history = new SqliteProjectHistory(Path.Combine(data, "preferences.sqlite"));
         recovery = new ProjectRecovery(workbook, Path.Combine(data, "Recovery"));
         AppWindow.Closing += GuardClose;
-        Closed += (_, _) => sorReference?.Close();
+        Closed += (_, _) => { sorReference?.Close(); StopSharing(); };
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
         OpenStartingCompany();
         ShowHome();
@@ -278,6 +284,8 @@ public sealed partial class ProjectWindow : Window
             else if (section == "market-rates") ShowMarketRates();
             else if (section == "settings") ShowAppearance();
             else if (section == "users") ShowUsers();
+            else if (section == "office-server") ShowOfficeServer();
+            else if (section == "office-projects") ShowOfficeProjects();
             else if (section == "home") ShowHome();
             else if (section == "company-tenders") ShowCompanyTenders();
             else if (section == "company-documents") ShowCompanyDocuments();
@@ -347,6 +355,9 @@ public sealed partial class ProjectWindow : Window
         if (recent is not null && snapshot.Project.Id != recent.ProjectId)
             throw new InvalidDataException("The selected file belongs to a different project.");
         var fileReadOnly = inspection || File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly);
+        // A project someone else holds is only read here, or their check-in would overwrite the changes.
+        var holder = fileReadOnly ? null : new CompanyDatabase(company.Folder).Checkout(snapshot.Project.Id);
+        if (holder is not null) fileReadOnly = true;
         var checkpointFailed = false;
         if (!fileReadOnly && !recoveryCaptured.Contains(Path.GetFullPath(file)))
         {
@@ -367,6 +378,7 @@ public sealed partial class ProjectWindow : Window
         ShowDashboard();
         Status.Text = $"Opened{(readOnly ? " read-only" : "")} · {file}";
         if (checkpointFailed) Status.Text += " · Recovery copy failed. Use Create backup.";
+        if (holder is not null) Status.Text += $" · Checked out by {holder.User} on {holder.Computer}.";
         OpenLinkedDrawing();
         if (project.Details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase))
             RecordCommittedNumber(NumberedEntity.Project, project.Details.Number, project.Id);

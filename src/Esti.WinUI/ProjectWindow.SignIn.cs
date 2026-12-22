@@ -42,6 +42,8 @@ public sealed partial class ProjectWindow
             return;
         }
         signedInUser = user;
+        // What the first page offers depends on who signed in.
+        ShowHome();
         ShowShell(true);
     }
 
@@ -104,6 +106,7 @@ public sealed partial class ProjectWindow
         hasPendingEdit = null;
         sorReference?.Close();
         signedInUser = null;
+        officePassword = "";
         ShowHome();
         await SignInOrExit();
     }
@@ -182,6 +185,7 @@ public sealed partial class ProjectWindow
                 Title = "Turn sign-in off?", Content = "Every user is deleted, and the company opens without a password.",
                 PrimaryButtonText = "Turn off", CloseButtonText = "Keep sign-in", DefaultButton = ContentDialogButton.Close
             }) != ContentDialogResult.Primary) return;
+            StopSharing();
             accounts.TurnOff();
             signedInUser = null;
             ShowUsers();
