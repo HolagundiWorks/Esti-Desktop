@@ -14,7 +14,8 @@ managed in one place, on the office's own computers, with no cloud service.
 ### One administration application
 
 - **Esti Admin** is installed on the office's main PC. It manages the database, company profile, users and roles.
-- A Windows service serves the office network, so other PCs stay connected while the Admin window is closed.
+- A Windows service is to serve the office network, so other PCs stay connected while the Admin window is closed. Until it is
+  built, sharing works while Esti Admin is open.
 - ESTI and ESTI-Builder connect with the PC name or IP address, port and their user credentials, over encrypted traffic.
 - One person edits a project at a time; others open it read-only. A project can be taken out to work away from the office.
 - The service backs up daily to a second drive.

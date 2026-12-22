@@ -2,6 +2,41 @@
 
 This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project and resource infrastructure, Phase 2 makes measurements usable, and Phase 3 delivers the traditional estimating workflow before drawing takeoff. Existing estimate records are part of the foundation. Each phase closes with an observable result. Dates and performance thresholds depend on implementation evidence.
 
+## Pending work
+
+Updated 2026-12-22. This is the single list of what is left; the sections below hold the detail. Order within a group is the suggested order.
+
+### Office network and Esti Admin
+
+| Item | Work | Done when |
+| --- | --- | --- |
+| N1 Two-PC check | Run sharing between two real PCs, including Windows Firewall. | Take out and send back succeed from the second PC. |
+| N2 Hardening | Short time limit before sign-in, a lasting log of take-out and send-back, per-project access. | The [remaining network risks](enterprise-readiness/THREAT_MODEL.md#remaining-network-risks) are closed or accepted. |
+| N3 Shared company records | Give connected PCs the company profile, clients, contractors and rate lists. | A change in Esti Admin appears on a connected PC. |
+| N4 Windows service | Serve while Esti Admin is closed. | Sharing survives sign-out and restart of the main PC. |
+| N5 Scheduled backup and restore | Daily backup to a second drive and a restore command. | A backup restores to a working company from the app. |
+| A2 Signed files | Company signatures on tender, bid, additional work and running bill files; `.estibill`. | A changed or unknown file is refused or flagged. |
+| A3 Server version | The same service on a hosted server. | Later. |
+
+### Product
+
+| Item | Work |
+| --- | --- |
+| S4 Site and stores | Working-day calendars, baselines, supplier records, material requirements from estimates, stock valuation and printed orders. |
+| CAD Kit | Live AutoCAD check of a real kit export and push; BricsCAD and ZWCAD builds. |
+| DXF takeoff | On-screen check of picking shapes, the layer filter and linking a push file. |
+| Legacy WPF | Remove its PDF drawing import, which the [data and drawing rules](../AGENTS.md#data-and-drawing-rules) do not allow, or retire the WPF app at cutover. |
+| Names | The company profile page still has an **Edit company settings** button; the agreed name is company profile. |
+| WinUI cutover | Full workflow parity and the gates under [WinUI 3 migration](#winui-3-migration). |
+
+### Decisions needed
+
+Proposed rules stay proposals until approved: D-12 bar spacing count, D-13 IS detailing and standards, D-14 opening reveals, D-15 floor outline, D-16 tender evaluation. D-04, D-05, D-07 and D-11 are also open. See the [decision register](decisions/README.md#open-decisions).
+
+### Release
+
+Publisher approval, code signing, redistribution rights and the support matrix remain ([checklist](release/product-readiness-checklist.md)). The installer lifecycle test (repair, upgrade, rollback, uninstall) has not been run on the current build or on the ESTI-Builder and Esti Admin installers. The Narrator and keyboard-only walkthroughs, 200% scaling and High Contrast checks are postponed by the owner's choice and remain open.
+
 ## Zoning regulations
 
 BYLO Calc beta.19 corrects BBMP stilt setbacks and the controlling footprint for Hospet and Hampi. It adds solar and public-building screening, regional apartment parking and conditional premium FAR, Karnataka General courtyard and EV inputs, and Kalaburagi draft road lines. Updated BYLO branding from the supplied assets. Verified calculations for all seven profiles in the installed app, Karnataka General PDF export, installer startup, repair and uninstall, and 71 targeted tests.
@@ -59,6 +94,7 @@ Karnataka General Zoning is a separate WinUI companion for standard rectangular 
 | Phases 3 and 4 | Verified locally as one milestone | Pinned and analyzed rates, local approved issues and calibrated drawing-linked quantities. See [ADR 0006](decisions/0006-pricing-issues-and-drawings.md). |
 | Phases 5 and 6 | Verified locally in the release milestone | Parametric assemblies, approved issue review, tender reconciliation and exchange packages. |
 | Phase 7 | Local Windows x64 release candidate | Public platform coverage, redistribution review and release sign-off remain open. |
+| Esti Admin and office network | In progress | A separate administration application, with project sharing over TLS. See [Esti Admin](#esti-admin). |
 | Full-system qualification | Local 1.0.0 candidate | [Numerical references, package verification and outstanding acceptance checks](testing/FINAL_RELEASE_QUALIFICATION.md). |
 
 ## Phase 0 · Engineering baseline
@@ -234,11 +270,11 @@ Decisions: [ADR 0032](decisions/0032-schedule-and-stores.md).
 
 ## Esti Admin
 
-Next in line. The design is in [ADR 0040](decisions/0040-connector-app-and-storage-modes.md).
+In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storage-modes.md); what is left is listed under [Pending work](#office-network-and-esti-admin).
 
 | Item | Status | Work |
 | --- | --- | --- |
-| A1 Esti Admin | In progress: app, profile, users, backup and network sharing; Windows service, scheduled backup and a two-PC check remain | Company, users, database and daily backup on the office's main PC, served over the office network. |
+| A1 Esti Admin | In progress: app, profile, users, clients, contractors, manual backup and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
 | A2 Signed files | Proposed | Company signatures on tender, bid, additional work and running bill files. |
 | A3 Server version | Later | The same service on a hosted server. |
 
@@ -250,6 +286,7 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-22 | Office network sharing | Six tests run a server and clients on one PC: fingerprint and sign-in, one holder per project, a changed server copy not overwritten, viewer and bad-file refusals, and removal ending a session; all 824 tests pass. In the running apps, Esti Admin shared a synthetic company and ESTI on the same PC connected, took a project out and sent it back, leaving one backup of the earlier copy. A blank Office server page found in that check was fixed. Not tried from a second PC. |
 | 2026-12-10 | Installed beta.2 UOM entry, approval and export | Installed WinUI saved three area orientations and one volume row and approved the 25-line Maple Court estimate at INR 694,287.37. JSON reconciled. Fixed the post-export crash and added billing unit and quantity to Excel and PDF reports. JSON and Excel from the rebuilt application reconciled to the approval. All 178 automated tests passed. |
 | 2026-12-10 | Maple Court end-to-end WinUI test | On a demo copy, saved level settings and a new mapped excavation, approved a 22-line estimate at INR 673,607.94, froze agreement revision B, certified RA 2 at revision A and created RA 3 at revision B with INR 45,783 carried forward. Fixed a spurious unsaved-edits prompt and replaced the crashing RA finalisation dialog with inline confirmation. All 174 automated tests passed. |
 | 2026-12-10 | Responsive composition for Office, agreements and billing | Published WinUI saved synthetic company, client and contractor records, froze a contractor agreement and created and saved an RA bill. The shared composition also covers the rate analysis, estimate review, detailed measurement, reinforcement, opening and finish forms. All 174 automated tests passed. |

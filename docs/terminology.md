@@ -5,6 +5,9 @@ One name for one thing, in both apps, their reports and the guides. Menu items, 
 | Use | Not | Meaning |
 | --- | --- | --- |
 | Company | Office, firm | The folder of work ESTI opens, and the firm it belongs to. |
+| Esti Admin | Connector, server app | The application that manages a company and shares its projects. |
+| Office server | Database, cloud | What ESTI and ESTI-Builder connect to: Esti Admin with sharing on. |
+| Take out, send back | Check out, sync | Reserving a server project to edit it, and returning it. |
 | Company profile | Company settings | The firm's name, registrations, logo and engineers. |
 | Project file | Workbook | The `.esti` file of one project. "Excel workbook" is only an export. |
 | Project code | Project number | The code ESTI assigns, shared with bidders. |

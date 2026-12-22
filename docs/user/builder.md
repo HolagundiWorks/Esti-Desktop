@@ -1,7 +1,9 @@
 # ESTI-Builder guide
 
 ESTI-Builder is the contractor's edition of ESTI. It prices tenders that an engineer's office issues from ESTI, and keeps
-your company details, rate lists and bids on your own computer. It works offline and needs no account.
+your company details, rate lists and bids on your own computer. It works offline; sign-in is optional.
+
+Company details, clients, users and company backup are managed in **Esti Admin**, so install it too.
 
 Its data is kept apart from ESTI's, in `%LOCALAPPDATA%\ESTI-Builder`.
 
@@ -14,7 +16,7 @@ Its data is kept apart from ESTI's, in `%LOCALAPPDATA%\ESTI-Builder`.
 
 ## Price a tender
 
-1. **Company > Open tender…** and choose the `.estitender` file you received. It becomes a project in your company. A tender with the
+1. **File > Open tender…** and choose the `.estitender` file you received. It becomes a project in your company. A tender with the
    same project code as a project you already have, such as a later revision, goes into that project.
 2. **Project > Tenders and bids** shows the due date and instructions. Choose **Price bid**.
 3. Enter your bidder name. Choose **Apply my rates** to fill empty rates from a rate list version. Rates match on work code and
@@ -29,6 +31,10 @@ Running bills list additional quantities and additional items separately, for yo
 ## Additional work
 
 Raise work outside your agreement under **Project → Additional work** and send it to the engineer's office. See [Additional work](manual.md#additional-work).
+
+## Sharing projects on the office network
+
+**File → Office server** connects to Esti Admin, so that several PCs can work on the same projects one at a time. See [Sharing projects on the office network](manual.md#sharing-projects-on-the-office-network). On the main PC, use **Manage the ESTI-Builder company** before starting sharing.
 
 ## Codes and versions
 

@@ -4,6 +4,8 @@ The repository includes the five `2026-Q1` RateCard CSVs in `Esti_SOR_CSV` for l
 
 ESTI is a Windows-native, offline-first application for construction estimation and quantity takeoff. The WPF release baseline supports workbook management, resource libraries, measurements, pricing, approved estimates, drawing takeoff, assemblies and tender review. The WinUI 3 preview provides the new desktop shell and the workflows listed in the [migration roadmap](docs/roadmap.md#winui-3-migration).
 
+The WinUI application ships in three editions: **ESTI** for the engineer's office, **ESTI-Builder** for the contractor, and **Esti Admin**, which manages the company and shares its projects on the office network. No online account or cloud service is involved.
+
 ## Documentation
 
 The WPF header, WinUI sidebar, and executable icons use the supplied [ESTi brand kit](assets/brand/README.md). The [desktop UX guide](docs/desktop-ux.md) identifies the assets used on each surface.
@@ -11,7 +13,7 @@ The WPF header, WinUI sidebar, and executable icons use the supplied [ESTi brand
 - [Documentation index](docs/README.md) for product behavior and technical references.
 - [Development roadmap](docs/roadmap.md) for the next milestone and acceptance criteria.
 - [Agent rules](AGENTS.md) and [development practices](docs/development-practices.md) for contributors.
-- [User guide](docs/user/manual.md) for the current app.
+- [User guide](docs/user/manual.md) for the current app and [ESTI-Builder guide](docs/user/builder.md).
 - [Quick start](docs/user/quick-start.md), [installation](docs/user/installation.md), and [support](SUPPORT.md).
 - [Product readiness audit](docs/release/product-readiness-audit.md), [licence and compliance](docs/LICENSING_ARCHITECTURE.md), and [release engineering](docs/release/build-and-release.md).
 
@@ -30,11 +32,11 @@ Run the WinUI preview with `dotnet run --project src/Esti.WinUI -c Release --no-
 ## Code layout
 
 - `Esti.Desktop` is the WPF shell and dependency injection composition root.
-- `Esti.WinUI` is the native WinUI 3 preview shell and its composition root.
+- `Esti.WinUI` is the native WinUI 3 preview shell and its composition root, built as ESTI, ESTI-Builder or Esti Admin.
 - `Esti.UI.Carbon` provides shared WPF colors, spacing conventions and typography.
 - `Esti.Application` defines the workbook persistence contract.
 - `Esti.Domain` defines project data and validation.
-- `Esti.Infrastructure` implements the workbook contract with SQLite and Dapper.
+- `Esti.Infrastructure` implements the workbook contract with SQLite and Dapper, and holds company data, backup and the office network.
 
 See [Architecture](docs/architecture.md) for component boundaries and [Workbook format](docs/workbook-format.md) for schema and recovery details.
 

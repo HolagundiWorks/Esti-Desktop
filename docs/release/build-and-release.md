@@ -6,9 +6,11 @@ CI performs locked restore, build, tests and dependency vulnerability checks. Th
 
 ESTI WinUI and Hospet Zoning Regulations have separate setup and uninstall identities. The companions share the self-contained WinUI runtime and start directly in their tool. Their packages omit the ESTI rate catalogue and CAD Kit. ESTI retains its read-only SOR reference and includes the Hospet calculator in its navigation. The WinUI release continues under the [desktop migration gates](../roadmap.md#winui-3-migration). Use `-CadKitBundle` for an ESTI release that requires the reviewed CAD archive.
 
-Build companion installers with the same NSIS tool and pinned SDK as ESTI.
+Build the ESTI-Builder, Esti Admin and zoning installers with the same NSIS tool and pinned SDK as ESTI.
 
 ```powershell
+./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product Builder -Output ./artifacts/ESTI-Builder-Setup-x64.exe
+./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product Admin -Output ./artifacts/Esti-Admin-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HospetZoning -Output ./artifacts/Hospet-Zoning-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HampiZoning -Output ./artifacts/Hampi-Zoning-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product BbmpZoning -Output ./artifacts/BBMP-Zoning-Setup-x64.exe

@@ -1,12 +1,13 @@
 # Threat model
 
-ESTI is a single-user, offline Windows desktop application. It has no server, account, network listener or telemetry. The relevant threats come from files the user opens or imports, and from the local machine.
+ESTI is an offline Windows desktop application with no online account, cloud service or telemetry. Threats come from files the user opens or imports, from the local machine and, when an administrator turns on sharing in Esti Admin, from other devices on the office network.
 
 ## Assets
 
 - **Project workbooks (`.esti`):** estimates, measurements, agreements, RA bills, party details and embedded logos and drawings.
 - **Office directory and preferences:** `office.json`, logos and `preferences.sqlite` in the data folder.
 - **Rate versions:** custom SOR rate versions under `RateCards`.
+- **Company users and sharing:** salted password hashes in `company.db` and the server's private key in `server-certificate.pfx`.
 - **Exported reports:** Excel, PDF, CSV and JSON outputs.
 
 ## Trust boundaries and entry points
@@ -19,6 +20,9 @@ ESTI is a single-user, offline Windows desktop application. It has no server, ac
 | SOR CSV import, rate CSV review | Shared file | 32 MiB and 8 MiB limits, strict headers, per-row validation |
 | Drawings (PDF, DXF) | Shared file | 32 MiB, PDF signature check, DXF group and geometry limits |
 | Company and contractor logos | Local image | PNG or JPEG extension, 2 MiB, copied under a generated name; stored names validated against traversal |
+| Office server (TCP 47510) | Devices on the network | Off until started; needs company users; TLS; one request per connection; a file is read only after sign-in; message and file size limits; 16 connections; slower after five failed sign-ins from one address |
+| Returned project | Signed-in estimator | Must open as the same project; replaces the server copy only if unchanged since take-out; earlier copy kept; new names checked against path traversal |
+| Office server reply | The server a client confirmed | Certificate fingerprint pinned before the password is sent; project names checked before use as file names |
 | Exports | Written by ESTI | Temporary file then atomic move; spreadsheet text stored as text (no formulas); CSV cells prefixed against formula injection |
 | Opening an exported file | User action | Opens only the path the user just saved, with the default app |
 
@@ -32,10 +36,18 @@ ESTI is a single-user, offline Windows desktop application. It has no server, ac
 | Information disclosure | Logs leaking account names or data | Log records operations, timings and errors only; user profile path masked; local only | Low |
 | Information disclosure | Formula injection in exported spreadsheets | Text stays text in Excel; CSV prefixes `= + - @` | Low |
 | Elevation of privilege | — | Runs as the user; no service or elevation | Not applicable |
-| Repudiation | Changing an approved estimate or final bill | Approved revisions and final bills are immutable snapshots with approver or certifier and time | Low; names are not authenticated identities (single-user app) |
+| Repudiation | Changing an approved estimate or final bill | Approved revisions and final bills are immutable snapshots with approver or certifier and time | Low; approver names are typed text, not verified identities |
+
+## Remaining network risks
+
+- Any signed-in user, including a viewer, can read every shared project. There are no per-project permissions.
+- Connections that send nothing are held for up to five minutes, so a device on the network can occupy all 16 and stop others connecting.
+- A signed-in user can send files up to 512 MB, which are held in memory.
+- There is no lasting record of who took out or sent back a project; only the current reservations are stored.
+- The server key is not encrypted on disk. Someone who can read the company folder can already read the data, but could also imitate the server.
+- The port is meant for a private network. It has not been reviewed for exposure to the internet.
 
 ## Out of scope
 
-- **Authentication and access control:** ESTI is single-user and deliberately has no accounts.
 - **Encryption at rest:** project files rely on Windows file permissions and, where configured, BitLocker.
-- **Network threats:** ESTI makes no network calls at run time.
+- **Protection from the PC's own Windows users:** sign-in controls ESTI's commands, not the files.

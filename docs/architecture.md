@@ -14,6 +14,10 @@ ESTI uses a modular monolith on C#/.NET 10. The WPF release baseline and the nat
 
 Desktop invokes application contracts. Infrastructure implements those contracts and is wired by the composition root. Platform-independent engines handle units, expressions, estimation, rates, geometry and relations as those slices arrive. Native import/viewer adapters keep parser-specific representations out of stored domain data. Reporting formats consume a common immutable export snapshot. Add projects as real implementation boundaries emerge.
 
+## Editions and the office network
+
+One WinUI executable runs as ESTI, ESTI-Builder or Esti Admin, chosen by a mode file beside it or a command-line switch. All three work on company folders. Esti Admin can serve a company over TLS ([ADR 0040](decisions/0040-connector-app-and-storage-modes.md)): `OfficeServer` and `OfficeClient` in Infrastructure exchange whole project files, so a client edits a local copy with the same workbook code and no screen talks to the network directly. No third-party server or HTTP framework is used.
+
 ## Commands and state
 
 Application use cases own validation of identifiers, revision state and ownership. A successful mutating command commits together with the affected persisted results or marks them dirty and blocks final issue until recalculated. Return diagnostics and a change set. Undo and redo operate on logical commands for draft changes. A bulk paste or import is a single operation. Approved snapshots remain immutable. Use generation tokens to detect a stale background result. Do long imports and calculations off the dispatcher with cancellation and marshal UI updates back to it.

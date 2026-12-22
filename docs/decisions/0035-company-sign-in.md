@@ -1,6 +1,6 @@
 # ADR 0035: Optional company sign-in
 
-Status: accepted, December 2026.
+Status: accepted, December 2026. Users are now managed in Esti Admin ([ADR 0040](0040-connector-app-and-storage-modes.md)), and the same users sign in over the office network.
 
 ## Context
 

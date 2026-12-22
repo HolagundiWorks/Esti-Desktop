@@ -6,6 +6,16 @@ ESTI builds self-contained Windows x64 packages. The per-user installer rejects 
 
 Use the **ESTI WinUI Beta** or **Hospet Zoning Regulations** Windows x64 setup for the product you want. Each has its own installation directory, Start menu entry and uninstall entry. ESTI owns the .esti file association and includes **Zoning regulations** in its navigation. The standalone tools can be installed alongside ESTI. Selected ESTI releases include offline help, the catalogue CSVs and the hcwCAD-KIT archive under `CAD-KIT`. See the [qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md) for package checks and remaining release gates.
 
+### The three office applications
+
+| Setup | Installs | Data |
+| --- | --- | --- |
+| ESTI | Estimating, tendering and billing checks | `%LOCALAPPDATA%\ESTI` |
+| ESTI-Builder | The contractor's edition | `%LOCALAPPDATA%\ESTI-Builder` |
+| Esti Admin | Company profile, users, clients, contractors, backup and network sharing | Works on the two folders above |
+
+Install Esti Admin on the PC that holds the company. To share projects, start sharing there ([how](manual.md#sharing-projects-on-the-office-network)) and allow it in Windows Firewall on private networks. It uses TCP port 47510 unless you change it. Do not forward that port to the internet.
+
 - Run the installer to install per user. It creates a Start menu shortcut and an **Open with** option for `.esti` files. The WinUI candidate uses a separate entry, so you can select either installed host without changing the default.
 - For silent installation run `ESTI-WinUI-1.0.2-beta.8-Setup-x64.exe /S`. To specify a folder, place `/D=absolute-path` last, with no quotes. Wait for the process and check its exit code.
 - For repair, close ESTI and rerun the same installer into the existing folder. For an upgrade, first back up the workbook, then run the newer installer into the existing folder. Review the [changelog](../../CHANGELOG.md).

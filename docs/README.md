@@ -29,7 +29,9 @@
 | [Full-system qualification](testing/FINAL_RELEASE_QUALIFICATION.md) | Beta.9 AutoCAD comparisons, release evidence and remaining acceptance checks |
 | [BIM estimating workflow case study](testing/bim-estimating-workflow-case-study.md) | Research basis and synthetic tests for scope, mapping and measurement readiness |
 | [Decision register](decisions/README.md) | Accepted baselines and open choices with their required evidence |
-| [Using the current app](user/manual.md) | Workflows available in the current build |
+| [Using the current app](user/manual.md) | Workflows available in the current build, including Esti Admin and network sharing |
+| [ESTI-Builder guide](user/builder.md) | The contractor's edition |
+| [Threat model](enterprise-readiness/THREAT_MODEL.md) | What is protected, entry points, the office network and remaining risks |
 | [Quick start](user/quick-start.md) | Start a project and produce an estimate |
 | [Installation and distribution](user/installation.md) | Install, repair, upgrade, portable mode and rollback |
 | [Backup and recovery](user/backup-and-recovery.md) | Checkpoints, manual backups and workbook recovery |
