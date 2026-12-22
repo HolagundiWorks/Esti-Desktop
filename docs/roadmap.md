@@ -245,6 +245,12 @@ M1 moves projects to the phone and measurements back through the connected datab
 sends when it is online. It needs its own decision before work starts: the Android technology; review in ESTI or ESTI-Builder before site measurements enter a measurement sheet or running
 bill; which rates, if any, the phone shows; and photos. Calculations must give the same results as the Windows apps.
 
+The [data and drawing rules](../AGENTS.md#data-and-drawing-rules) apply to both: no site photos or attached documents, outside data
+from CSV only, and drawings in DXF only. Existing features that do not yet follow them:
+
+- The CAD Kit link accepts only a `.dwg` drawing; it has to work with DXF.
+- Connector document exchange accepts any PDF or Excel file, not only files made by ESTI.
+- The legacy WPF app still imports PDF drawings.
 ## Evidence
 
 | Date | Item | Evidence |

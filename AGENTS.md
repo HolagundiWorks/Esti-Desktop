@@ -21,6 +21,15 @@
 - Follow [Development practices](docs/development-practices.md) and the applicable acceptance checks in [Verification and release](docs/quality-release.md). Report actual results and any checks still outstanding.
 - Update maintained documentation when a change makes it inaccurate or a roadmap acceptance criterion requires it. Preserve source documents as historical references. Keep roadmap status tied to verified behavior.
 
+## Data and drawing rules
+
+These apply to new work in every ESTI application, including the Connector and the Android site app.
+
+- Store only data entered or generated in an ESTI application. Do not attach or store outside documents, PDFs or site photos. The company logo is the one image kept.
+- Bring outside data in from CSV only, validated and written into the database. Do not keep the CSV as a record. Files that ESTI applications produce for each other are app data.
+- Drawings are DXF files only. Do not accept, link or store PDF or DWG drawings.
+- PDF and Excel are export formats for reports, never inputs.
+- Data already stored under earlier rules stays readable.
 ## UI and UX
 
 - Use the installed **UI/UX Pro Max** skill for all UI/UX design, implementation, audits and refinements. Apply it within the existing architecture. Follow approved ESTI specifications and the [desktop design system](docs/desktop-ux.md#carbon-and-winui-foundation) before generic skill recommendations.
