@@ -10,7 +10,7 @@ public sealed record DocumentRow(string Reference, string Date, string Direction
 /// <summary>What the company's pages show for one project, read from its workbook without changing it.</summary>
 public sealed record ProjectSummary(string Path, string Code, string OwnCode, string Name, string Client, int Estimates,
     int StagesDone, int Stages, string NextStep, int DraftBills, int FinalBills,
-    IReadOnlyList<TenderRow> Tenders, IReadOnlyList<DocumentRow> Documents)
+    IReadOnlyList<TenderRow> Tenders, IReadOnlyList<DocumentRow> Documents, IReadOnlyList<ProjectTask> Tasks, string ScheduleStart)
 {
     public int Bids => Tenders.Sum(item => item.Bids);
     public int Unanswered => Tenders.Count(item => item.Bids == 0);
@@ -36,6 +36,6 @@ public static class ProjectOverview
             tenders.Select(item => new TenderRow(item.Package.TenderId, $"{item.Package.EstimateName} · revision {item.Package.Revision}",
                 item.Package.DueDate, item.Bids.Count)).ToArray(),
             (profile.Transmittals ?? []).Select(item => new DocumentRow(item.Reference, item.Date, item.Direction, item.Party,
-                item.Subject, item.AcknowledgedBy)).ToArray());
+                item.Subject, item.AcknowledgedBy)).ToArray(), profile.Tasks ?? [], profile.ScheduleStart);
     }
 }

@@ -219,6 +219,17 @@ The separate WinUI preview includes project and directory workflows, RateCard, a
 
 See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration constraints.
 
+## Site management and materials
+
+| Item | Status | Work |
+| --- | --- | --- |
+| S1 Tasks and schedule | Done | Tasks, dependencies, critical path, progress and late work, per project and across the company. |
+| S2 Warehouses and stock | Done | Warehouses, stock items, issues, transfers, adjustments and reorder levels. |
+| S3 Purchase orders | Done | Orders from draft to received, with receipts into a warehouse. |
+| S4 Later | Not started | Working-day calendars, baselines, supplier records, material requirements from estimates, stock valuation and printed orders. |
+
+Decisions: [ADR 0032](decisions/0032-schedule-and-stores.md).
+
 ## Evidence
 
 | Date | Item | Evidence |

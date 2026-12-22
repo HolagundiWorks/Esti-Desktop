@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Project schedules with tasks, dependencies, critical path and timeline, and a company-wide list of unfinished work.
+- Stores: stock items, warehouses, purchase orders with part receipts, issues, transfers, adjustments and reorder flags.
 - ESTI and ESTI-Builder open a company, with a dashboard, progress, and project, tender and document lists across it. Your existing data is the first company.
 - Both apps start on a dashboard. Call for tender writes the tender package; ESTI-Builder turns it into a project and keeps the tender and bid inside it. ESTI no longer prices tenders.
 - A half paisa now rounds up in estimates and agreements too, as it already did in RA bills and bids.

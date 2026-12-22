@@ -236,7 +236,7 @@ public sealed partial class ProjectWindow
         {
             case "Company":
                 foreach (var (title, section) in new[] { ("Dashboard", "home"), ("Projects", "projects"), ("Tenders", "company-tenders"),
-                    ("Transmittals", "company-documents") }) items.Add(Page(title, section));
+                    ("Transmittals", "company-documents"), ("Schedule", "company-schedule") }) items.Add(Page(title, section));
                 items.Add(new NavigationViewItemSeparator());
                 items.Add(Command("Open tender…", null, async () => await Run(OpenTender)));
                 items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
@@ -260,9 +260,12 @@ public sealed partial class ProjectWindow
                     ("Project dashboard", "dashboard"), ("Project details", "details"), ("Tenders and bids", "tenders"), ("Project zoning", "project-zoning"),
                     ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
                     ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-                    ("Estimates", "estimates"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
+                    ("Estimates", "estimates"), ("Schedule", "schedule"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
                 })
                     items.Add(Page(title, section, () => HasWorkbook));
+                break;
+            case "Stores":
+                AddStoresMenu(items);
                 break;
             case "Rates":
                 items.Add(Page("My rate lists", "my-rates"));

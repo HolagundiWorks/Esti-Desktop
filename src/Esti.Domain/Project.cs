@@ -71,6 +71,9 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public IReadOnlyList<string>? AdoptedStandards { get; init; }
     public DateTimeOffset? SpecificationsFrozenAt { get; init; }
     public IReadOnlyList<Transmittal>? Transmittals { get; init; }
+    public IReadOnlyList<ProjectTask>? Tasks { get; init; }
+    /// <summary>The date the schedule counts from, as year-month-day.</summary>
+    public string ScheduleStart { get; init; } = "";
     /// <summary>A builder's own code for the project, beside the shared project code, for their filing order.</summary>
     public string BuilderCode { get; init; } = "";
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
@@ -105,6 +108,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             AdoptedStandards = ValidateStandards(AdoptedStandards),
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             Transmittals = Transmittal.Validate(Transmittals),
+            Tasks = ProjectTask.Validate(Tasks),
+            ScheduleStart = string.IsNullOrWhiteSpace(ScheduleStart) ? "" : Schedule.Date(ScheduleStart.Trim()).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             BuilderCode = BuilderCode?.Trim() ?? "",
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),

@@ -33,6 +33,12 @@ ESTI-Builder opens your company: its profile, clients, rate lists and projects. 
 **New company…** works with another company. A new project has your company as its contractor. Each project has details,
 levels, scope, measured elements, room finishes, estimates, **Agreement schedule** (your agreed rates, which you can fill
 from your rate list and freeze), **RA bills** priced at that contract, and **Transmittals**.
+## Schedule and stores
+
+**Project > Schedule** plans a job's tasks with start and finish dates, the critical path and a timeline; **Company > Schedule**
+shows unfinished and late work across jobs. The **Stores** tab keeps stock items, warehouses, purchase orders and stock.
+Both work as described in the [user manual](manual.md#schedule).
+
 ## Dashboard
 
 **Company > Dashboard** shows tenders to price, bids awaiting a result, value won, bills and transmittals to follow up, and
