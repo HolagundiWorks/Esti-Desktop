@@ -12,7 +12,14 @@ Esti Admin manages the company that ESTI and ESTI-Builder work on, on the same P
 - **Users and sign-in** adds users and sets their roles. Once sign-in is on, only an administrator can open Esti Admin.
 - **New company…** and **Open company…** work with other company folders. A new company is then opened in ESTI with **Open company…**.
 
-It does not yet serve other PCs over the network.
+### Sharing projects on the office network
+
+1. In Esti Admin, turn sign-in on, then open **Administration, Network sharing** and choose **Start sharing**. It shows the address, port and fingerprint. If Windows Firewall asks, allow Esti Admin on private networks. Sharing works while Esti Admin is open.
+2. On another PC, open ESTI or ESTI-Builder, choose **File, Office server**, enter the address, port and your user, and **Connect**. The first time, check that the fingerprint matches the one in Esti Admin.
+3. **Take out and open** copies a project to this PC and reserves it for you. **Read only** opens a copy without reserving it.
+4. **Send back** returns your work. The server keeps the earlier copy in `server-backups`. **Release** gives up the reservation without sending; an administrator can release anyone's.
+
+The address, port and user are remembered; the password is not. Only projects are shared: the company profile, clients, contractors and rate lists stay on each PC.
 
 ## WinUI 3 preview
 

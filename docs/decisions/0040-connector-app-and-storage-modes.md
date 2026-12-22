@@ -1,7 +1,8 @@
 # ADR 0040: Esti Admin
 
 Status: accepted, December 2026; supersedes ADR 0035 and ADR 0039. Built: the Esti Admin application with company profile, users
-and company backup, on the same PC as ESTI. Not built: the network service, project check-out, automatic backup and signed files.
+and company backup; network sharing and project check-out while Esti Admin is open. Not built: the Windows service, scheduled
+backup and signed files.
 
 ## Context
 
@@ -19,6 +20,17 @@ managed in one place, on the office's own computers, with no cloud service.
 - The service backs up daily to a second drive.
 - The company profile, users, clients and contractors are changed only in Esti Admin; contractor rate lists stay in ESTI. ESTI works without it, but those cannot be entered there.
 - Supabase and every other cloud service are dropped.
+
+### The network protocol
+
+- TCP, port 47510 unless changed, inside TLS from .NET. No added packages and no HTTP server.
+- The server makes its own certificate, kept in the company folder as `server-certificate.pfx`. Anyone who can read that folder
+  can already read the data. A client confirms the certificate's fingerprint once and sends no password to any other.
+- One request for each connection: a JSON message, optionally followed by a project file. Sign-in returns a token, kept in
+  memory on both sides; removing a user or changing a password ends it.
+- A returned project must be the same project, and replaces the server's copy only if that copy is unchanged since it was
+  taken out. The earlier copy is kept.
+- The company backup leaves out the certificate, so a restored server is confirmed again by each client.
 
 ### Signed files between companies
 

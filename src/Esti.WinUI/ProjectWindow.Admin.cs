@@ -78,6 +78,7 @@ public sealed partial class ProjectWindow
             default:
                 items.Add(Page("Database", "home"));
                 items.Add(Page("Users and sign-in", "users"));
+                items.Add(Page("Network sharing", "sharing"));
                 break;
         }
     }

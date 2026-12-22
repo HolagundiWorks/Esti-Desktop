@@ -1,0 +1,135 @@
+using System.Net;
+using Esti.Domain;
+using Esti.Infrastructure;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace Esti.Infrastructure.Tests;
+
+/// <summary>A server and its clients on this PC only, with synthetic users and projects.</summary>
+public sealed class OfficeNetworkTests : IDisposable
+{
+    private const string Password = "synthetic-password";
+    private readonly string folder = Directory.CreateTempSubdirectory("esti-office-test-").FullName;
+    private readonly SqliteProjectWorkbook workbook = new();
+    private readonly CompanyWorkspace company;
+    private readonly string projectFile;
+
+    public OfficeNetworkTests()
+    {
+        company = new(Path.Combine(folder, "company"), Path.Combine(folder, "company", "Projects"));
+        company.Create();
+        var accounts = new CompanyAccounts(company.Folder);
+        accounts.Add("admin", Password, UserRole.Administrator);
+        accounts.Add("first", Password, UserRole.Estimator);
+        accounts.Add("second", Password, UserRole.Estimator);
+        accounts.Add("viewer", Password, UserRole.Viewer);
+        projectFile = company.NewProjectPath("Synthetic");
+        workbook.Create(projectFile, new ProjectDetails("P-1", "Synthetic", "", ""));
+    }
+
+    private OfficeServer Start() => new(company, workbook, IPAddress.Loopback, 0);
+
+    private static Task<OfficeClient> Connect(OfficeServer server, string user) =>
+        OfficeClient.SignIn("127.0.0.1", server.Port, server.Fingerprint, user, Password);
+
+    private string Rename(byte[] file, string name)
+    {
+        var copy = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".esti");
+        File.WriteAllBytes(copy, file);
+        var project = workbook.Open(copy);
+        workbook.Save(copy, project with { Details = project.Details with { Name = name } });
+        SqliteConnection.ClearAllPools();
+        return copy;
+    }
+
+    [Fact]
+    public void Sharing_needs_sign_in()
+    {
+        var open = new CompanyWorkspace(Path.Combine(folder, "open"), Path.Combine(folder, "open", "Projects"));
+        open.Create();
+        Assert.Throws<InvalidOperationException>(() => new OfficeServer(open, workbook, IPAddress.Loopback, 0));
+    }
+
+    [Fact]
+    public async Task A_client_confirms_the_fingerprint_and_signs_in()
+    {
+        using var server = Start();
+        Assert.Equal(server.Fingerprint, await OfficeClient.ReadFingerprint("127.0.0.1", server.Port));
+        var client = await Connect(server, "first");
+        Assert.Equal(UserRole.Estimator, client.Role);
+        Assert.Equal("Synthetic", Assert.Single(await client.Projects()).Name);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            OfficeClient.SignIn("127.0.0.1", server.Port, server.Fingerprint, "first", "wrong-password"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            OfficeClient.SignIn("127.0.0.1", server.Port, "0000", "first", Password));
+    }
+
+    [Fact]
+    public async Task One_person_takes_a_project_out_and_sends_it_back()
+    {
+        using var server = Start();
+        var first = await Connect(server, "first");
+        var second = await Connect(server, "second");
+
+        var file = await first.TakeOut("Synthetic");
+        Assert.Equal("first", Assert.Single(await second.Projects()).TakenBy);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => second.TakeOut("Synthetic"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => second.Return("Synthetic", file));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => second.Release("Synthetic"));
+
+        await first.Return("Synthetic", File.ReadAllBytes(Rename(file, "Changed by first")));
+        Assert.Equal("", Assert.Single(await second.Projects()).TakenBy);
+        Assert.Equal("Changed by first", workbook.OpenReadOnly(projectFile).Project.Details.Name);
+        Assert.Single(Directory.GetFiles(Path.Combine(company.Folder, "server-backups")));
+    }
+
+    [Fact]
+    public async Task A_copy_changed_on_the_server_is_not_overwritten()
+    {
+        using var server = Start();
+        var client = await Connect(server, "first");
+        var file = await client.TakeOut("Synthetic");
+        var project = workbook.Open(projectFile);
+        workbook.Save(projectFile, project with { Details = project.Details with { Name = "Changed on the server" } });
+        SqliteConnection.ClearAllPools();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.Return("Synthetic", file));
+        Assert.Equal("Changed on the server", workbook.OpenReadOnly(projectFile).Project.Details.Name);
+    }
+
+    [Fact]
+    public async Task A_viewer_reads_and_other_files_are_refused()
+    {
+        using var server = Start();
+        var viewer = await Connect(server, "viewer");
+        Assert.NotEmpty(await viewer.Read("Synthetic"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => viewer.TakeOut("Synthetic"));
+
+        var client = await Connect(server, "first");
+        await client.TakeOut("Synthetic");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.Return("Synthetic", [1, 2, 3]));
+        var other = Path.Combine(folder, "other.esti");
+        workbook.Create(other, new ProjectDetails("P-2", "Other", "", ""));
+        SqliteConnection.ClearAllPools();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.Return("Synthetic", File.ReadAllBytes(other)));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.Add("..\\escape", File.ReadAllBytes(other)));
+        await client.Add("Other", File.ReadAllBytes(other));
+        Assert.Equal(2, (await client.Projects()).Count);
+    }
+
+    [Fact]
+    public async Task Removing_a_user_ends_their_session()
+    {
+        using var server = Start();
+        var client = await Connect(server, "second");
+        new CompanyAccounts(company.Folder).Remove("second");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.Projects());
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(folder, recursive: true);
+    }
+}

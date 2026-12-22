@@ -87,6 +87,8 @@ public sealed partial class ProjectWindow
         readOnly = false;
         sorReference?.Close();
         LoadCompany(folder);
+        officeClient = null;
+        ResumeSharing();
         Directory.CreateDirectory(DataFolder());
         File.WriteAllText(LastCompanyFile, company.Folder);
         Status.Text = $"Company · {company.Folder}";

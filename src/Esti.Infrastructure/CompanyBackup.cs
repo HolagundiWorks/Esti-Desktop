@@ -40,7 +40,20 @@ public static class CompanyBackup
         finally { Directory.Delete(scratch, recursive: true); }
     }
 
-    private static void Copy(string source, string target)
+    /// <summary>The bytes of a project or database that may be open, copied whole.</summary>
+    public static byte[] ReadWhole(string path)
+    {
+        var scratch = Directory.CreateTempSubdirectory("esti-copy-").FullName;
+        try
+        {
+            var copy = Path.Combine(scratch, "copy" + Path.GetExtension(path));
+            Copy(path, copy);
+            return File.ReadAllBytes(copy);
+        }
+        finally { Directory.Delete(scratch, recursive: true); }
+    }
+
+    internal static void Copy(string source, string target)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         if (Path.GetExtension(source) is not (".sqlite" or ".esti"))

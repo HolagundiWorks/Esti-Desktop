@@ -75,6 +75,7 @@ public sealed partial class ProjectWindow
             () => HasWorkbook || SaveEditor is not null));
         Separate(items);
         items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
+        items.Add(Page("Office server", "office-server"));
         items.Add(Command("Lock", null, async () => await Run(Lock)));
         Separate(items);
         items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
@@ -158,7 +159,7 @@ public sealed partial class ProjectWindow
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
-        ["More help topics"] = "information", ["Back up company…"] = "save", ["Setup"] = "information", ["Quantities"] = "ruler",
+        ["More help topics"] = "information", ["Back up company…"] = "save", ["Network sharing"] = "partnership", ["Office server"] = "enterprise", ["Setup"] = "information", ["Quantities"] = "ruler",
         ["Estimating"] = "calculator", ["Execution"] = "receipt", ["Catalogues"] = "catalog", ["Regulations"] = "book", ["Database"] = "catalog", ["Support and about"] = "information"
     };
 
@@ -219,7 +220,8 @@ public sealed partial class ProjectWindow
             "home" or "projects" or "company-tenders" or "company-documents" or "company-schedule" or "Company settings" or "Clients" or "Contractors"
                 => "Company",
             "settings" => "File",
-            "users" => "Administration",
+            "users" or "sharing" => "Administration",
+            "office-server" => "File",
             "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "market-rates" or "rate-card-unavailable" => "Reference",
             "support" => "Help",
             _ when section.StartsWith("stores-", StringComparison.Ordinal) => "Stores",

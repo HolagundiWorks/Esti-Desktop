@@ -126,6 +126,7 @@ public sealed partial class ProjectWindow
         hasPendingEdit = null;
         sorReference?.Close();
         signedInUser = null;
+        officeClient = null;
         ShowHome();
         await SignInOrExit();
     }

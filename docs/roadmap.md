@@ -238,7 +238,7 @@ Next in line. The design is in [ADR 0040](decisions/0040-connector-app-and-stora
 
 | Item | Status | Work |
 | --- | --- | --- |
-| A1 Esti Admin | In progress: app, company profile, users and backup | Company, users, database and daily backup on the office's main PC, served over the office network. |
+| A1 Esti Admin | In progress: app, profile, users, backup and network sharing; Windows service, scheduled backup and a two-PC check remain | Company, users, database and daily backup on the office's main PC, served over the office network. |
 | A2 Signed files | Proposed | Company signatures on tender, bid, additional work and running bill files. |
 | A3 Server version | Later | The same service on a hosted server. |
 
