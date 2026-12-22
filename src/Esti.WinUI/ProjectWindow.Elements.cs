@@ -42,18 +42,18 @@ public sealed partial class ProjectWindow
         }
         page.Children.Add(Label($"Catalogue · {catalogue.Id} v{catalogue.Version}"));
         if (!readOnly && existing is { CatalogueVersion: 1 })
-            page.Children.Add(Action("Upgrade to BIM element catalogue", async () =>
+            page.Children.Add(Action("Upgrade to the building element catalogue", async () =>
             {
                 if (!await CanLeave()) return;
                 var upgraded = existing.Upgrade(ReadElementCatalogue(existing with { CustomItems = null }), ReadElementCatalogue(null));
                 project = workbook.Save(path, owner with { Details = owner.Details with
                     { Profile = profile with { ElementSetup = upgraded } } });
                 ShowElements();
-                ReportStatus("BIM element catalogue applied.");
+                ReportStatus("Building element catalogue applied.");
             }));
         page.Children.Add(Label("Step 1 of 3 · Tick the items to include in the estimate."));
         if (!readOnly)
-            page.Children.Add(Action("Add custom BIM item", async () =>
+            page.Children.Add(Action("Add custom building element", async () =>
             {
                 if (await CanLeave()) ShowCustomScopeItem();
             }));
@@ -146,7 +146,7 @@ public sealed partial class ProjectWindow
         var profile = owner.Details.Profile;
         var catalogue = ReadElementCatalogue(profile.ElementSetup);
         var setup = profile.ElementSetup ?? new ElementSetup(catalogue.Id, catalogue.Version, []);
-        var page = Show("elements", "Add custom BIM item", [.. ProjectBreadcrumbs(), new("Scope of work", ShowElements)]);
+        var page = Show("elements", "Add custom building element", [.. ProjectBreadcrumbs(), new("Scope of work", ShowElements)]);
         var name = AddText(page, "Item name", "");
         var basis = new ComboBox { Header = "Measurement basis", ItemsSource = new[] { "Rectangular area", "Rectangular volume" }, SelectedIndex = 0 };
         page.Children.Add(basis);
@@ -163,11 +163,11 @@ public sealed partial class ProjectWindow
                 Families = [.. setup.Families, new(item.Id, true, null)] };
             project = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile with { ElementSetup = updated } } });
             ShowSpecificationTable();
-            ReportStatus("Custom BIM item saved. Assign its specification.");
+            ReportStatus("Custom building element saved. Assign its specification.");
             return Task.CompletedTask;
         };
         SetFormActions(Action("Cancel", async () => { if (await CanLeave()) ShowElements(); }),
-            Action("Save custom BIM item", SaveEditor, true));
+            Action("Save custom building element", SaveEditor, true));
     }
 
     private void ShowSpecificationMapping(ElementCatalogue catalogue, string? familyId = null)
@@ -175,7 +175,7 @@ public sealed partial class ProjectWindow
         if (project is not { } owner || projectPath is not { } path ||
             owner.Details.Profile.ElementSetup is not { } setup) return;
         var profile = owner.Details.Profile;
-        var page = Show("elements", "Map specifications", [.. ProjectBreadcrumbs(), new("Select BIM items", ShowElements)]);
+        var page = Show("elements", "Map specifications", [.. ProjectBreadcrumbs(), new("Select building elements", ShowElements)]);
         var selected = setup.Families.Where(item => item.Enabled).ToDictionary(item => item.FamilyId, StringComparer.Ordinal);
         var known = (profile.Specifications ?? []).Select(item => item.SourceId).ToHashSet(StringComparer.Ordinal);
         var items = catalogue.Families.Where(family => selected.ContainsKey(family.Id)).Select(family =>
@@ -193,7 +193,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(Action("Back", async () => { if (await CanLeave()) ShowSpecificationTable(); }));
         if (items.Length == 0)
         {
-            page.Children.Add(Label("Select at least one BIM item to start mapping specifications."));
+            page.Children.Add(Label("Select at least one building element to start mapping specifications."));
             return;
         }
         var current = items.FirstOrDefault(item => item.Family.Id == familyId) ??
@@ -201,8 +201,8 @@ public sealed partial class ProjectWindow
         var family = current.Family;
         var custom = setup.CustomItems?.FirstOrDefault(item => item.Id == family.Id);
         var saved = current.Selection;
-        page.Children.Add(Label($"{items.Count(item => !item.NeedsMapping)} of {items.Length} selected BIM items have complete mappings."));
-        var itemPicker = new ComboBox { Header = "Selected BIM items", ItemsSource = items, SelectedItem = current,
+        page.Children.Add(Label($"{items.Count(item => !item.NeedsMapping)} of {items.Length} selected building elements have complete mappings."));
+        var itemPicker = new ComboBox { Header = "Selected building elements", ItemsSource = items, SelectedItem = current,
             DisplayMemberPath = nameof(MappingItem.Label) };
         page.Children.Add(itemPicker);
         var next = items.SkipWhile(item => item != current).Skip(1).Concat(items.TakeWhile(item => item != current))

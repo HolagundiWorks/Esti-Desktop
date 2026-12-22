@@ -486,7 +486,7 @@ internal sealed class HospetZoningWindow : Window
             else
             {
                 inputs.Add(("Project", projectDetails!.Name));
-                inputs.Add(("Project number", projectDetails.Number));
+                inputs.Add(("Project code", projectDetails.Number));
                 inputs.Add(("Surveyed site area (m²)", Format(property.SiteArea)));
                 inputs.Add(("Regulation depth (m)", Format(property.RegulationDepth)));
                 inputs.Add(("Regulation width (m)", Format(property.RegulationWidth)));

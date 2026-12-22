@@ -299,7 +299,7 @@ internal sealed class HampiZoningWindow : Window
                 };
                 inputs.AddRange(widening.Report());
                 if (projectDetails is { } project)
-                    inputs.InsertRange(0, [("Project", project.Name), ("Project number", project.Number)]);
+                    inputs.InsertRange(0, [("Project", project.Name), ("Project code", project.Number)]);
                 if (garage.IsChecked == true) inputs.Add(("Car garage on right", "Yes"));
                 if (selectedArea == HampiArea.Settlement) inputs.Add(("Distance from built-up envelope", Metres(Required(distance, allowZero: true))));
                 if (buildingLine.HasValue) inputs.Add(("Surveyed centreline offset", Metres(Required(offset))));

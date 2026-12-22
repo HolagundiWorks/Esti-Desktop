@@ -130,7 +130,7 @@ public static partial class ProjectReports
             ? project.Profile.ContractorDirectoryDetails : null;
         var cover = new List<(string, string)>
         {
-            ("Project", project.Name), ("Project code", project.Number), ("Builder code", project.Profile.BuilderCode),
+            ("Project", project.Name), ("Project code", project.Number), ("Our code", project.Profile.BuilderCode),
             ("Document", DocumentReference.For(project.Number, "RA", bill.Number.ToString(CultureInfo.InvariantCulture))), ("Client", project.Client),
             ("Contractor", bill.Contractor), ("Contractor GSTIN", contractor?.Gstin ?? ""),
             ("Contractor registration", string.Join(", ", new[] { contractor?.Registration, contractor?.RegistrationClass }.Where(part => !string.IsNullOrWhiteSpace(part)))),
@@ -178,7 +178,7 @@ public static partial class ProjectReports
             ? project.Profile.ContractorDirectoryDetails : null;
         var cover = new List<(string, string)>
         {
-            ("Project", project.Name), ("Project code", project.Number), ("Builder code", project.Profile.BuilderCode),
+            ("Project", project.Name), ("Project code", project.Number), ("Our code", project.Profile.BuilderCode),
             ("Document", DocumentReference.For(project.Number, "AGR", agreement.FrozenVersion ?? $"DRAFT{agreement.Revision}")), ("Client", project.Client),
             ("Contractor", agreement.Contractor), ("Contractor code", agreement.ContractorCode ?? ""),
             ("Contractor GSTIN", contractor?.Gstin ?? ""), ("Contractor registration", contractor?.Registration ?? ""),

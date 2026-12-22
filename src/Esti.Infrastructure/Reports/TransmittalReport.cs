@@ -10,7 +10,7 @@ public static partial class ProjectReports
     {
         List<(string, string)> cover =
         [
-            ("Project code", project.Number), ("Builder code", project.Profile.BuilderCode),
+            ("Project code", project.Number), ("Our code", project.Profile.BuilderCode),
             ("Document", DocumentReference.For(project.Number, transmittal.Reference)), ("Project", project.Name), ("Date", transmittal.Date),
             (transmittal.Direction == "Sent" ? "To" : "From", transmittal.Party), ("Attention", transmittal.Attention),
             ("Subject", transmittal.Subject), ("Purpose", transmittal.Purpose), ("Method", transmittal.Method),

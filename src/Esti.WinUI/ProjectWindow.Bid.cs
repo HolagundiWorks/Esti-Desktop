@@ -107,7 +107,7 @@ public sealed partial class ProjectWindow
         var tender = record.Package;
         var bid = record.Bids.FirstOrDefault() ?? TenderBid.Blank(tender);
         var page = Show("bid", $"Tender bid · {tender.ProjectName}",
-            [.. ProjectBreadcrumbs(), new("Tender and bid", () => ShowTenders(tender.TenderId))]);
+            [.. ProjectBreadcrumbs(), new("Tenders and bids", () => ShowTenders(tender.TenderId))]);
         var issued = tender.Items.ToDictionary(item => item.Sheet.Id);
         var entries = bid.Lines.Select(line => BidEntry.From(line, issued.GetValueOrDefault(line.ItemId))).ToList();
         var dirty = false;

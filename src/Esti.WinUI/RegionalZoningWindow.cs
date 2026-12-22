@@ -216,7 +216,7 @@ internal sealed class RegionalZoningWindow : Window
             };
             entries.AddRange(widening.Report());
             if (projectDetails is { } project)
-                entries.InsertRange(0, [("Project", project.Name), ("Project number", project.Number)]);
+                entries.InsertRange(0, [("Project", project.Name), ("Project code", project.Number)]);
             if (apartments)
                 entries.AddRange([(Convert.ToString(small.Header)!, small.Text), (Convert.ToString(regular.Header)!, regular.Text),
                     (Convert.ToString(large.Header)!, large.Text)]);

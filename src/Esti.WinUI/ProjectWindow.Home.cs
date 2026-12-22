@@ -44,7 +44,7 @@ public sealed partial class ProjectWindow
         var follow = WorkspaceSection("To follow up");
         follow.Children.Add(SummaryRow("Tenders with no bid yet", Number(projects.Sum(item => item.Unanswered))));
         follow.Children.Add(SummaryRow("Draft RA bills", Number(projects.Sum(item => item.DraftBills))));
-        follow.Children.Add(SummaryRow("Documents not acknowledged", Number(projects.Sum(item => item.Unacknowledged))));
+        follow.Children.Add(SummaryRow("Transmittals not acknowledged", Number(projects.Sum(item => item.Unacknowledged))));
         page.Children.Add(Compose(WorkspaceComposition.Paired, work, follow));
     }
 
@@ -90,7 +90,7 @@ public sealed partial class ProjectWindow
                 Column<ProjectSummary>("Client", 2, item => item.Client),
                 Column<ProjectSummary>("Estimates", 1, item => Number(item.Estimates), true),
                 Column<ProjectSummary>("Tenders", 1, item => Number(item.Tenders.Count), true),
-                Column<ProjectSummary>("Documents", 1.1, item => Number(item.Documents.Count), true)
+                Column<ProjectSummary>("Transmittals", 1.2, item => Number(item.Documents.Count), true)
             };
             // A builder files projects by their own code.
             if (IsBuilder)
@@ -152,17 +152,17 @@ public sealed partial class ProjectWindow
 
     private void ShowCompanyDocuments()
     {
-        var page = CompanyPage("company-documents", "Documents");
+        var page = CompanyPage("company-documents", "Transmittals");
         var rows = CompanyProjects(page)
             .SelectMany(item => item.Documents.Select(document => new CompanyDocument(item.Path, item.Code, item.Name, document)))
             .OrderByDescending(row => row.Document.Date, StringComparer.Ordinal).ToArray();
         if (rows.Length == 0)
         {
-            page.Children.Add(EmptyState("documentation", "No documents yet. Record them under Transmittals in a project."));
+            page.Children.Add(EmptyState("documentation", "No transmittals yet. Record them under Transmittals in a project."));
             return;
         }
         var list = new ListView { ItemsSource = rows, MaxHeight = 460, SelectedIndex = 0 };
-        AutomationProperties.SetName(list, "Company documents");
+        AutomationProperties.SetName(list, "Company transmittals");
         AsTable(list, Column<CompanyDocument>("Project code", 1.5, row => row.Code),
             Column<CompanyDocument>("Number", 1, row => row.Document.Reference), Column<CompanyDocument>("Date", 1.2, row => row.Document.Date),
             Column<CompanyDocument>("Direction", 1, row => row.Document.Direction), Column<CompanyDocument>("Party", 2, row => row.Document.Party),

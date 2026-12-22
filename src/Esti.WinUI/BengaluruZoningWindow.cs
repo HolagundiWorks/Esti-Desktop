@@ -294,7 +294,7 @@ internal sealed class BengaluruZoningWindow : Window
             };
             inputs.AddRange(widening.Report());
             if (projectDetails is { } project)
-                inputs.InsertRange(0, [("Project", project.Name), ("Project number", project.Number)]);
+                inputs.InsertRange(0, [("Project", project.Name), ("Project code", project.Number)]);
             if (line > 0) inputs.Add(("Confirmed building line", Metres(line)));
             if (Optional(floorArea) is { } enteredArea) inputs.Add(("Proposed FAR-counted floor area", Area(enteredArea)));
             if (Optional(footprint) is { } enteredFootprint) inputs.Add(("Proposed footprint", Area(enteredFootprint)));

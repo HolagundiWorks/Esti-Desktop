@@ -58,7 +58,7 @@ public sealed partial class ProjectWindow
     private void ShowOffice(string section, OfficeContact? selected = null)
     {
         var profile = office.Read();
-        var page = Show(section, IsBuilder && section == "Company settings" ? "Company profile" : section);
+        var page = Show(section, section == CompanySection ? "Company profile" : section);
         var kind = KindOf(section);
         if (kind == OfficeKind.Company)
         {
@@ -221,7 +221,7 @@ public sealed partial class ProjectWindow
                 if (company)
                 {
                     if (current.Company != snapshot.Company)
-                        throw new InvalidOperationException("Company settings changed. Reopen the editor.");
+                        throw new InvalidOperationException("The company profile changed. Reopen the editor.");
                     return current with { Company = updated };
                 }
                 var clients = kind == OfficeKind.Client;
@@ -281,7 +281,7 @@ public sealed partial class ProjectWindow
             if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
             var current = office.Read();
             if (!current.EngineerDetails().SequenceEqual(engineers))
-                throw new InvalidOperationException("The engineer list changed. Reopen Company settings.");
+                throw new InvalidOperationException("The engineer list changed. Reopen the company profile.");
             office.Save(current.WithEngineers(engineers.Where(item => item != engineer)));
             ShowOffice(CompanySection);
             Status.Text = $"Removed {engineer.Name}.";
@@ -334,7 +334,7 @@ public sealed partial class ProjectWindow
             var current = office.Read();
             var list = current.EngineerDetails().ToList();
             if (!list.SequenceEqual(snapshot.EngineerDetails()))
-                throw new InvalidOperationException("The engineer list changed. Reopen Company settings.");
+                throw new InvalidOperationException("The engineer list changed. Reopen the company profile.");
             var index = record is null ? -1 : list.IndexOf(record);
             if (index < 0) list.Add(updated);
             else list[index] = updated;

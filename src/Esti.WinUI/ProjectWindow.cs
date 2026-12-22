@@ -335,7 +335,7 @@ public sealed partial class ProjectWindow : Window
     {
         var snapshot = workbook.OpenReadOnly(file);
         if (recent is not null && snapshot.Project.Id != recent.ProjectId)
-            throw new InvalidDataException("The selected workbook belongs to a different project.");
+            throw new InvalidDataException("The selected file belongs to a different project.");
         var fileReadOnly = inspection || File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly);
         var checkpointFailed = false;
         if (!fileReadOnly && !recoveryCaptured.Contains(Path.GetFullPath(file)))
@@ -386,7 +386,7 @@ public sealed partial class ProjectWindow : Window
                 ShowDetails(details, true);
                 return Task.CompletedTask;
             }, true));
-            var files = DetailCard("Workbook", out var filesCard);
+            var files = DetailCard("Project file", out var filesCard);
             files.Children.Add(Command("Create backup…", BackupProject));
             if (!readOnly) files.Children.Add(Command("Save project as…", DuplicateProject));
             files.Children.Add(Command("Close project", CloseProject));
@@ -474,7 +474,7 @@ public sealed partial class ProjectWindow : Window
         // Engineers come from Company settings. Their designation, discipline, registration and credentials are copied in.
         var engineer = AddChoice(preparerFields, "Prepared by", details.Profile.Engineer, profile.Engineers);
         var checker = AddChoice(checkerFields, "Checked by", details.Profile.CheckedBy, profile.Engineers);
-        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers in Company settings to choose them here."));
+        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers in the company profile to choose them here."));
         ProjectPerson? Person(ComboBox box, string previousName, ProjectPerson? previous)
         {
             var chosen = (string?)box.SelectedItem ?? "";
@@ -739,7 +739,7 @@ public sealed partial class ProjectWindow : Window
     private async void DuplicateProject(object sender, RoutedEventArgs args) => await Run(async () =>
     {
         if (project is null || projectPath is null || readOnly || !await CanLeave()) return;
-        var destination = await PickSave(ProjectExtension, "ESTI workbook", $"{project.Details.Name} copy");
+        var destination = await PickSave(ProjectExtension, "ESTI project", $"{project.Details.Name} copy");
         if (destination is null) return;
         workbook.Duplicate(projectPath, destination, project);
         Open(destination, false);
@@ -757,7 +757,7 @@ public sealed partial class ProjectWindow : Window
         if (!await CanLeave()) return;
         var backup = await PickOpen(".estibak");
         if (backup is null) return;
-        var destination = await PickSave(ProjectExtension, "ESTI workbook", "Restored project");
+        var destination = await PickSave(ProjectExtension, "ESTI project", "Restored project");
         if (destination is null) return;
         workbook.CopySnapshot(backup, destination);
         Open(destination, false);
@@ -777,7 +777,7 @@ public sealed partial class ProjectWindow : Window
         if (!await CanLeave()) return;
         var package = await PickOpen(".estipkg");
         if (package is null) return;
-        var output = await PickSave(ProjectExtension, "ESTI workbook", "Imported project");
+        var output = await PickSave(ProjectExtension, "ESTI project", "Imported project");
         if (output is null) return;
         await Working("Restoring the package…", () => PortableProject.Restore(workbook, package, output));
         Open(output, false);

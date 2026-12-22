@@ -61,7 +61,7 @@ public sealed partial class ProjectWindow
             empty.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             foreach (var (button, family) in addButtons)
                 button.Visibility = family == familyId ? Visibility.Visible : Visibility.Collapsed;
-            readiness.Text = familyId is null ? "Select and save a BIM item in Scope of work." :
+            readiness.Text = familyId is null ? "Select and save a building element in Scope of work." :
                 MeasurementReadiness(profile, familyId);
             readiness.Visibility = readiness.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }

@@ -228,7 +228,7 @@ public sealed partial class ProjectWindow
         if (mixed.Length > 0) page.Children.Add(Label($"Some items use SOR rates from {string.Join(", ", mixed)}."));
         if (!editable) page.Children.Add(Label(draft.Approved
             ? "This revision is approved. Start the next revision from Pricing and issue to change measurements."
-            : "This workbook is open read-only."));
+            : "This project is open read-only."));
         versionPicker.SelectionChanged += (_, _) =>
         {
             if (versionPicker.SelectedItem is string choice) rateVersion = choice;

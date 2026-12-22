@@ -65,7 +65,7 @@ public sealed partial class ProjectWindow
     {
         if (project is not { } owner || projectPath is not { } path) return;
         var tenders = workbook.ReadTenders(path, owner.Id);
-        var page = Show("tenders", "Tender and bid", ProjectBreadcrumbs());
+        var page = Show("tenders", "Tenders and bids", ProjectBreadcrumbs());
         page.Children.Add(Actions(Action("Open tender…", OpenTender, tenders.Count == 0)));
         if (tenders.Count == 0)
         {
@@ -141,7 +141,7 @@ public sealed partial class ProjectWindow
         work.Children.Add(SummaryRow("Projects", Number(projects.Count)));
         work.Children.Add(SummaryRow("Draft RA bills", Number(projects.Sum(item => item.DraftBills))));
         work.Children.Add(SummaryRow("Final RA bills", Number(projects.Sum(item => item.FinalBills))));
-        work.Children.Add(SummaryRow("Documents not acknowledged", Number(projects.Sum(item => item.Unacknowledged))));
+        work.Children.Add(SummaryRow("Transmittals not acknowledged", Number(projects.Sum(item => item.Unacknowledged))));
         page.Children.Add(Compose(WorkspaceComposition.Paired, bidding, work));
         if (damaged is not null) page.Children.Add(EmptyState("documentation", damaged));
     }
@@ -173,7 +173,7 @@ public sealed partial class ProjectWindow
             Column<BidRegisterEntry>("Project code", 1.8, item => item.ProjectCode),
             Column<BidRegisterEntry>("Version", 1.1, item => item.BidVersion == 0 ? "" : $"V{item.BidVersion}"),
             Column<BidRegisterEntry>("Project", 2.5, item => item.Project),
-            Column<BidRegisterEntry>("Issued by", 2, item => item.IssuedBy), Column<BidRegisterEntry>("Due", 1.6, item => item.DueDate),
+            Column<BidRegisterEntry>("Issued by", 2, item => item.IssuedBy), Column<BidRegisterEntry>("Bids due", 1.6, item => item.DueDate),
             Column<BidRegisterEntry>("Status", 1.3, item => item.Status),
             Column<BidRegisterEntry>("Amount (₹)", 2, item => item.Amount == 0 ? "" : MeasurementBook.Money(item.Amount), true));
         page.Children.Add(list);
@@ -236,7 +236,7 @@ public sealed partial class ProjectWindow
         {
             case "Company":
                 foreach (var (title, section) in new[] { ("Dashboard", "home"), ("Projects", "projects"), ("Tenders", "company-tenders"),
-                    ("Documents", "company-documents") }) items.Add(Page(title, section));
+                    ("Transmittals", "company-documents") }) items.Add(Page(title, section));
                 items.Add(new NavigationViewItemSeparator());
                 items.Add(Command("Open tender…", null, async () => await Run(OpenTender)));
                 items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
@@ -257,10 +257,10 @@ public sealed partial class ProjectWindow
                 items.Add(new NavigationViewItemSeparator());
                 foreach (var (title, section) in new[]
                 {
-                    ("Overview", "dashboard"), ("Project details", "details"), ("Tender and bid", "tenders"), ("Project zoning", "project-zoning"),
+                    ("Project dashboard", "dashboard"), ("Project details", "details"), ("Tenders and bids", "tenders"), ("Project zoning", "project-zoning"),
                     ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
                     ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-                    ("Estimates", "estimates"), ("Contract and rates", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
+                    ("Estimates", "estimates"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
                 })
                     items.Add(Page(title, section, () => HasWorkbook));
                 break;
@@ -268,7 +268,7 @@ public sealed partial class ProjectWindow
                 items.Add(Page("My rate lists", "my-rates"));
                 items.Add(Page("Resource library", "library"));
                 items.Add(Page("IS standards", "is-standards"));
-                var rateCard = Group("RateCard");
+                var rateCard = Group("Rate card");
                 foreach (var (title, category) in new[] { ("Materials", "Materials"), ("Work items", "Works"), ("Notes", "Notes"),
                     ("Labour", "Labour"), ("Hire charges", "Hire charges") })
                     rateCard.MenuItems.Add(Page(title, $"rates:{category}"));

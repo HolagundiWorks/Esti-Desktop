@@ -20,7 +20,7 @@ public sealed partial class ProjectWindow
         var path = projectPath;
         var owner = project;
         var tenders = workbook.ReadTenders(path, owner.Id);
-        var page = Show("tenders", "Tender and bids", ProjectBreadcrumbs());
+        var page = Show("tenders", "Tenders and bids", ProjectBreadcrumbs());
 
         var approved = workbook.ListEstimates(path, owner.Id)
             .SelectMany(estimate => workbook.ReadApprovals(path, owner.Id, estimate.Id))

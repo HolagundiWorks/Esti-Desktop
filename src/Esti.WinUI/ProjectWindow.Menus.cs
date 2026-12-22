@@ -37,13 +37,14 @@ public sealed partial class ProjectWindow
         {
             case "Company":
                 foreach (var (title, section) in new[] { ("Dashboard", "home"), ("Projects", "projects"), ("Tenders", "company-tenders"),
-                    ("Documents", "company-documents") }) items.Add(Page(title, section));
+                    ("Transmittals", "company-documents") }) items.Add(Page(title, section));
                 Separator();
                 items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
                 items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
                 items.Add(Command("Open project read-only…", null, () => OpenReadOnly(this, new RoutedEventArgs())));
                 Separator();
-                foreach (var title in new[] { "Company settings", "Clients", "Contractors" }) items.Add(Page(title, title));
+                items.Add(Page("Company profile", "Company settings"));
+                foreach (var title in new[] { "Clients", "Contractors" }) items.Add(Page(title, title));
                 Separator();
                 items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
                 items.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
@@ -59,10 +60,10 @@ public sealed partial class ProjectWindow
                 Separator();
                 foreach (var (title, section) in new[]
                 {
-                    ("Overview", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
+                    ("Project dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"),
                     ("Building and levels", "levels"), ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
                     ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
-                    ("Estimates", "estimates"), ("Tender and bids", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
+                    ("Estimates", "estimates"), ("Tenders and bids", "tenders"), ("Agreement schedule", "agreement"), ("RA bills", "billing"), ("Transmittals", "transmittals")
                 })
                 {
                     if (section is "levels" or "estimates" or "tenders") Separator();
@@ -76,7 +77,7 @@ public sealed partial class ProjectWindow
                 items.Add(Page("Resource library", "library"));
                 items.Add(Page("IS standards", "is-standards"));
                 Separator();
-                var rateCard = Group("RateCard");
+                var rateCard = Group("Rate card");
                 foreach (var (title, category) in new[] { ("Materials", "Materials"), ("Work items", "Works"), ("Notes", "Notes"),
                     ("Labour", "Labour"), ("Hire charges", "Hire charges") })
                     rateCard.MenuItems.Add(Page(title, $"rates:{category}"));
@@ -102,16 +103,16 @@ public sealed partial class ProjectWindow
     private static readonly Dictionary<string, string> MenuIcons = new()
     {
         ["New project"] = "document--add", ["Open project…"] = "folder--open", ["Open project read-only…"] = "view",
-        ["Open tender…"] = "document", ["Add existing project…"] = "folder--open", ["Open company…"] = "enterprise", ["New company…"] = "document--add", ["Projects"] = "list", ["Tenders"] = "partnership", ["Documents"] = "document", ["Overview"] = "dashboard", ["Save"] = "save", ["Duplicate project…"] = "copy", ["Close project"] = "close",
+        ["Open tender…"] = "document", ["Add existing project…"] = "folder--open", ["Open company…"] = "enterprise", ["New company…"] = "document--add", ["Projects"] = "list", ["Tenders"] = "partnership",  ["Project dashboard"] = "dashboard", ["Save"] = "save", ["Duplicate project…"] = "copy", ["Close project"] = "close",
         ["Projects list"] = "list", ["Settings"] = "settings", ["Exit"] = "logout",
         ["Dashboard"] = "dashboard", ["Project details"] = "information", ["Project zoning"] = "map",
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
-        ["Tender and bids"] = "partnership", ["Tender and bid"] = "partnership",  ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Transmittals"] = "document", ["Contract and rates"] = "license",
-        ["Company settings"] = "enterprise", ["Company profile"] = "enterprise", 
+        ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Transmittals"] = "document", ["Contract and rates"] = "license",
+        ["Company profile"] = "enterprise", 
         ["My rate lists"] = "money", ["ESTI-Builder guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
-        ["IS standards"] = "book", ["RateCard"] = "money",
+        ["IS standards"] = "book", ["Rate card"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
         ["More help topics"] = "information", ["Support and about"] = "information"
     };

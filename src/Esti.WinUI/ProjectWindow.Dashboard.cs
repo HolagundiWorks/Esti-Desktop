@@ -19,9 +19,9 @@ public sealed partial class ProjectWindow
         var billAmounts = finalBills.Select(bill => Sum(bill.Lines, line => line.ThisAmount)).ToArray();
         decimal? certified = billAmounts.All(amount => amount.HasValue) ? billAmounts.Sum() : null;
 
-        var page = Show("dashboard", "Overview", ProjectBreadcrumbs());
+        var page = Show("dashboard", "Project dashboard", ProjectBreadcrumbs());
         page.Children.Add(Label(saved.Project.Details.Name));
-        if (readOnly) page.Children.Add(Label("Read-only workbook"));
+        if (readOnly) page.Children.Add(Label("Read-only project"));
 
         page.Children.Add(WorkflowPanel(ProjectWorkflow.Stages(new WorkflowFacts(saved.Project.Details, saved.Estimates.Count,
             agreements.Count(agreement => agreement.FrozenVersions().Any()), finalBills.Length))));
