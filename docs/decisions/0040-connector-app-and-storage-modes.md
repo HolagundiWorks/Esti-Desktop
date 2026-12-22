@@ -17,7 +17,7 @@ managed in one place, on the office's own computers, with no cloud service.
 - ESTI and ESTI-Builder connect with the PC name or IP address, port and their user credentials, over encrypted traffic.
 - One person edits a project at a time; others open it read-only. A project can be taken out to work away from the office.
 - The service backs up daily to a second drive.
-- The company profile and users are changed only in Esti Admin. ESTI works without it, but those cannot be entered there.
+- The company profile, users, clients and contractors are changed only in Esti Admin; contractor rate lists stay in ESTI. ESTI works without it, but those cannot be entered there.
 - Supabase and every other cloud service are dropped.
 
 ### Signed files between companies

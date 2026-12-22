@@ -8,7 +8,7 @@ Its data is kept apart from ESTI's, in `%LOCALAPPDATA%\ESTI-Builder`.
 ## Set up
 
 1. **Company profile** in Esti Admin (use **Manage the ESTI-Builder company**) — enter your firm's name, address, GSTIN, PAN, registration class and validity, logo and engineers.
-2. **Company > Clients** — add the engineers' offices and clients you bid to.
+2. **Clients** in Esti Admin — add the engineers' offices and clients you bid to.
 3. **Rates > My rate lists** — import a CSV or enter your rates, then publish version 1. **Blank template…** writes a CSV of the
    schedule of rates for you to fill in. Publishing again adds a version; earlier versions are kept.
 

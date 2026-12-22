@@ -69,6 +69,9 @@ public sealed partial class ProjectWindow
         items.Add(Page("Company profile", CompanySection));
         items.Add(Page("Users and sign-in", "users"));
         items.Add(new NavigationViewItemSeparator());
+        items.Add(Page("Clients", "Clients"));
+        items.Add(Page("Contractors", "Contractors"));
+        items.Add(new NavigationViewItemSeparator());
         items.Add(Command("Open company…", null, async () => await Run(() => SwitchCompany(create: false))));
         items.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
         items.Add(Command("Lock", null, async () => await Run(Lock)));

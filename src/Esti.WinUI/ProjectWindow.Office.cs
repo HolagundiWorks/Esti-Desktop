@@ -82,14 +82,17 @@ public sealed partial class ProjectWindow
             if (list.SelectedItem is OfficeContact contact) EditOffice(section, profile, contact);
             return Task.CompletedTask;
         });
-        page.Children.Add(new ActionRow { HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Right, Children = { Action($"New {singular}", () =>
-        {
-            EditOffice(section, profile, null);
-            return Task.CompletedTask;
-        }, true) } });
+        // Clients and contractors are registered in Esti Admin; the other apps show them.
+        if (IsAdmin)
+            page.Children.Add(new ActionRow { HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Right, Children = { Action($"New {singular}", () =>
+            {
+                EditOffice(section, profile, null);
+                return Task.CompletedTask;
+            }, true) } });
         if (entries.Length == 0)
         {
-            page.Children.Add(EmptyState("user", $"No {section.ToLowerInvariant()} yet. Select New {singular} to add one."));
+            page.Children.Add(EmptyState("user", IsAdmin ? $"No {section.ToLowerInvariant()} yet. Select New {singular} to add one."
+                : $"No {section.ToLowerInvariant()} yet. Add them in Esti Admin."));
             return;
         }
         var directory = WorkspaceSection($"{section} directory");
@@ -104,9 +107,10 @@ public sealed partial class ProjectWindow
             edit.IsEnabled = list.SelectedItem is OfficeContact;
             if (list.SelectedItem is OfficeContact contact)
             {
-                summary.Children.Add(edit);
+                if (IsAdmin) summary.Children.Add(edit);
                 if (!string.IsNullOrWhiteSpace(contact.Number)) summary.Children.Add(SummaryRow("Record number", contact.Number));
-                if (kind == OfficeKind.Contractor) summary.Children.Add(ContractorRateSection(contact));
+                // Contractor rates belong to estimating, not to registration.
+                if (kind == OfficeKind.Contractor && !IsAdmin) summary.Children.Add(ContractorRateSection(contact));
                 ShowContactSummary(summary, contact, kind);
             }
             else summary.Children.Add(Label($"Select a {singular} to see details."));
