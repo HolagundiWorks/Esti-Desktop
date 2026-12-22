@@ -84,7 +84,7 @@ public sealed partial class ProjectWindow
         var list = new ListView { ItemsSource = entries, MaxHeight = 420, SelectedIndex = 0 };
         AutomationProperties.SetName(list, "Bid register");
         AsTable(list, Column<BidRegisterEntry>("Our code", 1.5, item => item.OwnCode),
-            Column<BidRegisterEntry>("Project code", 1.4, item => item.ProjectCode),
+            Column<BidRegisterEntry>("Project code", 1.8, item => item.ProjectCode),
             Column<BidRegisterEntry>("Version", 1.1, item => item.BidVersion == 0 ? "" : $"V{item.BidVersion}"),
             Column<BidRegisterEntry>("Project", 2.5, item => item.Project),
             Column<BidRegisterEntry>("Issued by", 2, item => item.IssuedBy), Column<BidRegisterEntry>("Due", 1.6, item => item.DueDate),
@@ -178,7 +178,7 @@ public sealed partial class ProjectWindow
                 items.Add(new NavigationViewItemSeparator());
                 foreach (var (title, section) in new[]
                 {
-                    ("Dashboard", "dashboard"), ("Project details", "details"), ("Building and levels", "levels"),
+                    ("Dashboard", "dashboard"), ("Project details", "details"), ("Project zoning", "project-zoning"), ("Building and levels", "levels"),
                     ("Scope of work", "elements"), ("Level specifications", "level-specifications"), ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
                     ("Estimates", "estimates"), ("Contract and rates", "agreement"), ("RA bills", "billing"),
                     ("Transmittals", "transmittals")

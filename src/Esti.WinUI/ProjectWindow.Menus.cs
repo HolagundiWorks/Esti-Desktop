@@ -83,7 +83,7 @@ public sealed partial class ProjectWindow
                 items.Add(rateCard);
                 break;
             case "Help":
-                items.Add(Topic("How to use ESTI (quick start)", "Quick start", "F1"));
+                items.Add(Topic("Quick start", "Quick start", "F1"));
                 items.Add(Topic("User manual", "User manual"));
                 items.Add(Topic("Keyboard shortcuts", "Keyboard shortcuts"));
                 Separator();
@@ -111,7 +111,7 @@ public sealed partial class ProjectWindow
         ["My rate lists"] = "money", ["ESTI-Builder guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["RateCard"] = "money",
-        ["How to use ESTI (quick start)"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
+        ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
         ["More help topics"] = "information", ["Support and about"] = "information"
     };
 

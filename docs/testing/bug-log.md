@@ -13,6 +13,10 @@ loses data, **S2** gives a wrong result or blocks a task, **S3** is cosmetic or 
 | B-006 | S2 | ESTI-Builder missing a page | Fixed |
 | B-007 | S1 | Damaged bid register stops ESTI-Builder starting | Fixed |
 | B-008 | S3 | Suggested file names Windows rejects | Fixed |
+| B-009 | S3 | Help shows Markdown symbols | Fixed |
+| B-010 | S3 | Help menu item cut off | Fixed |
+| B-011 | S3 | ESTI-Builder About says ESTI | Fixed |
+| B-012 | S3 | ESTI-Builder missing Project zoning in its menu | Fixed |
 
 ## B-001 · Crash when a popup closes (S1)
 
@@ -66,3 +70,10 @@ parser message. A damaged file is never overwritten. **Checked** on screen and b
 ## B-008 · Suggested export names could be rejected by Windows (S3)
 
 A project code or name holding `/ \ : * ? " < > |` went into the suggested file name. Those characters become `-`.
+
+## B-009 to B-012 · Found by walking every screen (S3)
+
+Help topics showed headings, bold marks and link addresses as typed; they are now plain text. The first help menu item was
+cut off and is now **Quick start**. ESTI-Builder's About heading uses its own name. Its dashboard links to Project zoning,
+which is now in its Projects menu. **Checked** by opening every screen of both apps with the demo data (52 screens, no
+crash and no error in the log).

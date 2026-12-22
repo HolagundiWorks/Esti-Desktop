@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -30,7 +31,7 @@ public sealed partial class ProjectWindow
         var logo = new Image { Height = 56, HorizontalAlignment = HorizontalAlignment.Left,
             Style = (Style)CarbonDesktop.Resources["WorkspaceBrandImage"] };
         page.Children.Add(logo);
-        page.Children.Add(SectionHeading("About ESTI"));
+        page.Children.Add(SectionHeading($"About {ProductName}"));
         page.Children.Add(Label($"Developed by {ToolWindows.DeveloperName}"));
         page.Children.Add(Label(ToolWindows.DeveloperEmail));
         page.Children.Add(Actions(Action("Developer GitHub", () => Launch(ToolWindows.DeveloperGitHub)),
@@ -57,12 +58,25 @@ public sealed partial class ProjectWindow
         {
             var file = HelpTopics.FirstOrDefault(topic => topic.Title == picker.SelectedItem as string).File;
             if (file is null) { contents.Text = ""; return; }
-            try { contents.Text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Help", file)); }
+            try
+            {
+                var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Help", file));
+                contents.Text = file.EndsWith(".md", StringComparison.Ordinal) ? ReadableText(text) : text;
+            }
             catch (IOException) { contents.Text = "This topic is missing from the installation. Repair the app to restore offline help."; }
             catch (UnauthorizedAccessException) { contents.Text = "Windows denied access to this help file."; }
         }
         picker.SelectionChanged += (_, _) => Display();
         Display();
+    }
+
+    /// <summary>Help topics are Markdown files; the reader is a text box, so the markup characters are taken out.</summary>
+    private static string ReadableText(string markdown)
+    {
+        var text = Regex.Replace(markdown, @"\[([^\]]+)\]\([^)]*\)", "$1");
+        text = Regex.Replace(text, @"^#{1,6}[ \t]+", "", RegexOptions.Multiline);
+        text = Regex.Replace(text, @"^[ \t]*\|?[ \t]*:?-{3,}[-| :\t]*\r?\n", "", RegexOptions.Multiline);
+        return text.Replace("**", "").Replace("`", "");
     }
 
     private async void OpenContextHelp(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
