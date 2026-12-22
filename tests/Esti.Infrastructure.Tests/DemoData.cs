@@ -231,7 +231,7 @@ internal static class DemoData
             }).Append(new BidLine(new DraftItem($"added-{contractor.Number}", "Added by bidder", "", "Temporary site fencing",
                 "length", null, null, [new("1", "Boundary", false, "1", "120", "", "", "", "Added")]), "m", 450m,
                 "Needed for safety.", "", false, new Dictionary<string, string>())).ToArray();
-            var bid = (blank with { Bidder = contractor.Name, Remarks = LongText, SubmittedAt = DateTimeOffset.UtcNow, Lines = lines })
+            var bid = (blank with { Bidder = contractor.Name, Remarks = LongText, SubmittedAt = DateTimeOffset.UtcNow, Version = 1, Lines = lines })
                 .Validated(package);
             var file = Path.Combine(folder, $"Demo bid {contractor.Number}.estibid");
             TenderFiles.WriteBid(file, package, bid);

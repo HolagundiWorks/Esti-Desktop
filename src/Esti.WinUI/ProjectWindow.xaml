@@ -42,9 +42,9 @@
                 </StackPanel>
             </NavigationView.PaneHeader>
             <NavigationView.PaneFooter>
-                <Border Padding="16,12">
+                <Border Padding="16,8">
                     <Grid>
-                        <Image x:Name="BrandImage" Source="{ThemeResource EstiBrandImage}" Height="48" HorizontalAlignment="Left"
+                        <Image x:Name="BrandImage" Source="{ThemeResource EstiBrandImage}" Height="28" HorizontalAlignment="Left"
                                AutomationProperties.Name="ESTI" />
                         <TextBlock x:Name="BrandLabel" Text="ESTI" FontWeight="SemiBold" Visibility="Collapsed"
                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}" />

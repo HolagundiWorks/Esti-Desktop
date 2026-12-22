@@ -96,7 +96,7 @@ public sealed partial class ProjectWindow
             }
             workbook.SaveTender(path, owner.Id, tender with { Bids = [.. tender.Bids.Where(item => item != existing), bid] });
             ShowTenders(id);
-            ReportStatus($"Bid version {bid.Version} from {bid.Bidder} imported.");
+            ReportStatus(bid.Version > 0 ? $"Bid version {bid.Version} from {bid.Bidder} imported." : $"Bid from {bid.Bidder} imported.");
         }));
         page.Children.Add(Actions([.. files]));
         if (tender.Bids.Count == 0)
@@ -106,7 +106,7 @@ public sealed partial class ProjectWindow
         }
 
         page.Children.Add(SectionHeading("Ranking"));
-        page.Children.Add(Label(string.Join(" · ", tender.Bids.Select(item => $"{item.Bidder} V{item.Version}")
+        page.Children.Add(Label(string.Join(" · ", tender.Bids.Select(item => item.Version > 0 ? $"{item.Bidder} V{item.Version}" : item.Bidder)
             .Prepend(DocumentReference.For(tender.Package.ProjectCode, "TDR", $"R{tender.Package.Revision}")))));
         var standings = TenderEvaluation.Rank(tender);
         static string Two(decimal value) => MeasurementBook.Money(value);

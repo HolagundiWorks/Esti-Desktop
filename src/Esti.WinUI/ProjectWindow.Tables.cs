@@ -158,7 +158,8 @@ public sealed partial class ProjectWindow
             if (strong) text.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
             var cell = new Border
             {
-                Child = text, Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["RateTableCell"]
+                // A figure too long for its column is drawn smaller rather than cut off or broken.
+                Child = column.Numeric ? new Viewbox { Child = text, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Right } : text, Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["RateTableCell"]
             };
             Grid.SetColumn(cell, grid.ColumnDefinitions.Count);
             grid.ColumnDefinitions.Add(new() { Width = new GridLength(column.Weight, GridUnitType.Star), MinWidth = column.Numeric ? 96 : 0 });

@@ -6,6 +6,11 @@ loses data, **S2** gives a wrong result or blocks a task, **S3** is cosmetic or 
 | ID | Severity | Summary | Status |
 | --- | --- | --- | --- |
 | B-001 | S1 | ESTI closes without a message after a popup with controls in it | Fixed |
+| B-002 | S3 | Large amounts break or are cut off | Fixed |
+| B-003 | S3 | Bidder column crushed in the ranking | Fixed |
+| B-004 | S3 | Unversioned bids shown as V0 | Fixed |
+| B-005 | S3 | Last side-panel item hidden | Fixed |
+| B-006 | S2 | ESTI-Builder missing a page | Fixed |
 
 ## B-001 · Crash when a popup closes (S1)
 
@@ -22,3 +27,29 @@ parents. The process ended when such a popup closed. Every popup with a control 
 
 **Checked.** Before: the second export crashed every time. After: six exports in a row, and repeated progress and plain
 popups, with no crash. There is no automated test, because it needs a running window.
+## B-002 · Large amounts break or are cut off (S3)
+
+**Reproduce.** Open the demo project, **Tenders** (ranking), or price the demo tender in ESTI-Builder and open the **Bid
+register**. **Cause.** Fixed column widths. **Fix.** Ranking and review columns widen to their longest figure; a figure too
+long for a list column is drawn smaller. **Checked** on both screens.
+
+## B-003 · Bidder column crushed in the tender ranking (S3)
+
+Showed as two or three letters per line once other columns widened. The column now keeps at least 240 px. **Checked**
+with the demo project.
+
+## B-004 · Bids without a version shown as "V0" (S3)
+
+Bid files made before versions existed now show the bidder name only, on screen, in the status line and in the report.
+
+## B-005 · Last side-panel item hidden behind the logo (S3)
+
+**Transmittals** was off screen at the default window size. The logo at the foot of the panel is smaller. **Checked.**
+
+## B-006 · ESTI-Builder had no Level specifications page (S2)
+
+The page was missing from its Projects menu. Added.
+
+## Known limitations
+
+- A version of ESTI older than transmittals drops them if it saves project details ([ADR 0030](../decisions/0030-esti-builder-and-transmittals.md)).

@@ -116,7 +116,7 @@ public static partial class ProjectReports
         return new ReportDocument("Tender comparison", package.EstimateName,
             [("Project code", package.ProjectCode), ("Document", DocumentReference.For(package.ProjectCode, "TDR", $"R{package.Revision}")),
                 ("Project", package.ProjectName), ("Estimate revision", package.Revision.ToString(CultureInfo.InvariantCulture)),
-                ("Bid versions", string.Join(" · ", bids.Select(bid => $"{bid.Bidder} V{bid.Version}"))),
+                ("Bid versions", string.Join(" · ", bids.Select(bid => bid.Version > 0 ? $"{bid.Bidder} V{bid.Version}" : bid.Bidder))),
                 ("Bids received", bids.Length.ToString(CultureInfo.InvariantCulture)),
                 ("Scoring", $"Price {tender.Scoring.PriceWeight:0.##}" + string.Concat(tender.Scoring.Criteria.Select(item => $" · {item.Name} {item.Weight:0.##}")))],
             tables);

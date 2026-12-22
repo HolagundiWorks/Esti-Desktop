@@ -98,18 +98,22 @@ public sealed partial class ProjectWindow
     private static ScrollViewer ReviewTable(string[] headers, IEnumerable<string[]> rows, string name)
     {
         var table = new StackPanel();
+        var body = rows.ToArray();
+        // Fixed columns widen to their longest figure, so a large amount never breaks in the middle.
+        var widths = Enumerable.Range(0, headers.Length).Select(column =>
+            Math.Max(130, body.Select(cells => cells[column].Length).DefaultIfEmpty(0).Max() * 9 + 32)).ToArray();
         void Add(string[] cells, bool header)
         {
             var row = new Grid();
             for (var column = 0; column < headers.Length; column++)
-                row.ColumnDefinitions.Add(new() { Width = column == 1 ? new GridLength(1, GridUnitType.Star) : new GridLength(130) });
+                row.ColumnDefinitions.Add(new() { Width = column == 1 ? new GridLength(1, GridUnitType.Star) : new GridLength(widths[column]), MinWidth = column == 1 ? 240 : 0 });
             for (var column = 0; column < cells.Length; column++)
                 row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(cells[column], header), column, header: header));
             table.Children.Add(row);
         }
         Add(headers, true);
-        foreach (var cells in rows) Add(cells, false);
-        var scroller = Wide(table, 820);
+        foreach (var cells in body) Add(cells, false);
+        var scroller = Wide(table, Math.Max(820, widths.Where((_, column) => column != 1).Sum() + 240));
         AutomationProperties.SetName(scroller, name);
         return scroller;
     }

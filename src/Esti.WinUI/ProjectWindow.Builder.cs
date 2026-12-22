@@ -78,8 +78,8 @@ public sealed partial class ProjectWindow
             Column<BidRegisterEntry>("Project code", 1.4, item => item.ProjectCode),
             Column<BidRegisterEntry>("Version", 1.1, item => item.BidVersion == 0 ? "" : $"V{item.BidVersion}"),
             Column<BidRegisterEntry>("Project", 2.5, item => item.Project),
-            Column<BidRegisterEntry>("Issued by", 2, item => item.IssuedBy), Column<BidRegisterEntry>("Due", 1, item => item.DueDate),
-            Column<BidRegisterEntry>("Status", 1, item => item.Status),
+            Column<BidRegisterEntry>("Issued by", 2, item => item.IssuedBy), Column<BidRegisterEntry>("Due", 1.6, item => item.DueDate),
+            Column<BidRegisterEntry>("Status", 1.3, item => item.Status),
             Column<BidRegisterEntry>("Amount (₹)", 2, item => item.Amount == 0 ? "" : MeasurementBook.Money(item.Amount), true));
         page.Children.Add(list);
         var selected = WorkspaceSection("Selected tender");
@@ -170,7 +170,7 @@ public sealed partial class ProjectWindow
                 foreach (var (title, section) in new[]
                 {
                     ("Dashboard", "dashboard"), ("Project details", "details"), ("Building and levels", "levels"),
-                    ("Scope of work", "elements"), ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
+                    ("Scope of work", "elements"), ("Level specifications", "level-specifications"), ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"),
                     ("Estimates", "estimates"), ("Contract and rates", "agreement"), ("RA bills", "billing"),
                     ("Transmittals", "transmittals")
                 })

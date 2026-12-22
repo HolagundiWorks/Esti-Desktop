@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed a crash when a popup closed, including the progress popup of a slow export.
+- Fixed cut-off large amounts, a crushed bidder column and a hidden side-panel item.
 - ESTI and ESTI-Builder share the project code; ESTI-Builder adds your own code. Tenders, bids, bills, agreements, estimates and transmittals carry the code and a version.
 - ESTI-Builder, a contractor's edition: company profile, bid register, own versioned rate lists with **Apply my rates** on a tender, and projects with estimates, contract and agreed rates, and RA bills.
 - Transmittal register in both editions, kept in the project, with a PDF or Excel covering note.
