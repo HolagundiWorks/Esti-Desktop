@@ -10,6 +10,7 @@
 - Reinforcement: a bar mark can take approved spacing zones (length@spacing) and derive or check its bars per member. The counting rule is proposed as decision D-12.
 - Reinforcement: **IS detailing rules** (bar mass, development and lap lengths, bends, hooks and closed stirrup cutting length) with **Use as stirrup bar mark**, and **Reference → IS standards**, a list of BIS standards for material specifications. Both are proposals pending decision D-13.
 - Projects can adopt standards from **Reference → IS standards**; they print on estimate report covers. The bar editor can fill the unit mass from IS 1786 and add an IS lap allowance on request.
+- Esti CAD Kit takeoff: **Floor** measures slab concrete, soffit and edge formwork and optional finishes from a floor outline and its cut-outs (proposed rule D-15).
 - Room finishes can carry further layers over the same area, and wall finishes can measure opening reveals (proposed rule D-14).
 - Measurement book: Undo discards unsaved table edits and Redo brings them back; saves from the row editor, assembly editor and rate analysis join the undo history.
 - Agreement schedule: add the SOR works of an approved estimate also when the project uses selected specifications, and compare the approved estimate with the agreed rates, with unmatched and unpriced items listed before billing.

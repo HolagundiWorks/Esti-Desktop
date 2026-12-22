@@ -69,6 +69,44 @@ namespace HCW.Logic.Tests
             Assert.Contains("\"Ceiling finish\",\"PAINT\",\"m2\",\"12.5\"", rows[6]);
         }
 
+        private static P2[] Box(double x, double y, double w, double h) =>
+            new[] { new P2(x, y), new P2(x + w, y), new P2(x + w, y + h), new P2(x, y + h) };
+
+        [Fact]
+        public void FloorOutlineTakesCutOutsFromTheAreaAndAddsTheirEdges()
+        {
+            var measured = EstiTakeoff.FloorOutline(Box(0, 0, 10, 8), new[] { Box(1, 1, 3, 2), Box(6, 4, 1, 1) });
+            Assert.Equal(73, measured.Area, 6);
+            Assert.Equal(50, measured.Edge, 6);
+            Assert.Equal(7, measured.CutArea, 6);
+            var outline = Box(0, 0, 10, 8);
+            foreach (var bad in new[]
+            {
+                new[] { Box(9, 1, 3, 2) },          // crosses the outline
+                new[] { Box(0, 1, 2, 2) },          // touches the outline
+                new[] { Box(20, 20, 1, 1) },        // outside
+                new[] { Box(1, 1, 3, 3), Box(2, 2, 1, 1) },   // nested
+                new[] { Box(1, 1, 3, 3), Box(3, 2, 3, 1) }    // overlapping
+            })
+                Assert.Throws<ArgumentException>(() => EstiTakeoff.FloorOutline(outline, bad));
+        }
+
+        [Fact]
+        public void FloorOutlineExportsConcreteFormworkAndOnlyTheNamedFinishes()
+        {
+            var floor = new TakeoffEntry { Floor = "B1", Mark = "B1-FO-M25-001", Kind = "FO", Type = "M25",
+                Length = 73, Width = 50, Height = .15m, Offset = 7, Sill = 2, Source = "1A+1B", Geometry = "g", Note = "TILE/-" };
+            var rows = EstiTakeoff.Rows(new[] { floor }, Guid.Empty).ToArray();
+            Assert.Equal(4, rows.Length);
+            Assert.Contains("\"B1-FO-M25-001-CON\",\"B1\",\"Concrete\",\"M25\",\"m3\",\"10.95\"", rows[0]);
+            Assert.Contains("\"Soffit formwork\",\"M25\",\"m2\",\"73\"", rows[1]);
+            Assert.Contains("\"Edge formwork\",\"M25\",\"m2\",\"7.5\"", rows[2]);
+            Assert.Contains("\"Floor finish\",\"TILE\",\"m2\",\"73\"", rows[3]);
+            Assert.DoesNotContain(rows, row => row.Contains("Ceiling finish"));
+            Assert.True(EstiTakeoff.IsRcc(floor));
+            floor.Retired = true;
+            Assert.Empty(EstiTakeoff.Rows(new[] { floor }, Guid.Empty));
+        }
         [Fact]
         public void RecordRoundTripsDecimalDimensionsAndGeometryIndependentlyOfLocale()
         {

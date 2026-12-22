@@ -57,7 +57,79 @@ namespace HCW.AutoCAD.Plugin.Logic
         }
 
         public static bool IsWall(TakeoffEntry entry) => entry.Kind == "WF" || entry.Kind == "WH";
-        public static bool IsRcc(TakeoffEntry entry) => entry.Kind == "BM" || entry.Kind == "CL" || entry.Kind == "FT" || entry.Kind == "SL";
+        public static bool IsRcc(TakeoffEntry entry) => entry.Kind == "BM" || entry.Kind == "CL" || entry.Kind == "FT" || entry.Kind == "SL" || entry.Kind == "FO";
+
+        /// <summary>
+        /// Net plan area, total edge length and cut-out area of a floor (slab) outline and its cut-outs, in the units of the points.
+        /// Cut-outs must lie wholly inside the outline without touching it or each other.
+        /// </summary>
+        public static (double Area, double Edge, double CutArea) FloorOutline(IReadOnlyList<P2> outline, IReadOnlyList<IReadOnlyList<P2>> cutouts)
+        {
+            const string Simple = "Use simple closed outlines with straight sides.";
+            if (!SimpleOutline(outline)) throw new ArgumentException(Simple);
+            double edge = Perimeter(outline), cut = 0;
+            for (int i = 0; i < cutouts.Count; i++)
+            {
+                var hole = cutouts[i];
+                if (!SimpleOutline(hole)) throw new ArgumentException(Simple);
+                if (Touches(outline, hole) || !Inside(outline, hole[0]))
+                    throw new ArgumentException("Each cut-out must lie inside the floor outline without touching it.");
+                for (int j = 0; j < i; j++)
+                    if (Touches(cutouts[j], hole) || Inside(cutouts[j], hole[0]) || Inside(hole, cutouts[j][0]))
+                        throw new ArgumentException("Cut-outs must not overlap, touch or contain one another.");
+                edge += Perimeter(hole);
+                cut += PlanArea(hole);
+            }
+            double area = PlanArea(outline) - cut;
+            if (area <= 0) throw new ArgumentException("The floor outline must have a positive net area.");
+            return (area, edge, cut);
+        }
+
+        private static double Perimeter(IReadOnlyList<P2> points) =>
+            Enumerable.Range(0, points.Count).Sum(i => (points[(i + 1) % points.Count] - points[i]).Length);
+
+        private static double PlanArea(IReadOnlyList<P2> points) =>
+            Math.Abs(Enumerable.Range(0, points.Count).Sum(i => P2.Cross(points[i] - points[0], points[(i + 1) % points.Count] - points[0]))) / 2;
+
+        private static bool Inside(IReadOnlyList<P2> polygon, P2 p)
+        {
+            bool inside = false;
+            for (int i = 0, j = polygon.Count - 1; i < polygon.Count; j = i++)
+            {
+                var a = polygon[i];
+                var b = polygon[j];
+                if (a.Y > p.Y != b.Y > p.Y && p.X < (b.X - a.X) * (p.Y - a.Y) / (b.Y - a.Y) + a.X) inside = !inside;
+            }
+            return inside;
+        }
+
+        // True when any side of one polygon crosses or touches a side of the other.
+        private static bool Touches(IReadOnlyList<P2> first, IReadOnlyList<P2> second)
+        {
+            const double tolerance = 1e-8;
+            double Side(P2 start, P2 end, P2 p) => P2.Cross(end - start, p - start) / (end - start).Length;
+            bool SameSide(double x, double y) => (x > tolerance && y > tolerance) || (x < -tolerance && y < -tolerance);
+            for (int i = 0; i < first.Count; i++)
+                for (int j = 0; j < second.Count; j++)
+                {
+                    P2 a = first[i], b = first[(i + 1) % first.Count], c = second[j], d = second[(j + 1) % second.Count];
+                    if (Math.Max(a.X, b.X) + tolerance < Math.Min(c.X, d.X) || Math.Max(c.X, d.X) + tolerance < Math.Min(a.X, b.X)
+                        || Math.Max(a.Y, b.Y) + tolerance < Math.Min(c.Y, d.Y) || Math.Max(c.Y, d.Y) + tolerance < Math.Min(a.Y, b.Y)) continue;
+                    if (!SameSide(Side(a, b, c), Side(a, b, d)) && !SameSide(Side(c, d, a), Side(c, d, b))) return true;
+                }
+            return false;
+        }
+
+        // Every measurement a floor outline gives. Length is the net area, Width the edge length, Height the slab thickness.
+        private static IEnumerable<(string Suffix, string Work, string Type, string Unit, decimal Quantity, string Basis)> FloorMeasures(TakeoffEntry x)
+        {
+            yield return ("CON", "Concrete", x.Type, "m3", x.Length * x.Height, "Net slab area x thickness; review beam, column and wall deductions");
+            yield return ("SOF", "Soffit formwork", x.Type, "m2", x.Length, "Net slab area; review supported areas");
+            yield return ("EDG", "Edge formwork", x.Type, "m2", x.Width * x.Height, "Outline and cut-out edge length x thickness");
+            var finishes = x.Note.Split('/');
+            if (finishes[0] != "-") yield return ("FL", "Floor finish", finishes[0], "m2", x.Length, "Net floor outline area; do not repeat room finishes");
+            if (finishes[1] != "-") yield return ("CLG", "Ceiling finish", finishes[1], "m2", x.Length, "Net floor outline projection; do not repeat room finishes");
+        }
 
         public static bool SimpleOutline(IReadOnlyList<P2> points)
         {
@@ -115,6 +187,13 @@ namespace HCW.AutoCAD.Plugin.Logic
                 else if (x.Kind == "OP")
                     yield return Output(x, x.Mark, "Opening", x.Type, "nr", 1,
                         "W=" + Number(x.Length) + ";H=" + Number(x.Height) + ";offset=" + Number(x.Offset) + ";sill=" + Number(x.Sill), x.Note);
+                else if (x.Kind == "FO")
+                {
+                    var inputs = "net area m2=" + Number(x.Length) + ";edge m=" + Number(x.Width) + ";thickness m=" + Number(x.Height)
+                        + ";cut-outs=" + Number(x.Sill) + ";cut-out area m2=" + Number(x.Offset);
+                    foreach (var m in FloorMeasures(x))
+                        yield return Output(x, x.Mark + "-" + m.Suffix, m.Work, m.Type, m.Unit, m.Quantity, inputs, m.Basis);
+                }
                 else if (IsRcc(x))
                 {
                     bool area = x.Kind == "FT" || x.Kind == "SL";

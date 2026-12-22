@@ -36,7 +36,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             }
             try
             {
-                string action = Choice("ESTI takeoff", "Grid Wall Beam Column Opening Room Concrete Steel Schedule Export Remove");
+                string action = Choice("ESTI takeoff", "Grid Wall Beam Column Opening Room Floor Concrete Steel Schedule Export Remove");
                 if (action == "Schedule")
                 {
                     using (var tr = Db.TransactionManager.StartTransaction())
@@ -73,6 +73,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                                     case "Wall":
                                     case "Beam": label = Linear(tr, all, entry, action == "Beam"); break;
                                     case "Column": label = Column(tr, all, entry); break;
+                                    case "Floor": label = FloorOutline(tr, all, entry); break;
                                     default: label = PlanArea(tr, all, entry, action == "Room"); break;
                                 }
                                 break;
@@ -367,9 +368,10 @@ namespace HCW.AutoCAD.Plugin.Commands
             return centre;
         }
 
-        private static void CheckReuse(List<TakeoffEntry> all, TakeoffEntry entry, Entity entity)
+        // A room and a floor outline may share one boundary; "shared" names the other kind allowed on it.
+        private static void CheckReuse(List<TakeoffEntry> all, TakeoffEntry entry, Entity entity, string shared = "")
         {
-            if (all.Any(x => !x.Retired && x.Floor == entry.Floor && x.Source == entity.Handle.ToString() && x.Kind != "RB"))
+            if (all.Any(x => !x.Retired && x.Floor == entry.Floor && x.Source.Split('+')[0] == entity.Handle.ToString() && x.Kind != "RB" && x.Kind != shared))
                 throw new ArgumentException("That geometry already has a takeoff mark on this floor.");
         }
 
@@ -393,7 +395,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             var outline = Pick<Polyline>(tr, "Pick the closed " + kind.ToLowerInvariant() + " boundary");
             if (outline == null) return null;
             CheckOutline(outline);
-            CheckReuse(all, entry, outline);
+            CheckReuse(all, entry, outline, room ? "FO" : "");
             string spec = AskText(room ? "Room type code" : "Concrete specification code", 32);
             if (spec == "") return null;
             string type = EstiTakeoff.Code(spec);
@@ -421,6 +423,80 @@ namespace HCW.AutoCAD.Plugin.Commands
             Set(entry, outline, room ? "RM" : kind == "Footing" ? "FT" : "SL", type, area, 0, height);
             entry.Note = notes;
             return tag;
+        }
+
+        private static Point3d? FloorOutline(Transaction tr, List<TakeoffEntry> all, TakeoffEntry entry)
+        {
+            var outline = Pick<Polyline>(tr, "Pick the closed floor (slab) outline");
+            if (outline == null) return null;
+            CheckOutline(outline);
+            CheckReuse(all, entry, outline, "RM");
+            var holes = new List<Polyline>();
+            while (true)
+            {
+                var options = new PromptEntityOptions("\nPick a cut-out (stair, lift or shaft) inside the outline, or press Enter: ") { AllowNone = true };
+                options.SetRejectMessage("\nSelect a Polyline.");
+                options.AddAllowedClass(typeof(Polyline), true);
+                var result = Ed.GetEntity(options);
+                if (result.Status == PromptStatus.None) break;
+                if (result.Status != PromptStatus.OK) return null;
+                var hole = (Polyline)tr.GetObject(result.ObjectId, OpenMode.ForRead);
+                CheckOutline(hole);
+                if (hole.ObjectId == outline.ObjectId || holes.Any(x => x.ObjectId == hole.ObjectId))
+                    throw new ArgumentException("That outline is already picked.");
+                holes.Add(hole);
+                if (holes.Count > 50) throw new ArgumentException("A floor outline may have up to 50 cut-outs.");
+            }
+            var measured = EstiTakeoff.FloorOutline(Points(outline), holes.Select(Points).ToList<IReadOnlyList<P2>>());
+            string spec = AskText("Slab concrete specification code", 32);
+            if (spec == "") return null;
+            var thickness = Number("Slab thickness (mm)");
+            if (!thickness.HasValue) return null;
+            var floor = OptionalCode("Floor finish specification code (Enter if rooms carry it)");
+            if (floor == null) return null;
+            var ceiling = OptionalCode("Ceiling finish specification code (Enter if rooms carry it)");
+            if (ceiling == null) return null;
+            var tag = Point("Place the floor mark");
+            if (!tag.HasValue) return null;
+            var parts = new[] { outline }.Concat(holes).ToList();
+            entry.Kind = "FO"; entry.Type = EstiTakeoff.Code(spec);
+            entry.Length = Math.Round((decimal)measured.Area, 6);
+            entry.Width = Math.Round((decimal)measured.Edge, 6);
+            entry.Height = thickness.Value / 1000;
+            entry.Offset = Math.Round((decimal)measured.CutArea, 6);
+            entry.Sill = holes.Count;
+            entry.Source = string.Join("+", parts.Select(x => x.Handle.ToString()));
+            entry.Geometry = CurrentGeometry(tr, entry.Source);
+            entry.Note = floor + "/" + ceiling;
+            return tag;
+        }
+
+        // Blank input means no finish from this outline; null means the command was cancelled.
+        private static string OptionalCode(string message)
+        {
+            var result = Ed.GetString(new PromptStringOptions("\n" + message + ": ") { AllowSpaces = true });
+            if (result.Status != PromptStatus.OK) return null;
+            return result.StringResult.Trim().Length == 0 ? "-" : EstiTakeoff.Code(result.StringResult);
+        }
+
+        private static List<P2> Points(Polyline outline) => Enumerable.Range(0, outline.NumberOfVertices).Select(i =>
+        {
+            var p = outline.GetPoint3dAt(i);
+            return new P2(p.X / Scale, p.Y / Scale);
+        }).ToList();
+
+        // One record may span several outlines (a floor outline and its cut-outs), joined by '+'.
+        private static string CurrentGeometry(Transaction tr, string source)
+        {
+            var hashes = source.Split('+').Select(handle =>
+            {
+                var entity = Find(tr, handle);
+                return entity == null ? "" : Geometry(entity);
+            }).ToList();
+            if (hashes.Any(x => x.Length == 0)) return "";
+            if (hashes.Count == 1) return hashes[0];
+            using (var sha = SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(string.Join(":", hashes)))).Replace("-", "");
         }
 
         private static Point3d? Steel(Transaction tr, List<TakeoffEntry> all, TakeoffEntry entry)
@@ -471,8 +547,7 @@ namespace HCW.AutoCAD.Plugin.Commands
 
         private static void CheckCurrent(Transaction tr, TakeoffEntry entry)
         {
-            var source = Find(tr, entry.Source);
-            if (source == null || Geometry(source) != entry.Geometry)
+            if (CurrentGeometry(tr, entry.Source) != entry.Geometry)
                 throw new ArgumentException("Geometry changed or was erased for " + entry.Mark + ". Remove and measure it again.");
         }
 

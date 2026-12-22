@@ -25,10 +25,11 @@ Run `ESTITAKEOFF` from the **TakeOff** panel in model space. Set the drawing uni
 | **Column**, **Concrete** | Draw a rectangular column, measure an existing rectangle, or copy its size to a new position. Measure a uniform-depth footing or slab from its closed boundary. |
 | **Opening**, **Schedule** | Pick the span on a numbered wall or enter its offset and width. Choose a standard opening type or enter a custom one. The Openings tab shows width, height, sill and measurement method. |
 | **Room** | Pick a closed outline, then enter the room, floor finish and ceiling finish codes. |
+| **Floor** | Pick a closed floor (slab) outline and any stair, lift or shaft cut-outs inside it, then enter the slab concrete code, thickness and, if rooms do not already carry them, floor and ceiling finish codes. One mark exports slab concrete (m³, net area × thickness), soffit formwork (m², net area), edge formwork (m², outline and cut-out edges × thickness) and the named finishes. A room may share the same boundary. |
 | **Steel** | Record a bar mark against an RCC member. Enter steel grade and diameter, approved count and cut length, specified kg/m and the standard edition and bar schedule revision. |
 | **Export**, **Remove** | Export the saved drawing’s unpriced draft BOQ. Retire measurements before remeasuring changed or erased source geometry. Retire dependent steel or openings before the parent. |
 
-The kit records floor/type instance marks such as `B1-OP-D2-001` in the DWG. The draft BOQ contains full opening deductions for masonry, gross concrete volumes, floor and ceiling plan areas and steel weights from the entered bar schedule. Project rule packs and native ESTI workbook import are follow-up work.
+The kit records floor/type instance marks such as `B1-OP-D2-001` in the DWG. The draft BOQ contains full opening deductions for masonry, gross concrete volumes, floor and ceiling plan areas, floor outline measurements and steel weights from the entered bar schedule. Project rule packs and native ESTI workbook import are follow-up work.
 
 The plug-in dialogs use native WinForms with shared Carbon Gray 10, Gray 100 and Blue for the form surfaces and schedule selection. New dialogs read Windows app appearance. Windows High Contrast keeps the system colors. The host owns the ribbon, native controls and dialog font. Refresh the checked-in palette with `build/Sync-CarbonTheme.ps1 -Tokens <path-to-aorms.tokens.json>` from AORMS-UI revision eb82b5e48f6f59b8cac20d728ad3708b3d7d140f.
 
