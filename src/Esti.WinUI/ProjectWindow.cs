@@ -50,13 +50,13 @@ public sealed partial class ProjectWindow : Window
             AutomationProperties.SetName(BrandLabel, ProductName);
         }
         Activated += CheckCadPush;
-        if (IsServer)
+        if (IsService)
         {
-            ShellTitleBar.Title = BrandLabel.Text = "ESTI DB Manager";
+            ShellTitleBar.Title = BrandLabel.Text = IsServer ? "ESTI DB Manager" : "ESTI Connector";
             AutomationProperties.SetName(BrandLabel, BrandLabel.Text);
             ReferenceTool.Visibility = Visibility.Collapsed;
         }
-        Title = IsServer ? "ESTI DB Manager" : IsBuilder ? ProductName : "ESTI · WinUI 3 preview";
+        Title = IsService ? BrandLabel.Text : IsBuilder ? ProductName : "ESTI · WinUI 3 preview";
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
                 DoNotRoundWindow, sizeof(int));
@@ -72,7 +72,7 @@ public sealed partial class ProjectWindow : Window
         history = new SqliteProjectHistory(Path.Combine(data, "preferences.sqlite"));
         recovery = new ProjectRecovery(workbook, Path.Combine(data, "Recovery"));
         AppWindow.Closing += GuardClose;
-        Closed += (_, _) => { sorReference?.Close(); StopSharing(); };
+        Closed += (_, _) => { sorReference?.Close(); StopSharing(); StopAnswering(); };
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
         OpenStartingCompany();
         ShowHome();
@@ -287,6 +287,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "office-server") ShowOfficeServer();
             else if (section == "office-projects") ShowOfficeProjects();
             else if (section == "online") ShowOnline();
+            else if (section == "remote-projects") ShowRemoteProjects();
             else if (section == "home") ShowHome();
             else if (section == "company-tenders") ShowCompanyTenders();
             else if (section == "company-documents") ShowCompanyDocuments();

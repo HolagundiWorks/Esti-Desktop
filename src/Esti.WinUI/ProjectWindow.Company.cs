@@ -81,6 +81,7 @@ public sealed partial class ProjectWindow
         readOnly = false;
         sorReference?.Close();
         StopSharing();
+        StopAnswering();
         officePassword = "";
         onlinePassword = "";
         LoadCompany(folder);

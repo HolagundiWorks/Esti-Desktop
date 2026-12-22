@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = "Installer")][string]$MakeNsis,
     [Parameter(Mandatory = $true, ParameterSetName = "Portable")][switch]$Portable,
     [switch]$WinUIPreview,
-    [ValidateSet('Esti', 'Builder', 'Server', 'Zoning', 'HospetZoning', 'HampiZoning', 'BbmpZoning', 'BelagaviZoning', 'HubballiZoning', 'KarnatakaZoning')][string]$Product = 'Esti',
+    [ValidateSet('Esti', 'Builder', 'Server', 'Connector', 'Zoning', 'HospetZoning', 'HampiZoning', 'BbmpZoning', 'BelagaviZoning', 'HubballiZoning', 'KarnatakaZoning')][string]$Product = 'Esti',
     [Parameter(Mandatory = $true)][string]$Output,
     [string]$Dotnet = "dotnet",
     [ValidatePattern('^\d{1,4}\.\d{1,4}\.\d{1,4}(-[A-Za-z0-9]+(\.[A-Za-z0-9]+)*)?$')][string]$Version,
@@ -74,6 +74,7 @@ if ($companion) {
     $mode = switch ($Product) {
         "Builder" { "builder.mode" }
         "Server" { "server.mode" }
+        "Connector" { "connector.mode" }
         "Zoning" { "zoning.mode" }
         "HospetZoning" { "hospet-zoning.mode" }
         "HampiZoning" { "hampi-zoning.mode" }
@@ -160,6 +161,7 @@ $fileVersion = ($Version -split "-", 2)[0] + ".0"
 $nsisArguments = @("/DPAYLOAD=$publish", "/DSETUP=$setup", "/DFILES=$uninstall", "/DAPPVERSION=$Version", "/DFILEVERSION=$fileVersion")
 if ($Product -eq "Builder") { $nsisArguments += "/DBUILDER=1" }
 elseif ($Product -eq "Server") { $nsisArguments += "/DSERVER=1" }
+elseif ($Product -eq "Connector") { $nsisArguments += "/DCONNECTOR=1" }
 elseif ($Product -eq "HospetZoning") { $nsisArguments += "/DHOSPETZONING=1" }
 elseif ($Product -eq "HampiZoning") { $nsisArguments += "/DHAMPIZONING=1" }
 elseif ($Product -eq "BbmpZoning") { $nsisArguments += "/DBBMPZONING=1" }

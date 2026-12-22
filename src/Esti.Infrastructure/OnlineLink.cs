@@ -31,6 +31,7 @@ public sealed partial class OnlineLink
     private readonly string email;
     private readonly string password;
     private string? token;
+    private DateTime signedIn;
 
     public OnlineLink(HttpClient http, string url, string key, string email, string password)
     {
@@ -58,6 +59,7 @@ public sealed partial class OnlineLink
         using var reply = await Send(request);
         var root = reply.RootElement;
         token = root.GetProperty("access_token").GetString();
+        signedIn = DateTime.UtcNow;
         IsOffice = root.TryGetProperty("user", out var user) && user.TryGetProperty("app_metadata", out var data)
             && data.TryGetProperty("esti_office", out var office) && office.ValueKind == JsonValueKind.True;
     }
@@ -103,6 +105,11 @@ public sealed partial class OnlineLink
 
     private async Task<JsonDocument> Send(HttpRequestMessage request)
     {
+        if (token is not null && DateTime.UtcNow - signedIn > TimeSpan.FromMinutes(45))
+        {
+            token = null;
+            await SignIn();
+        }
         request.Headers.Add("apikey", key);
         if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         try
@@ -190,6 +197,39 @@ public sealed partial class OnlineLink
         drop policy if exists esti_remove on public.esti_exchange;
         create policy esti_remove on public.esti_exchange for delete to authenticated using (
             coalesce(auth.jwt() -> 'app_metadata' ->> 'esti_office', '') = 'true');
+
+        create table if not exists public.esti_remote (
+            id uuid primary key,
+            party text not null,
+            action text not null check (action in ('projects', 'checkout', 'checkin', 'release')),
+            project text not null default '',
+            computer text not null default '',
+            content text not null default '' check (length(content) <= 28000000),
+            status text not null default 'pending' check (status in ('pending', 'working', 'done', 'refused')),
+            message text not null default '',
+            created_at timestamptz not null default now()
+        );
+
+        alter table public.esti_remote enable row level security;
+        revoke all on public.esti_remote from anon, authenticated;
+        grant select, insert, update, delete on public.esti_remote to authenticated;
+
+        drop policy if exists esti_remote_read on public.esti_remote;
+        create policy esti_remote_read on public.esti_remote for select to authenticated using (
+            coalesce(auth.jwt() -> 'app_metadata' ->> 'esti_office', '') = 'true' or party = lower(auth.jwt() ->> 'email'));
+
+        drop policy if exists esti_remote_ask on public.esti_remote;
+        create policy esti_remote_ask on public.esti_remote for insert to authenticated with check (
+            party = lower(auth.jwt() ->> 'email') and status = 'pending');
+
+        -- Only the office answers.
+        drop policy if exists esti_remote_answer on public.esti_remote;
+        create policy esti_remote_answer on public.esti_remote for update to authenticated using (
+            coalesce(auth.jwt() -> 'app_metadata' ->> 'esti_office', '') = 'true');
+
+        drop policy if exists esti_remote_remove on public.esti_remote;
+        create policy esti_remote_remove on public.esti_remote for delete to authenticated using (
+            coalesce(auth.jwt() -> 'app_metadata' ->> 'esti_office', '') = 'true' or party = lower(auth.jwt() ->> 'email'));
 
         -- Marks the office user. Only the database can set this.
         update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"esti_office": true}'

@@ -60,6 +60,6 @@ Movements are never edited or deleted; correct a mistake with an adjustment. Sto
 each project's progress. **Company > Tenders** lists every tender with its due date, status and amount; **Transmittals** lists
 transmittals across projects. Set a tender to Won or Lost on **Tenders and bids** when you hear the result. **Remove from
 list** leaves the project file as it is.
-## Online link
+## Documents online
 
-If the engineer's office uses the online link, open **Company → Online link** and enter the web address, publishable key, email and password it gave you. **Save…** downloads a document from the office and **Choose and send…** sends one back.
+If the engineer's office uses the online link, install **ESTI Connector**, open **Documents** and enter the web address, publishable key, email and password it gave you. **Save…** downloads a document from the office and **Choose and send…** sends one back.

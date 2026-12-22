@@ -27,7 +27,7 @@ public sealed partial class ProjectWindow
 
     private void ShowOnline(OnlineLink? link = null, IReadOnlyList<OnlineDocument>? documents = null)
     {
-        var page = Show("online", "Online link", showProjectTabs: false);
+        var page = Show("online", IsConnector ? "Documents" : "Online link", showProjectTabs: false);
         if (IsServer && (!new CompanyAccounts(company.Folder).Required || signedInUser is not { Administrator: true }))
         {
             page.Children.Add(Label("Set up users first. Only an administrator can use the online link."));
@@ -79,6 +79,7 @@ public sealed partial class ProjectWindow
             page.Children.Add(setup);
         }
         if (link is null || documents is null) return;
+        if (IsServer && link.IsOffice) page.Children.Add(RemoteUsers(link, documents));
 
         var online = WorkspaceSection("Documents online");
         var rows = documents.Select(item => new OnlineRow(item,

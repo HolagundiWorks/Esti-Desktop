@@ -124,20 +124,70 @@ public sealed class OfficeServer : IDisposable
 
         // The file is read before the lock is taken, so a slow client does not hold up the others.
         var upload = request.Command == "checkin" ? await OfficeProtocol.ReceiveFile(stream, request.Length, cancel) : null;
+        var (list, download) = await Handle(user, request.Command, request.Project, request.Computer, upload, cancel);
+        await OfficeProtocol.Send(stream, new OfficeResponse("", list, download?.Length ?? 0), download, cancel);
+    }
+
+    /// <summary>Answers the requests remote users left online. Each is answered once; old ones are dropped.</summary>
+    public async Task<int> AnswerOnline(OnlineLink link, CancellationToken cancel = default)
+    {
+        if (!link.IsOffice) throw new InvalidOperationException("Only the office user can answer remote users.");
+        var answered = 0;
+        foreach (var request in await link.PendingRequests())
+        {
+            // Its sender has stopped waiting long ago; acting now could lock a project nobody received.
+            if (DateTimeOffset.UtcNow - request.CreatedAt > TimeSpan.FromMinutes(10))
+            {
+                await link.Forget(request.Id);
+                continue;
+            }
+            var (taken, upload) = await link.Claim(request.Id);
+            if (!taken) continue;
+            var refusal = "";
+            byte[]? reply = null;
+            try
+            {
+                // A remote user is a company user named by their online email, which the database has verified.
+                var user = accounts.Users().FirstOrDefault(item => item.Name.Equals(request.Party, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidOperationException($"{request.Party} is not a user on the office server.");
+                if (request.Action == "checkin" && upload is null) throw new InvalidDataException("No project file was sent.");
+                var (list, download) = await Handle(user, request.Action, request.Project, request.Computer, upload, cancel);
+                reply = request.Action == "projects" ? System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(list) : download;
+                if (reply is { Length: > OnlineLink.MaximumFile })
+                {
+                    database.Release(request.Project);
+                    reply = null;
+                    refusal = "That project is over 20 MB and cannot be sent online.";
+                }
+            }
+            catch (Exception error) when (error is InvalidOperationException or ArgumentException or InvalidDataException
+                or IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+            {
+                refusal = error.Message;
+            }
+            await link.Answer(request.Id, refusal, reply);
+            answered++;
+        }
+        return answered;
+    }
+
+    private async Task<(IReadOnlyList<OfficeProject> List, byte[]? Download)> Handle(CompanyUser user, string command, string project,
+        string computer, byte[]? upload, CancellationToken cancel)
+    {
         byte[]? download = null;
         IReadOnlyList<OfficeProject> list = [];
         await changes.WaitAsync(cancel);
         try
         {
             var projects = Projects();
-            string Path_() => projects.TryGetValue(request.Project ?? "", out var found) ? found.File
+            string Path_() => projects.TryGetValue(project ?? "", out var found) ? found.File
                 : throw new InvalidOperationException("That project is not on this server.");
             void RequireHolder()
             {
-                if (database.Checkout(request.Project!) is not { } held || !held.User.Equals(user.Name, StringComparison.OrdinalIgnoreCase))
+                if (database.Checkout(project!) is not { } held || !held.User.Equals(user.Name, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("You do not have this project checked out.");
             }
-            switch (request.Command)
+            switch (command)
             {
                 case "projects":
                     var held = database.Checkouts().ToDictionary(item => item.ProjectId);
@@ -149,22 +199,22 @@ public sealed class OfficeServer : IDisposable
                     var source = Path_();
                     download = await File.ReadAllBytesAsync(source, cancel);
                     if (download.Length > OfficeProtocol.MaximumFile) throw new InvalidDataException("A project file must be under 256 MiB.");
-                    database.Take(request.Project!, user.Name, request.Computer ?? "");
-                    database.Log(user.Name, "Checked out", projects[request.Project!].Name);
+                    database.Take(project!, user.Name, computer ?? "");
+                    database.Log(user.Name, "Checked out", projects[project!].Name);
                     break;
                 case "checkin":
                     var target = Path_();
                     RequireHolder();
-                    Replace(target, request.Project!, upload!);
-                    database.Release(request.Project!);
-                    database.Log(user.Name, "Checked in", projects[request.Project!].Name);
+                    Replace(target, project!, upload!);
+                    database.Release(project!);
+                    database.Log(user.Name, "Checked in", projects[project!].Name);
                     break;
                 case "release":
                     var path = Path_();
-                    var holder = database.Checkout(request.Project!);
+                    var holder = database.Checkout(project!);
                     // An administrator can free a project whose holder cannot check it in.
                     if (!user.Administrator) RequireHolder();
-                    database.Release(request.Project!);
+                    database.Release(project!);
                     database.Log(user.Name, "Released without changes", $"{Path.GetFileNameWithoutExtension(path)} (was {holder?.User})");
                     break;
                 default:
@@ -172,7 +222,7 @@ public sealed class OfficeServer : IDisposable
             }
         }
         finally { changes.Release(); }
-        await OfficeProtocol.Send(stream, new OfficeResponse("", list, download?.Length ?? 0), download, cancel);
+        return (list, download);
     }
 
     private sealed record Held(string Id, string Number, string Name, string File);

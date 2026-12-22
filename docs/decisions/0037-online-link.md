@@ -8,7 +8,7 @@ The office and its contractors exchange documents and are not on one network. ES
 
 ## Decision
 
-- Optional. The DB Manager (office) and ESTI-Builder (contractor) use a Supabase project the office owns, over its web API.
+- Optional. The DB Manager (office) and ESTI Connector (contractors and remote staff) use a Supabase project the office owns, over its web API.
 - Only documents a person chooses to send go online, up to 20 MB each, in one table. Projects, rates and users stay local.
 - Each side signs in with its own online user and the publishable key. Row security lets a contractor read and add only their own
   documents; the office user, marked in the database, reads all and removes. The application refuses a secret key.

@@ -7,6 +7,10 @@ Unicode true
   !define APPNAME "ESTI DB Manager"
   !define APPKEY "HolagundiWorks.EstiServer"
   !define APPEXE "Esti.WinUI.exe"
+!else ifdef CONNECTOR
+  !define APPNAME "ESTI Connector"
+  !define APPKEY "HolagundiWorks.EstiConnector"
+  !define APPEXE "Esti.WinUI.exe"
 !else ifdef ZONING
   !define APPNAME "BYLO Calc"
   !define APPKEY "HolagundiWorks.Zoning"

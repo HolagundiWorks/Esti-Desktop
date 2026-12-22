@@ -16,6 +16,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0035 Company sign-in](0035-company-sign-in.md) records the optional users and passwords of a company.
 - [ADR 0036 DB Manager and server](0036-db-manager-server.md) records the server application and check-out between office PCs.
 - [ADR 0037 Online link](0037-online-link.md) records how documents pass between the office and contractors through Supabase.
+- [ADR 0038 ESTI Connector](0038-esti-connector.md) records the application for remote staff and contractors.
 - [ADR 0026 Esti CAD Kit drawing input](0026-esti-cad-kit-drawing-input.md) makes the Esti CAD Kit the only drawing input and removes PDF and DXF import from WinUI.
 - [ADR 0024 Tagged PDF output](0024-tagged-pdf-output.md) records the choice to keep untagged PDF reports and use Excel and CSV as the accessible exports.
 - [ADR 0025 Test coverage tool](0025-test-coverage-tool.md) adopts the coverlet collector for local and CI coverage figures, with no percentage gate yet.

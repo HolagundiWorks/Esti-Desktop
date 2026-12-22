@@ -187,6 +187,7 @@ public sealed partial class ProjectWindow
                 PrimaryButtonText = "Turn off", CloseButtonText = "Keep sign-in", DefaultButton = ContentDialogButton.Close
             }) != ContentDialogResult.Primary) return;
             StopSharing();
+            StopAnswering();
             accounts.TurnOff();
             signedInUser = null;
             ShowUsers();

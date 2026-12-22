@@ -118,9 +118,20 @@ In **ESTI DB Manager → Online link** you can pass tender packages, bids, addit
 1. Create a Supabase project. Turn off new user sign-ups, then add a user for your office and one for each contractor.
 2. In the DB Manager, enter your office email on **Online link**, choose **Save setup script…** and run that file in the project's SQL editor.
 3. Enter the project web address, publishable key, email and password, and choose **Connect**. Never enter the secret key.
-4. Give each contractor the web address, publishable key and their own password. They use **Company → Online link** in ESTI-Builder.
+4. Give each contractor the web address, publishable key and their own password. They install **ESTI Connector** and use **Documents**.
 
 **Choose and send…** uploads one file; **Save…** downloads one, which you then open as usual. A contractor sees only their own documents. Documents stay online until the office removes them.
+
+## Working away from the office
+
+Staff outside the office network use **ESTI Connector** beside ESTI.
+
+1. Set up the online link above, adding an online user for each remote person.
+2. In the DB Manager, add the same person under **Users and sign-in**, with their online email as the user name.
+3. On **Online link**, connect and choose **Start answering**. Keep the DB Manager running; you connect and start again after reopening it.
+4. The remote person enters the online details under **Documents** in ESTI Connector, chooses **Connect**, then on **Office projects** chooses **Get projects**, **Check out** and **Open in ESTI**. They close the project in ESTI before **Check in**.
+
+Requests take some seconds. A project over 20 MB cannot be sent this way. The project file is online only while it is being passed on.
 
 ## Working with several PCs
 
