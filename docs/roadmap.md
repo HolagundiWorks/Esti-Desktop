@@ -241,8 +241,8 @@ Next in line, in this order. Neither is started.
 | C1 Connector application | Proposed, design to be approved | Company creation, sign-in, users and roles, local or mirrored storage and file exchange, for ESTI and ESTI-Builder. See [ADR 0040](decisions/0040-connector-app-and-storage-modes.md). |
 | M1 Android site app | Planned, after C1 | View project items, specifications and quantities on site and record measurements there, offline. |
 
-M1 needs its own decision before work starts: the Android technology; how a project reaches the phone and measurements come back
-(a file, or the Connector exchange); review in ESTI or ESTI-Builder before site measurements enter a measurement sheet or running
+M1 moves projects to the phone and measurements back through the connected database: the phone keeps a copy, works offline and
+sends when it is online. It needs its own decision before work starts: the Android technology; review in ESTI or ESTI-Builder before site measurements enter a measurement sheet or running
 bill; which rates, if any, the phone shows; and photos. Calculations must give the same results as the Windows apps.
 
 ## Evidence
