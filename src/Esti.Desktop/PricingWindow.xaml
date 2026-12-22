@@ -30,7 +30,6 @@
       <WrapPanel>
        <StackPanel Width="85" Margin="0,0,8,0"><Label Content="Currency" Target="{Binding ElementName=Currency}"/><TextBox x:Name="Currency"/></StackPanel>
        <StackPanel Width="85" Margin="0,0,8,0"><Label Content="Decimals" Target="{Binding ElementName=Decimals}"/><TextBox x:Name="Decimals"/></StackPanel>
-       <CheckBox x:Name="Away" Content="Round midpoint away from zero" VerticalAlignment="Bottom" Margin="0,0,8,8"/>
        <StackPanel Width="105" Margin="0,0,8,0"><Label Content="Manual rate" Target="{Binding ElementName=Manual}"/><TextBox x:Name="Manual"/></StackPanel>
        <StackPanel Width="100" Margin="0,0,8,0"><Label Content="Manual rate unit" Target="{Binding ElementName=ManualUnit}"/><TextBox x:Name="ManualUnit"/></StackPanel>
        <StackPanel Width="160" Margin="0,0,8,0"><Label Content="Rate or zero reason" Target="{Binding ElementName=Reason}"/><TextBox x:Name="Reason"/></StackPanel>

@@ -57,7 +57,6 @@ public partial class PricingWindow : WorkspaceView
         refreshing = true;
         Currency.Text = draft.PricingPolicy.Currency;
         Decimals.Text = draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture);
-        Away.IsChecked = draft.PricingPolicy.RoundAwayFromZero;
         var issues = store.ReadApprovals(path, project.Id, estimate.Id);
         var current = issues.FirstOrDefault(i => draft.Approved && i.Revision == draft.RevisionNumber);
         Issues.ItemsSource = new[] { new IssueChoice($"Revision {draft.RevisionNumber}",current) }
@@ -164,7 +163,7 @@ public partial class PricingWindow : WorkspaceView
             throw new ArgumentException("Add components before applying markups.");
         var changed = draft with
         {
-            PricingPolicy = new PricingPolicy(Currency.Text.Trim().ToUpperInvariant(), decimals, Away.IsChecked == true),
+            PricingPolicy = new PricingPolicy(Currency.Text.Trim().ToUpperInvariant(), decimals),
             Items = draft.Items.Select(item => item.Id == line.ItemId ? item with { Pricing = settings } : item).ToArray()
         };
         EstimatePricing.Calculate(changed, resources);

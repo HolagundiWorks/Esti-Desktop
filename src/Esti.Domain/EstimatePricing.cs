@@ -10,11 +10,20 @@ public static class Rupee
     public const string Name = "Indian rupee (₹)";
 }
 
-public sealed record PricingPolicy(string Currency = Rupee.Code, int Decimals = 2, bool RoundAwayFromZero = false)
+public sealed record PricingPolicy(string Currency = Rupee.Code, int Decimals = 2)
 {
     /// <summary>The SOR rate version new work items are priced from, such as 2026-Q1. Empty in older estimates.</summary>
     public string RateVersion { get; init; } = "";
 }
+/// <summary>
+/// The one rounding rule for money: a half rounds up (away from zero). Estimates, agreements, tenders and RA bills all use
+/// it, so the same quantity at the same rate gives the same amount everywhere.
+/// </summary>
+public static class MoneyRounding
+{
+    public static decimal Round(decimal value, int decimals = 2) => decimal.Round(value, decimals, MidpointRounding.AwayFromZero);
+}
+
 public sealed record RateComponent(string ResourceId, long Version, decimal Consumption, string Unit)
 {
     public string? NestedItemId { get; init; }
@@ -91,8 +100,7 @@ public static class EstimatePricing
             {
                 quote = QuoteItem(item);
                 var billingQuantity = MeasurementCalculator.ConvertQuantity(net, unit, quote.Unit);
-                var amount = decimal.Round(billingQuantity * quote.Rate, policy.Decimals,
-                    policy.RoundAwayFromZero ? MidpointRounding.AwayFromZero : MidpointRounding.ToEven);
+                var amount = MoneyRounding.Round(billingQuantity * quote.Rate, policy.Decimals);
                 return Line("Ready", amount, quote.Resources.Select(use => use with
                     { Quantity = use.Quantity * billingQuantity }).ToArray());
             }

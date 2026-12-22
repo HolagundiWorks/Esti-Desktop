@@ -468,8 +468,6 @@ public sealed partial class ProjectWindow
         var currency = AddText(roundingFields, "Currency", Rupee.Name);
         currency.IsReadOnly = true;
         var decimals = AddText(roundingFields, "Decimal places", draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture));
-        var round = new CheckBox { Content = "Round midpoint away from zero", IsChecked = draft.PricingPolicy.RoundAwayFromZero };
-        rounding.Children.Add(round);
         var manual = AddText(rateFields, "Manual rate (optional)", FormatRate(current.ManualRate));
         var unit = AddText(rateFields, "Manual rate unit", current.ManualUnit ?? "");
         var reason = AddText(rateFields, "Rate or zero reason", current.Reason);
@@ -551,7 +549,6 @@ public sealed partial class ProjectWindow
         hasPendingEdit = () => manual.Text != FormatRate(current.ManualRate) || unit.Text != (current.ManualUnit ?? "")
             || reason.Text != current.Reason || basis.Text != FormatRate(current.Basis)
             || decimals.Text != draft.PricingPolicy.Decimals.ToString(CultureInfo.InvariantCulture)
-            || round.IsChecked != draft.PricingPolicy.RoundAwayFromZero
             || !components.SequenceEqual(current.Components) || !markups.SequenceEqual(current.Markups);
         SaveEditor = () =>
         {
@@ -564,7 +561,7 @@ public sealed partial class ProjectWindow
                 { ManualUnit = unit.Text.Trim() };
             var change = draft with
             {
-                PricingPolicy = (draft.PricingPolicy with { Currency = Rupee.Code }) with { Decimals = precision, RoundAwayFromZero = round.IsChecked == true },
+                PricingPolicy = (draft.PricingPolicy with { Currency = Rupee.Code }) with { Decimals = precision },
                 Items = draft.Items.Select(work => work.Id == item.Id ? work with { Pricing = settings } : work).ToArray()
             };
             EstimatePricing.Calculate(change, resources);

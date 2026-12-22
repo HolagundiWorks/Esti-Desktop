@@ -39,7 +39,7 @@ public static class IssueComparison
                 return new TenderLine(line.ItemId,line.Description,"Missing return",line.PricingUnit,null,null);
             var quantity = MeasurementCalculator.ConvertQuantity(line.Quantity!.Value,line.QuantityUnit,line.PricingUnit);
             return new TenderLine(line.ItemId,line.Description,"Matched",line.PricingUnit,rate,
-                decimal.Round(quantity*rate,policy.Decimals,policy.RoundAwayFromZero ? MidpointRounding.AwayFromZero : MidpointRounding.ToEven));
+                MoneyRounding.Round(quantity*rate,policy.Decimals));
         }).ToList();
         result.AddRange(rates.Select(pair => new TenderLine(pair.Key,"","Unmatched return","",pair.Value,null)));
         return result;

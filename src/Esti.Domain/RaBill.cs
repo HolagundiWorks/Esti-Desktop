@@ -69,7 +69,7 @@ public static class BillPricing
             }
             if (work.Rate is null) status = "Enter an agreed rate for this item.";
             var amount = quantity is { } measured && work.Rate is { } rate
-                ? Math.Round(measured * rate, 2, MidpointRounding.AwayFromZero) : (decimal?)null;
+                ? MoneyRounding.Round(measured * rate) : (decimal?)null;
             lines.Add(new BillLine(work.SourceId, work.Code, work.Specification, work.Unit, work.Rate,
                 previousQuantity, quantity, previousAmount, amount, status));
         }

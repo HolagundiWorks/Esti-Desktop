@@ -61,8 +61,7 @@ public sealed class IssueAndTakeoffTests : IDisposable
         var zero = linked with { Pricing=new(0,"Donated",1,[],[]) };
         Assert.Equal(0,EstimatePricing.Calculate(draft with { Items=[zero] },[pinned]).Total);
         var midpoint = item with { Pricing=new(1.0025m,"Contract",1,[],[]) };
-        Assert.Equal(2.00m,EstimatePricing.Calculate(draft with { Items=[midpoint] },[]).Total);
-        Assert.Equal(2.01m,EstimatePricing.Calculate(draft with { Items=[midpoint], PricingPolicy=new("INR",2,true) },[]).Total);
+        Assert.Equal(2.01m,EstimatePricing.Calculate(draft with { Items=[midpoint] },[]).Total);
     }
 
     [Fact]

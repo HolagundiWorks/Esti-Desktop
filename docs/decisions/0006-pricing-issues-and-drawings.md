@@ -2,7 +2,7 @@
 
 **Status** Implemented for the combined Phase 3–4 milestone.
 
-Pricing starts with INR and two decimal places. Users can set a currency and line amount precision from zero to six places and select midpoint-to-even or midpoint-away-from-zero. Convert the measured quantity to the rate unit before multiplying. Round each line once and sum the rounded amounts. A manual rate needs a reason. Zero rates need a reason, and missing or cross-currency rates produce diagnostics. Estimate currency is explicit and this milestone uses a single currency per estimate.
+Pricing starts with INR and two decimal places. Users can set a currency and line amount precision from zero to six places. A half rounds up (away from zero) for estimates, agreements, tenders and RA bills alike; estimates issued before this rule keep the amounts they were approved with. Convert the measured quantity to the rate unit before multiplying. Round each line once and sum the rounded amounts. A manual rate needs a reason. Zero rates need a reason, and missing or cross-currency rates produce diagnostics. Estimate currency is explicit and this milestone uses a single currency per estimate.
 
 Rate analysis uses a positive output basis, pinned resource quantities with explicit consumption units, nested item rates and ordered percentage adjustments. Named adjustments cannot repeat within one analysis chain. The resource statement expands nested quantities to the underlying resources. Store prices and report metadata in the approved snapshot alongside the measured inputs. Local approval records a name and UTC timestamp. Approval freezes the issue, and **Start next revision** opens an editable successor with copied inputs.
 

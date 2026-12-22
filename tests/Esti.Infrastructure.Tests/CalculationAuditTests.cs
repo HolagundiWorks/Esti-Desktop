@@ -164,20 +164,25 @@ public sealed class CalculationAuditTests
         Sheet(template, rows) with { ResourceId = "w", ResourceVersion = 1 };
 
     [Theory]
-    [InlineData("2.345", 2, false, "2.34")]   // banker's rounding: 2.345 goes to the even 2.34
-    [InlineData("0.125", 2, false, "0.12")]   // banker's rounding of 0.125
-    [InlineData("0.125", 2, true, "0.13")]
-    [InlineData("0.125", 0, true, "0")]
-    [InlineData("2.5", 0, false, "2")]
-    [InlineData("2.5", 0, true, "3")]
-    public void AmountRoundingFollowsThePolicy(string rate, int decimals, bool awayFromZero, string expected)
+    [InlineData("2.345", 2, "2.35")]
+    [InlineData("0.125", 2, "0.13")]
+    [InlineData("0.124", 2, "0.12")]
+    [InlineData("0.125", 0, "0")]
+    [InlineData("2.5", 0, "3")]
+    public void AHalfRoundsUp(string rate, int decimals, string expected)
     {
         var item = Pinned("count", rate, Row("r", "1", ""));
-        var priced = EstimatePricing.Calculate(Draft(item, new PricingPolicy("INR", decimals, awayFromZero)),
-            [Rate("w", "each", rate)]);
-        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture),
-            priced.Lines.Single().Amount);
+        var priced = EstimatePricing.Calculate(Draft(item, new PricingPolicy("INR", decimals)), [Rate("w", "each", rate)]);
+        var amount = decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(amount, priced.Lines.Single().Amount);
+        // Bills and tenders share the rule.
+        if (decimals == 2) Assert.Equal(amount, TenderEvaluation.Money(decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture)));
     }
+
+    [Fact]
+    public void APolicySavedWithTheOldRoundingChoiceStillOpens() =>
+        Assert.Equal(new PricingPolicy("INR", 3), System.Text.Json.JsonSerializer.Deserialize<PricingPolicy>(
+            """{"Currency":"INR","Decimals":3,"RoundAwayFromZero":false}"""));
 
     [Fact]
     public void RateInADifferentUnitIsConvertedBeforePricing()
@@ -194,7 +199,7 @@ public sealed class CalculationAuditTests
     {
         var a = Pinned("count", "0.005", Row("r", "1", "")) with { Id = "a" };
         var b = Pinned("count", "0.005", Row("r", "1", "")) with { Id = "b" };
-        var priced = EstimatePricing.Calculate(new DraftEstimate(0, [a, b]) { PricingPolicy = new("INR", 2, true) },
+        var priced = EstimatePricing.Calculate(new DraftEstimate(0, [a, b]) { PricingPolicy = new("INR", 2) },
             [Rate("w", "each", "0.005")]);
         Assert.Equal(.02m, priced.Total); // each line rounds to 0.01 first
     }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A half paisa now rounds up in estimates and agreements too, as it already did in RA bills and bids.
 - Fixed popup messages cut off, an empty party when editing a transmittal, ESTI-Builder not starting with a damaged bid register, and help text showing Markdown symbols.
 - Fixed a crash when a popup closed, including the progress popup of a slow export.
 - Fixed cut-off large amounts, a crushed bidder column and a hidden side-panel item.

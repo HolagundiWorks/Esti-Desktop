@@ -163,7 +163,7 @@ public static class TenderEvaluation
             : string.Join(" × ", new[] { row.Count, row.A, row.B, row.C }.Where(value => value.Length > 0)));
     }
 
-    public static decimal Money(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);
+    public static decimal Money(decimal value) => MoneyRounding.Round(value);
 
     public static IReadOnlyList<BidStanding> Rank(TenderRecord tender)
     {

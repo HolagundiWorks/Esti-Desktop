@@ -56,7 +56,7 @@ public static class AgreementComparer
                     line.Complete ? line.Amount : null, null, null, ComparisonStatus.NotInAgreement));
                 continue;
             }
-            var agreedAmount = work.Rate is { } agreedRate && line.Complete ? Math.Round(agreedRate * line.Quantity, estimate.Pricing.Policy.Decimals) : (decimal?)null;
+            var agreedAmount = work.Rate is { } agreedRate && line.Complete ? MoneyRounding.Round(agreedRate * line.Quantity, estimate.Pricing.Policy.Decimals) : (decimal?)null;
             lines.Add(new ComparisonLine(rowId, work.Code, work.Specification, work.Unit, line.Quantity, rate,
                 line.Complete ? line.Amount : null, work.Rate, agreedAmount,
                 work.Rate is null || !line.Complete ? ComparisonStatus.NoAgreedRate : ComparisonStatus.Compared));

@@ -20,6 +20,7 @@ loses data, **S2** gives a wrong result or blocks a task, **S3** is cosmetic or 
 | B-013 | S2 | Popup messages cut off mid-sentence | Fixed |
 | B-014 | S3 | Amounts broken across lines in estimate tables | Fixed |
 | B-015 | S2 | Editing a transmittal showed no party | Fixed |
+| B-016 | S2 | Estimates and bills rounded differently | Fixed |
 
 ## B-001 · Crash when a popup closes (S1)
 
@@ -98,12 +99,13 @@ column is now drawn smaller. **Checked** with the demo estimate.
 be typed again. **Cause.** The text of an editable list box was set before the box had loaded. **Fix.** The value is set as the
 selected item. **Checked** on screen.
 
-## Open question
+## B-016 · Estimates and bills rounded differently (S2)
 
-**Q-1 · Rounding differs between estimates, bills and tenders.** Estimate amounts round a half to the nearest even paisa by
-default; RA bills and bid totals round a half up; a tender also rounds quantities to three places. So 12.5 m at ₹10.01 is
-₹125.12 on the estimate and ₹125.13 on the bill, and on very large rates a tender total can differ visibly from the estimate
-at the same rates. This is calculation policy, so it is unchanged until decided.
+**Reproduce.** 12.5 m at ₹10.01 was ₹125.12 on the estimate and ₹125.13 on the RA bill. **Fix.** One rule everywhere: a half
+paisa rounds up. The estimate option to choose the other rule is removed. Approved revisions keep the amounts they were
+approved with; drafts are recalculated. **Checked** by tests.
+
+Still different by design: a tender states quantities to three places, so its total can differ slightly from the estimate.
 
 ## Not yet hunted
 
