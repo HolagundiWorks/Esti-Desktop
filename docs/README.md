@@ -9,6 +9,7 @@
 | [Desktop UX](desktop-ux.md) | WinUI preview, WPF parity baseline, navigation and accessibility |
 | [Names](terminology.md) | One name for each thing in both apps, reports and guides |
 | [Practitioner workflows](research/practitioner-workflows-2026.md) | Research, proposed workflow redesign and feature backlog (proposal) |
+| [Interior finishing rates](research/interior-finishing-rates.md) | Indicative Bengaluru rates, draft specifications and scope (not app data) |
 | [WinUI accessibility audit](accessibility-audit.md) | WCAG 2.2 AA findings, Appearance settings and verification scope |
 | [Enterprise readiness audit](enterprise-readiness/ENTERPRISE_READINESS_AUDIT.md) | Hardening findings, measured performance, test evidence and outstanding release gates |
 | [Resources and SOR](resources-sor.md) | Catalogues, versioning, rights, import, search, pinning and resource updates |
