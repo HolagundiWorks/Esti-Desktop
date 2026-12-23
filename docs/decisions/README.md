@@ -7,6 +7,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0022 BYLO project files](0022-bylo-project-files.md) records the standalone project format and export lifecycle.
 - [ADR 0023 Rupee-only pricing](0023-rupee-only-pricing.md) fixes the currency at INR and shows the rupee symbol.
 - [ADR 0027 linked CAD drawing and push](0027-linked-cad-drawing-push.md) links a drawing to a project and applies pushed takeoff after review.
+- [ADR 0042 Esti Takeoff](0042-esti-takeoff-app.md) moves DXF viewing and measuring into a separate app.
 - [ADR 0041 DXF takeoff](0041-dxf-takeoff.md) loads DXF drawings in the app and leaves DWG to the CAD Kit.
 - [ADR 0028 Offline tendering](0028-offline-tendering.md) records tender and bid files, their storage and scoring.
 - [ADR 0029 Carbon artwork](0029-carbon-artwork.md) records the source, licence and import of the icons and pictograms.

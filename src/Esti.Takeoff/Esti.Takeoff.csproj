@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <ApplicationIcon>../../assets/brand/icons/esti-blue.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Include="../Esti.UI.Carbon/Carbon.WinUI.xaml" Link="Carbon.WinUI.xaml" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <ProjectReference Include="../Esti.Domain/Esti.Domain.csproj" />
+    <ProjectReference Include="../Esti.Application/Esti.Application.csproj" />
+    <ProjectReference Include="../Esti.Infrastructure/Esti.Infrastructure.csproj" />
+    <Content Include="../../assets/brand/icons/esti-blue.ico" Link="Assets/esti.ico"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../src/Esti.UI.Carbon/Fonts/IBMPlexSans-SemiBold.ttf" Link="Assets/IBMPlexSans-SemiBold.ttf"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../src/Esti.UI.Carbon/Fonts/IBMPlexSans-Regular.ttf" Link="Assets/IBMPlexSans-Regular.ttf"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../src/Esti.UI.Carbon/Fonts/IBMPlexSansCondensed-Regular.ttf" Link="Assets/IBMPlexSansCondensed-Regular.ttf"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Unpackaged Windows App SDK publish can omit the application's compiled XAML and PRI. -->
+  <Target Name="PublishTakeoffXamlResources" BeforeTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <TakeoffXamlResource Include="$(TargetDir)$(AssemblyName).pri;$(TargetDir)**/*.xbf" />
+      <ResolvedFileToPublish Include="@(TakeoffXamlResource)" Condition="Exists('%(TakeoffXamlResource.FullPath)')"
+                             RelativePath="%(TakeoffXamlResource.RecursiveDir)%(TakeoffXamlResource.Filename)%(TakeoffXamlResource.Extension)"
+                             CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

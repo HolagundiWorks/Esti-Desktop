@@ -231,7 +231,7 @@ public sealed partial class ProjectWindow
         var tag = section switch
         {
             "specifications" => "elements",
-            "estimate-edit" or "draft" or "drawings" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
+            "estimate-edit" or "draft" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
             "bill" or "received-bill" => "billing",
             "mapped-item-edit" => "mapped-items",
             "mapped-use" => "estimates",

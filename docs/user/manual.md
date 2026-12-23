@@ -53,8 +53,6 @@ Use **Add node** for a **Number** (with its unit), a **Measured item**, **Add**,
 
 For building work, **Wall** takes length, height and thickness and gives the face area and the volume; **Slab** and **Column** give their areas and volumes. Wire **Opening** nodes (width, height and number) into a wall to take them out of its volume in full, and into **Deduct openings** to take them off a plaster area by the IS 1200 (Part 12) choices described under Linked quantities.
 
-**DXF shapes** reads a drawing already loaded in DXF takeoff: choose the drawing, a layer, length, area or count, and the drawing units. It totals every shape on that layer; area uses closed shapes only. The figure does not change by itself when you load a new revision; the node says one is loaded, and you choose it.
-
 **Groups** saves the selected node and everything wired to it under a name, for any estimate of the company. An added group picks items with the same descriptions; check them. **Show links** adds your linked items as boxes, which you can wire onward.
 
 Units travel with the values: metres × metres gives m², and an item refuses a quantity in the wrong unit. **Save mapper** writes one **Quantity mapper** row into each wired item. That row cannot be retyped; change the mapper instead. Rows you add by hand stay. Linked plaster and paint can follow a mapped area, but not a mapped volume.
@@ -87,30 +85,17 @@ A link from a wall takes length × height of every wall row, including drawing t
 
 **Remove link** removes the linked rows. If the source item itself is deleted, the linked rows stay as ordinary rows. A wall row entered with a formula or as an assembly cannot supply a link. Give a new item its rate under **Pricing and issue**.
 
-### DXF takeoff
+### Esti Takeoff (DXF drawings)
 
-1. Open an estimate's **Measurements** and choose **DXF takeoff**.
-2. Choose **Load DXF…**. Loading a file of the same name makes its next revision. Only DXF saved as text (ASCII) is read.
-3. Choose the **Drawing units**.
-4. Choose a tool from the menu bar above the drawing. The tools and their quantity rules are those of the Esti CAD Kit.
-5. Select shapes on the drawing or in the list; **Layer** narrows both to one layer. **Select all shown** takes every shape listed.
-6. Enter the sizes the tool asks for in millimetres, choose the work item for each quantity, check **Show quantity** and choose **Add to measurements**.
+DXF drawings are measured in **Esti Takeoff**, a separate app with its own installer. ESTI itself does not open drawings.
 
-| Menu | Tool | Select | Gives |
-| --- | --- | --- | --- |
-| Measure | Length, Area, Count | Any shapes; area needs closed ones | m, m² or a count |
-| Walls and frame | Wall | Centre lines | Masonry: length × thickness × height (m³) |
-| | Beam | Centre lines | Concrete: length × width × depth (m³) |
-| | Column | Closed outlines | Concrete: section area × height (m³) |
-| Concrete | Footing, Slab | Closed boundaries | Concrete: area × thickness (m³) |
-| | Floor outline | One outline and its cut-outs | Slab concrete, soffit and edge formwork, floor and ceiling finish, net of cut-outs |
-| Openings and rooms | Opening | One line or shape for each opening | A deduction from the wall item, and a count |
-| | Room | Closed outlines | Floor and ceiling finish area |
-| Steel | Reinforcement bar | Nothing; enter the figures | Count × cut length × kg/m (kg) |
+1. **File → Open drawing** (Ctrl+O). Only DXF saved as text (ASCII) is read. Choose the **Units** at the left of the tool bar.
+2. Select shapes: click to add or remove one, drag left to right for a window or right to left for a crossing, or use **Select** beside a layer. The wheel zooms, a middle or right drag pans and Ctrl+0 shows the whole drawing.
+3. Choose a tool from the menus, the tool bar or the command line, enter its sizes and choose **Add to schedule**. For an opening, also choose the wall row it comes off; the schedule keeps net quantities.
+4. **Inquiry → Distance** (`DIST`) measures between two points. **Outline** (`PL`) picks corners on the drawing; press Enter to close them into a shape any tool can measure. F3 turns snap to ends and middles on or off, F8 holds lines level or plumb.
+5. **File → Save schedule** (Ctrl+S) writes the takeoff CSV. In ESTI, on **Estimates**, choose **Import takeoff…** and review it. The rows become a new unpriced estimate.
 
-A work item must be measured in the unit shown beside each choice; add it to the estimate first. The same shape cannot be added twice to one work item. Beam, column and slab junctions are not deducted, and an opening is not checked against the length of its wall.
-
-A takeoff row from a drawing cannot be retyped. To correct it, remove it and take it again. PDF drawings are not supported.
+Type `HELP` in the command line for the command codes. The tools and their quantity rules are those of the Esti CAD Kit. Beam, column and slab junctions are not deducted, and an opening is not checked against the length of its wall. PDF drawings are not supported.
 
 ### WinUI menus, files and support
 
@@ -528,7 +513,7 @@ Select a transmittal to export its covering note as PDF or Excel.
 
 ## Link measurements from drawings
 
-This section describes the legacy WPF host. In ESTI use [DXF takeoff](#dxf-takeoff) or the [Esti CAD Kit](#esti-cad-kit-takeoff).
+This section describes the legacy WPF host. To measure a DXF now, use [Esti Takeoff](#esti-takeoff-dxf-drawings) or the [Esti CAD Kit](#esti-cad-kit-takeoff).
 
 1. Open **Measurements**, select an item and choose **Drawings and takeoff**. Enter a drawing number and title and import a PDF or ASCII DXF. Importing the same number creates a new embedded version.
 2. For DXF, confirm the unit and select a layer or vector entity. For PDF, select a page, enter a known distance in metres, choose **Calibrate 2 points** and click both ends of that distance. Select an extracted vector path or trace along the page image.

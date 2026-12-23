@@ -23,10 +23,10 @@ Updated 2026-12-22. This is the single list of what is left; the sections below 
 | Item | Work |
 | --- | --- |
 | Quantity mapper | Using a mapped item with PWD work all the way to pricing and a frozen issue on screen. Deleting or renaming saved groups, opening assemblies as nodes, and on-screen checks of the slab, column, add, subtract, divide, waste and measured item nodes, canvas zoom and arrow-key moves. |
-| Linked quantities | Saved chain templates, floor and ceiling links, and on-screen checks of editing, removing and undoing links and of a drawing wall. |
+| Linked quantities | Saved chain templates, floor and ceiling links, and on-screen checks of editing, removing and undoing links |
 | S4 Site and stores | Working-day calendars, baselines, supplier records, material requirements from estimates, stock valuation and printed orders. |
 | CAD Kit | Live AutoCAD check of a real kit export and push; BricsCAD and ZWCAD builds. |
-| DXF takeoff | On-screen check of clicking shapes on the drawing, the layer filter, the beam, column, room and steel tools, and linking a push file. |
+| Esti Takeoff | Separate DXF app ([ADR 0042](decisions/0042-esti-takeoff-app.md)). On-screen checks of window and crossing selection, wheel zoom and pan, outline, ortho, the file dialogs, the beam, column, footing, floor, room and rebar tools, and High Contrast. Light theme, a session file and adding quantities to chosen work items of an existing estimate are not built. |
 | Legacy WPF | Remove its PDF drawing import, which the [data and drawing rules](../AGENTS.md#data-and-drawing-rules) do not allow, or retire the WPF app at cutover. |
 | Names | The company profile page still has an **Edit company settings** button; the agreed name is company profile. |
 | WinUI cutover | Full workflow parity and the gates under [WinUI 3 migration](#winui-3-migration). |

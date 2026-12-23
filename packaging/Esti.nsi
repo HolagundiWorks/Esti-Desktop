@@ -27,6 +27,10 @@ Unicode true
   !define APPNAME "BBMP Zoning Calculator"
   !define APPKEY "HolagundiWorks.BbmpZoning"
   !define APPEXE "Esti.WinUI.exe"
+!else ifdef TAKEOFF
+  !define APPNAME "Esti Takeoff"
+  !define APPKEY "HolagundiWorks.EstiTakeoff"
+  !define APPEXE "Esti.Takeoff.exe"
 !else ifdef HAMPIZONING
   !define APPNAME "Hampi Zoning Calculator"
   !define APPKEY "HolagundiWorks.HampiZoning"

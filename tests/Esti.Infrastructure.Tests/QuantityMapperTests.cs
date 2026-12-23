@@ -178,18 +178,4 @@ public sealed class QuantityMapperBuildingTests
         Assert.Equal(2, graph.Wires.Count);
         Assert.All(QuantityMapper.Evaluate(graph, linked).Values, value => Assert.Equal(30m, value.Value));
     }
-
-    [Fact]
-    public void LayersAreTotalledInMetres()
-    {
-        var drawing = new DxfTakeoff(
-        [
-            new("1", "SLAB", [new(0, 0), new(6000, 0), new(6000, 4000), new(0, 4000), new(0, 0)], true),
-            new("2", "WALL", [new(0, 0), new(4000, 0)], false)
-        ], "mm", 0);
-        Assert.Equal(24m, drawing.Total("SLAB", "Area", 0.001m));
-        Assert.Equal(20m, drawing.Total("SLAB", "Length", 0.001m));
-        Assert.Equal(1m, drawing.Total("WALL", "Count", 0.001m));
-        Assert.Throws<ArgumentException>(() => drawing.Total("WALL", "Area", 0.001m));
-    }
 }

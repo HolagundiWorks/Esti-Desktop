@@ -29,7 +29,7 @@ public sealed partial class ProjectWindow
         MapperKind.Number => "Number", MapperKind.Measured => "Measured item", MapperKind.Add => "Add",
         MapperKind.Subtract => "Subtract", MapperKind.Multiply => "Multiply", MapperKind.Divide => "Divide",
         MapperKind.Waste => "Waste %", MapperKind.Wall => "Wall", MapperKind.Slab => "Slab", MapperKind.Column => "Column",
-        MapperKind.Opening => "Opening", MapperKind.Deduct => "Deduct openings", MapperKind.Drawing => "DXF shapes",
+        MapperKind.Opening => "Opening", MapperKind.Deduct => "Deduct openings", MapperKind.Drawing => "Drawing value",
         MapperKind.Linked => "Linked item", MapperKind.Input => "Dimension input", _ => "Item quantity"
     };
 
@@ -40,7 +40,7 @@ public sealed partial class ProjectWindow
         + kind switch
         {
             MapperKind.Number => 72, MapperKind.Waste or MapperKind.Measured or MapperKind.Linked => 36,
-            MapperKind.Output => 92, MapperKind.Input => 72, MapperKind.Opening => 108, MapperKind.Deduct => 72, MapperKind.Drawing => 164, _ => 0
+            MapperKind.Output => 92, MapperKind.Input => 72, MapperKind.Opening => 108, MapperKind.Deduct => 72, MapperKind.Drawing => 72, _ => 0
         };
 
     // Ports sit in fixed rows under the title, so that wires can be drawn without waiting for layout.
@@ -91,9 +91,6 @@ public sealed partial class ProjectWindow
         var redo = new Stack<MapperGraph>();
         string? selected = null;
         (string Id, int Port)? pending = null;
-        var drawings = library ? [] : workbook.ListDrawings(path)
-            .Where(entry => entry.FileName.EndsWith(".dxf", StringComparison.OrdinalIgnoreCase)).ToArray();
-        var read = new Dictionary<string, DxfTakeoff>();
 
         TextBox? nameBox = null;
         if (library)
@@ -158,7 +155,7 @@ public sealed partial class ProjectWindow
             foreach (var (title, kinds) in new[]
             {
                 ("Inputs", library ? new[] { MapperKind.Input }
-                    : [MapperKind.Number, MapperKind.Opening, MapperKind.Drawing, MapperKind.Measured]),
+                    : [MapperKind.Number, MapperKind.Opening, MapperKind.Measured]),
                 ("Building", [MapperKind.Wall, MapperKind.Slab, MapperKind.Column, MapperKind.Deduct]),
                 ("Maths", [MapperKind.Add, MapperKind.Subtract, MapperKind.Multiply, MapperKind.Divide, MapperKind.Waste]),
                 ("Output", [MapperKind.Output])
@@ -298,28 +295,6 @@ public sealed partial class ProjectWindow
             MapperGroups.Save(QuantityMapper.Group(graph, selected, name.Text, items));
             ReportStatus($"Saved the group {name.Text.Trim()}. A group of the same name is replaced.");
             if (groupsMenu is not null) ListGroups(groupsMenu);
-        }
-
-        // The layers of a drawing, read once.
-        DxfTakeoff Drawing(string id) => read.TryGetValue(id, out var held) ? held
-            : read[id] = DxfTakeoff.Read(workbook.ReadDrawing(path, id));
-
-        // Measures a drawing node again after any of its choices changes.
-        void Measure(MapperNode node)
-        {
-            var next = node with { Value = 0, Unit = node.Measure switch { "Area" => "m²", "Count" => "each", _ => "m" } };
-            try
-            {
-                if (next.DrawingId is { } id && next.Layer.Length > 0 && (next.Measure == "Count" || next.DrawingUnit.Length > 0))
-                    next = next with
-                    {
-                        Value = Drawing(id).Total(next.Layer, next.Measure,
-                            next.Measure == "Count" ? 1 : MeasurementCalculator.ConvertQuantity(1, next.DrawingUnit, "m"))
-                    };
-            }
-            catch (Exception problem) when (problem is ArgumentException or IOException or InvalidDataException or OverflowException)
-            { ReportStatus(problem.Message); }
-            Replace(next, redraw: true);
         }
 
         void Change(MapperGraph next, bool redraw = true)
@@ -658,32 +633,11 @@ public sealed partial class ProjectWindow
                 rule.SelectionChanged += (_, _) => Replace(Now() with { Rule = (LinkOpenings)rule.SelectedIndex });
             }
             if (node.Kind == MapperKind.Drawing)
-            {
-                var files = Pick("Drawing", drawings.Select(entry => $"{entry.Number} · r{entry.Revision}").ToArray(),
-                    Array.FindIndex(drawings, entry => entry.Id == node.DrawingId));
-                files.PlaceholderText = drawings.Length == 0 ? "Load a DXF in DXF takeoff" : "Choose a drawing";
-                files.SelectionChanged += (_, _) => Measure(Now() with
+                body.Children.Add(new TextBlock
                 {
-                    DrawingId = drawings[files.SelectedIndex].Id, DrawingHash = drawings[files.SelectedIndex].Hash, Layer = ""
+                    Text = $"Measured from a drawing by an earlier version{(node.Layer.Length > 0 ? $", layer {node.Layer}" : "")}. The value is kept; measure new quantities in Esti Takeoff.",
+                    TextWrapping = TextWrapping.Wrap
                 });
-                string[] layers = [];
-                if (node.DrawingId is { } held)
-                    try { layers = Drawing(held).Paths.Select(item => item.Layer).Distinct().Order().ToArray(); }
-                    catch (Exception problem) when (problem is IOException or InvalidDataException or InvalidOperationException or ArgumentException)
-                    { ReportStatus(problem.Message); }
-                var layer = Pick("Layer", layers, Array.IndexOf(layers, node.Layer));
-                layer.SelectionChanged += (_, _) => Measure(Now() with { Layer = layers[layer.SelectedIndex] });
-                string[] measures = ["Length", "Area", "Count"];
-                var measure = Pick("Measure", measures, Array.IndexOf(measures, node.Measure));
-                measure.SelectionChanged += (_, _) => Measure(Now() with { Measure = measures[measure.SelectedIndex] });
-                string[] units = ["mm", "cm", "m", "in", "ft"];
-                var unit = Pick("Drawing units", units, Array.IndexOf(units, node.DrawingUnit));
-                unit.SelectionChanged += (_, _) => Measure(Now() with { DrawingUnit = units[unit.SelectedIndex] });
-                var used = drawings.FirstOrDefault(entry => entry.Id == node.DrawingId);
-                if (used is not null && drawings.Any(entry => entry.Number.Equals(used.Number, StringComparison.OrdinalIgnoreCase)
-                        && entry.Revision > used.Revision))
-                    body.Children.Add(new TextBlock { Text = "A newer revision is loaded." });
-            }
 
             ComboBox Pick(string label, string[] options, int chosen)
             {

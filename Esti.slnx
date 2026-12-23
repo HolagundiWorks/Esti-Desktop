@@ -4,6 +4,7 @@
     <Project Path="src/Esti.Desktop/Esti.Desktop.csproj" />
     <Project Path="src/Esti.Domain/Esti.Domain.csproj" />
     <Project Path="src/Esti.Infrastructure/Esti.Infrastructure.csproj" />
+    <Project Path="src/Esti.Takeoff/Esti.Takeoff.csproj" />
     <Project Path="src/Esti.UI.Carbon/Esti.UI.Carbon.csproj" />
     <Project Path="src/Esti.WinUI/Esti.WinUI.csproj" />
   </Folder>
