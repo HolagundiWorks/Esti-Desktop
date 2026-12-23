@@ -12,6 +12,9 @@ public sealed record TenderPackage(string TenderId, string ProjectName, string E
     /// <summary>How an imported tender arrived: who signed its file, or that it was unsigned. Empty when made here.</summary>
     public string FileSource { get; init; } = "";
 
+    /// <summary>The issuer's public key that bids are encrypted for, from a signed tender file. Empty when there is none.</summary>
+    public string BidKey { get; init; } = "";
+
     /// <summary>What a bidder needs to set up the project: the client, the site and the scope. Older files have none.</summary>
     public string ClientName { get; init; } = "";
     public string Location { get; init; } = "";

@@ -16,7 +16,7 @@ ESTI is an offline Windows desktop application with no online account, cloud ser
 | Entry point | Source | Controls |
 | --- | --- | --- |
 | Open workbook | Any `.esti` file | Application ID and schema version checks, `quick_check`, parameterised SQL, checked JSON payloads (ER-08), backup before upgrade |
-| Company files (`.estitender`, `.estibid`, `.estiwork`, `.estibill`) | Another company | Signature checked before the content is read; a changed file is refused; a new sender is confirmed by fingerprint; unsigned files need consent and are marked; 16 MiB limit |
+| Company files (`.estitender`, `.estibid`, `.estiwork`, `.estibill`) | Another company | Signature checked before the content is read; a changed file is refused; a new sender is confirmed by fingerprint; unsigned files need consent and are marked; 16 MiB limit. A bid is also encrypted for the office that exported the tender (AES-256-GCM, key agreed with ECDH) |
 | Project package (`.estipkg`) | Shared file | 512 MiB limit, exactly two fixed entries (no path traversal), manifest size cap, SHA-256 check, identity check |
 | Resource package (`.estires`) | Shared file | 16 MiB limit, envelope hash, at most 10,000 validated records |
 | SOR CSV import, rate CSV review | Shared file | 32 MiB and 8 MiB limits, strict headers, per-row validation |
@@ -47,7 +47,8 @@ ESTI is an offline Windows desktop application with no online account, cloud ser
 - A signed-in user can send files up to 512 MB, which are held in memory.
 - There is no lasting record of who took out or sent back a project; only the current reservations are stored.
 - Server and signing keys are protected for one Windows user. Another program run by that user can still open them.
-- A signature can be removed to pass a changed file as unsigned; the receiver is warned but may accept it. A sender is only as certain as the fingerprint check made with them. Bids are not encrypted.
+- A signature can be removed to pass a changed file as unsigned; the receiver is warned but may accept it. A sender is only as certain as the fingerprint check made with them.
+- A bid is encrypted only when the tender file was signed; a bidder who is sent an unsigned or forged tender and accepts it can reveal rates. The bidder name and signature stay readable. The bid and the tender's rates are not encrypted inside either company's project files.
 - The port is meant for a private network. It has not been reviewed for exposure to the internet.
 
 ## Out of scope

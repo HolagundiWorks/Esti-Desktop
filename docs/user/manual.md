@@ -184,6 +184,13 @@ When you open a file:
 
 The company backup leaves the key out. On a new PC or Windows user, delete `signing-key.dat` from the company folder; a new key is made and your receivers are asked to trust it. Each PC with its own company folder signs with its own key. A signature is not a digital signature under the IT Act.
 
+**Encrypted bids.** A signed tender carries a key for bids, so a bid on it can be read only by the office that exported that tender. Not even the bidder can open the `.estibid` file again; their rates stay in their project. ESTI shows who the bid is encrypted for before it is submitted.
+
+- **Import bids on the PC and Windows user that exported the tender.** The key is `bid-key.dat` in the company folder, and the backup leaves it out.
+- **"Encrypted for another key".** The tender was exported elsewhere, or the key was lost or replaced. There is no way to recover that file: export the tender again and ask the bidder to open it and submit again. If `bid-key.dat` belongs to another Windows user, delete it first.
+- **A later copy of the tender with a different key.** Opening it changes who the bid is encrypted for. If someone else signed it, ESTI asks first; change only if the issuer told you.
+- **Not encrypted.** A bid made by an earlier version, or on an unsigned or earlier tender, is still imported and is marked as readable by anyone who had the file. Export the tender again for later bids. Earlier versions of ESTI cannot open an encrypted bid.
+
 **Running bill files.** Open a bill and choose **Export bill file…** under Reports. The receiver chooses **Open bill file…** on the RA bills page of the project with the same code and sees the abstract and measurements as you priced them. The received bill is not stored in their project.
 
 ## Rate types

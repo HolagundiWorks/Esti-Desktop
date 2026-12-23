@@ -1,8 +1,8 @@
 # ADR 0040: Esti Admin
 
 Status: accepted, December 2026; supersedes ADR 0035 and ADR 0039. Built: the Esti Admin application with company profile, users
-and company backup; network sharing and project check-out while Esti Admin is open; signed files. Not built: the Windows service, scheduled
-backup and encryption of bids.
+and company backup; network sharing and project check-out while Esti Admin is open; signed files and encrypted bids. Not built: the Windows service
+and scheduled backup.
 
 ## Context
 
@@ -48,7 +48,18 @@ managed in one place, on the office's own computers, with no cloud service.
   signature over name and content. A file without it is read as unsigned, after the user agrees. Earlier versions cannot
   open signed files.
 - A received running bill is shown, not stored.
-- Not built: encrypting a bid for the issuing office. A bid file is signed and readable by anyone who holds it.
+- A bid is encrypted so that only the office that exported the tender can open it; the bidder's copy stays in their project.
+  - That office has a second key pair, ECDH P-256, kept as `bid-key.dat` and protected like the signing key, so that one key
+    does not both sign and decrypt. Each signed tender carries its public half (`BidKey`). A key in an unsigned tender, or in
+    the tender copy inside a bid, is ignored.
+  - Each bid uses a new ephemeral key, HKDF-SHA256 and AES-256-GCM, from .NET with no added package. The encrypted content is
+    then signed by the bidder. The bidder's signing key is bound into the encryption, so another company cannot sign the
+    ciphertext as its own.
+  - A lost key, another PC or another Windows user cannot open earlier bids, and there is no recovery. The office exports the
+    tender again and bidders submit again. A bidder who opens a changed copy signed by a different sender is asked before
+    the key in their project changes.
+  - A bid on a tender without a key (unsigned, or from an earlier version) is written unencrypted and both sides are told.
+    Earlier versions cannot open an encrypted bid.
 - This is not a digital signature under the IT Act.
 
 ### Later: a server version

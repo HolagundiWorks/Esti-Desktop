@@ -19,14 +19,17 @@ public sealed class CompanyKey
     public const string FileName = "signing-key.dat";
     private readonly byte[] key;
 
-    private CompanyKey(byte[] key, string name)
+    private CompanyKey(byte[] key, string name, string folder)
     {
         this.key = key;
+        Folder = folder;
         using var signing = Open();
         Signer = new(name, Convert.ToBase64String(signing.ExportSubjectPublicKeyInfo()));
     }
 
     public FileSigner Signer { get; }
+
+    internal string Folder { get; }
 
     public static CompanyKey Load(string companyFolder, string companyName)
     {
@@ -36,7 +39,7 @@ public sealed class CompanyKey
             return made.ExportPkcs8PrivateKey();
         }, "This company's signing key belongs to another Windows user or PC and cannot be opened here. To sign with a new key, "
             + "delete the file; the companies you send files to will be asked to trust it.");
-        return new(key, companyName.Trim().Length > 0 ? companyName.Trim() : "Unnamed company");
+        return new(key, companyName.Trim().Length > 0 ? companyName.Trim() : "Unnamed company", companyFolder);
     }
 
     internal byte[] Sign(byte[] data)

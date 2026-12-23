@@ -62,7 +62,7 @@ public sealed partial class ProjectWindow
             tender = TenderFiles.ReadTender(source, out signer);
         else
         {
-            var file = TenderFiles.ReadBid(source, out signer);
+            var file = TenderFiles.ReadBid(source, company.Folder, out signer, out _);
             tender = file.Tender;
             bid = file.Bid with { SubmittedAt = null };
         }
@@ -80,6 +80,19 @@ public sealed partial class ProjectWindow
 
         Open(target, false);
         if (project is null) return;
+        var held = workbook.ReadTenders(target, project.Id).FirstOrDefault(item => item.Package.TenderId == tender.TenderId);
+        // A different sender for a tender already held could be someone redirecting the bid to themselves.
+        if (!readOnly && bid is null && held is not null && TenderProjects.NewBidKey(held.Package, tender)
+            && held.Package.BidKey.Length > 0 && held.Package.FileSource != tender.FileSource)
+        {
+            var content = new StackPanel { Spacing = WorkspaceSpacing.Related };
+            content.Children.Add(Label($"Now: {held.Package.FileSource}"));
+            content.Children.Add(Label($"This file: {tender.FileSource}"));
+            content.Children.Add(Label("Change only if the issuer told you their PC or key changed."));
+            var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Encrypt your bid for a different key?",
+                Content = content, PrimaryButtonText = "Change", CloseButtonText = "Keep", DefaultButton = ContentDialogButton.Close };
+            if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) tender = tender with { BidKey = "" };
+        }
         var record = readOnly ? null : TenderProjects.Add(workbook, target, project.Id, tender, bid);
         var stored = record?.Bids.FirstOrDefault();
         // An entry that already points at this project keeps the status and amount recorded for it.
@@ -277,9 +290,11 @@ public sealed partial class ProjectWindow
         {
             var value = Current(DateTimeOffset.Now).Validated(tender);
             var unpriced = entries.Count(entry => entry.Item is not null && entry.Rate.Trim().Length == 0);
-            var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Submit this bid?",
-                Content = unpriced > 0 ? $"{unpriced} item(s) have no rate. An incomplete bid is not ranked."
-                    : "The bid file is saved for you to send to the issuer.",
+            var content = new StackPanel { Spacing = WorkspaceSpacing.Related };
+            content.Children.Add(Label(unpriced > 0 ? $"{unpriced} item(s) have no rate. An incomplete bid is not ranked."
+                : "The bid file is saved for you to send to the issuer."));
+            content.Children.Add(Label(Recipient(tender)));
+            var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Submit this bid?", Content = content,
                 PrimaryButtonText = "Submit", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
             if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
             var target = await PickSave(TenderFiles.BidExtension, "ESTI tender bid", DocumentReference.For(tender.ProjectCode,
@@ -292,6 +307,12 @@ public sealed partial class ProjectWindow
         DrawList();
         dirty = false;
     }
+
+    /// <summary>Who will be able to read the bid file.</summary>
+    private static string Recipient(TenderPackage tender) => tender.BidKey.Length > 0
+        ? $"It is encrypted: only the office that exported the tender can open it, not even this company. Tender file: {tender.FileSource}"
+        : "It is not encrypted: anyone who has the file can read your rates. For an encrypted bid, ask the issuer to export the "
+            + "tender again with the current version, and open that file before submitting.";
 
     private static MeasurementRow NewRow(string id, string unit) =>
         new(id, "", false, "1", "", "", "", "", "");

@@ -112,14 +112,17 @@ public sealed partial class ProjectWindow
             var input = await PickOpen(TenderFiles.BidExtension);
             if (input is null) return;
             FileSigner? signer = null;
-            var (_, bid) = await Working("Reading the bid…", () => TenderFiles.ReadBid(input, out signer));
+            var encrypted = false;
+            var folder = company.Folder;
+            var (_, bid) = await Working("Reading the bid…", () => TenderFiles.ReadBid(input, folder, out signer, out encrypted));
             bid.Validated(tender.Package);
             if (bid.SubmittedAt is null) throw new InvalidDataException("This bid is a draft. Ask the bidder to submit it.");
             var existing = tender.Bids.FirstOrDefault(item => item.Bidder.Equals(bid.Bidder, StringComparison.OrdinalIgnoreCase));
             if (existing is not null && existing.Version > bid.Version)
                 throw new InvalidDataException($"Version {existing.Version} of this bid is already imported; this file is version {bid.Version}.");
             if (await AcceptSigner(signer, "bid") is not { } mark) return;
-            bid = bid with { FileSource = mark };
+            const string readable = "Not encrypted: anyone who had the file could read its rates";
+            bid = bid with { FileSource = encrypted ? mark : $"{mark} · {readable}" };
             if (existing is not null)
             {
                 var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Replace the bid from {existing.Bidder}?",
@@ -128,7 +131,8 @@ public sealed partial class ProjectWindow
             }
             workbook.SaveTender(path, owner.Id, tender with { Bids = [.. tender.Bids.Where(item => item != existing), bid] });
             ShowTenders(id);
-            ReportStatus(bid.Version > 0 ? $"Bid version {bid.Version} from {bid.Bidder} imported." : $"Bid from {bid.Bidder} imported.");
+            ReportStatus((bid.Version > 0 ? $"Bid version {bid.Version} from {bid.Bidder} imported." : $"Bid from {bid.Bidder} imported.")
+                + (encrypted ? "" : $" {readable}. Export the tender again so that later bids are encrypted."));
         }));
         page.Children.Add(Actions([.. files]));
         if (tender.Bids.Count == 0)

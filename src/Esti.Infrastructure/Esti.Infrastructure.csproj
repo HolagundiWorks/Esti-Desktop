@@ -13,4 +13,8 @@
     <PackageReference Include="Dapper" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Tampering tests sign changed content with a company key. -->
+    <InternalsVisibleTo Include="Esti.Infrastructure.Tests" />
+  </ItemGroup>
 </Project>

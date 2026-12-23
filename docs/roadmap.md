@@ -15,7 +15,7 @@ Updated 2026-12-22. This is the single list of what is left; the sections below 
 | N3 Shared company records | Give connected PCs the company profile, clients, contractors and rate lists. | A change in Esti Admin appears on a connected PC. |
 | N4 Windows service | Serve while Esti Admin is closed. | Sharing survives sign-out and restart of the main PC. |
 | N5 Scheduled backup and restore | Daily backup to a second drive and a restore command. | A backup restores to a working company from the app. |
-| A2 Bid encryption and checks | Encrypt a bid for the issuing office (ADR 0040); on-screen check of signed tender, bid and additional work files between two companies; decide whether to keep received bills. | A bid opens only for its issuer and bidder, and a signed exchange is checked from both sides. |
+| A2 Signed file checks | On-screen check of signed additional work files between two companies; decide whether to keep received bills. | The signed exchange is checked from both sides. |
 | A3 Server version | The same service on a hosted server. | Later. |
 
 ### Product
@@ -277,7 +277,7 @@ In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storag
 | Item | Status | Work |
 | --- | --- | --- |
 | A1 Esti Admin | In progress: app, profile, users, clients, contractors, manual backup and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
-| A2 Signed files | In progress: signatures, sender trust and `.estibill` work; bids are not yet encrypted | Company signatures on tender, bid, additional work and running bill files. |
+| A2 Signed files | In progress: signatures, sender trust, `.estibill` and encrypted bids work; additional work files are not yet checked on screen | Company signatures on tender, bid, additional work and running bill files; bids encrypted for the issuing office. |
 | A3 Server version | Later | The same service on a hosted server. |
 
 The [data and drawing rules](../AGENTS.md#data-and-drawing-rules) apply to all of them: no site photos or attached documents, outside data
