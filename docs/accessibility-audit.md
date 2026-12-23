@@ -48,3 +48,32 @@ On Windows 11 build 26300, the published app opened an editable synthetic estima
 The relocated package passed its 550 and 1400-DIP layout regression and UI Automation checks for control names, keyboard focus, inline validation and disabled state. Windows High Contrast activated text branding and preserved those interactions and the accessible chart name at 168 DPI (175%). The test restored the original contrast and display settings. This monitor exposed scale steps through 175%. The shared palette checks also passed text, primary-action and chart contrast thresholds.
 
 The WinUI estimate exported JSON, Excel and PDF. The PDF had selectable text and no structural tags, so reading order and report table semantics still need work. Whole-workflow keyboard-only and Narrator checks, independent 200% text and display scaling, and exported report accessibility remain required before claiming WCAG 2.2 AA conformance. [WCAG2ICT](https://www.w3.org/TR/wcag2ict/)
+
+## Audit of ESTI, ESTI-Builder and Esti Admin, 2026-12-23
+
+Version `3ebe90d`, against WCAG 2.2 AA as applied to non-web software. No application code was changed.
+
+**Method.** A read-only UI Automation scan at 1140 × 760, 100% scaling, dark theme: the pages of the menus other than File in ESTI (48) and ESTI-Builder (49), Esti Admin's three administration pages, and eight ESTI editors. Contrast was calculated from the shared tokens for White, Gray 10, Gray 90 and Gray 100. Selected controls were reviewed in the source.
+
+### Findings
+
+| # | Criterion | Apps | Finding | Suggested change |
+| --- | --- | --- | --- | --- |
+| 1 | 1.4.11 | ESTI-Builder, ESTI | Schedule timeline: non-critical bars are the accent colour at 45% opacity, 1.9 to 2.5:1 against the page (3:1 needed). Critical and non-critical differ by strength only; the task table states "critical" in words. Calculated from source, not viewed. | Use a solid second token and an outline or pattern for non-critical bars. |
+| 2 | 2.5.7 | ESTI, ESTI-Builder | Quantity mapper and mapped item canvas: a node moves by dragging or arrow keys only. Wires already have a select-then-select route. From source. | Add move commands, or select a node and then click its new place. |
+| 3 | 2.4.6, 4.1.2 | ESTI, ESTI-Builder (ESTI scanned) | Measurement rows repeat the same names on every row: Location or description, Nos, Length, Height, Deduct, Remove row, Formula and notes. Mapped item nodes repeat Input name, Kind of input and the port names. | Include the row number or node name in each accessible name. |
+| 4 | 1.1.1 | ESTI, ESTI-Builder | The logo on the Help pages has no name and is exposed to screen readers. The DXF drawing image also has none; the shape list beside it is the text route. | Name the logo or hide it from assistive technology; name the drawing with its file and shape count. |
+| 5 | 1.4.10 | ESTI (seen), ESTI-Builder | At the default window size the sidebar cuts "Agreement schedule" to "Agreement schedu". | Widen the sidebar or wrap the label. |
+| 6 | 2.2.1 | All, with sign-in on | The 15-minute idle lock gives no warning and cannot be adjusted. It keeps the page and unsaved entries. From source. | Warn before locking, or let the administrator set the period. |
+| 7 | 1.3.1 | All that export PDF | PDF reports are untagged. This is the recorded choice in [ADR 0024](decisions/0024-tagged-pdf-output.md). | Excel and CSV remain the accessible route. |
+
+### Passed in this scope
+
+- No unnamed buttons, fields, lists or menu entries on the scanned pages; table rows are named from their columns.
+- Text, link, danger and button colours meet 4.5:1 in all four themes (lowest 4.55:1). Status icon colours meet 3:1 except the warning yellow on light themes, which carries a dark glyph and text.
+- Headings, a main landmark and announced status messages are present in the source.
+- The small targets reported were rows cut off by the edge of a list, or text commands (17 DIP high) that appear to meet the 24 DIP spacing exception.
+
+### Not checked
+
+Narrator and keyboard-only walkthroughs, 200% scaling and Windows contrast themes (skipped at the owner's request), light-theme screens, focus obscuring, dialogs, ESTI-Builder editors, Esti Admin's sign-in and its File, Company and Help pages, narrow windows, and the separate zoning calculators. This audit does not establish WCAG 2.2 AA conformance.
