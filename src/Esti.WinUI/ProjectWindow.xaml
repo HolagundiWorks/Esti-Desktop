@@ -32,7 +32,7 @@
         <NavigationView x:Name="Sidebar" Grid.Row="2" PaneDisplayMode="Left"
                         IsPaneOpen="True" IsSettingsVisible="False" IsBackButtonVisible="Collapsed"
                         IsPaneToggleButtonVisible="False"
-                        OpenPaneLength="216" ItemInvoked="InvokeMenuItem"
+                        OpenPaneLength="232" ItemInvoked="InvokeMenuItem"
                         Background="{ThemeResource EstiBackground}" AutomationProperties.Name="Menu items">
             <NavigationView.PaneHeader>
                 <StackPanel x:Name="ProjectIdentity" Padding="16,12" Spacing="4" Visibility="Collapsed">

@@ -70,6 +70,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(bar);
 
         var image = new Image { Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        AutomationProperties.SetName(image, "Loaded DXF drawing");
         var overlay = new Canvas();
         var surface = new Grid { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), Children = { image, overlay } };
         var scroller = new ScrollViewer

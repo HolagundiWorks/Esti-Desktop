@@ -340,7 +340,7 @@ public sealed partial class ProjectWindow
             var boxes = texts.Select((text, column) =>
             {
                 var box = new TextBox { Text = text, IsReadOnly = !editable };
-                AutomationProperties.SetName(box, $"{(column == 0 ? "Location" : column == 1 ? "Nos" : inputs[column - 2].Label)}, row {at}");
+                AutomationProperties.SetName(box, $"{(column == 0 ? "Location" : column == 1 ? "Nos" : inputs[column - 2].Label)}, row {at} of {use.Item.Name}");
                 Put(box, at, column);
                 return box;
             }).ToArray();
@@ -376,7 +376,7 @@ public sealed partial class ProjectWindow
                     Changed();
                     return Task.CompletedTask;
                 });
-                AutomationProperties.SetName(delete, $"Remove row {at}");
+                AutomationProperties.SetName(delete, $"Remove row {at} of {use.Item.Name}");
                 Put(delete, at, texts.Length);
             }
             return boxes[0];

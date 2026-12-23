@@ -495,6 +495,7 @@ public sealed partial class ProjectWindow
                 private readonly TextBox count;
                 private readonly TextBox[] dimensions = new TextBox[3];
                 private readonly TextBlock quantity = Text("");
+                private readonly List<(Button Button, string Name)> actionButtons = [];
 
                 public RowEditor(ItemBlock owner, MeasurementRow? row, int number)
                 {
@@ -534,6 +535,7 @@ public sealed partial class ProjectWindow
                             CarbonActionIcons.SetMeasurementIcon(button, remove, name);
                             CarbonButtons.Ghost(button, remove);
                             button.Click += click;
+                            actionButtons.Add((button, name));
                             return button;
                         }
                         if (Editable && owner.book.openDetails is { } open)
@@ -579,7 +581,18 @@ public sealed partial class ProjectWindow
                 {
                     0 => description, 1 => count, _ => dimensions[column - 2]
                 }).Focus(FocusState.Programmatic);
-                public void Number(int number) => serial.Text = number.ToString(CultureInfo.InvariantCulture);
+                /// <summary>Numbers the row, and names each of its controls with that number so no two rows sound alike.</summary>
+                public void Number(int number)
+                {
+                    serial.Text = number.ToString(CultureInfo.InvariantCulture);
+                    var where = $"row {number} of item {owner.number}";
+                    AutomationProperties.SetName(description, $"Location or description, {where}");
+                    AutomationProperties.SetName(deduct, $"Deduct, {where}");
+                    AutomationProperties.SetName(count, $"Nos, {where}");
+                    for (var slot = 0; slot < 3; slot++)
+                        AutomationProperties.SetName(dimensions[slot], $"{owner.headers[slot]}, {where}");
+                    foreach (var (button, name) in actionButtons) AutomationProperties.SetName(button, $"{name}, {where}");
+                }
 
                 private TextBox Input(string value, string name, int column, bool left = false)
                 {

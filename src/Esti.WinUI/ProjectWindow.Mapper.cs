@@ -121,7 +121,8 @@ public sealed partial class ProjectWindow
         if (library) page.Children.Add(Label("Only connect the elements here. Every size is typed later, in the estimate."));
         page.Children.Add(Label(editable
             ? "Drag from a node's right-hand dot to another node's left-hand dot, or select one and then the other. "
-                + "Select a connected left-hand dot to remove its wires. Arrow keys move the selected node; Delete removes it."
+                + "Select a connected left-hand dot to remove its wires. To move a node, drag it, use the arrow keys, "
+                + "or choose Move node and click the new place. Delete removes it."
             : draft!.Approved ? "This revision is approved. Start the next revision to change the mapper." : "This project is open read-only."));
         var canvas = new Canvas { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
         var scroller = new ScrollViewer
@@ -131,11 +132,24 @@ public sealed partial class ProjectWindow
             ZoomMode = ZoomMode.Enabled, MinZoomFactor = 0.4f, MaxZoomFactor = 1.5f
         };
         AutomationProperties.SetName(scroller, "Mapper canvas");
+        // The canvas fills the view, so a node can be placed on any empty spot that is visible.
+        scroller.SizeChanged += (_, args) => (canvas.MinWidth, canvas.MinHeight) = (args.NewSize.Width, args.NewSize.Height);
 
         var values = new Dictionary<string, TextBlock>();
         MenuFlyout? groupsMenu = null;
         var wireLayer = new Canvas();
         var preview = new Line { StrokeThickness = 2, Visibility = Visibility.Collapsed };
+        // Set by Move node: the next click on empty canvas places the selected node there, without dragging.
+        var placing = false;
+        canvas.Tapped += (_, args) =>
+        {
+            if (!placing || args.OriginalSource is not (Canvas or Microsoft.UI.Xaml.Shapes.Path)) return;
+            if (graph.Nodes.FirstOrDefault(node => node.Id == selected) is not { } moving) return;
+            var at = args.GetPosition(canvas);
+            Change(graph with { Nodes = graph.Nodes.Select(node => node.Id == moving.Id
+                ? moving with { X = Math.Max(0, at.X), Y = Math.Max(0, at.Y) } : node).ToArray() });
+            ReportStatus("Node moved.");
+        };
 
         if (editable)
         {
@@ -180,6 +194,12 @@ public sealed partial class ProjectWindow
                     if (next.Nodes.Count == graph.Nodes.Count) ReportStatus("The links are already on the canvas.");
                     else { Change(next); ReportStatus("The linked items were added below."); }
                 }));
+            bar.Children.Add(Plain("Move node", () =>
+            {
+                if (selected is null) { ReportStatus("Select a node first."); return; }
+                placing = !placing;
+                ReportStatus(placing ? "Now click the canvas where the node should go." : "Move cancelled.");
+            }));
             bar.Children.Add(Plain("Delete node", DeleteSelected));
             bar.Children.Add(Plain("Undo", () => Step(undo, redo)));
             bar.Children.Add(Plain("Redo", () => Step(redo, undo)));
@@ -357,11 +377,19 @@ public sealed partial class ProjectWindow
             catch (ArgumentException problem) { ReportStatus(problem.Message); }
         }
 
+        // Nodes of one kind are numbered, so a screen reader can tell their ports and fields apart.
+        string NodeName(MapperNode node)
+        {
+            var same = graph.Nodes.Where(other => other.Kind == node.Kind).Select(other => other.Id).ToList();
+            return same.Count > 1 ? $"{MapperTitle(node.Kind)} {same.IndexOf(node.Id) + 1}" : MapperTitle(node.Kind);
+        }
+
         static Brush Theme(string key) => (Brush)Microsoft.UI.Xaml.Application.Current.Resources[key];
 
         void Draw()
         {
             pending = null;
+            placing = false;
             canvas.Children.Clear();
             values.Clear();
             preview.Stroke = Theme("AccentFillColorDefaultBrush");
@@ -434,7 +462,7 @@ public sealed partial class ProjectWindow
                 HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center,
                 ManipulationMode = editable ? ManipulationModes.TranslateX | ManipulationModes.TranslateY : ManipulationModes.System
             };
-            AutomationProperties.SetName(header, $"{MapperTitle(node.Kind)} node");
+            AutomationProperties.SetName(header, $"{NodeName(node)} node");
             var body = new StackPanel { Margin = new Thickness(24, 4, 24, 8), Spacing = 4 };
             var content = new StackPanel();
             // A transparent background makes the whole header strip draggable.
@@ -533,7 +561,7 @@ public sealed partial class ProjectWindow
                     Text = node.Value.ToString(CultureInfo.CurrentCulture), IsReadOnly = !editable,
                     PlaceholderText = node.Kind == MapperKind.Waste ? "Per cent" : "Value"
                 };
-                AutomationProperties.SetName(box, node.Kind == MapperKind.Waste ? "Waste per cent" : "Number value");
+                AutomationProperties.SetName(box, $"{NodeName(node)}, {(node.Kind == MapperKind.Waste ? "per cent" : "value")}");
                 box.LostFocus += (_, _) => Commit();
                 box.KeyDown += (_, args) => { if (args.Key == VirtualKey.Enter) { Commit(); args.Handled = true; } };
                 body.Children.Add(box);
@@ -557,14 +585,14 @@ public sealed partial class ProjectWindow
                     SelectedIndex = QuantityMapper.Units.ToList().IndexOf(node.Unit), IsEnabled = editable,
                     HorizontalAlignment = HorizontalAlignment.Stretch
                 };
-                AutomationProperties.SetName(units, "Unit");
+                AutomationProperties.SetName(units, $"{NodeName(node)}, unit");
                 units.SelectionChanged += (_, _) => Replace(Now() with { Unit = QuantityMapper.Units[units.SelectedIndex] });
                 body.Children.Add(units);
             }
             if (node.Kind == MapperKind.Input)
             {
                 var name = new TextBox { Text = node.Label, PlaceholderText = "Name, such as Length", Height = 32 };
-                AutomationProperties.SetName(name, "Input name");
+                AutomationProperties.SetName(name, $"{NodeName(node)}, name");
                 name.LostFocus += (_, _) => { if (graph.Nodes.Any(item => item.Id == node.Id) && name.Text.Trim() != Now().Label) Replace(Now() with { Label = name.Text.Trim() }); };
                 body.Children.Add(name);
                 string[] units = ["m", "", QuantityMapper.Opening];
@@ -603,7 +631,7 @@ public sealed partial class ProjectWindow
                         Text = get(node) == 0 ? "" : get(node).ToString(CultureInfo.CurrentCulture), PlaceholderText = label,
                         IsReadOnly = !editable, Height = 32
                     };
-                    AutomationProperties.SetName(box, $"Opening {label.ToLowerInvariant()}");
+                    AutomationProperties.SetName(box, $"{NodeName(node)}, {label.ToLowerInvariant()}");
                     ToolTipService.SetToolTip(box, label);
                     box.LostFocus += (_, _) => Commit();
                     box.KeyDown += (_, args) => { if (args.Key == VirtualKey.Enter) { Commit(); args.Handled = true; } };
@@ -664,7 +692,7 @@ public sealed partial class ProjectWindow
                     ItemsSource = options, SelectedIndex = chosen, PlaceholderText = label, IsEnabled = editable,
                     HorizontalAlignment = HorizontalAlignment.Stretch, Height = 32
                 };
-                AutomationProperties.SetName(box, label);
+                AutomationProperties.SetName(box, $"{NodeName(node)}, {label}");
                 ToolTipService.SetToolTip(box, label);
                 body.Children.Add(box);
                 return box;
@@ -680,7 +708,7 @@ public sealed partial class ProjectWindow
                     SelectedItem = choices.FirstOrDefault(choice => choice.Id == node.ItemId), IsEnabled = editable,
                     HorizontalAlignment = HorizontalAlignment.Stretch
                 };
-                AutomationProperties.SetName(pick, MapperTitle(node.Kind));
+                AutomationProperties.SetName(pick, NodeName(node));
                 // Long specifications are cut off in the box.
                 ToolTipService.SetToolTip(pick, choices.FirstOrDefault(choice => choice.Id == node.ItemId)?.Label);
                 pick.SelectionChanged += (_, _) =>
@@ -726,7 +754,7 @@ public sealed partial class ProjectWindow
                 Tag = port, IsEnabled = editable
             };
             var names = port.Output ? QuantityMapper.Results(node.Kind) : QuantityMapper.Inputs(node.Kind);
-            var name = $"{MapperTitle(node.Kind)} {(port.Output ? "output" : "input")} {names[port.Port]}";
+            var name = $"{NodeName(node)} {(port.Output ? "output" : "input")} {names[port.Port]}";
             AutomationProperties.SetName(button, name);
             ToolTipService.SetToolTip(button, name);
             PlacePort(button, node, port);

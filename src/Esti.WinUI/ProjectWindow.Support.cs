@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 
@@ -30,6 +31,7 @@ public sealed partial class ProjectWindow
         var page = Show("support", "Support and help");
         var logo = new Image { Height = 56, HorizontalAlignment = HorizontalAlignment.Left,
             Style = (Style)CarbonDesktop.Resources["WorkspaceBrandImage"] };
+        AutomationProperties.SetName(logo, $"{ProductName} logo");
         page.Children.Add(logo);
         page.Children.Add(SectionHeading($"About {ProductName}"));
         page.Children.Add(Label($"Developed by {ToolWindows.DeveloperName}"));

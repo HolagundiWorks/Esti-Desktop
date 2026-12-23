@@ -77,3 +77,15 @@ Version `3ebe90d`, against WCAG 2.2 AA as applied to non-web software. No applic
 ### Not checked
 
 Narrator and keyboard-only walkthroughs, 200% scaling and Windows contrast themes (skipped at the owner's request), light-theme screens, focus obscuring, dialogs, ESTI-Builder editors, Esti Admin's sign-in and its File, Company and Help pages, narrow windows, and the separate zoning calculators. This audit does not establish WCAG 2.2 AA conformance.
+
+### Fixes to findings 1 to 5, 2026-12-23
+
+| # | Change | Checked on screen |
+| --- | --- | --- |
+| 1 | Both kinds of bar use the full accent colour: critical bars are filled, bars with float are outlined, and each bar's name says when it is critical. | Yes, ESTI-Builder, dark theme |
+| 2 | The mapper toolbar has **Move node**: select a node, choose it, then click the new place. The canvas now fills the visible area. | Yes, ESTI quantity mapper. The mapped item canvas uses the same code and was not opened. |
+| 3 | Measurement row controls are named with their row and item; mapped item dimensions with their row and item name; mapper nodes of one kind are numbered. | Measurement rows yes. Mapped item dimensions and numbered nodes no. |
+| 4 | The Help page logo and the DXF drawing image are named. | Yes, ESTI |
+| 5 | The sidebar is 232 wide instead of 216. | Yes, ESTI-Builder |
+
+Finding 6, the idle lock, is open. The checks listed under Not checked were not repeated.

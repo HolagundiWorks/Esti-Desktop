@@ -72,13 +72,13 @@ public sealed partial class ProjectWindow
         page.Children.Add(Timeline(rows));
     }
 
-    /// <summary>A bar for each task, placed and sized in proportion to the whole programme. Critical work is stronger.</summary>
+    /// <summary>A bar for each task, placed and sized in proportion to the whole programme. Critical work is filled; other work is outlined.</summary>
     private static StackPanel Timeline(IReadOnlyList<ScheduledTask> rows)
     {
         var section = WorkspaceSection("Timeline");
         var first = rows.Min(row => row.Start);
         var span = rows.Max(row => row.Finish).DayNumber - first.DayNumber + 1;
-        section.Children.Add(Label($"{Day(first)} to {Day(first.AddDays(span - 1))}. Solid bars are on the critical path."));
+        section.Children.Add(Label($"{Day(first)} to {Day(first.AddDays(span - 1))}. Filled bars are on the critical path; outlined bars have float."));
         foreach (var row in rows.Take(100))
         {
             var before = row.Start.DayNumber - first.DayNumber;
@@ -87,11 +87,9 @@ public sealed partial class ProjectWindow
             var bars = new Grid { Height = 12, VerticalAlignment = VerticalAlignment.Center };
             foreach (var width in new[] { before, length, Math.Max(0, span - before - length) })
                 bars.ColumnDefinitions.Add(new() { Width = new GridLength(width, GridUnitType.Star) });
-            var bar = new Border
-            {
-                Background = (Microsoft.UI.Xaml.Media.Brush)Microsoft.UI.Xaml.Application.Current.Resources["AccentFillColorDefaultBrush"],
-                Opacity = row.Critical ? 1 : 0.45
-            };
+            // Full-strength accent for both, told apart by shape, so each keeps its contrast against the page.
+            var accent = (Microsoft.UI.Xaml.Media.Brush)Microsoft.UI.Xaml.Application.Current.Resources["AccentFillColorDefaultBrush"];
+            var bar = new Border { BorderBrush = accent, BorderThickness = new Thickness(2), Background = row.Critical ? accent : null };
             Grid.SetColumn(bar, 1);
             bars.Children.Add(bar);
             var line = new Grid { ColumnSpacing = WorkspaceSpacing.Gutter };
@@ -103,7 +101,7 @@ public sealed partial class ProjectWindow
             Grid.SetColumn(bars, 1);
             line.Children.Add(name);
             line.Children.Add(bars);
-            AutomationProperties.SetName(line, $"{row.Task.Name}: {Day(row.Start)} to {Day(row.Finish)}");
+            AutomationProperties.SetName(line, $"{row.Task.Name}: {Day(row.Start)} to {Day(row.Finish)}{(row.Critical ? ", critical" : "")}");
             section.Children.Add(line);
         }
         return section;

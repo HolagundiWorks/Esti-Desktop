@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Accessibility: schedule bars keep their contrast, the quantity mapper has a Move node command that needs no dragging, repeated fields and ports have distinct names, images are named and the sidebar no longer cuts off labels.
 - **Encrypted bids**: a bid on a signed tender can be opened only by the office that exported it. Unencrypted bids still import and are marked. Earlier versions cannot open an encrypted bid.
 - A new estimate from frozen specifications opens its Mapped items page instead of the Quantity mapper.
 - Mapped items open from the top of the Measurements page, and dimension rows can be pasted from a spreadsheet.

@@ -49,7 +49,7 @@ DWG drawings are measured with the Esti CAD Kit, the AutoCAD, BricsCAD and ZWCAD
 
 The mapper works out item quantities on a canvas of wired nodes. It follows the specifications: freeze them and create the estimate from them; ESTI then opens its [mapped items](#mapped-items). The canvas itself is under **Estimating**, **Quantity mapper**, with one **Item quantity** node for each item.
 
-Use **Add node** for a **Number** (with its unit), a **Measured item**, **Add**, **Subtract**, **Multiply**, **Divide** or **Waste %**. Drag from a node's right-hand dot to another's left-hand dot, or select one and then the other. Select a connected left-hand dot to remove its wires. Drag a node by its title, or move it with the arrow keys; **Delete** removes it. Each node shows its value as you work.
+Use **Add node** for a **Number** (with its unit), a **Measured item**, **Add**, **Subtract**, **Multiply**, **Divide** or **Waste %**. Drag from a node's right-hand dot to another's left-hand dot, or select one and then the other. Select a connected left-hand dot to remove its wires. Drag a node by its title, move it with the arrow keys, or select it, choose **Move node** and click the new place; **Delete** removes it. Each node shows its value as you work.
 
 For building work, **Wall** takes length, height and thickness and gives the face area and the volume; **Slab** and **Column** give their areas and volumes. Wire **Opening** nodes (width, height and number) into a wall to take them out of its volume in full, and into **Deduct openings** to take them off a plaster area by the IS 1200 (Part 12) choices described under Linked quantities.
 
