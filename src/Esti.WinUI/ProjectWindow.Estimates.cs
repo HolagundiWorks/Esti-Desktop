@@ -122,8 +122,8 @@ public sealed partial class ProjectWindow
             var saved = estimate is not null ? workbook.SaveEstimate(file, estimate with { Details = details })
                 : manual ? workbook.CreateEstimate(file, owner.Id, details)
                 : workbook.CreateEstimateFromSpecifications(file, owner, details);
-            // An estimate from the specifications goes on to the mapper, where its items wait to be wired.
-            if (estimate is null && !manual) ShowMapper(saved);
+            // An estimate from the specifications goes on to the mapped items, where only dimensions are typed.
+            if (estimate is null && !manual) ShowMappedUses(saved);
             else if (estimate is null) ShowDraft(saved);
             else ShowEstimates(saved.Id);
             ReportStatus(estimate is null && !manual ? "Estimate created from the frozen specifications." : "Estimate saved.");

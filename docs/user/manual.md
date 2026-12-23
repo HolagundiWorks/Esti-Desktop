@@ -47,7 +47,7 @@ DWG drawings are measured with the Esti CAD Kit, the AutoCAD, BricsCAD and ZWCAD
 
 ### Quantity mapper
 
-The mapper works out item quantities on a canvas of wired nodes. It follows the specifications: freeze them, create the estimate from them and ESTI opens **Estimating**, **Quantity mapper**, with one **Item quantity** node for each item.
+The mapper works out item quantities on a canvas of wired nodes. It follows the specifications: freeze them and create the estimate from them; ESTI then opens its [mapped items](#mapped-items). The canvas itself is under **Estimating**, **Quantity mapper**, with one **Item quantity** node for each item.
 
 Use **Add node** for a **Number** (with its unit), a **Measured item**, **Add**, **Subtract**, **Multiply**, **Divide** or **Waste %**. Drag from a node's right-hand dot to another's left-hand dot, or select one and then the other. Select a connected left-hand dot to remove its wires. Drag a node by its title, or move it with the arrow keys; **Delete** removes it. Each node shows its value as you work.
 

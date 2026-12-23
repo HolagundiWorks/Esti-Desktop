@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A new estimate from frozen specifications opens its Mapped items page instead of the Quantity mapper.
 - Mapped items open from the top of the Measurements page, and dimension rows can be pasted from a spreadsheet.
 - **Security**: a signed-in company locks after 15 idle minutes; the office server limits sign-in guesses and connections from one PC and drops a silent one after 20 seconds.
 - Mapped items: the next running bill keeps them, Enter moves to the next dimension row, and Duplicate copies a definition.
