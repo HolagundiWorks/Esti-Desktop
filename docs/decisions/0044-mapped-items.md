@@ -21,6 +21,14 @@ once and afterwards type only the sizes.
 - A mapper graph that holds mapped items is marked version 3, which earlier builds refuse rather than misread. The
   workbook schema stays 11.
 
+## Running bills
+
+The same mapped items measure executed work in a running account bill. The bill keeps its own copy of the definition
+and the executed dimensions, and saving writes them as measurement rows of the agreement items. An output matches an
+agreement item by PWD work, by market code and rate type, or for an own description by the same words. An output that
+matches none is shown as not billed, because it has no agreed rate. A build without this feature keeps the rows but
+drops the dimension table if it saves such a draft bill.
+
 ## Consequences
 
 Reports and pricing need no change. A related item deleted from the estimate stays deleted. To take a later definition

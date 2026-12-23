@@ -260,117 +260,137 @@ public sealed partial class ProjectWindow
 
         void Section(MappedUse use)
         {
-            var inputs = use.Item.Inputs;
-            var section = WorkspaceSection(use.Item.Name);
-            page.Children.Add(section);
-            var table = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
-            double[] widths = [170, 64, .. inputs.Select(input => input.Unit == QuantityMapper.Opening ? 220d : 96d), 96];
-            foreach (var width in widths) table.ColumnDefinitions.Add(new() { Width = new GridLength(width) });
-            string[] headings = ["Location", "Nos",
-                .. inputs.Select(input => input.Unit switch
+            var (view, read) = DimensionTable(use, editable, () => { }, _ => null, "this estimate",
+                "Its dimension rows and the items it added are removed. Items holding rows of their own stay.", () =>
                 {
-                    QuantityMapper.Opening => $"{input.Label} (width x height x nos; …)", "" => input.Label, _ => $"{input.Label} ({input.Unit})"
-                }), ""];
-            table.RowDefinitions.Add(new() { Height = GridLength.Auto });
-            for (var column = 0; column < headings.Length; column++)
-                Put(new TextBlock { Text = headings[column], TextWrapping = TextWrapping.Wrap, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold }, 0, column);
-            section.Children.Add(new ScrollViewer { Content = table, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollMode = ScrollMode.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled });
+                    Save(Current().Where(other => other.Id != use.Id).ToArray(), use.Item.Outputs.Select(use.ItemId).ToArray());
+                    ReportStatus("Mapped item removed.");
+                });
+            page.Children.Add(view);
+            reads.Add(read);
+        }
+    }
 
-            var rows = new List<(string Id, TextBox[] Boxes)>();
-            var results = new StackPanel { Spacing = 4 };
-            foreach (var row in use.Rows) AddRow(row);
-            if (editable && use.Rows.Count == 0) AddRow(null);
-            if (editable)
-                section.Children.Add(Actions(
-                    Action("Add row", () => { AddRow(null).Focus(FocusState.Programmatic); return Task.CompletedTask; }),
-                    Action("Remove mapped item", async () =>
+    /// <summary>One mapped item's dimension rows with the quantities they give, for an estimate or a running bill.</summary>
+    /// <param name="note">What to say beside a related item, such as that it is not in the agreement.</param>
+    private (FrameworkElement View, Func<MappedUse> Read) DimensionTable(MappedUse use, bool editable, System.Action changed,
+        Func<MappedSource, string?> note, string from, string consequence, System.Action remove)
+    {
+        var inputs = use.Item.Inputs;
+        var section = WorkspaceSection(use.Item.Name);
+        var table = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
+        double[] widths = [170, 64, .. inputs.Select(input => input.Unit == QuantityMapper.Opening ? 220d : 96d), 96];
+        foreach (var width in widths) table.ColumnDefinitions.Add(new() { Width = new GridLength(width) });
+        string[] headings = ["Location", "Nos",
+            .. inputs.Select(input => input.Unit switch
+            {
+                QuantityMapper.Opening => $"{input.Label} (width x height x nos; …)", "" => input.Label, _ => $"{input.Label} ({input.Unit})"
+            }), ""];
+        table.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        for (var column = 0; column < headings.Length; column++)
+            Put(new TextBlock { Text = headings[column], TextWrapping = TextWrapping.Wrap, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold }, 0, column);
+        section.Children.Add(new ScrollViewer { Content = table, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollMode = ScrollMode.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled });
+
+        var rows = new List<(string Id, TextBox[] Boxes)>();
+        var results = new StackPanel { Spacing = 4 };
+        foreach (var row in use.Rows) AddRow(row);
+        if (editable && use.Rows.Count == 0) AddRow(null);
+        if (editable)
+            section.Children.Add(Actions(
+                Action("Add row", () => { AddRow(null).Focus(FocusState.Programmatic); return Task.CompletedTask; }),
+                Action("Remove mapped item", async () =>
+                {
+                    var confirm = new ContentDialog
                     {
-                        var confirm = new ContentDialog
-                        {
-                            XamlRoot = ShellRoot.XamlRoot, Title = $"Remove {use.Item.Name} from this estimate?",
-                            Content = "Its dimension rows and the items it added are removed. Items holding rows of their own stay.",
-                            PrimaryButtonText = "Remove", CloseButtonText = "Keep", DefaultButton = ContentDialogButton.Close
-                        };
-                        if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
-                        Save(Current().Where(other => other.Id != use.Id).ToArray(), use.Item.Outputs.Select(use.ItemId).ToArray());
-                        ReportStatus("Mapped item removed.");
-                    })));
-            section.Children.Add(SectionHeading("Related items"));
-            section.Children.Add(results);
-            reads.Add(Read);
+                        XamlRoot = ShellRoot.XamlRoot, Title = $"Remove {use.Item.Name} from {from}?", Content = consequence,
+                        PrimaryButtonText = "Remove", CloseButtonText = "Keep", DefaultButton = ContentDialogButton.Close
+                    };
+                    if (await ShowDialogAsync(confirm) == ContentDialogResult.Primary) remove();
+                })));
+        section.Children.Add(SectionHeading("Related items"));
+        section.Children.Add(results);
+        Totals();
+        return (section, Read);
+
+        void Put(FrameworkElement element, int row, int column)
+        {
+            Grid.SetRow(element, row);
+            Grid.SetColumn(element, column);
+            table.Children.Add(element);
+        }
+
+        void Changed()
+        {
             Totals();
+            changed();
+        }
 
-            void Put(FrameworkElement element, int row, int column)
+        TextBox AddRow(MappedRow? row)
+        {
+            var at = table.RowDefinitions.Count;
+            table.RowDefinitions.Add(new() { Height = GridLength.Auto });
+            var texts = new[] { row?.Location ?? "", row?.Nos ?? "1" }
+                .Concat(inputs.Select(input => row?.Values.GetValueOrDefault(input.Id, "") ?? "")).ToArray();
+            var boxes = texts.Select((text, column) =>
             {
-                Grid.SetRow(element, row);
-                Grid.SetColumn(element, column);
-                table.Children.Add(element);
+                var box = new TextBox { Text = text, IsReadOnly = !editable };
+                AutomationProperties.SetName(box, $"{(column == 0 ? "Location" : column == 1 ? "Nos" : inputs[column - 2].Label)}, row {at}");
+                Put(box, at, column);
+                return box;
+            }).ToArray();
+            var entry = (row?.Id ?? Guid.NewGuid().ToString("N"), boxes);
+            rows.Add(entry);
+            foreach (var box in boxes) box.TextChanged += (_, _) => Changed();
+            if (editable)
+            {
+                var delete = Action("Remove", () =>
+                {
+                    rows.Remove(entry);
+                    foreach (var element in table.Children.OfType<FrameworkElement>().Where(element => Grid.GetRow(element) == at).ToArray())
+                        table.Children.Remove(element);
+                    Changed();
+                    return Task.CompletedTask;
+                });
+                AutomationProperties.SetName(delete, $"Remove row {at}");
+                Put(delete, at, texts.Length);
             }
+            return boxes[0];
+        }
 
-            TextBox AddRow(MappedRow? row)
+        // A row with nothing typed in it is not kept.
+        MappedUse Read() => use with
+        {
+            Rows = rows.Where(row => row.Boxes.Skip(2).Any(box => box.Text.Trim().Length > 0) || row.Boxes[0].Text.Trim().Length > 0)
+                .Select(row => new MappedRow(row.Id, row.Boxes[0].Text.Trim(), row.Boxes[1].Text.Trim(),
+                    inputs.Select((input, index) => (input.Id, row.Boxes[index + 2].Text.Trim())).ToDictionary(pair => pair.Id, pair => pair.Item2)))
+                .ToArray()
+        };
+
+        void Totals()
+        {
+            results.Children.Clear();
+            var outputs = use.Item.Outputs;
+            var sums = outputs.ToDictionary(output => output.Id, _ => 0m);
+            string? problem = null;
+            foreach (var row in Read().Rows)
             {
-                var at = table.RowDefinitions.Count;
-                table.RowDefinitions.Add(new() { Height = GridLength.Auto });
-                var texts = new[] { row?.Location ?? "", row?.Nos ?? "1" }
-                    .Concat(inputs.Select(input => row?.Values.GetValueOrDefault(input.Id, "") ?? "")).ToArray();
-                var boxes = texts.Select((text, column) =>
+                try
                 {
-                    var box = new TextBox { Text = text, IsReadOnly = !editable };
-                    AutomationProperties.SetName(box, $"{(column == 0 ? "Location" : column == 1 ? "Nos" : inputs[column - 2].Label)}, row {at}");
-                    Put(box, at, column);
-                    return box;
-                }).ToArray();
-                var id = row?.Id ?? Guid.NewGuid().ToString("N");
-                var entry = (id, boxes);
-                rows.Add(entry);
-                foreach (var box in boxes) box.TextChanged += (_, _) => Totals();
-                if (editable)
-                {
-                    var remove = Action("Remove", () =>
-                    {
-                        rows.Remove(entry);
-                        foreach (var element in table.Children.OfType<FrameworkElement>().Where(element => Grid.GetRow(element) == at).ToArray())
-                            table.Children.Remove(element);
-                        Totals();
-                        return Task.CompletedTask;
-                    });
-                    AutomationProperties.SetName(remove, $"Remove row {at}");
-                    Put(remove, at, texts.Length);
+                    var (nos, values) = QuantityMapper.EvaluateRow(use.Item, row);
+                    foreach (var output in outputs)
+                        if (values[output.Id].Value is { } value) sums[output.Id] += value * nos;
+                        else problem ??= values[output.Id].Error;
                 }
-                return boxes[0];
+                catch (Exception error) when (error is ArgumentException or OverflowException) { problem ??= error.Message; }
             }
-
-            // A row with nothing typed in it is not kept.
-            MappedUse Read() => use with
+            foreach (var output in outputs)
             {
-                Rows = rows.Where(row => row.Boxes.Skip(2).Any(box => box.Text.Trim().Length > 0) || row.Boxes[0].Text.Trim().Length > 0)
-                    .Select(row => new MappedRow(row.Id, row.Boxes[0].Text.Trim(), row.Boxes[1].Text.Trim(),
-                        inputs.Select((input, index) => (input.Id, row.Boxes[index + 2].Text.Trim())).ToDictionary(pair => pair.Id, pair => pair.Item2)))
-                    .ToArray()
-            };
-
-            void Totals()
-            {
-                results.Children.Clear();
-                var outputs = use.Item.Outputs;
-                var sums = outputs.ToDictionary(output => output.Id, _ => 0m);
-                string? problem = null;
-                foreach (var row in Read().Rows)
-                {
-                    try
-                    {
-                        var (nos, values) = QuantityMapper.EvaluateRow(use.Item, row);
-                        foreach (var output in outputs)
-                            if (values[output.Id].Value is { } value) sums[output.Id] += value * nos;
-                            else problem ??= values[output.Id].Error;
-                    }
-                    catch (Exception error) when (error is ArgumentException or OverflowException) { problem ??= error.Message; }
-                }
-                foreach (var output in outputs)
-                    results.Children.Add(SummaryRow(Shortened(output.Source!.Description), $"{sums[output.Id]:0.00} {output.Source.Unit}"));
-                if (problem is not null) results.Children.Add(Label($"Not yet complete: {problem}"));
+                var beside = note(output.Source!);
+                results.Children.Add(SummaryRow(Shortened(output.Source!.Description) + (beside is null ? "" : $" · {beside}"),
+                    $"{sums[output.Id]:0.00} {output.Source.Unit}"));
             }
+            if (problem is not null) results.Children.Add(Label($"Not yet complete: {problem}"));
         }
     }
 }

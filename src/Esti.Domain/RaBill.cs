@@ -23,6 +23,8 @@ public sealed record RaBill(string Id, string Contractor, string AgreementVersio
     public IReadOnlyList<BillLine> Lines { get; init; } = [];
     /// <summary>Additional items first billed here. Later bills carry them on.</summary>
     public IReadOnlyList<AdditionalItem> Additions { get; init; } = [];
+    /// <summary>Mapped items measured in this bill: each one's own definition and the dimensions executed.</summary>
+    public IReadOnlyList<MappedUse> Uses { get; init; } = [];
 
     public const string DateFormat = "yyyy-MM-dd";
 
@@ -62,6 +64,70 @@ public static class BillPricing
                 .SelectMany(item => item.Additions).Concat(bill.Additions)
                 .Select(item => new AgreementWork(item.SourceId, item.Code, item.Specification, item.Unit, item.Reference, [], null, item.Rate)))
             .DistinctBy(work => work.SourceId).ToArray();
+
+    /// <summary>
+    /// The agreement item a mapped item's output bills: the same PWD work, the same market rate and rate type,
+    /// or for an own description the same words.
+    /// </summary>
+    public static AgreementWork? Match(MappedSource source, IReadOnlyList<AgreementWork> works) => source.Kind switch
+    {
+        MappedSourceKind.Sor => works.FirstOrDefault(work => work.SourceId == source.Key),
+        MappedSourceKind.Market => works.FirstOrDefault(work => work.SourceId == $"market:{source.Key}:{source.RateType}"),
+        _ => works.FirstOrDefault(work => work.Specification.Trim().Equals(source.Description.Trim(), StringComparison.OrdinalIgnoreCase))
+    };
+
+    /// <summary>
+    /// Writes each mapped item's dimensions as measurement rows of the agreement items it matches.
+    /// An output with no agreement item is left out; it has no agreed rate.
+    /// </summary>
+    public static IReadOnlyList<BillItem> ApplyUses(IReadOnlyList<MappedUse> uses, IReadOnlyList<AgreementWork> works,
+        IReadOnlyList<BillItem> items)
+    {
+        if (uses.Count == 0 && items.All(item => item.Rows.All(row => row.MappedFrom is null))) return items;
+        // Items that held only mapped rows go when their mapped item goes.
+        var emptied = items.Where(item => item.Rows.Count > 0 && item.Rows.All(row => row.MappedFrom is not null))
+            .Select(item => item.SourceId).ToHashSet();
+        var result = items.Select(item => item with { Rows = item.Rows.Where(row => row.MappedFrom is null).ToArray() })
+            .ToDictionary(item => item.SourceId);
+        var order = items.Select(item => item.SourceId).ToList();
+        foreach (var use in uses)
+        {
+            var matched = use.Item.Outputs.Select(output => (output, work: Match(output.Source!, works)))
+                .Where(pair => pair.work is not null).ToArray();
+            foreach (var (row, number) in use.Rows.Select((row, index) => (row, index + 1)))
+            {
+                var where = row.Location.Length > 0 ? row.Location : $"row {number}";
+                decimal nos;
+                IReadOnlyDictionary<string, MapperValue> values;
+                try { (nos, values) = QuantityMapper.EvaluateRow(use.Item, row); }
+                catch (ArgumentException problem) { throw new ArgumentException($"{use.Item.Name}, {where}: {problem.Message}"); }
+                foreach (var (output, work) in matched)
+                {
+                    if (values[output.Id].Value is not { } value)
+                        throw new ArgumentException($"{use.Item.Name}, {where}: {values[output.Id].Error}");
+                    if (!result.TryGetValue(work!.SourceId, out var item))
+                    {
+                        item = new BillItem(work.SourceId, MeasurementTemplate.Suggest(work.Unit,
+                            string.Join(" ", work.ParentSpecifications.Append(work.Specification))).Key, []);
+                        order.Add(work.SourceId);
+                    }
+                    decimal quantity;
+                    try { quantity = MeasurementCalculator.ConvertQuantity(value, output.Source!.Unit, MeasurementTemplate.Find(item.Template).Unit); }
+                    catch (ArgumentException)
+                    {
+                        throw new ArgumentException($"{use.Item.Name}: {work.Code} is agreed per {work.Unit} but the mapped item gives {output.Source!.Unit}.");
+                    }
+                    result[work.SourceId] = item with
+                    {
+                        Rows = item.Rows.Append(new MeasurementRow($"M-{row.Id}-{output.Id}", where, false,
+                            nos.ToString(CultureInfo.InvariantCulture), "", "", "", "", "")
+                            { MappedFrom = use.ItemId(output), MappedQuantity = quantity }).ToArray()
+                    };
+                }
+            }
+        }
+        return order.Select(id => result[id]).Where(item => item.Rows.Count > 0 || !emptied.Contains(item.SourceId)).ToArray();
+    }
 
     /// <summary>
     /// Prices a bill: this bill's measured quantity at the agreed rate, plus the totals of earlier final bills.

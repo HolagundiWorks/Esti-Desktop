@@ -66,7 +66,13 @@ public sealed partial class SqliteProjectWorkbook
         CheckAgreementProject(connection, transaction, projectId);
         var current = RequireDraft(connection, transaction, bill);
         var agreement = AgreementFor(connection, transaction, current);
-        var proposed = current with { BillDate = bill.BillDate, Items = bill.Items, Additions = bill.Additions };
+        var proposed = current with { BillDate = bill.BillDate, Items = bill.Items, Additions = bill.Additions, Uses = bill.Uses };
+        proposed = proposed with
+        {
+            Items = BillPricing.ApplyUses(proposed.Uses, BillPricing.Works(proposed, agreement,
+                ReadBills(connection, transaction).Where(item => item.Contractor.Equals(proposed.Contractor, StringComparison.OrdinalIgnoreCase))),
+                proposed.Items)
+        };
         ValidateItems(proposed, agreement, ReadBills(connection, transaction));
         var saved = proposed with { Version = current.Version + 1 };
         Update(connection, transaction, saved, current.Version);

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Mapped items in running bills**: type the executed dimensions once to fill every related agreement item.
 - **Mapped items**: connect related items once under Reference, then type only dimensions in an estimate to fill all of them.
 - Quantity mapper: wall, slab, column, opening and deduction nodes, DXF layer totals, saved groups and links shown as boxes.
 - Quantity mapper: wire numbers, measured items and maths into item quantities on a canvas, after the specifications. Projects upgrade to schema 11.

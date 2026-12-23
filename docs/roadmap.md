@@ -288,6 +288,7 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-23 | Mapped items in running bills | 851 tests passed. In the running app a draft bill took 20.22 m² of executed plaster from typed dimensions at the agreed rate (₹6,167.10), marked an item outside the agreement as not billed, kept earlier measurements, and returned to zero when the mapped item was removed. |
 | 2026-12-23 | Mapped items | 850 tests passed. In the running app a two-item wall face was defined, added to a test estimate, two dimension rows gave 35.22 m² on both items (20.22 + 15.00), an incomplete row was refused by name, the figures survived a restart and removing the mapped item removed its items. |
 | 2026-12-23 | Quantity mapper, step 2 | Tests cover the wall, deduction, slab, column, group, link and layer calculations. In the running app a DXF layer gave 24 m², a deduction node 22.11 m² and a wall 30 m² and 6.465 m³; a group was saved and added, links were shown and the mapper saved. |
 | 2026-12-23 | Quantity mapper, step 1 | Engine and storage tests cover units, circular wires, stale saves and schema upgrade. In the running app two numbers were wired through a multiply node into a plaster item, saved and seen on the measurement sheet; dragging a wire and a node, Undo and Delete worked. |

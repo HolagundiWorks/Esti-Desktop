@@ -44,6 +44,37 @@ public sealed class MappedItemTests
     }
 
     [Fact]
+    public void ABillTakesTheExecutedDimensionsIntoEveryAgreedItem()
+    {
+        var wall = Wall();
+        var nodes = wall.Graph.Nodes.Select(node => node.Id switch
+        {
+            "plasterIn" => node with { Source = new(MappedSourceKind.Sor, "plaster", "Plaster", "m²") },
+            "masonry" => node with { Source = new(MappedSourceKind.Sor, "brick", "Brickwork", "m³") },
+            _ => node
+        }).ToArray();
+        var item = wall with { Graph = wall.Graph with { Nodes = nodes } };
+        AgreementWork[] works =
+        [
+            new("plaster", "8.1", "Plaster", "Sqm", "SOR", [], 100m, null),
+            new("brick", "6.1", "Brickwork", "Cum", "SOR", [], 5000m, null)
+        ];
+        var typed = new MeasurementRow("manual", "Extra patch", false, "1", "", "", "", "", "");
+        var use = new MappedUse("u", item, [Row("r", "2", "4", "3", "0.9x2.1")]);
+        var items = BillPricing.ApplyUses([use], works, [new BillItem("plaster", "area", [typed])]);
+
+        Assert.Equal(2, items.Count); // paint and the outer face have no agreement item
+        var plaster = items.Single(entry => entry.SourceId == "plaster");
+        Assert.Equal(2, plaster.Rows.Count);
+        Assert.Equal(10.11m, plaster.Rows.Last().MappedQuantity);
+        Assert.Equal(2 * 10.11m * 0.23m,
+            MeasurementCalculator.Calculate(BillPricing.Sheet(items.Single(entry => entry.SourceId == "brick"), "Brickwork")).Net);
+        // Applying again, or after removing the mapped item, never doubles and keeps what was typed by hand.
+        Assert.Equal(2, BillPricing.ApplyUses([use], works, items).Single(entry => entry.SourceId == "plaster").Rows.Count);
+        Assert.Equal("manual", Assert.Single(Assert.Single(BillPricing.ApplyUses([], works, items)).Rows).Id);
+    }
+
+    [Fact]
     public void AnEstimateKeepsTheItemsAndRowsAndRemovesThemAgain()
     {
         var directory = Directory.CreateTempSubdirectory("esti-mapped-").FullName;
@@ -81,3 +112,4 @@ public sealed class MappedItemTests
         finally { Directory.Delete(directory, true); }
     }
 }
+

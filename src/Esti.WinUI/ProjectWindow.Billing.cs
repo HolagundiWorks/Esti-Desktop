@@ -1,5 +1,6 @@
 using Esti.Infrastructure;
 using System.Globalization;
+using System.Text.Json;
 using Esti.Domain;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -155,11 +156,19 @@ public sealed partial class ProjectWindow
         var items = billable.Select(work => bill.Items.FirstOrDefault(item => item.SourceId == work.SourceId)
             ?? new BillItem(work.SourceId, MeasurementTemplate.Suggest(work.Unit, string.Join(" ", work.ParentSpecifications.Append(work.Specification))).Key, []))
             .Select(item => BillPricing.Sheet(item, MeasurementBook.Reflow(works[item.SourceId].Specification))).ToArray();
+        var uses = new List<(MappedUse Use, Func<MappedUse> Read, FrameworkElement View)>();
+        MappedUse[] Uses() => uses.Select(entry => entry.Read()).ToArray();
         RaBill Compose(DraftEstimate sheet) => bill with
         {
             BillDate = DateText(),
             Items = sheet.Items.Where(item => item.Rows.Count > 0).Select(item => new BillItem(item.Id, item.Template, item.Rows)).ToArray()
         };
+        // The bill with the dimensions typed for its mapped items written into its items.
+        RaBill Measured(DraftEstimate sheet)
+        {
+            var composed = Compose(sheet) with { Uses = Uses() };
+            return composed with { Items = BillPricing.ApplyUses(composed.Uses, billable, composed.Items) };
+        }
         var abstractPanel = new StackPanel { Spacing = 8 };
         var book = new MeasurementBook(new DraftEstimate(bill.Version, items), editable,
             item => (works[item.Id].Code, MeasurementBook.Reflow(string.Join(" ", works[item.Id].ParentSpecifications))),
@@ -172,13 +181,13 @@ public sealed partial class ProjectWindow
         var billFields = FormFields(details);
         date.HorizontalAlignment = HorizontalAlignment.Stretch;
         billFields.Children.Add(date);
-        if (editable) details.Children.Add(AdditionalItems(bill, path, owner.Id, () => Compose(book.Read())));
+        if (editable) details.Children.Add(AdditionalItems(bill, path, owner.Id, () => Measured(book.Read())));
         else if (bill.Additions.Count > 0) details.Children.Add(Label($"{bill.Additions.Count} additional item(s) first billed here."));
         TabView? billTabs = null;
         // Exports what is on screen: a draft's unsaved measurements are included and marked DRAFT.
         var exports = ReportButtons(() =>
         {
-            var current = bill.Final ? bill : Compose(book.Read());
+            var current = bill.Final ? bill : Measured(book.Read());
             var lines = bill.Final ? bill.Lines : BillPricing.Calculate(current, agreement, earlier);
             return Esti.Infrastructure.Reports.ProjectReports.Bill(owner.Details, current, lines, agreement);
         }, () => $"{owner.Details.Name} - RA bill {bill.Number}");
@@ -186,12 +195,14 @@ public sealed partial class ProjectWindow
         {
             SaveEditor = () =>
             {
-                var saved = workbook.SaveBill(path, owner.Id, Compose(book.Read()));
+                var saved = workbook.SaveBill(path, owner.Id, Measured(book.Read()));
                 ShowBill(saved);
                 ReportStatus($"RA bill {saved.Number} saved.");
                 return Task.CompletedTask;
             };
-            hasPendingEdit = () => book.Changed() || DateText() != bill.BillDate;
+            var storedUses = JsonSerializer.Serialize(bill.Uses);
+            bool Changed() => book.Changed() || DateText() != bill.BillDate || JsonSerializer.Serialize(Uses()) != storedUses;
+            hasPendingEdit = Changed;
             var certifier = AddText(billFields, "Certified by", owner.Details.Profile.CheckedBy);
             AutomationProperties.SetIsRequiredForForm(certifier, true);
             var confirmation = WorkspaceSection("Confirm finalisation");
@@ -209,7 +220,7 @@ public sealed partial class ProjectWindow
             {
                 var certifiedBy = certifier.Text.Trim();
                 if (!CheckRequiredName(certifier, "Enter the certifier before finalising the bill.")) return Task.CompletedTask;
-                var saved = book.Changed() || DateText() != bill.BillDate ? workbook.SaveBill(path, owner.Id, Compose(book.Read())) : bill;
+                var saved = Changed() ? workbook.SaveBill(path, owner.Id, Measured(book.Read())) : bill;
                 var final = workbook.FinaliseBill(path, owner.Id, saved, certifiedBy);
                 ShowBill(final);
                 ReportStatus($"RA bill {final.Number} is final.");
@@ -246,16 +257,56 @@ public sealed partial class ProjectWindow
         var reports = WorkspaceSection("Reports");
         reports.Children.Add(Actions(exports));
         var billDetails = SectionLayout(details);
-        billTabs = editable || bill.Items.Count > 0
-            ? WorkspaceTabs("RA bill sections", ("Bill details", billDetails), ("Measurements", book.View), ("Abstract", abstractPanel))
-            : WorkspaceTabs("RA bill sections", ("Bill details", billDetails), ("Abstract", abstractPanel));
+        var mapped = new StackPanel { Spacing = WorkspaceSpacing.Related };
+        var tables = new StackPanel { Spacing = WorkspaceSpacing.Related };
+        if (editable)
+        {
+            var saved = MappedItems.Read().Select(item => new MappedChoice(item)).ToArray();
+            var picker = new ComboBox { Header = "Mapped item", ItemsSource = saved, DisplayMemberPath = nameof(MappedChoice.Label),
+                PlaceholderText = saved.Length == 0 ? "Define one under Reference, Mapped items" : "Choose a mapped item", MinWidth = 420 };
+            mapped.Children.Add(picker);
+            mapped.Children.Add(Actions(Action("Add to bill", () =>
+            {
+                if (picker.SelectedItem is not MappedChoice choice) throw new ArgumentException("Choose a mapped item.");
+                if (choice.Item.Outputs.All(output => BillPricing.Match(output.Source!, billable) is null))
+                    throw new ArgumentException($"None of the items of {choice.Item.Name} is in agreement {bill.AgreementVersion}.");
+                AddTable(new MappedUse(Guid.NewGuid().ToString("N"), choice.Item, []));
+                DrawAbstract();
+                return Task.CompletedTask;
+            }, true)));
+        }
+        mapped.Children.Add(tables);
+        foreach (var use in bill.Uses) AddTable(use);
+        var tabs = new List<(string, FrameworkElement)> { ("Bill details", billDetails) };
+        if (editable || bill.Uses.Count > 0) tabs.Add(("Mapped items", mapped));
+        if (editable || bill.Items.Count > 0) tabs.Add(("Measurements", book.View));
+        tabs.Add(("Abstract", abstractPanel));
+        billTabs = WorkspaceTabs("RA bill sections", [.. tabs]);
         page.Children.Add(billTabs);
         page.Children.Add(reports);
+        void AddTable(MappedUse use)
+        {
+            (FrameworkElement View, Func<MappedUse> Read) table = default;
+            table = DimensionTable(use, editable, () => DrawAbstract(),
+                source => BillPricing.Match(source, billable) is { } work ? work.Code : "not in the agreement, not billed",
+                "this bill", "Its dimension rows and the quantities they gave are removed from the bill.", () =>
+                {
+                    uses.RemoveAll(entry => entry.View == table.View);
+                    tables.Children.Remove(table.View);
+                    DrawAbstract();
+                });
+            uses.Add((use, table.Read, table.View));
+            tables.Children.Add(table.View);
+        }
         void DrawAbstract()
         {
             abstractPanel.Children.Clear();
-            var lines = bill.Final ? bill.Lines : BillPricing.Calculate(Compose(book.Read()), agreement, earlier);
-            abstractPanel.Children.Add(BillAbstract(lines));
+            try
+            {
+                var lines = bill.Final ? bill.Lines : BillPricing.Calculate(Measured(book.Read()), agreement, earlier);
+                abstractPanel.Children.Add(BillAbstract(lines));
+            }
+            catch (ArgumentException problem) { abstractPanel.Children.Add(Label(problem.Message)); }
         }
         book.Updated += DrawAbstract;
         DrawAbstract();

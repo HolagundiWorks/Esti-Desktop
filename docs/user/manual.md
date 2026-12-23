@@ -75,6 +75,10 @@ A mapped item is several related items that share their dimensions, such as a wa
 
 The estimate keeps its own copy, so a later change to the library item leaves it alone.
 
+**In a running bill:** open the draft bill's **Mapped items** tab, pick the mapped item, choose **Add to bill**, type the
+work executed since the previous bill and **Save bill**. Each related item that is in the agreement takes its quantity at
+the agreed rate. Items not in the agreement are marked and not billed; raise them under **Additional work**.
+
 ### Linked quantities
 
 Measure a wall once and let its finishes follow it. On an estimate's **Measurements** page choose **Linked quantities**. Pick the wall in **Start from**, select its box, choose an item in m² or **New item…**, and **Add link**. Select a plaster box to link its paint in the same way. The map shows each item with its quantity, and the linked rows are recalculated on every save. They cannot be retyped; rows you add by hand to a linked item are kept.
