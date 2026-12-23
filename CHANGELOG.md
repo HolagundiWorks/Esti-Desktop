@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Quantity mapper: wall, slab, column, opening and deduction nodes, DXF layer totals, saved groups and links shown as boxes.
 - Quantity mapper: wire numbers, measured items and maths into item quantities on a canvas, after the specifications. Projects upgrade to schema 11.
 - Linked quantities: a map on the Measurements page makes plaster and paint follow a measured wall.
 - DXF takeoff has a menu bar with the Esti CAD Kit tools: wall, beam, column, footing, slab, floor outline, opening, room and reinforcement bar.

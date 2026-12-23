@@ -59,6 +59,13 @@ public static class LinkedQuantities
         }
     }
 
+    /// <summary>How many times one opening's area comes off a plaster area of one or both faces.</summary>
+    public static decimal OpeningFactor(decimal opening, int faces, LinkOpenings rule) =>
+        rule == LinkOpenings.Full ? faces
+        : opening <= SmallOpening ? 0
+        : opening > LargeOpening ? faces
+        : faces == 2 ? 1 : rule == LinkOpenings.ThisFace ? 1 : rule == LinkOpenings.Half ? 0.5m : 0;
+
     private static MeasurementRow? Follow(DraftItem source, DraftItem target, MeasurementRow row, ItemLink link)
     {
         var template = MeasurementTemplate.Find(source.Template);
@@ -110,9 +117,8 @@ public static class LinkedQuantities
         var factor = (decimal)link.Faces;
         if (fromWall && row.Deduct && link.Openings != LinkOpenings.Full)
         {
-            if (One(evidence, template, a, b) is not { } opening || opening <= SmallOpening) return null;
-            if (opening <= LargeOpening)
-                factor = link.Faces == 2 ? 1 : link.Openings == LinkOpenings.ThisFace ? 1 : link.Openings == LinkOpenings.Half ? 0.5m : 0;
+            if (One(evidence, template, a, b) is not { } opening) return null;
+            factor = OpeningFactor(opening, link.Faces, link.Openings);
         }
         if (!fromWall) factor = 1;
         if (factor == 0) return null;

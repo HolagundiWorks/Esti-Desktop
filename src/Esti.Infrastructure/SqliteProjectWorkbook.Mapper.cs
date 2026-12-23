@@ -58,6 +58,9 @@ public sealed partial class SqliteProjectWorkbook
             throw new InvalidOperationException("The estimate changed on disk. Reopen the mapper before saving it.");
         if (ReadDraftState(db, transaction, estimateId, draft).Approved)
             throw new InvalidOperationException("This revision is approved. Start the next revision to change the mapper.");
+        // A drawing node's figure is only good against the drawing it was measured on.
+        ValidateEvidence(db, transaction, graph.Nodes.Where(node => node.DrawingId is not null)
+            .Select(node => new DrawingEvidence(node.DrawingId!, node.DrawingHash, 1, node.Measure, node.Unit, 1, [])));
         var items = Calculated(graph, draft.Items);
         db.Execute("""
             INSERT INTO estimate_mapper VALUES (@estimateId, 1, @payload)

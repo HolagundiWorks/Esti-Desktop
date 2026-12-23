@@ -1,15 +1,35 @@
 namespace Esti.Domain;
 
-public enum MapperKind { Number, Measured, Add, Subtract, Multiply, Divide, Waste, Output }
+// Saved as numbers: add new kinds at the end.
+public enum MapperKind { Number, Measured, Add, Subtract, Multiply, Divide, Waste, Output, Wall, Slab, Column, Opening, Deduct, Drawing, Linked }
 
 /// <param name="Unit">For a number node; an empty unit is a plain number.</param>
 /// <param name="Value">The number, or the waste percentage.</param>
 /// <param name="ItemId">The item a measured node reads, or an output node fills.</param>
 public sealed record MapperNode(string Id, MapperKind Kind, double X, double Y, string Unit = "", decimal Value = 0,
-    string? ItemId = null, string Label = "");
+    string? ItemId = null, string Label = "")
+{
+    /// <summary>An opening's width and height in metres.</summary>
+    public decimal Width { get; init; }
+    public decimal Height { get; init; }
+    /// <summary>A plaster deduction's faces and opening rule.</summary>
+    public int Faces { get; init; } = 1;
+    public LinkOpenings Rule { get; init; }
+    /// <summary>A drawing node's source. Its value and unit hold what was last measured there.</summary>
+    public string? DrawingId { get; init; }
+    public string DrawingHash { get; init; } = "";
+    public string Layer { get; init; } = "";
+    public string Measure { get; init; } = "Length";
+    public string DrawingUnit { get; init; } = "";
+    /// <summary>The item description a node in a saved group looks for.</summary>
+    public string ItemHint { get; init; } = "";
+}
 
-/// <summary>A wire from one node's result into an input port of another.</summary>
-public sealed record MapperWire(string From, string To, int Port);
+/// <summary>A wire from one of a node's results into an input port of another.</summary>
+public sealed record MapperWire(string From, string To, int Port, int FromPort = 0);
+
+/// <summary>A set of wired nodes kept by name, to be dropped into any estimate.</summary>
+public sealed record MapperGroup(string Name, IReadOnlyList<MapperNode> Nodes, IReadOnlyList<MapperWire> Wires);
 
 public sealed record MapperGraph(int Version, IReadOnlyList<MapperNode> Nodes, IReadOnlyList<MapperWire> Wires)
 {
@@ -17,7 +37,12 @@ public sealed record MapperGraph(int Version, IReadOnlyList<MapperNode> Nodes, I
 }
 
 /// <summary>A node's result, or why it has none.</summary>
-public sealed record MapperValue(decimal? Value, string Unit, string? Error = null);
+public sealed record MapperValue(decimal? Value, string Unit, string? Error = null)
+{
+    /// <summary>The second result of a wall, slab or column.</summary>
+    public MapperValue? Second { get; init; }
+    public IReadOnlyList<(decimal Area, decimal Count)> Openings { get; init; } = [];
+}
 
 /// <summary>
 /// The quantity mapper: a node graph that turns numbers and measured items into the quantities of an estimate's items.
@@ -27,27 +52,48 @@ public static class QuantityMapper
 {
     public const int MaximumNodes = 500;
     public static IReadOnlyList<string> Units { get; } = ["", "m", "m²", "m³", "kg", "kg/m", "each"];
+    private const string Opening = "openings";
 
-    /// <summary>Fixed input ports of a node. Add and multiply take any number of wires on their single port.</summary>
-    public static int Ports(MapperKind kind) => kind switch
+    /// <summary>The names of a node's input ports.</summary>
+    public static IReadOnlyList<string> Inputs(MapperKind kind) => kind switch
     {
-        MapperKind.Number or MapperKind.Measured => 0,
-        MapperKind.Subtract or MapperKind.Divide => 2,
-        _ => 1
+        MapperKind.Number or MapperKind.Measured or MapperKind.Drawing or MapperKind.Opening => [],
+        MapperKind.Subtract => ["From", "Take"],
+        MapperKind.Divide => ["Divide", "By"],
+        MapperKind.Wall => ["Length", "Height", "Thickness", "Openings"],
+        MapperKind.Slab => ["Length", "Breadth", "Thickness"],
+        MapperKind.Column => ["Length", "Breadth", "Height"],
+        MapperKind.Deduct => ["Face area", "Openings"],
+        _ => ["In"]
     };
 
-    public static bool TakesMany(MapperKind kind) => kind is MapperKind.Add or MapperKind.Multiply;
+    /// <summary>The names of a node's results.</summary>
+    public static IReadOnlyList<string> Results(MapperKind kind) => kind switch
+    {
+        MapperKind.Output => [],
+        MapperKind.Wall => ["Face area", "Volume"],
+        MapperKind.Slab => ["Area", "Volume"],
+        MapperKind.Column => ["Shuttering", "Volume"],
+        _ => ["Out"]
+    };
 
-    public static MapperGraph Connect(MapperGraph graph, string from, string to, int port)
+    public static int Ports(MapperKind kind) => Inputs(kind).Count;
+
+    /// <summary>Ports that any number of wires may join.</summary>
+    public static bool TakesMany(MapperKind kind, int port) =>
+        kind is MapperKind.Add or MapperKind.Multiply || kind == MapperKind.Wall && port == 3 || kind == MapperKind.Deduct && port == 1;
+
+    public static MapperGraph Connect(MapperGraph graph, string from, string to, int port, int fromPort = 0)
     {
         var source = graph.Nodes.FirstOrDefault(node => node.Id == from);
         var target = graph.Nodes.FirstOrDefault(node => node.Id == to);
-        if (source is null || target is null || source.Kind == MapperKind.Output || port < 0 || port >= Ports(target.Kind))
+        if (source is null || target is null || fromPort < 0 || fromPort >= Results(source.Kind).Count || port < 0 || port >= Ports(target.Kind))
             throw new ArgumentException("Connect a node's output to another node's input.");
         if (from == to || Feeds(graph, to, from, []))
             throw new ArgumentException("That wire would make the calculation go round in a circle.");
-        var wires = graph.Wires.Where(wire => wire.To != to || (TakesMany(target.Kind) ? wire.From != from : wire.Port != port))
-            .Append(new MapperWire(from, to, port)).ToArray();
+        var wires = graph.Wires.Where(wire => wire.To != to || wire.Port != port
+                || TakesMany(target.Kind, port) && (wire.From != from || wire.FromPort != fromPort))
+            .Append(new MapperWire(from, to, port, fromPort)).ToArray();
         return graph with { Wires = wires };
     }
 
@@ -56,7 +102,7 @@ public static class QuantityMapper
 
     public static IReadOnlyDictionary<string, MapperValue> Evaluate(MapperGraph graph, IReadOnlyList<DraftItem> items)
     {
-        if (graph.Version != 1 || graph.Nodes.Count > MaximumNodes
+        if (graph.Version is not (1 or 2) || graph.Nodes.Count > MaximumNodes
             || graph.Nodes.Select(node => node.Id).Distinct().Count() != graph.Nodes.Count)
             throw new ArgumentException($"A mapper holds up to {MaximumNodes} nodes with unique identifiers.");
         var nodes = graph.Nodes.ToDictionary(node => node.Id);
@@ -81,44 +127,70 @@ public static class QuantityMapper
 
         MapperValue Compute(MapperNode node)
         {
-            MapperValue Fail(string why) => new(null, "", why);
+            static MapperValue Fail(string why) => new(null, "", why);
             if (node.Kind == MapperKind.Number)
                 return Units.Contains(node.Unit) && node.Value >= 0 ? new(node.Value, node.Unit) : Fail("Enter a number that is not negative.");
-            if (node.Kind == MapperKind.Measured)
+            if (node.Kind == MapperKind.Drawing)
+                return node.DrawingId is not null && node.Value > 0 ? new(node.Value, node.Unit) : Fail("Choose a drawing, its units and a layer.");
+            if (node.Kind == MapperKind.Opening)
             {
-                if (node.ItemId is null || !byItem.TryGetValue(node.ItemId, out var item)) return Fail("Choose an item.");
-                // An item that follows a mapped one would change after it was read.
-                for (var (walk, steps) = (item, 0); walk is not null && steps <= items.Count; steps++,
-                     walk = walk.Link is { } link ? byItem.GetValueOrDefault(link.SourceItemId) : null)
-                    if (filled.Contains(walk.Id)) return Fail("This item is filled by the mapper. Wire from its calculation instead.");
-                var net = MeasurementCalculator.Calculate(item).Net;
-                return net is { } measured ? new(measured, MeasurementTemplate.Find(item.Template).Unit)
-                    : Fail("The item has no complete measurement.");
+                if (node.Width <= 0 || node.Height <= 0 || node.Value <= 0) return Fail("Enter width, height and number.");
+                var one = node.Width * node.Height;
+                return new(one * node.Value, Opening) { Openings = [(one, node.Value)] };
             }
+            if (node.Kind == MapperKind.Measured) return Read(node);
+
             var wires = graph.Wires.Where(wire => wire.To == node.Id && nodes.ContainsKey(wire.From)).OrderBy(wire => wire.Port).ToArray();
-            var needed = TakesMany(node.Kind) ? 1 : Ports(node.Kind);
-            if (wires.Length < needed) return Fail("Connect its input.");
-            var inputs = wires.Select(wire => Visit(nodes[wire.From])).ToArray();
-            if (inputs.Any(input => input.Value is null)) return Fail("An input has no value.");
-            var (first, unit) = (inputs[0].Value!.Value, inputs[0].Unit);
+            var inputs = wires.Select(wire =>
+            {
+                var source = Visit(nodes[wire.From]);
+                return (wire.Port, Value: wire.FromPort == 0 ? source : source.Second ?? Fail("An input has no value."));
+            }).ToArray();
+            // A linked node shows what its item follows; the wire into it is only the picture of that.
+            if (node.Kind == MapperKind.Linked) return Read(node);
+            if (inputs.Any(input => input.Value.Value is null)) return Fail("An input has no value.");
+
+            MapperValue? At(int port) => inputs.Where(input => input.Port == port).Select(input => input.Value).FirstOrDefault();
+            IReadOnlyList<(decimal Area, decimal Count)>? OpeningsAt(int port)
+            {
+                var joined = inputs.Where(input => input.Port == port).Select(input => input.Value).ToArray();
+                return joined.All(value => value.Unit == Opening) ? joined.SelectMany(value => value.Openings).ToArray() : null;
+            }
+
+            if (node.Kind is MapperKind.Wall or MapperKind.Slab or MapperKind.Column) return Solid(node.Kind, At, OpeningsAt);
+            if (node.Kind == MapperKind.Deduct)
+            {
+                if (At(0) is not { } face) return Fail("Connect the face area.");
+                if (face.Unit != "m²") return Fail($"The face area needs m², not {Name(face.Unit)}.");
+                if (OpeningsAt(1) is not { } openings) return Fail("Wire opening nodes into Openings.");
+                if (node.Faces is not (1 or 2)) return Fail("Choose one face or both faces.");
+                var net = face.Value!.Value * node.Faces
+                    - openings.Sum(item => item.Area * item.Count * LinkedQuantities.OpeningFactor(item.Area, node.Faces, node.Rule));
+                return net >= 0 ? new(net, "m²") : Fail("The openings are larger than the area.");
+            }
+
+            var needed = TakesMany(node.Kind, 0) ? 1 : Ports(node.Kind);
+            if (inputs.Length < needed) return Fail("Connect its input.");
+            var (first, unit) = (inputs[0].Value.Value!.Value, inputs[0].Value.Unit);
             switch (node.Kind)
             {
                 case MapperKind.Add:
-                    return inputs.All(input => input.Unit == unit) ? new(inputs.Sum(input => input.Value!.Value), unit)
+                    return inputs.All(input => input.Value.Unit == unit) ? new(inputs.Sum(input => input.Value.Value!.Value), unit)
                         : Fail("Add values of one unit only.");
                 case MapperKind.Subtract:
-                    return inputs[1].Unit == unit ? new(first - inputs[1].Value!.Value, unit) : Fail("Subtract values of one unit only.");
+                    return inputs[1].Value.Unit == unit ? new(first - inputs[1].Value.Value!.Value, unit) : Fail("Subtract values of one unit only.");
                 case MapperKind.Multiply:
                     foreach (var input in inputs.Skip(1))
                     {
-                        if (Product(unit, input.Unit) is not { } next) return Fail($"Cannot multiply {Name(unit)} by {Name(input.Unit)}.");
-                        (first, unit) = (first * input.Value!.Value, next);
+                        if (Product(unit, input.Value.Unit) is not { } next) return Fail($"Cannot multiply {Name(unit)} by {Name(input.Value.Unit)}.");
+                        (first, unit) = (first * input.Value.Value!.Value, next);
                     }
                     return new(first, unit);
                 case MapperKind.Divide:
-                    if (inputs[1].Value == 0) return Fail("Division by zero.");
-                    return Quotient(unit, inputs[1].Unit) is { } divided ? new(first / inputs[1].Value!.Value, divided)
-                        : Fail($"Cannot divide {Name(unit)} by {Name(inputs[1].Unit)}.");
+                    var by = inputs[1].Value;
+                    if (by.Value == 0) return Fail("Division by zero.");
+                    return Quotient(unit, by.Unit) is { } divided ? new(first / by.Value!.Value, divided)
+                        : Fail($"Cannot divide {Name(unit)} by {Name(by.Unit)}.");
                 case MapperKind.Waste:
                     return node.Value >= 0 ? new(first * (1 + node.Value / 100), unit) : Fail("Waste cannot be negative.");
                 default:
@@ -128,8 +200,123 @@ public static class QuantityMapper
                     return first >= 0 ? new(first, want) : Fail("A quantity cannot be negative.");
             }
         }
+
+        MapperValue Read(MapperNode node)
+        {
+            static MapperValue Fail(string why) => new(null, "", why);
+            if (node.ItemId is null || !byItem.TryGetValue(node.ItemId, out var item)) return Fail("Choose an item.");
+            // An item that follows a mapped one would change after it was read.
+            for (var (walk, steps) = (item, 0); walk is not null && steps <= items.Count; steps++,
+                 walk = walk.Link is { } link ? byItem.GetValueOrDefault(link.SourceItemId) : null)
+                if (filled.Contains(walk.Id)) return Fail("This item is filled by the mapper. Wire from its calculation instead.");
+            return MeasurementCalculator.Calculate(item).Net is { } measured ? new(measured, MeasurementTemplate.Find(item.Template).Unit)
+                : Fail("The item has no complete measurement.");
+        }
     }
 
+    // Walls, slabs and columns: an area and a volume from three sizes in metres.
+    private static MapperValue Solid(MapperKind kind, Func<int, MapperValue?> at,
+        Func<int, IReadOnlyList<(decimal Area, decimal Count)>?> openingsAt)
+    {
+        static MapperValue Fail(string why) => new(null, "", why);
+        var names = Inputs(kind);
+        var sizes = new decimal?[3];
+        for (var port = 0; port < 3; port++)
+        {
+            if (at(port) is not { } size) continue;
+            if (size.Unit != "m" || size.Value <= 0) return Fail($"{names[port]} needs a size in m.");
+            sizes[port] = size.Value;
+        }
+        if (sizes[0] is not { } length || sizes[1] is not { } other)
+            return Fail($"Connect {names[0].ToLowerInvariant()} and {names[1].ToLowerInvariant()}.");
+        var openings = kind == MapperKind.Wall ? openingsAt(3) : [];
+        if (openings is null) return Fail("Wire opening nodes into Openings.");
+        var third = sizes[2];
+        if (kind == MapperKind.Column)
+            return third is { } height ? new(2 * (length + other) * height, "m²") { Second = new(length * other * height, "m³") }
+                : Fail("Connect the height.");
+        var area = length * other;
+        // Masonry loses every opening in full; plaster rules are applied by a deduction node.
+        var solid = area - openings.Sum(item => item.Area * item.Count);
+        var volume = third is not { } thickness ? Fail("Connect the thickness.")
+            : solid < 0 ? Fail("The openings are larger than the wall.") : new MapperValue(solid * thickness, "m³");
+        return new(area, "m²") { Second = volume };
+    }
+
+    /// <summary>The nodes wired to one node, directly or through others, without what belongs to this estimate or project.</summary>
+    public static MapperGroup Group(MapperGraph graph, string nodeId, string name, IReadOnlyList<DraftItem> items)
+    {
+        if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Name the group.");
+        var ids = new HashSet<string> { nodeId };
+        for (var grew = true; grew;)
+        {
+            grew = false;
+            foreach (var wire in graph.Wires.Where(wire => ids.Contains(wire.From) != ids.Contains(wire.To)))
+                grew |= ids.Add(wire.From) | ids.Add(wire.To);
+        }
+        var chosen = graph.Nodes.Where(node => ids.Contains(node.Id)).ToArray();
+        if (chosen.Length < 2) throw new ArgumentException("Select a node that is wired to others.");
+        var (left, top) = (chosen.Min(node => node.X), chosen.Min(node => node.Y));
+        var descriptions = items.ToDictionary(item => item.Id, item => item.Description);
+        return new(name.Trim(), chosen.Select(node => node with
+        {
+            X = node.X - left, Y = node.Y - top, ItemId = null,
+            ItemHint = node.ItemId is { } id && descriptions.TryGetValue(id, out var text) ? text : node.ItemHint,
+            DrawingId = null, DrawingHash = "", Value = node.Kind == MapperKind.Drawing ? 0 : node.Value
+        }).ToArray(), graph.Wires.Where(wire => ids.Contains(wire.From) && ids.Contains(wire.To)).ToArray());
+    }
+
+    /// <summary>
+    /// Adds a copy of a group. Its item nodes pick the item of the same description; an item already filled by wires is
+    /// left unchosen, so that nothing is counted twice.
+    /// </summary>
+    public static MapperGraph Insert(MapperGraph graph, MapperGroup group, IReadOnlyList<DraftItem> items, double x, double y)
+    {
+        if (graph.Nodes.Count + group.Nodes.Count > MaximumNodes) throw new ArgumentException("The mapper is full.");
+        var ids = group.Nodes.ToDictionary(node => node.Id, _ => Guid.NewGuid().ToString("N"));
+        var filled = graph.Nodes.Where(node => node.Kind == MapperKind.Output && graph.Wires.Any(wire => wire.To == node.Id))
+            .Select(node => node.ItemId).ToHashSet();
+        var added = group.Nodes.Select(node =>
+        {
+            var match = items.FirstOrDefault(item => node.ItemHint.Length > 0 && item.Description == node.ItemHint
+                && !(node.Kind == MapperKind.Output && (filled.Contains(item.Id) || item.Link is not null)))?.Id;
+            if (node.Kind == MapperKind.Output && match is not null) filled.Add(match);
+            return node with { Id = ids[node.Id], X = node.X + x, Y = node.Y + y, ItemId = match };
+        }).ToArray();
+        // The empty box already waiting for an item gives way to the group's.
+        var taken = added.Where(node => node.Kind == MapperKind.Output && node.ItemId is not null).Select(node => node.ItemId).ToHashSet();
+        var kept = graph.Nodes.Where(node => !(node.Kind == MapperKind.Output && taken.Contains(node.ItemId)
+            && !graph.Wires.Any(wire => wire.To == node.Id)));
+        return graph with
+        {
+            Version = 2, Nodes = kept.Concat(added).ToArray(),
+            Wires = graph.Wires.Concat(group.Wires.Select(wire => wire with { From = ids[wire.From], To = ids[wire.To] })).ToArray()
+        };
+    }
+
+    /// <summary>Shows the existing links as boxes: each followed item, wired to what follows it.</summary>
+    public static MapperGraph ShowLinks(MapperGraph graph, IReadOnlyList<DraftItem> items, double x, double y)
+    {
+        var byId = items.ToDictionary(item => item.Id);
+        var nodes = graph.Nodes.ToList();
+        var wires = graph.Wires.ToList();
+        var row = 0;
+        foreach (var item in items) if (item.Link is not null) Box(item, 0);
+        return graph with { Version = 2, Nodes = nodes, Wires = wires };
+
+        MapperNode Box(DraftItem item, int depth)
+        {
+            var linked = item.Link is { } link && byId.ContainsKey(link.SourceItemId);
+            var kind = linked ? MapperKind.Linked : MapperKind.Measured;
+            if (nodes.FirstOrDefault(node => node.Kind == kind && node.ItemId == item.Id) is { } have) return have;
+            var source = linked && depth <= items.Count ? Box(byId[item.Link!.SourceItemId], depth + 1) : null;
+            var made = new MapperNode(Guid.NewGuid().ToString("N"), kind, source is null ? x : source.X + 290,
+                source is null ? y + row++ * 140 : source.Y + 140 * wires.Count(wire => wire.From == source.Id), ItemId: item.Id);
+            nodes.Add(made);
+            if (source is not null) wires.Add(new(source.Id, made.Id, 0));
+            return made;
+        }
+    }
     /// <summary>
     /// Writes the rows that output nodes give. A wired output without a value leaves a row that reports itself; an
     /// unwired output adds nothing.

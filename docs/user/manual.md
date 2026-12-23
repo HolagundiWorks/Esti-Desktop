@@ -51,6 +51,12 @@ The mapper works out item quantities on a canvas of wired nodes. It follows the 
 
 Use **Add node** for a **Number** (with its unit), a **Measured item**, **Add**, **Subtract**, **Multiply**, **Divide** or **Waste %**. Drag from a node's right-hand dot to another's left-hand dot, or select one and then the other. Select a connected left-hand dot to remove its wires. Drag a node by its title, or move it with the arrow keys; **Delete** removes it. Each node shows its value as you work.
 
+For building work, **Wall** takes length, height and thickness and gives the face area and the volume; **Slab** and **Column** give their areas and volumes. Wire **Opening** nodes (width, height and number) into a wall to take them out of its volume in full, and into **Deduct openings** to take them off a plaster area by the IS 1200 (Part 12) choices described under Linked quantities.
+
+**DXF shapes** reads a drawing already loaded in DXF takeoff: choose the drawing, a layer, length, area or count, and the drawing units. It totals every shape on that layer; area uses closed shapes only. The figure does not change by itself when you load a new revision; the node says one is loaded, and you choose it.
+
+**Groups** saves the selected node and everything wired to it under a name, for any estimate of the company. An added group picks items with the same descriptions; check them. **Show links** adds your linked items as boxes, which you can wire onward.
+
 Units travel with the values: metres × metres gives m², and an item refuses a quantity in the wrong unit. **Save mapper** writes one **Quantity mapper** row into each wired item. That row cannot be retyped; change the mapper instead. Rows you add by hand stay. Linked plaster and paint can follow a mapped area, but not a mapped volume.
 
 ### Linked quantities
