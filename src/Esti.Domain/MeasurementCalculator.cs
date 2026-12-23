@@ -88,6 +88,12 @@ public static class MeasurementCalculator
                         throw new FormatException("Assembly output unit does not match the template.");
                     result = new(generated.Value, expected);
                 }
+                else if (row.MappedFrom is not null)
+                {
+                    if (row.MappedQuantity is not decimal mapped)
+                        throw new FormatException("The quantity mapper has no value for this row.");
+                    result = new(mapped * count.Value, expected);
+                }
                 else if (row.Evidence is { } evidence)
                 {
                     if (evidence.Unit != template.Unit)

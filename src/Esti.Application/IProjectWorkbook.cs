@@ -4,6 +4,8 @@ namespace Esti.Application;
 
 public sealed record WorkbookView(Project Project, IReadOnlyList<Estimate> Estimates, IReadOnlyList<WorkDefinition> Resources);
 
+public sealed record MapperState(long Version, MapperGraph Graph);
+
 public interface IProjectWorkbook
 {
     Project Create(string path, ProjectDetails details);
@@ -22,6 +24,12 @@ public interface IProjectWorkbook
     Estimate CreateEstimateFromCadTakeoff(string path, Project project, EstimateDetails details, CadTakeoffBatch batch);
     Estimate SaveEstimate(string path, Estimate estimate);
     DraftEstimate ReadDraft(string path, string projectId, string estimateId);
+    /// <summary>The estimate's quantity mapper; an empty graph at version 0 when none is saved.</summary>
+    MapperState ReadMapper(string path, string projectId, string estimateId);
+    /// <summary>Saves the mapper and writes its quantities into the draft, refusing approved or stale data.</summary>
+    DraftEstimate SaveMapper(string path, string projectId, string estimateId, MapperGraph graph, long mapperVersion, long draftVersion);
+    /// <summary>True when any estimate's mapper sends a quantity to an item.</summary>
+    bool HasMappedQuantities(string path);
     DraftEstimate SaveDraft(string path, string projectId, string estimateId, DraftEstimate draft);
     IReadOnlyList<TenderRecord> ReadTenders(string path, string projectId);
     TenderRecord SaveTender(string path, string projectId, TenderRecord tender);

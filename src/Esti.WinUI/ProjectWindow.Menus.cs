@@ -100,7 +100,7 @@ public sealed partial class ProjectWindow
         items.Add(Submenu("Setup", true, ("Project details", "details"), ("Project zoning", "project-zoning"), ("Building and levels", "levels")));
         items.Add(Submenu("Quantities", false, ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
             ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes")));
-        items.Add(Submenu("Estimating", false, ("Estimates", "estimates"), ("Tenders and bids", "tenders"),
+        items.Add(Submenu("Estimating", false, ("Quantity mapper", "mapper"), ("Estimates", "estimates"), ("Tenders and bids", "tenders"),
             ("Agreement schedule", "agreement")));
         items.Add(Submenu("Execution", false, IsBuilder
             ? [("Schedule", "schedule"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]

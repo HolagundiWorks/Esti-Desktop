@@ -263,6 +263,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "project-zoning") ShowProjectZoning();
             else if (section == "estimates" && project is not null) ShowEstimates();
             else if (section == "specifications" && project is not null) ShowSpecifications();
+            else if (section == "mapper" && project is not null) ShowMapper();
             else if (section == "levels" && project is not null) ShowBuildingSetup();
             else if (section == "elements" && project is not null) ShowElements();
             else if (section == "level-specifications" && project is not null)

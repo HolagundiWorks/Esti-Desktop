@@ -62,6 +62,13 @@ public static class LinkedQuantities
     private static MeasurementRow? Follow(DraftItem source, DraftItem target, MeasurementRow row, ItemLink link)
     {
         var template = MeasurementTemplate.Find(source.Template);
+        if (row.MappedFrom is not null)
+        {
+            // A mapped quantity has no dimensions, so only an area can be passed on.
+            if (template.Unit != "m²") throw new InvalidOperationException(
+                $"{source.Description} cannot supply linked quantities: it comes from the quantity mapper as {template.Unit}. Unlink it in Linked quantities.");
+            return row with { Id = $"L-{row.Id}", LinkedFrom = row.Id };
+        }
         var blank = row.Evidence is null && string.IsNullOrWhiteSpace(row.A) && string.IsNullOrWhiteSpace(row.B)
             && string.IsNullOrWhiteSpace(row.C) && string.IsNullOrWhiteSpace(row.Formula);
         if (blank) return null;

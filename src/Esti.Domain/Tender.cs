@@ -24,7 +24,7 @@ public sealed record TenderPackage(string TenderId, string ProjectName, string E
             var quantity = line.Quantity ?? throw new ArgumentException($"{line.Description} has no quantity.");
             var sheet = source with { ResourceId = null, ResourceVersion = null, Pricing = null, Assembly = null,
                 SourceDrawing = null, CoveredBy = null, ElementActivityId = null, Link = null,
-                Rows = source.Rows.Select(row => row with { Evidence = null, AssemblyOutput = false, LinkedFrom = null }).ToArray() };
+                Rows = source.Rows.Select(row => row with { Evidence = null, AssemblyOutput = false, LinkedFrom = null, MappedFrom = null, MappedQuantity = null }).ToArray() };
             // Rows that depended on an assembly or a drawing cannot be recalculated by a bidder, so their result is stated.
             if (MeasurementCalculator.Calculate(sheet).Net != quantity)
                 sheet = sheet with { Rows = [new MeasurementRow("1", "Quantity as issued", false, "1", "", "", "",

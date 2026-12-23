@@ -34,6 +34,9 @@ public sealed record MeasurementRow(string Id, string Description, bool Deduct, 
     public bool AssemblyOutput { get; init; }
     /// <summary>The source row this row is rebuilt from on every save.</summary>
     public string? LinkedFrom { get; init; }
+    /// <summary>The quantity mapper's output node this row comes from.</summary>
+    public string? MappedFrom { get; init; }
+    public decimal? MappedQuantity { get; init; }
 }
 
 public sealed record MeasurementTemplate(string Key, string Label, string Unit, params MeasurementField[] Fields)

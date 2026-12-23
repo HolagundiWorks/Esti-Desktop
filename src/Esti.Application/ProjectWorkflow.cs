@@ -22,6 +22,8 @@ public sealed record WorkflowFacts(ProjectDetails Details, int Estimates, int Fr
     /// <summary>The builder's record of the outcome: Won, Lost or empty.</summary>
     public string Result { get; init; } = "";
     public int Tasks { get; init; }
+    /// <summary>A quantity mapper sends quantities to an estimate.</summary>
+    public bool Mapped { get; init; }
 }
 
 /// <summary>
@@ -81,6 +83,9 @@ public static class ProjectWorkflow
             new("specifications", "Specifications", specifications == 0 ? "Choose and freeze the project specifications."
                 : profile.SpecificationsFrozenAt is null ? $"{specifications} selected. Freeze them before estimating." : "Frozen.",
                 "specifications", specifications > 0 && profile.SpecificationsFrozenAt is not null),
+            // Comes once the specifications are frozen; a project already measured by hand has passed it by.
+            new("mapper", "Quantity mapper", facts.Mapped ? "Quantities are wired to the specifications." : "Wire sizes to the frozen specifications.",
+                "mapper", facts.Mapped, !facts.Mapped && (measured > 0 || facts.Estimates > 0)),
             new("measurements", "Measurements", measured == 0 ? "Measure the elements in scope." : $"{Count(measured, "measured element", "measured elements")}.",
                 "measured-elements", measured > 0),
             new("estimate", "Estimate", facts.Estimates == 0 ? "Create the estimate from the measured scope." : $"{Count(facts.Estimates, "estimate", "estimates")}.",

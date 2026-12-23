@@ -501,7 +501,7 @@ public sealed partial class ProjectWindow
                     this.owner = owner;
                     original = row;
                     seed = row ?? new MeasurementRow(Guid.NewGuid().ToString("N"), "", false, "1", "", "", "", "", "");
-                    Editable = owner.book.editable && row?.Evidence is null && row?.AssemblyOutput != true && row?.LinkedFrom is null;
+                    Editable = owner.book.editable && row?.Evidence is null && row?.AssemblyOutput != true && row?.LinkedFrom is null && row?.MappedFrom is null;
                     var values = new[] { seed.A, seed.B, seed.C };
                     description = Input(seed.Description, "Location or description", column: 0, left: true);
                     deduct = new CheckBox { IsChecked = seed.Deduct, MinWidth = 0, IsEnabled = Editable, HorizontalAlignment = HorizontalAlignment.Center };
@@ -524,7 +524,7 @@ public sealed partial class ProjectWindow
                     for (var slot = 0; slot < 3; slot++) Root.Children.Add(Cell(dimensions[slot], 4 + slot));
                     Root.Children.Add(Cell(quantity, 7, right: true));
                     // A drawing takeoff row cannot be retyped, but it can be removed.
-                    if (Editable || owner.book.editable && row?.Evidence is not null && row.LinkedFrom is null)
+                    if (Editable || owner.book.editable && row?.Evidence is not null && row.LinkedFrom is null && row.MappedFrom is null)
                     {
                         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Micro };
                         Button Icon(string name, RoutedEventHandler click, bool remove = false)

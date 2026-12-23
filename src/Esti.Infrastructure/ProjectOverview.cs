@@ -52,7 +52,7 @@ public static class ProjectOverview
         var bills = workbook.ReadBills(path, project.Id);
         var profile = project.Details.Profile;
         var final = bills.Count(bill => bill.Final);
-        var stages = ProjectWorkflow.Stages(Facts(workbook, path, view, builder, result));
+        var stages = ProjectWorkflow.Stages(Facts(workbook, path, view, builder, result) with { Mapped = workbook.HasMappedQuantities(path) });
         var next = stages.FirstOrDefault(stage => stage.State == WorkflowState.Next);
         return new(path, project.Details.Number, profile.BuilderCode, project.Details.Name, project.Details.Client, view.Estimates.Count,
             stages.Count(stage => stage.State == WorkflowState.Done), stages.Count, next?.Title ?? "", bills.Count - final, final,

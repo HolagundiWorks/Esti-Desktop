@@ -159,6 +159,7 @@ public sealed partial class ProjectWindow
         else if (section == "levels") ShowBuildingSetup();
         else if (section == "elements") ShowElements();
         else if (section == "specifications") ShowSpecifications();
+        else if (section == "mapper") ShowMapper();
         else if (section == "measured-elements") ShowMeasuredElements();
         else if (section == "estimates") ShowEstimates();
         else if (section == "tenders") ShowTenders();

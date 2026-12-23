@@ -17,7 +17,7 @@ public sealed class ProjectWorkflowTests
         Assert.Equal(WorkflowState.Next, stages[0].State);
         Assert.Equal("details", stages[0].Section);
         Assert.All(stages.Skip(1), stage => Assert.Equal(WorkflowState.Pending, stage.State));
-        Assert.Equal(["details", "zoning", "building", "scope", "specifications", "measurements", "estimate", "approval", "tender", "agreement", "billing"],
+        Assert.Equal(["details", "zoning", "building", "scope", "specifications", "mapper", "measurements", "estimate", "approval", "tender", "agreement", "billing"],
             stages.Select(stage => stage.Key));
     }
 

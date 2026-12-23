@@ -156,7 +156,7 @@ public sealed class RaBillTests : IDisposable
         Assert.Empty(store.ReadBills(WorkbookPath, projectId));
         Assert.Throws<InvalidDataException>(() => store.CreateBill(WorkbookPath, projectId, "Synthetic Builders", "2026-11-30"));
         store.Open(WorkbookPath);
-        Assert.Equal(10L, Execute("PRAGMA user_version;"));
+        Assert.Equal(11L, Execute("PRAGMA user_version;"));
         Assert.Single(Directory.GetFiles(directory, "site.schema8.*.estibak"));
         Assert.Equal(1, store.CreateBill(WorkbookPath, projectId, "Synthetic Builders", "2026-11-30").Number);
     }

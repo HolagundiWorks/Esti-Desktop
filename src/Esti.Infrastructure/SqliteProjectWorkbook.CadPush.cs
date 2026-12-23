@@ -40,7 +40,7 @@ public sealed partial class SqliteProjectWorkbook
         {
             estimate = open.Estimate;
             if (db.Execute("UPDATE estimate_draft SET version=version+1, payload=@payload WHERE estimate_id=@Id AND version=@Version",
-                    new { estimate.Id, open.Draft.Version, payload = JsonSerializer.Serialize(LinkedQuantities.Apply(changes.Items)) }, transaction) != 1)
+                    new { estimate.Id, open.Draft.Version, payload = JsonSerializer.Serialize(Calculated(ReadMapper(db, transaction, estimate.Id).Graph, changes.Items)) }, transaction) != 1)
                 throw new InvalidOperationException("The estimate draft changed on disk. Apply the drawing again.");
         }
         else
@@ -53,7 +53,7 @@ public sealed partial class SqliteProjectWorkbook
                 VALUES (@Id, @ProjectId, @Name, @Type, @Purpose, @Version);
                 """, EstimateParameters(estimate), transaction);
             db.Execute("INSERT INTO estimate_draft VALUES (@Id,0,@payload)",
-                new { estimate.Id, payload = JsonSerializer.Serialize(LinkedQuantities.Apply(changes.Items)) }, transaction);
+                new { estimate.Id, payload = JsonSerializer.Serialize(Calculated(ReadMapper(db, transaction, estimate.Id).Graph, changes.Items)) }, transaction);
         }
         var imports = profile.CadTakeoffImports ?? [];
         var drawings = profile.CadTakeoffDrawings ?? [];

@@ -12,7 +12,7 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
 {
     // SQLite application file identifier "ESTI".
     private const int ApplicationId = 0x45535449;
-    private const int SchemaVersion = 10;
+    private const int SchemaVersion = 11;
     private const string EstimateSchema = """
         CREATE TABLE estimate (
             id TEXT PRIMARY KEY,
@@ -345,7 +345,7 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
         var current = ReadDraftState(db, transaction, estimateId, draft);
         if (current.Approved || current.RevisionNumber != draft.RevisionNumber)
             throw new InvalidOperationException("This revision is approved or has changed. Open the current draft.");
-        draft = draft with { Items = LinkedQuantities.Apply(draft.Items) };
+        draft = draft with { Items = Calculated(ReadMapper(db, transaction, estimateId).Graph, draft.Items) };
         ValidateEvidence(db, transaction, draft);
         if (draft.Items.Select(item => item.Id).Distinct().Count() != draft.Items.Count)
             throw new ArgumentException("Draft item identifiers must be unique.");
@@ -496,6 +496,7 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
             """, transaction: transaction);
         connection.Execute(BillSchema, transaction: transaction);
         connection.Execute(TenderSchema, transaction: transaction);
+        connection.Execute(MapperSchema, transaction: transaction);
         connection.Execute($"PRAGMA user_version = {SchemaVersion};", transaction: transaction);
     }
 

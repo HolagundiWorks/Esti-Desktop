@@ -22,6 +22,7 @@ Updated 2026-12-22. This is the single list of what is left; the sections below 
 
 | Item | Work |
 | --- | --- |
+| Quantity mapper, step 2 | DXF shape inputs, wall, slab and opening nodes, saved groups, and opening existing links and assemblies as nodes. Canvas zoom and keyboard wiring are unchecked on screen. |
 | Linked quantities | Saved chain templates, floor and ceiling links, and on-screen checks of editing, removing and undoing links and of a drawing wall. |
 | S4 Site and stores | Working-day calendars, baselines, supplier records, material requirements from estimates, stock valuation and printed orders. |
 | CAD Kit | Live AutoCAD check of a real kit export and push; BricsCAD and ZWCAD builds. |
@@ -287,6 +288,7 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-23 | Quantity mapper, step 1 | Engine and storage tests cover units, circular wires, stale saves and schema upgrade. In the running app two numbers were wired through a multiply node into a plaster item, saved and seen on the measurement sheet; dragging a wire and a node, Undo and Delete worked. |
 | 2026-12-22 | Linked quantities | Engine tests cover each opening choice, a paint chain, removal of the source and a drawing wall; all 835 tests pass. In the running app a synthetic wall was linked to two plaster faces and their paint, and lengthening a wall row raised the plaster by the expected area. |
 | 2026-12-22 | CAD Kit tools in DXF takeoff | Engine tests cover the wall, opening, floor outline and column rules; all 827 tests pass. In the running app a synthetic drawing gave 2.76 m³ of wall, a 0.483 m³ door deduction, and 3.45 m³, 23 m² and 3.6 m² from a floor outline with one cut-out; a repeated shape was refused and the rows showed on the measurement sheet. |
 | 2026-12-22 | Office network sharing | Six tests run a server and clients on one PC: fingerprint and sign-in, one holder per project, a changed server copy not overwritten, viewer and bad-file refusals, and removal ending a session; all 824 tests pass. In the running apps, Esti Admin shared a synthetic company and ESTI on the same PC connected, took a project out and sent it back, leaving one backup of the earlier copy. A blank Office server page found in that check was fixed. Not tried from a second PC. |
