@@ -38,6 +38,8 @@ public sealed record AdditionalWork(string Id, int Number, string Contractor, st
     public string ClientName { get; init; } = "";
     public string ClientDate { get; init; } = "";
     public string ClientReference { get; init; } = "";
+    /// <summary>How the last imported file arrived: who signed it, or that it was unsigned.</summary>
+    public string FileSource { get; init; } = "";
 
     [JsonIgnore] public string Reference => $"AW-{Number:0000}";
     [JsonIgnore] public decimal Amount => Lines.Sum(line => line.Amount);

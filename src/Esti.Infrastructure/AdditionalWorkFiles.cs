@@ -11,26 +11,18 @@ public static class AdditionalWorkFiles
 
     private sealed record WorkFile(string Format, string ProjectCode, AdditionalWork Work);
 
-    public static void Write(string path, string projectCode, AdditionalWork work)
-    {
-        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            File.WriteAllBytes(temporary, JsonSerializer.SerializeToUtf8Bytes(new WorkFile(Format, projectCode, work)));
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary)) File.Delete(temporary);
-        }
-    }
+    public static void Write(string path, string projectCode, AdditionalWork work, CompanyKey? signer = null) =>
+        SignedFile.Write(path, JsonSerializer.SerializeToUtf8Bytes(new WorkFile(Format, projectCode, work with { FileSource = "" })), signer);
 
-    /// <summary>Reads a file for the project with this code; a file for another project is refused.</summary>
-    public static AdditionalWork Read(string path, string projectCode)
+    public static AdditionalWork Read(string path, string projectCode) => Read(path, projectCode, out _);
+
+    /// <summary>Reads a file for the project with this code; a file for another project is refused.
+    /// <paramref name="signer"/> is null for an unsigned file.</summary>
+    public static AdditionalWork Read(string path, string projectCode, out FileSigner? signer)
     {
-        if (new FileInfo(path).Length > TenderFiles.MaximumBytes) throw new InvalidDataException("The file exceeds 16 MiB.");
+        (var content, signer) = SignedFile.Read(path);
         WorkFile? file;
-        try { file = JsonSerializer.Deserialize<WorkFile>(File.ReadAllBytes(path)); }
+        try { file = JsonSerializer.Deserialize<WorkFile>(content); }
         catch (JsonException error) { throw new InvalidDataException("The file is not a readable additional work file.", error); }
         if (file is not { Format: Format, Work: not null }) throw new InvalidDataException("This is not an ESTI additional work file.");
         if (!string.Equals(file.ProjectCode, projectCode, StringComparison.OrdinalIgnoreCase))

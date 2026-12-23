@@ -23,7 +23,7 @@ Its data is kept apart from ESTI's, in `%LOCALAPPDATA%\ESTI-Builder`.
    unit; items without a match stay empty for you to price.
 4. For any item, open **Remarks and measurement sheet** to write remarks, propose a specification change or an omission, and
    change or add measurement rows. **Add an item** covers work the tender missed.
-5. **Save draft** keeps the bid in the project. **Submit bid…** writes the `.estibid` file to send to the issuer.
+5. **Save draft** keeps the bid in the project. **Submit bid…** writes the `.estibid` file to send to the issuer. Files are [signed](manual.md#signed-files-between-companies) with your company's key.
 A project made from a tender has its own steps: price, submit, record the result, agreement, schedule and RA bills. When you set a tender to **Won**, **Set up agreement** turns your bid rates into a draft agreement schedule.
 
 Running bills list additional quantities and additional items separately, for you to attach to your own bill. See [Running bills](manual.md#running-bills).

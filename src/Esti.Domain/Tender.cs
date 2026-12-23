@@ -9,6 +9,9 @@ public sealed record TenderPackage(string TenderId, string ProjectName, string E
     /// <summary>The project code shared by the issuer and bidders. Older tender files have none.</summary>
     public string ProjectCode { get; init; } = "";
 
+    /// <summary>How an imported tender arrived: who signed its file, or that it was unsigned. Empty when made here.</summary>
+    public string FileSource { get; init; } = "";
+
     /// <summary>What a bidder needs to set up the project: the client, the site and the scope. Older files have none.</summary>
     public string ClientName { get; init; } = "";
     public string Location { get; init; } = "";
@@ -63,6 +66,9 @@ public sealed record TenderBid(string TenderId, string Bidder, DateTimeOffset? S
 {
     /// <summary>Rises by one each time the bidder submits, so the issuer can tell a later bid from an earlier one.</summary>
     public int Version { get; init; }
+
+    /// <summary>How an imported bid arrived: who signed its file, or that it was unsigned. Empty when made here.</summary>
+    public string FileSource { get; init; } = "";
 
     public const int MaximumLines = 5_000;
     public const int MaximumRows = 500;

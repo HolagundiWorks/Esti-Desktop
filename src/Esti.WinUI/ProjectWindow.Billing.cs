@@ -17,6 +17,7 @@ public sealed partial class ProjectWindow
         var path = projectPath;
         var owner = project;
         var page = Show("billing", "RA bills", ProjectBreadcrumbs());
+        page.Children.Add(Actions(Action("Open bill file…", OpenBillFile)));
         var agreements = workbook.ReadAgreements(path, owner.Id).Where(item => item.FrozenVersions().Any()).ToArray();
         if (agreements.Length == 0)
         {
@@ -255,7 +256,11 @@ public sealed partial class ProjectWindow
             SetFormActions([.. commands]);
         }
         var reports = WorkspaceSection("Reports");
-        reports.Children.Add(Actions(exports));
+        reports.Children.Add(Actions([.. exports, Action("Export bill file…", () =>
+        {
+            var current = bill.Final ? bill : Measured(book.Read());
+            return ExportBillFile(current, bill.Final ? bill.Lines : BillPricing.Calculate(current, agreement, earlier));
+        })]));
         var billDetails = SectionLayout(details);
         var mapped = new StackPanel { Spacing = WorkspaceSpacing.Related };
         var tables = new StackPanel { Spacing = WorkspaceSpacing.Related };

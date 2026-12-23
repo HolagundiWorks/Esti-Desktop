@@ -59,24 +59,36 @@ internal static class OfficeWire
     }
 }
 
-/// <summary>The certificate that identifies one office server, kept in the company folder and made on first use.</summary>
+/// <summary>
+/// The certificate that identifies one office server, kept in the company folder and made on first use. Its private key is
+/// protected for the Windows user who runs the server.
+/// </summary>
 public static class OfficeCertificate
 {
-    public const string FileName = "server-certificate.pfx";
+    public const string FileName = "server-certificate.dat";
+    /// <summary>The unprotected file earlier versions wrote.</summary>
+    public const string UnprotectedFileName = "server-certificate.pfx";
 
     public static X509Certificate2 Load(string companyFolder)
     {
         var path = Path.Combine(companyFolder, FileName);
-        if (!File.Exists(path))
-        {
-            using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-            var request = new CertificateRequest("CN=Esti Admin", key, HashAlgorithmName.SHA256);
-            request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
-            using var made = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(20));
-            Directory.CreateDirectory(companyFolder);
-            File.WriteAllBytes(path, made.Export(X509ContentType.Pkcs12));
-        }
-        return X509CertificateLoader.LoadPkcs12FromFile(path, null);
+        var old = Path.Combine(companyFolder, UnprotectedFileName);
+        // The same certificate is kept, so PCs that confirmed it need not confirm again.
+        if (!File.Exists(path) && File.Exists(old)) ProtectedFile.Create(path, File.ReadAllBytes(old));
+        var certificate = X509CertificateLoader.LoadPkcs12(ProtectedFile.ReadOrCreate(path, Make,
+            "The office server certificate belongs to another Windows user or PC and cannot be opened here. To make a new one, "
+                + "delete the file; each PC then confirms the new fingerprint."), null);
+        File.Delete(old);
+        return certificate;
+    }
+
+    private static byte[] Make()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = new CertificateRequest("CN=Esti Admin", key, HashAlgorithmName.SHA256);
+        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
+        using var made = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(20));
+        return made.Export(X509ContentType.Pkcs12);
     }
 
     /// <summary>The SHA-256 of the certificate, in groups that two people can read to each other.</summary>

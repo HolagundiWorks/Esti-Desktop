@@ -15,7 +15,7 @@ Updated 2026-12-22. This is the single list of what is left; the sections below 
 | N3 Shared company records | Give connected PCs the company profile, clients, contractors and rate lists. | A change in Esti Admin appears on a connected PC. |
 | N4 Windows service | Serve while Esti Admin is closed. | Sharing survives sign-out and restart of the main PC. |
 | N5 Scheduled backup and restore | Daily backup to a second drive and a restore command. | A backup restores to a working company from the app. |
-| A2 Signed files | Company signatures on tender, bid, additional work and running bill files; `.estibill`. | A changed or unknown file is refused or flagged. |
+| A2 Bid encryption and checks | Encrypt a bid for the issuing office (ADR 0040); on-screen check of signed tender, bid and additional work files between two companies; decide whether to keep received bills. | A bid opens only for its issuer and bidder, and a signed exchange is checked from both sides. |
 | A3 Server version | The same service on a hosted server. | Later. |
 
 ### Product
@@ -277,7 +277,7 @@ In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storag
 | Item | Status | Work |
 | --- | --- | --- |
 | A1 Esti Admin | In progress: app, profile, users, clients, contractors, manual backup and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
-| A2 Signed files | Proposed | Company signatures on tender, bid, additional work and running bill files. |
+| A2 Signed files | In progress: signatures, sender trust and `.estibill` work; bids are not yet encrypted | Company signatures on tender, bid, additional work and running bill files. |
 | A3 Server version | Later | The same service on a hosted server. |
 
 The [data and drawing rules](../AGENTS.md#data-and-drawing-rules) apply to all of them: no site photos or attached documents, outside data
@@ -288,6 +288,7 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-23 | Signed files | 866 tests passed, including changed, unknown and unsigned files and the protected office certificate. In the running app a test company exported a signed bill, a tampered copy was refused, the genuine one asked for the sender once and showed its abstract and measurements, and an unsigned bid was flagged and stayed marked. The unknown sender was made by replacing the test company's key on the same PC; signed tender, bid and additional work files were not exchanged on screen. |
 | 2026-12-23 | Sign-in security | 852 tests passed, including refusal of a sixth sign-in attempt. In the running app, with the idle wait set to one minute for the test, the window locked, showed only the sign-in and returned to the same page. The server connection limits were not exercised by a test. |
 | 2026-12-23 | Mapped items in running bills | 851 tests passed. In the running app a draft bill took 20.22 m² of executed plaster from typed dimensions at the agreed rate (₹6,167.10), marked an item outside the agreement as not billed, kept earlier measurements, and returned to zero when the mapped item was removed. |
 | 2026-12-23 | Mapped items | 850 tests passed. In the running app a two-item wall face was defined, added to a test estimate, two dimension rows gave 35.22 m² on both items (20.22 + 15.00), an incomplete row was refused by name, the figures survived a restart and removing the mapped item removed its items. |

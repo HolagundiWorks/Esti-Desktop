@@ -7,7 +7,8 @@ ESTI is an offline Windows desktop application with no online account, cloud ser
 - **Project workbooks (`.esti`):** estimates, measurements, agreements, RA bills, party details and embedded logos and drawings.
 - **Office directory and preferences:** `office.json`, logos and `preferences.sqlite` in the data folder.
 - **Rate versions:** custom SOR rate versions under `RateCards`.
-- **Company users and sharing:** salted password hashes in `company.db` and the server's private key in `server-certificate.pfx`.
+- **Company users and sharing:** salted password hashes in `company.db` and the server's private key in `server-certificate.dat`.
+- **Company signing key and trusted senders:** `signing-key.dat` and `trusted-signers.json` in the company folder.
 - **Exported reports:** Excel, PDF, CSV and JSON outputs.
 
 ## Trust boundaries and entry points
@@ -15,6 +16,7 @@ ESTI is an offline Windows desktop application with no online account, cloud ser
 | Entry point | Source | Controls |
 | --- | --- | --- |
 | Open workbook | Any `.esti` file | Application ID and schema version checks, `quick_check`, parameterised SQL, checked JSON payloads (ER-08), backup before upgrade |
+| Company files (`.estitender`, `.estibid`, `.estiwork`, `.estibill`) | Another company | Signature checked before the content is read; a changed file is refused; a new sender is confirmed by fingerprint; unsigned files need consent and are marked; 16 MiB limit |
 | Project package (`.estipkg`) | Shared file | 512 MiB limit, exactly two fixed entries (no path traversal), manifest size cap, SHA-256 check, identity check |
 | Resource package (`.estires`) | Shared file | 16 MiB limit, envelope hash, at most 10,000 validated records |
 | SOR CSV import, rate CSV review | Shared file | 32 MiB and 8 MiB limits, strict headers, per-row validation |
@@ -44,7 +46,8 @@ ESTI is an offline Windows desktop application with no online account, cloud ser
 - Connections that send nothing are held for up to five minutes, so a device on the network can occupy all 16 and stop others connecting.
 - A signed-in user can send files up to 512 MB, which are held in memory.
 - There is no lasting record of who took out or sent back a project; only the current reservations are stored.
-- The server key is not encrypted on disk. Someone who can read the company folder can already read the data, but could also imitate the server.
+- Server and signing keys are protected for one Windows user. Another program run by that user can still open them.
+- A signature can be removed to pass a changed file as unsigned; the receiver is warned but may accept it. A sender is only as certain as the fingerprint check made with them. Bids are not encrypted.
 - The port is meant for a private network. It has not been reviewed for exposure to the internet.
 
 ## Out of scope

@@ -67,7 +67,8 @@ public sealed partial class ProjectWindow
                     var output = await PickSave(TenderFiles.TenderExtension, "ESTI tender package",
                         DocumentReference.For(package.ProjectCode, "TDR", $"R{package.Revision}", package.EstimateName));
                     if (output is null) return;
-                    await Working("Writing the tender package…", () => TenderFiles.WriteTender(output, package));
+                    var key = SigningKey();
+                    await Working("Writing the tender package…", () => TenderFiles.WriteTender(output, package, key));
                     workbook.SaveTender(path, owner.Id, new TenderRecord(package, 0, [], TenderScoring.PriceOnly));
                     ShowTenders(package.TenderId);
                     Exported(output);
@@ -101,7 +102,8 @@ public sealed partial class ProjectWindow
                 var output = await PickSave(TenderFiles.TenderExtension, "ESTI tender",
                     DocumentReference.For(tender.Package.ProjectCode, "TDR", $"R{tender.Package.Revision}", tender.Package.EstimateName));
                 if (output is null) return;
-                await Working("Exporting…", () => TenderFiles.WriteTender(output, tender.Package));
+                var key = SigningKey();
+                await Working("Exporting…", () => TenderFiles.WriteTender(output, tender.Package, key));
                 Exported(output);
             }, tender.Bids.Count == 0)
         };
@@ -109,12 +111,15 @@ public sealed partial class ProjectWindow
         {
             var input = await PickOpen(TenderFiles.BidExtension);
             if (input is null) return;
-            var (_, bid) = await Working("Reading the bid…", () => TenderFiles.ReadBid(input));
+            FileSigner? signer = null;
+            var (_, bid) = await Working("Reading the bid…", () => TenderFiles.ReadBid(input, out signer));
             bid.Validated(tender.Package);
             if (bid.SubmittedAt is null) throw new InvalidDataException("This bid is a draft. Ask the bidder to submit it.");
             var existing = tender.Bids.FirstOrDefault(item => item.Bidder.Equals(bid.Bidder, StringComparison.OrdinalIgnoreCase));
             if (existing is not null && existing.Version > bid.Version)
                 throw new InvalidDataException($"Version {existing.Version} of this bid is already imported; this file is version {bid.Version}.");
+            if (await AcceptSigner(signer, "bid") is not { } mark) return;
+            bid = bid with { FileSource = mark };
             if (existing is not null)
             {
                 var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"Replace the bid from {existing.Bidder}?",
@@ -135,6 +140,8 @@ public sealed partial class ProjectWindow
         page.Children.Add(SectionHeading("Ranking"));
         page.Children.Add(Label(string.Join(" · ", tender.Bids.Select(item => item.Version > 0 ? $"{item.Bidder} V{item.Version}" : item.Bidder)
             .Prepend(DocumentReference.For(tender.Package.ProjectCode, "TDR", $"R{tender.Package.Revision}")))));
+        foreach (var item in tender.Bids.Where(item => item.FileSource.Length > 0))
+            page.Children.Add(Label($"{item.Bidder}: {item.FileSource}"));
         var standings = TenderEvaluation.Rank(tender);
         static string Two(decimal value) => MeasurementBook.Money(value);
         page.Children.Add(ReviewTable(["Rank", "Bidder", "Tender amount (₹)", "Price score", "Criteria score", "Total", "As proposed (₹)"],

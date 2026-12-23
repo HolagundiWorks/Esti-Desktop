@@ -57,14 +57,18 @@ public sealed partial class ProjectWindow
     {
         TenderPackage tender;
         TenderBid? bid = null;
+        FileSigner? signer;
         if (Path.GetExtension(source).Equals(TenderFiles.TenderExtension, StringComparison.OrdinalIgnoreCase))
-            tender = TenderFiles.ReadTender(source);
+            tender = TenderFiles.ReadTender(source, out signer);
         else
         {
-            var file = TenderFiles.ReadBid(source);
+            var file = TenderFiles.ReadBid(source, out signer);
             tender = file.Tender;
             bid = file.Bid with { SubmittedAt = null };
         }
+        if (await AcceptSigner(signer, bid is null ? "tender" : "bid") is not { } mark) return;
+        tender = tender with { FileSource = mark };
+        if (bid is not null) bid = bid with { FileSource = mark };
 
         var target = ProjectFor(tender);
         if (target is null)
@@ -117,6 +121,7 @@ public sealed partial class ProjectWindow
             tender.IssuedBy.Length > 0 ? $"issued by {tender.IssuedBy}" : "", tender.DueDate.Length > 0 ? $"due {tender.DueDate}" : "" }
             .Where(part => part.Length > 0))));
         if (tender.Instructions.Length > 0) page.Children.Add(Label(tender.Instructions));
+        if (tender.FileSource.Length > 0) page.Children.Add(Label($"Tender file: {tender.FileSource}"));
         var head = FormFields(page);
         var bidder = AddText(head, "Bidder name",
             bid.Bidder.Length == 0 && IsBuilder ? office.Read().Company.Name : bid.Bidder);
@@ -280,7 +285,7 @@ public sealed partial class ProjectWindow
             var target = await PickSave(TenderFiles.BidExtension, "ESTI tender bid", DocumentReference.For(tender.ProjectCode,
                 $"BID-V{value.Version}", tender.ProjectCode.Length == 0 ? tender.ProjectName : "", value.Bidder));
             if (target is null) return;
-            TenderFiles.WriteBid(target, tender, value);
+            TenderFiles.WriteBid(target, tender, value, SigningKey());
             Keep(value, "Submitted");
             ReportStatus($"Bid submitted. Send this file to the issuer: {target}");
         }, true));

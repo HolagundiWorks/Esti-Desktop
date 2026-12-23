@@ -66,9 +66,11 @@ public sealed partial class ProjectWindow
     {
         var input = await PickOpen(AdditionalWorkFiles.Extension);
         if (input is null) return;
-        var file = AdditionalWorkFiles.Read(input, project!.Details.Number);
+        var file = AdditionalWorkFiles.Read(input, project!.Details.Number, out var signer);
         var held = AdditionalWorks.FirstOrDefault(item => item.Id == file.Id);
         var received = AdditionalWork.Receive(held, file, IsBuilder);
+        if (await AcceptSigner(signer, "additional work file") is not { } source) return;
+        received = received with { FileSource = source };
         StoreAdditionalWork(received);
         EditAdditionalWork(received);
         ReportStatus($"{received.Reference} imported.");
@@ -80,7 +82,7 @@ public sealed partial class ProjectWindow
         var output = await PickSave(AdditionalWorkFiles.Extension, "ESTI additional work",
             Coded($"{work.Reference} {work.Status}"));
         if (output is null) return;
-        AdditionalWorkFiles.Write(output, code, work);
+        AdditionalWorkFiles.Write(output, code, work, SigningKey());
         Exported(output);
     }
 
@@ -97,6 +99,7 @@ public sealed partial class ProjectWindow
         var title = existing is null ? "New additional work" : $"{existing.Reference} · {existing.Status}";
         var page = Show("additional-work-edit", title, [.. ProjectBreadcrumbs(), new("Additional work", ShowAdditionalWork)]);
 
+        if (existing?.FileSource is { Length: > 0 } arrived) page.Children.Add(Label($"Imported file: {arrived}"));
         var main = WorkspaceSection("Request");
         var fields = FormFields(main);
         // A request from another office may name its contractor differently; the check settles which agreement it is for.

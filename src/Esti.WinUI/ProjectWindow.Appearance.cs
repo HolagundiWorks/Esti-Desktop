@@ -78,6 +78,8 @@ public sealed partial class ProjectWindow
     private void ShowAppearance()
     {
         var page = Show("settings", "Settings");
+        page.Children.Add(SectionHeading("Files sent to other companies"));
+        page.Children.Add(SigningSummary());
         page.Children.Add(SectionHeading("Appearance"));
         page.Children.Add(Action("Component gallery", () =>
         {

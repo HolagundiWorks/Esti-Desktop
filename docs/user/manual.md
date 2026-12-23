@@ -171,6 +171,21 @@ The exported bill is a running bill for work done, with the measurement record, 
 
 Only approved work reaches a running bill. It adds to the agreed quantity, or appears as an additional item with its approval reference. Both offices need the same project code.
 
+## Signed files between companies
+
+Tender, bid, additional work and running bill files (`.estitender`, `.estibid`, `.estiwork`, `.estibill`) are signed with your company's own key. The key is made the first time it is needed and kept in the company folder, protected for your Windows user. **File > Settings** shows its fingerprint.
+
+When you open a file:
+
+- **First file from a sender.** ESTI shows their fingerprint. Ask them by phone to read it from their Settings page, and choose **Trust and open** only if it is the same. You are asked once.
+- **A known name with a different key.** ESTI says so. This happens after a change of PC or Windows user, and also when someone else uses the name, so confirm it again.
+- **Changed after signing.** The file is not opened. Ask the sender for it again.
+- **Not signed** (made by an earlier version). ESTI asks before opening it, and the tender, bid or request stays marked **Unsigned file**.
+
+The company backup leaves the key out. On a new PC or Windows user, delete `signing-key.dat` from the company folder; a new key is made and your receivers are asked to trust it. Each PC with its own company folder signs with its own key. A signature is not a digital signature under the IT Act.
+
+**Running bill files.** Open a bill and choose **Export bill file…** under Reports. The receiver chooses **Open bill file…** on the RA bills page of the project with the same code and sees the abstract and measurements as you priced them. The received bill is not stored in their project.
+
 ## Rate types
 
 Every work item is priced as one of three:
@@ -496,7 +511,7 @@ Excel reports use one sheet per table, with number formats, a frozen header and 
 5. Under **Scoring**, set the price weight and criteria (weights total 100), give each bidder a mark out of 100 and **Save scoring**.
 6. Read the ranking and each bidder's remarks, then **Excel…** or **PDF…** for the comparison report.
 
-Ranking uses the tender quantities. A bid with an unpriced item is not ranked, and the "as proposed" amount (the bidder's quantities, omissions and added items) is shown but not scored. Bid files are not sealed or signed.
+Ranking uses the tender quantities. A bid with an unpriced item is not ranked, and the "as proposed" amount (the bidder's quantities, omissions and added items) is shown but not scored. Bid files are [signed](#signed-files-between-companies) but not sealed: anyone who holds one can read its rates.
 
 ## Record transmittals
 

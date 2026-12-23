@@ -1,8 +1,8 @@
 # ADR 0040: Esti Admin
 
 Status: accepted, December 2026; supersedes ADR 0035 and ADR 0039. Built: the Esti Admin application with company profile, users
-and company backup; network sharing and project check-out while Esti Admin is open. Not built: the Windows service, scheduled
-backup and signed files.
+and company backup; network sharing and project check-out while Esti Admin is open; signed files. Not built: the Windows service, scheduled
+backup and encryption of bids.
 
 ## Context
 
@@ -25,8 +25,9 @@ managed in one place, on the office's own computers, with no cloud service.
 ### The network protocol
 
 - TCP, port 47510 unless changed, inside TLS from .NET. No added packages and no HTTP server.
-- The server makes its own certificate, kept in the company folder as `server-certificate.pfx`. Anyone who can read that folder
-  can already read the data. A client confirms the certificate's fingerprint once and sends no password to any other.
+- The server makes its own certificate, kept in the company folder as `server-certificate.dat`, protected with Windows data
+  protection (DPAPI) for the user who runs the server. An earlier `server-certificate.pfx` is converted with the same
+  fingerprint and removed. The Windows service will need the key protected for its own account. A client confirms the certificate's fingerprint once and sends no password to any other.
 - One request for each connection: a JSON message, optionally followed by a project file. Sign-in returns a token, kept in
   memory on both sides; removing a user or changing a password ends it.
 - A returned project must be the same project, and replaces the server's copy only if that copy is unchanged since it was
@@ -41,6 +42,13 @@ managed in one place, on the office's own computers, with no cloud service.
   confirm the sender's fingerprint with them.
 - A bid records the tender revision it answers and is encrypted for the office that issued the tender.
 - ESTI-Builder can hold its company's key without Esti Admin.
+- The key is ECDSA P-256, kept as `signing-key.dat` in the company folder, protected with DPAPI for the Windows user and
+  left out of backups. Confirmed senders are listed in `trusted-signers.json`.
+- A signed file is a JSON envelope (`esti-signed-1`) holding the file's content, the signer's name and public key, and a
+  signature over name and content. A file without it is read as unsigned, after the user agrees. Earlier versions cannot
+  open signed files.
+- A received running bill is shown, not stored.
+- Not built: encrypting a bid for the issuing office. A bid file is signed and readable by anyone who holds it.
 - This is not a digital signature under the IT Act.
 
 ### Later: a server version

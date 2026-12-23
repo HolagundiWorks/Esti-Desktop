@@ -68,6 +68,7 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             }, true));
             ShowContactSummary(page, profile.Company, kind);
+            page.Children.Add(SigningSummary());
             ShowEngineers(page, profile);
             return;
         }

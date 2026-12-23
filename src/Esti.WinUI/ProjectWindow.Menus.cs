@@ -232,7 +232,7 @@ public sealed partial class ProjectWindow
         {
             "specifications" => "elements",
             "estimate-edit" or "draft" or "drawings" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
-            "bill" => "billing",
+            "bill" or "received-bill" => "billing",
             "mapped-item-edit" => "mapped-items",
             "mapped-use" => "estimates",
             "additional-work-edit" => "additional-work",
