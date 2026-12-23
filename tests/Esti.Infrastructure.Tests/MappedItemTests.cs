@@ -75,6 +75,15 @@ public sealed class MappedItemTests
     }
 
     [Fact]
+    public void CellsCopiedFromASpreadsheetAreReadByLineAndTab()
+    {
+        var cells = QuantityMapper.ReadCells("Bedroom\t2\t4\r\nPassage\t\t5\r\n");
+        Assert.Equal(2, cells.Count);
+        Assert.Equal(["Passage", "", "5"], cells[1]);
+        Assert.Empty(QuantityMapper.ReadCells("\r\n"));
+    }
+
+    [Fact]
     public void AnEstimateKeepsTheItemsAndRowsAndRemovesThemAgain()
     {
         var directory = Directory.CreateTempSubdirectory("esti-mapped-").FullName;

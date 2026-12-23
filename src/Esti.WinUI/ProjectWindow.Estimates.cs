@@ -237,6 +237,11 @@ public sealed partial class ProjectWindow
             if (editable && (book.Changed() || rateVersion != initialRateVersion)) SaveTracked(Current());
             ShowDrawings(estimate);
             return Task.CompletedTask;
+        }), Action("Mapped items", () =>
+        {
+            if (editable && (book.Changed() || rateVersion != initialRateVersion)) SaveTracked(Current());
+            ShowMappedUses(estimate);
+            return Task.CompletedTask;
         }), Action("Linked quantities", () =>
         {
             if (editable && (book.Changed() || rateVersion != initialRateVersion)) SaveTracked(Current());
@@ -265,11 +270,6 @@ public sealed partial class ProjectWindow
                 var current = Current();
                 SaveTracked(current with { Items = current.Items.Concat(items).ToArray() });
                 ShowDraft(estimate, items[0].Id, focusWorkItem: true);
-            }));
-            page.Children.Add(MappedPicker(estimate, editable, () =>
-            {
-                // Keep unsaved measurement edits.
-                if (book!.Changed()) SaveTracked(Current());
             }));
             page.Children.Add(MarketPicker("Add to estimate", (market, type) =>
             {

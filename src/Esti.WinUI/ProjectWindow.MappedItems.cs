@@ -152,29 +152,6 @@ public sealed partial class ProjectWindow
         return chosen.Source with { RateType = RateTypes.Parse((string)type.SelectedItem) };
     }
 
-    /// <summary>Under an estimate's measurements: pick a mapped item to add, or open the dimension tables.</summary>
-    private Expander MappedPicker(Estimate estimate, bool editable, System.Action save)
-    {
-        var panel = new StackPanel { Spacing = WorkspaceSpacing.Related };
-        var saved = MappedItems.Read().Select(item => new MappedChoice(item)).ToArray();
-        var picker = new ComboBox { Header = "Mapped item", ItemsSource = saved, DisplayMemberPath = nameof(MappedChoice.Label),
-            PlaceholderText = saved.Length == 0 ? "Define one under Reference, Mapped items" : "Choose a mapped item", MinWidth = 420, IsEnabled = editable };
-        panel.Children.Add(picker);
-        var buttons = new List<Button>();
-        if (editable)
-            buttons.Add(Action("Add to estimate", () =>
-            {
-                if (picker.SelectedItem is not MappedChoice choice) throw new ArgumentException("Choose a mapped item.");
-                save();
-                AddMappedUse(estimate, choice.Item);
-                return Task.CompletedTask;
-            }, true));
-        buttons.Add(Action("Dimension tables", () => { save(); ShowMappedUses(estimate); return Task.CompletedTask; }));
-        panel.Children.Add(Actions([.. buttons]));
-        return new Expander { Header = "Add mapped item", Content = panel, HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch };
-    }
-
     // Schedule descriptions run to a paragraph; a table of totals needs their opening words.
     private static string Shortened(string text) =>
         text.ReplaceLineEndings(" ") is { Length: > 90 } line ? line[..90].TrimEnd() + "…" : text.ReplaceLineEndings(" ");
@@ -224,12 +201,12 @@ public sealed partial class ProjectWindow
         var saved = workbook.SaveMapper(path, owner.Id, estimate.Id, state.Graph with { Uses = [.. state.Graph.Uses, use] },
             state.Version, draft.Version, new(added, pins, []));
         DraftHistory(estimate.Id).Sync(saved.Version);
-        ShowMappedUses(estimate);
+        ShowMappedUses(estimate, focusNew: true);
         ReportStatus($"Added {item.Name} with {added.Length} items. Type its dimensions and save.");
     }
 
     /// <summary>One table of dimensions for each mapped item of the estimate, with the quantities it gives.</summary>
-    private void ShowMappedUses(Estimate estimate)
+    private void ShowMappedUses(Estimate estimate, bool focusNew = false)
     {
         var path = projectPath!;
         var owner = project!;
@@ -238,8 +215,22 @@ public sealed partial class ProjectWindow
         var editable = !readOnly && !draft.Approved;
         var page = Show("mapped-use", $"{estimate.Details.Name} · Mapped items",
             [.. EstimateBreadcrumbs(), new("Measurements", () => ShowDraft(estimate))], "Mapped items", estimateTabContext: estimate);
+        if (editable)
+        {
+            var library = MappedItems.Read().Select(item => new MappedChoice(item)).ToArray();
+            var picker = new ComboBox { Header = "Mapped item", ItemsSource = library, DisplayMemberPath = nameof(MappedChoice.Label),
+                PlaceholderText = library.Length == 0 ? "Define one under Reference, Mapped items" : "Choose a mapped item", MinWidth = 420 };
+            page.Children.Add(picker);
+            page.Children.Add(Actions(Action("Add to estimate", async () =>
+            {
+                if (picker.SelectedItem is not MappedChoice choice) throw new ArgumentException("Choose a mapped item.");
+                // Dimensions already typed are saved first, so that adding does not lose them.
+                if (hasPendingEdit?.Invoke() == true && SaveEditor is { } save) await save();
+                AddMappedUse(estimate, choice.Item);
+            }, true)));
+        }
         if (state.Graph.Uses.Count == 0)
-            page.Children.Add(EmptyState("documentation", "No mapped item in this estimate. Add one from the Measurements page."));
+            page.Children.Add(EmptyState("documentation", "No mapped item in this estimate."));
         var reads = new List<Func<MappedUse>>();
 
         foreach (var use in state.Graph.Uses) Section(use);
@@ -276,7 +267,7 @@ public sealed partial class ProjectWindow
                 {
                     Save(Current().Where(other => other.Id != use.Id).ToArray(), use.Item.Outputs.Select(use.ItemId).ToArray());
                     ReportStatus("Mapped item removed.");
-                });
+                }, focus: focusNew && use.Id == state.Graph.Uses[^1].Id);
             page.Children.Add(view);
             reads.Add(read);
         }
@@ -285,7 +276,7 @@ public sealed partial class ProjectWindow
     /// <summary>One mapped item's dimension rows with the quantities they give, for an estimate or a running bill.</summary>
     /// <param name="note">What to say beside a related item, such as that it is not in the agreement.</param>
     private (FrameworkElement View, Func<MappedUse> Read) DimensionTable(MappedUse use, bool editable, System.Action changed,
-        Func<MappedSource, string?> note, string from, string consequence, System.Action remove)
+        Func<MappedSource, string?> note, string from, string consequence, System.Action remove, bool focus = false)
     {
         var inputs = use.Item.Inputs;
         var section = WorkspaceSection(use.Item.Name);
@@ -319,8 +310,11 @@ public sealed partial class ProjectWindow
                     };
                     if (await ShowDialogAsync(confirm) == ContentDialogResult.Primary) remove();
                 })));
+        if (editable)
+            section.Children.Add(Label("Rows copied from a spreadsheet can be pasted into any box, with the columns in this order."));
         section.Children.Add(SectionHeading("Related items"));
         section.Children.Add(results);
+        if (focus && rows.Count > 0) rows[0].Boxes[0].Loaded += (sender, _) => ((TextBox)sender).Focus(FocusState.Programmatic);
         Totals();
         return (section, Read);
 
@@ -353,6 +347,16 @@ public sealed partial class ProjectWindow
             var entry = (row?.Id ?? Guid.NewGuid().ToString("N"), boxes);
             rows.Add(entry);
             foreach (var box in boxes) box.TextChanged += (_, _) => Changed();
+            if (editable)
+                foreach (var (box, column) in boxes.Select((box, column) => (box, column)))
+                    box.Paste += async (_, args) =>
+                    {
+                        var clipboard = Windows.ApplicationModel.DataTransfer.Clipboard.GetContent();
+                        if (!clipboard.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.Text)) return;
+                        // Claimed before the clipboard is read, or the box pastes it too.
+                        args.Handled = true;
+                        Paste(boxes, column, await clipboard.GetTextAsync());
+                    };
             // Enter in the last box goes on to the next row, adding one at the end.
             if (editable)
                 boxes[^1].KeyDown += (_, args) =>
@@ -376,6 +380,30 @@ public sealed partial class ProjectWindow
                 Put(delete, at, texts.Length);
             }
             return boxes[0];
+        }
+
+        // One value goes in as usual; a block of cells fills this box and those to its right and below.
+        void Paste(TextBox[] from, int column, string text)
+        {
+            var cells = QuantityMapper.ReadCells(text);
+            if (cells.Count == 0) return;
+            if (cells.Count == 1 && cells[0].Count == 1)
+            {
+                var box = from[column];
+                var at = box.SelectionStart;
+                box.SelectedText = cells[0][0];
+                box.Select(at + cells[0][0].Length, 0);
+                return;
+            }
+            var start = rows.FindIndex(row => row.Boxes == from);
+            if (start < 0) return;
+            for (var line = 0; line < cells.Count; line++)
+            {
+                if (start + line == rows.Count) AddRow(null);
+                var boxes = rows[start + line].Boxes;
+                for (var cell = 0; cell < cells[line].Count && column + cell < boxes.Length; cell++)
+                    boxes[column + cell].Text = cells[line][cell];
+            }
         }
 
         // A row with nothing typed in it is not kept.

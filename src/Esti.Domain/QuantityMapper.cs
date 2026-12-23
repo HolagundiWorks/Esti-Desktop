@@ -354,6 +354,12 @@ public static class QuantityMapper
             return made;
         }
     }
+    /// <summary>Cells copied from a spreadsheet: lines of tab separated values.</summary>
+    public static IReadOnlyList<IReadOnlyList<string>> ReadCells(string text) =>
+        text.Replace("\r\n", "\n").Replace('\r', '\n').TrimEnd('\n') is { Length: > 0 } block
+            ? block.Split('\n').Select(line => (IReadOnlyList<string>)line.Split('\t').Select(cell => cell.Trim()).ToArray()).ToArray()
+            : [];
+
     /// <summary>Reads openings typed as width × height or width × height × number, separated by semicolons.</summary>
     public static IReadOnlyList<(decimal Area, decimal Count)> ReadOpenings(string text) =>
         text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(entry =>

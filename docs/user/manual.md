@@ -68,12 +68,12 @@ A mapped item is several related items that share their dimensions, such as a wa
    or maths nodes, then one **Item quantity** node for each related item, and connect them. Choose each item from the
    PWD schedule, the market rates (only items priced at the chosen rate type are listed) or describe your own.
    No sizes are entered here.
-3. In an estimate's **Measurements** page open **Add mapped item**, pick it and choose **Add to estimate**.
+3. In an estimate's **Measurements** page choose **Mapped items**, pick it and choose **Add to estimate**.
 4. Type one row for each place: location, number and the sizes. Openings are typed as width x height x number,
    separated by semicolons. **Save dimensions** fills every related item. Its rows are read-only on the measurement
    sheet; change them through **Dimension tables**.
 
-The estimate keeps its own copy, so a later change to the library item leaves it alone. **Duplicate** on the Mapped items page starts a similar one, and Enter in the last box of a dimension row goes to the next row.
+The estimate keeps its own copy, so a later change to the library item leaves it alone. **Duplicate** on the Mapped items page starts a similar one, and Enter in the last box of a dimension row goes to the next row. Rows copied from a spreadsheet, with the columns in the table's order, can be pasted into the table.
 
 **In a running bill:** open the draft bill's **Mapped items** tab, pick the mapped item, choose **Add to bill**, type the
 work executed since the previous bill and **Save bill**. Each related item that is in the agreement takes its quantity at
