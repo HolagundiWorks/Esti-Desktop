@@ -63,7 +63,9 @@ public sealed class RaBillTests : IDisposable
     {
         var (projectId, agreement) = Setup();
         var first = store.CreateBill(WorkbookPath, projectId, "Synthetic Builders", "2026-11-30");
-        first = store.SaveBill(WorkbookPath, projectId, first with { Items = [new BillItem("w-ex", "volume", [Row("v", "1", "10")])] });
+        var mapped = new MappedUse("u", MappedItemTests.Wall(), [new MappedRow("r", "Hall", "1",
+            new Dictionary<string, string> { ["l"] = "1", ["h"] = "1", ["o"] = "" })]);
+        first = store.SaveBill(WorkbookPath, projectId, first with { Items = [new BillItem("w-ex", "volume", [Row("v", "1", "10")])], Uses = [mapped] });
         store.FinaliseBill(WorkbookPath, projectId, first, "Checker");
 
         var revision = store.SaveAgreement(WorkbookPath, projectId, agreement, freeze: false, beginRevision: true);
@@ -72,6 +74,8 @@ public sealed class RaBillTests : IDisposable
         Assert.NotEqual(agreement.FrozenVersion, revised.FrozenVersion);
 
         var second = store.CreateBill(WorkbookPath, projectId, "Synthetic Builders", "2026-12-31");
+        // The mapped item comes along to the next bill without last time's dimensions.
+        Assert.Empty(Assert.Single(second.Uses).Rows);
         Assert.Equal(revised.FrozenVersion, second.AgreementVersion);
         second = store.SaveBill(WorkbookPath, projectId, second with { Items = [new BillItem("w-ex", "volume", [Row("v", "1", "5")])] });
         var final = store.FinaliseBill(WorkbookPath, projectId, second, "Checker");

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -10,6 +11,63 @@ public sealed partial class ProjectWindow
     private readonly TaskCompletionSource signedIn = new();
     private CompanyUser? signedInUser;
     private int failedSignIns;
+    private const int IdleMinutes = 15;
+    private DispatcherTimer? idleWatch;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LastInput
+    {
+        public uint Size;
+        public uint Time;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetLastInputInfo(ref LastInput input);
+
+    private static TimeSpan Idle()
+    {
+        var input = new LastInput { Size = (uint)Marshal.SizeOf<LastInput>() };
+        // Both counts wrap together, so their difference stays right.
+        return GetLastInputInfo(ref input) ? TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - input.Time)) : TimeSpan.Zero;
+    }
+
+    /// <summary>Locks a signed-in company that nobody has touched for a while.</summary>
+    private void WatchForIdle()
+    {
+        if (idleWatch is not null) return;
+        idleWatch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        idleWatch.Tick += async (_, _) =>
+        {
+            // An open dialog is left to finish; the next tick locks.
+            if (signedInUser is null || dialogOpen || Idle() < TimeSpan.FromMinutes(IdleMinutes)) return;
+            idleWatch.Stop();
+            try { await LockIdle(); }
+            finally { idleWatch.Start(); }
+        };
+        idleWatch.Start();
+    }
+
+    // Unlike Lock, the page stays as it is behind the sign-in, so nothing typed is lost.
+    private async Task LockIdle()
+    {
+        var current = signedInUser!;
+        var unsaved = hasPendingEdit?.Invoke() == true;
+        sorReference?.Close();
+        ShellRoot.Opacity = 0;
+        CompanyUser? user = null;
+        while (user is null || unsaved && user.Name != current.Name)
+            user = await SignIn(company.Folder, "", unsaved
+                ? $"Locked after {IdleMinutes} minutes. {current.Name} has changes that are not saved; only {current.Name} can unlock."
+                : $"Locked after {IdleMinutes} minutes without use.");
+        signedInUser = user;
+        if (user.Name != current.Name || user.Role != current.Role)
+        {
+            officeClient = null;
+            hasPendingEdit = null;
+            ShowHome();
+        }
+        ShellRoot.Opacity = 1;
+    }
 
     // Without sign-in whoever uses the PC may do everything.
     private UserRole LocalRole => signedInUser?.Role ?? UserRole.Administrator;
@@ -53,17 +111,18 @@ public sealed partial class ProjectWindow
             return;
         }
         signedInUser = user;
+        WatchForIdle();
         // What the first page offers depends on who signed in.
         ShowHome();
         ShowShell(true);
     }
 
     /// <summary>Asks for a user of the company in <paramref name="folder"/>. Null when the person gives up.</summary>
-    private async Task<CompanyUser?> SignIn(string folder, string giveUp)
+    private async Task<CompanyUser?> SignIn(string folder, string giveUp, string? why = null)
     {
         var accounts = new CompanyAccounts(folder);
         var panel = new StackPanel { Spacing = WorkspaceSpacing.Related, MinWidth = 320 };
-        panel.Children.Add(Label(folder));
+        panel.Children.Add(Label(why ?? folder));
         var name = new TextBox { Header = "User name" };
         var password = new PasswordBox { Header = "Password" };
         var message = Label("");
@@ -77,6 +136,8 @@ public sealed partial class ProjectWindow
             DefaultButton = ContentDialogButton.Primary
         };
         dialog.Opened += (_, _) => name.Focus(FocusState.Programmatic);
+        // With no way to give up, Escape must not close it either.
+        if (giveUp.Length == 0) dialog.Closing += (_, args) => args.Cancel = args.Result == ContentDialogResult.None;
         dialog.PrimaryButtonClick += async (_, args) =>
         {
             var deferral = args.GetDeferral();
@@ -183,6 +244,7 @@ public sealed partial class ProjectWindow
             {
                 accounts.Add(name.Text, Matching(password, again), UserRole.Administrator);
                 signedInUser = accounts.Users()[0];
+                WatchForIdle();
                 ShowUsers();
                 ReportStatus("Sign-in is on. Keep the password safe: it cannot be read back.");
                 return Task.CompletedTask;

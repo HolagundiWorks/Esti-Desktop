@@ -31,7 +31,13 @@ public sealed class CompanyAccounts(string companyFolder)
     public CompanyUser? SignIn(string name, string password)
     {
         var user = Find(Users(), name);
-        return user is not null && CryptographicOperations.FixedTimeEquals(Convert.FromBase64String(user.Hash),
+        // An unknown name takes as long as a wrong password, so the time does not tell which names exist.
+        if (user is null)
+        {
+            Derive(password, new byte[16], Iterations);
+            return null;
+        }
+        return CryptographicOperations.FixedTimeEquals(Convert.FromBase64String(user.Hash),
             Derive(password, Convert.FromBase64String(user.Salt), user.Iterations)) ? user : null;
     }
 

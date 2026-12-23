@@ -73,11 +73,11 @@ A mapped item is several related items that share their dimensions, such as a wa
    separated by semicolons. **Save dimensions** fills every related item. Its rows are read-only on the measurement
    sheet; change them through **Dimension tables**.
 
-The estimate keeps its own copy, so a later change to the library item leaves it alone.
+The estimate keeps its own copy, so a later change to the library item leaves it alone. **Duplicate** on the Mapped items page starts a similar one, and Enter in the last box of a dimension row goes to the next row.
 
 **In a running bill:** open the draft bill's **Mapped items** tab, pick the mapped item, choose **Add to bill**, type the
 work executed since the previous bill and **Save bill**. Each related item that is in the agreement takes its quantity at
-the agreed rate. Items not in the agreement are marked and not billed; raise them under **Additional work**.
+the agreed rate. The next bill starts with the same mapped items, ready for new dimensions. Items not in the agreement are marked and not billed; raise them under **Additional work**.
 
 ### Linked quantities
 
@@ -195,7 +195,7 @@ In a draft estimate or agreement, open **Add from market rates**. Rates quoted p
 
 ## Sign-in
 
-A company opens without a password until you turn sign-in on under **Users and sign-in** in Esti Admin by creating an administrator. Administrators add users, change roles and remove users; **Lock** closes the company until someone signs in again.
+A company opens without a password until you turn sign-in on under **Users and sign-in** in Esti Admin by creating an administrator. Administrators add users, change roles and remove users; **Lock** closes the company until someone signs in again. A signed-in company also locks itself after 15 minutes without keyboard or mouse use. The page is kept as you left it; if it has unsaved changes, only the same user can unlock. On the office server, five wrong sign-ins from one PC or for one name stop further tries for a minute.
 
 | Role | Can |
 | --- | --- |

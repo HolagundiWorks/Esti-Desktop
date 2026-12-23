@@ -19,6 +19,11 @@ public sealed class OfficeServer : IDisposable
     public const int DefaultPort = 47510;
     private const string TakenFile = "checkouts.json";
     private static readonly TimeSpan SessionLife = TimeSpan.FromHours(12);
+    // A PC that has not signed in gets little time and few connections, so it cannot keep others out.
+    private static readonly TimeSpan Greeting = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan LockOut = TimeSpan.FromMinutes(1);
+    private const int ConnectionsPerAddress = 4;
+    private const int Guesses = 5;
 
     private sealed record Taken(string User, DateTime When, string Version);
     private sealed record Session(string User, string Hash, DateTime Expires);
@@ -31,7 +36,8 @@ public sealed class OfficeServer : IDisposable
     private readonly SemaphoreSlim changes = new(1);
     private readonly SemaphoreSlim connections = new(16);
     private readonly ConcurrentDictionary<string, Session> sessions = new();
-    private readonly ConcurrentDictionary<string, int> failures = new();
+    private readonly ConcurrentDictionary<string, (int Count, DateTime Since)> failures = new();
+    private readonly ConcurrentDictionary<string, int> open = new();
     private readonly Action<string, Exception>? log;
 
     public OfficeServer(CompanyWorkspace company, IProjectWorkbook workbook, IPAddress address, int port,
@@ -64,12 +70,14 @@ public sealed class OfficeServer : IDisposable
             try
             {
                 var client = await listener.AcceptTcpClientAsync(stopping.Token);
-                if (!connections.Wait(0))
+                var address = (client.Client.RemoteEndPoint as IPEndPoint)?.Address.ToString() ?? "";
+                if (open.AddOrUpdate(address, 1, (_, count) => count + 1) > ConnectionsPerAddress || !connections.Wait(0))
                 {
+                    open.AddOrUpdate(address, 0, (_, count) => count - 1);
                     client.Dispose();
                     continue;
                 }
-                _ = Serve(client);
+                _ = Serve(client, address);
             }
             catch (OperationCanceledException) { return; }
             catch (Exception error) when (error is SocketException or ObjectDisposedException)
@@ -80,17 +88,16 @@ public sealed class OfficeServer : IDisposable
         }
     }
 
-    private async Task Serve(TcpClient client)
+    private async Task Serve(TcpClient client, string from)
     {
         try
         {
             using var connection = client;
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token);
-            limit.CancelAfter(TimeSpan.FromMinutes(5));
+            limit.CancelAfter(Greeting);
             await using var secure = new SslStream(connection.GetStream());
             await secure.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, limit.Token);
             var (request, length) = await OfficeWire.ReadMessage<OfficeRequest>(secure, limit.Token);
-            var from = (connection.Client.RemoteEndPoint as IPEndPoint)?.Address.ToString() ?? "";
             OfficeReply reply;
             byte[]? file = null;
             try
@@ -98,11 +105,13 @@ public sealed class OfficeServer : IDisposable
                 if (request.Command == "signin")
                 {
                     if (length != 0) throw new InvalidDataException("Sign in before sending a file.");
-                    reply = await SignIn(request, from, limit.Token);
+                    reply = SignIn(request, from);
                 }
                 else
                 {
                     var user = User(request.Token);
+                    // Only now is there time for a large file.
+                    limit.CancelAfter(TimeSpan.FromMinutes(5));
                     // A file is read only from someone who has signed in.
                     var sent = length == 0 ? null : await OfficeWire.ReadFile(secure, length, limit.Token);
                     await changes.WaitAsync(limit.Token);
@@ -124,25 +133,34 @@ public sealed class OfficeServer : IDisposable
         }
         // A broken or unfriendly connection ends here; the server goes on.
         catch (Exception error) { if (!stopping.IsCancellationRequested) log?.Invoke("office connection", error); }
-        finally { connections.Release(); }
+        finally
+        {
+            open.AddOrUpdate(from, 0, (_, count) => count - 1);
+            connections.Release();
+        }
     }
 
-    private async Task<OfficeReply> SignIn(OfficeRequest request, string from, CancellationToken cancel)
+    private OfficeReply SignIn(OfficeRequest request, string from)
     {
-        // Repeated guesses from one PC are slowed down.
-        if (failures.GetValueOrDefault(from) >= 5) await Task.Delay(TimeSpan.FromSeconds(10), cancel);
+        // Every try counts before the password is checked, so tries made side by side cannot get round the limit.
+        // Counted for the PC and for the name, so neither many names nor many PCs help.
+        var now = DateTime.UtcNow;
+        string[] keys = ["from " + from, "name " + request.User.Trim().ToUpperInvariant()];
+        var tries = keys.Max(key => failures.AddOrUpdate(key, (1, now),
+            (_, held) => now - held.Since > LockOut ? (1, now) : (held.Count + 1, held.Since)).Count);
+        if (tries > Guesses) return new("Too many sign-in attempts. Wait a minute and try again.");
         var user = new CompanyAccounts(company.Folder).SignIn(request.User, request.Password);
         if (user is null)
         {
-            failures.AddOrUpdate(from, 1, (_, count) => count + 1);
+            // The typed name is not logged: a password is sometimes typed into it by mistake.
+            log?.Invoke("office sign-in", new InvalidOperationException($"Failed sign-in from {from}."));
             return new("The user name or password is not correct.");
         }
-        failures.TryRemove(from, out _);
+        foreach (var key in keys) failures.TryRemove(key, out _);
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        sessions[token] = new(user.Name, user.Hash, DateTime.UtcNow + SessionLife);
+        sessions[token] = new(user.Name, user.Hash, now + SessionLife);
         return new(Token: token, User: user.Name, Role: user.Role.ToString());
     }
-
     // Looked up each time, so removing a user or changing a password ends their sessions.
     private CompanyUser User(string token) =>
         sessions.TryGetValue(token, out var session) && session.Expires > DateTime.UtcNow

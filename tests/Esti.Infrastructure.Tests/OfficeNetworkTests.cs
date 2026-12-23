@@ -119,6 +119,18 @@ public sealed class OfficeNetworkTests : IDisposable
     }
 
     [Fact]
+    public async Task Repeated_wrong_passwords_lock_sign_in_for_a_while()
+    {
+        using var server = Start();
+        Task<OfficeClient> Try(string password) =>
+            OfficeClient.SignIn("127.0.0.1", server.Port, server.Fingerprint, "first", password);
+        for (var guess = 0; guess < 5; guess++)
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Try("wrong-password"));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Try(Password));
+        Assert.Contains("Too many", refused.Message);
+    }
+
+    [Fact]
     public async Task Removing_a_user_ends_their_session()
     {
         using var server = Start();

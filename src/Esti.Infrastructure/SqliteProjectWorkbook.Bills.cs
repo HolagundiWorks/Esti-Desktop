@@ -52,6 +52,9 @@ public sealed partial class SqliteProjectWorkbook
         if (bills.Any(item => !item.Final)) throw new InvalidOperationException("Finalise or discard the current draft bill first.");
         var bill = new RaBill(Guid.NewGuid().ToString("D"), agreement.Contractor, frozen.FrozenVersion!,
             bills.Select(item => item.Number).DefaultIfEmpty().Max() + 1, billDate, []) { Version = 1 };
+        // The mapped items measured last time are ready again, without their dimensions.
+        if (bills.OrderByDescending(item => item.Number).FirstOrDefault() is { } previous)
+            bill = bill with { Uses = previous.Uses.Select(use => use with { Rows = [] }).ToArray() };
         Insert(connection, transaction, bill);
         transaction.Commit();
         return bill;

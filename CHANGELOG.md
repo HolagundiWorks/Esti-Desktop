@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Security**: a signed-in company locks after 15 idle minutes; the office server limits sign-in guesses and connections from one PC and drops a silent one after 20 seconds.
+- Mapped items: the next running bill keeps them, Enter moves to the next dimension row, and Duplicate copies a definition.
 - **Mapped items in running bills**: type the executed dimensions once to fill every related agreement item.
 - **Mapped items**: connect related items once under Reference, then type only dimensions in an estimate to fill all of them.
 - Quantity mapper: wall, slab, column, opening and deduction nodes, DXF layer totals, saved groups and links shown as boxes.

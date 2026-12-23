@@ -48,6 +48,17 @@ public sealed partial class ProjectWindow
                 if (list.SelectedItem is MappedChoice choice) ShowMapper(definition: choice.Item);
                 return Task.CompletedTask;
             }));
+            buttons.Add(Action("Duplicate", () =>
+            {
+                if (list.SelectedItem is not MappedChoice choice) return Task.CompletedTask;
+                var name = $"{choice.Item.Name} copy";
+                for (var number = 2; saved.Any(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase)); number++)
+                    name = $"{choice.Item.Name} copy {number}";
+                var copy = choice.Item with { Id = Guid.NewGuid().ToString("N"), Name = name };
+                MappedItems.Save(copy);
+                ShowMapper(definition: copy);
+                return Task.CompletedTask;
+            }));
             buttons.Add(Action("Delete", async () =>
             {
                 if (list.SelectedItem is not MappedChoice choice) return;
@@ -342,6 +353,15 @@ public sealed partial class ProjectWindow
             var entry = (row?.Id ?? Guid.NewGuid().ToString("N"), boxes);
             rows.Add(entry);
             foreach (var box in boxes) box.TextChanged += (_, _) => Changed();
+            // Enter in the last box goes on to the next row, adding one at the end.
+            if (editable)
+                boxes[^1].KeyDown += (_, args) =>
+                {
+                    if (args.Key != Windows.System.VirtualKey.Enter) return;
+                    args.Handled = true;
+                    var next = rows.FindIndex(other => other.Boxes == boxes) + 1;
+                    (next < rows.Count ? rows[next].Boxes[0] : AddRow(null)).Focus(FocusState.Programmatic);
+                };
             if (editable)
             {
                 var delete = Action("Remove", () =>
