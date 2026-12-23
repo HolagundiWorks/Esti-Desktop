@@ -22,7 +22,7 @@ Updated 2026-12-22. This is the single list of what is left; the sections below 
 
 | Item | Work |
 | --- | --- |
-| Quantity mapper | Deleting or renaming saved groups, opening assemblies as nodes, and on-screen checks of the slab, column, add, subtract, divide, waste and measured item nodes, canvas zoom and arrow-key moves. |
+| Quantity mapper | Using a mapped item with PWD work all the way to pricing and a frozen issue on screen. Deleting or renaming saved groups, opening assemblies as nodes, and on-screen checks of the slab, column, add, subtract, divide, waste and measured item nodes, canvas zoom and arrow-key moves. |
 | Linked quantities | Saved chain templates, floor and ceiling links, and on-screen checks of editing, removing and undoing links and of a drawing wall. |
 | S4 Site and stores | Working-day calendars, baselines, supplier records, material requirements from estimates, stock valuation and printed orders. |
 | CAD Kit | Live AutoCAD check of a real kit export and push; BricsCAD and ZWCAD builds. |
@@ -288,6 +288,7 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-23 | Mapped items | 850 tests passed. In the running app a two-item wall face was defined, added to a test estimate, two dimension rows gave 35.22 m² on both items (20.22 + 15.00), an incomplete row was refused by name, the figures survived a restart and removing the mapped item removed its items. |
 | 2026-12-23 | Quantity mapper, step 2 | Tests cover the wall, deduction, slab, column, group, link and layer calculations. In the running app a DXF layer gave 24 m², a deduction node 22.11 m² and a wall 30 m² and 6.465 m³; a group was saved and added, links were shown and the mapper saved. |
 | 2026-12-23 | Quantity mapper, step 1 | Engine and storage tests cover units, circular wires, stale saves and schema upgrade. In the running app two numbers were wired through a multiply node into a plaster item, saved and seen on the measurement sheet; dragging a wire and a node, Undo and Delete worked. |
 | 2026-12-22 | Linked quantities | Engine tests cover each opening choice, a paint chain, removal of the source and a drawing wall; all 835 tests pass. In the running app a synthetic wall was linked to two plaster faces and their paint, and lengthening a wall row raised the plaster by the expected area. |

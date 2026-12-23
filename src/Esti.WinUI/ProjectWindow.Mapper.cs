@@ -30,7 +30,7 @@ public sealed partial class ProjectWindow
         MapperKind.Subtract => "Subtract", MapperKind.Multiply => "Multiply", MapperKind.Divide => "Divide",
         MapperKind.Waste => "Waste %", MapperKind.Wall => "Wall", MapperKind.Slab => "Slab", MapperKind.Column => "Column",
         MapperKind.Opening => "Opening", MapperKind.Deduct => "Deduct openings", MapperKind.Drawing => "DXF shapes",
-        MapperKind.Linked => "Linked item", _ => "Item quantity"
+        MapperKind.Linked => "Linked item", MapperKind.Input => "Dimension input", _ => "Item quantity"
     };
 
     private static int MapperPortRows(MapperKind kind) => Math.Max(QuantityMapper.Ports(kind), QuantityMapper.Results(kind).Count);
@@ -40,7 +40,7 @@ public sealed partial class ProjectWindow
         + kind switch
         {
             MapperKind.Number => 72, MapperKind.Waste or MapperKind.Measured or MapperKind.Linked => 36,
-            MapperKind.Output => 60, MapperKind.Opening => 108, MapperKind.Deduct => 72, MapperKind.Drawing => 164, _ => 0
+            MapperKind.Output => 92, MapperKind.Input => 72, MapperKind.Opening => 108, MapperKind.Deduct => 72, MapperKind.Drawing => 164, _ => 0
         };
 
     // Ports sit in fixed rows under the title, so that wires can be drawn without waiting for layout.
@@ -53,18 +53,22 @@ public sealed partial class ProjectWindow
     /// The quantity mapper: numbers and measured items wired through maths nodes into the estimate's items. It follows the
     /// specifications, whose items wait on the canvas as outputs.
     /// </summary>
-    private void ShowMapper(Estimate? estimate = null)
+    private void ShowMapper(Estimate? estimate = null, MappedItem? definition = null)
     {
-        if (projectPath is null || project is null) return;
-        var path = projectPath;
+        var library = definition is not null;
+        if (!library && (projectPath is null || project is null)) return;
+        var path = projectPath ?? "";
         var owner = project;
-        var estimates = workbook.OpenReadOnly(path).Estimates.ToArray();
+        var estimates = library ? [] : workbook.OpenReadOnly(path).Estimates.ToArray();
         estimate ??= estimates.LastOrDefault();
-        var page = Show("mapper", "Quantity mapper", ProjectBreadcrumbs());
-        if (estimate is null)
+        var page = library
+            ? Show("mapped-item-edit", definition!.Name.Length > 0 ? definition.Name : "New mapped item",
+                [new("Mapped items", () => ShowMappedItems(definition.Id))])
+            : Show("mapper", "Quantity mapper", ProjectBreadcrumbs());
+        if (!library && estimate is null)
         {
             page.Children.Add(EmptyState("documentation", "No estimate to fill yet."));
-            var frozen = owner.Details.Profile.SpecificationsFrozenAt is not null;
+            var frozen = owner!.Details.Profile.SpecificationsFrozenAt is not null;
             page.Children.Add(Label(frozen ? "Create an estimate from the frozen specifications. Its items are then ready to wire."
                 : "Select and freeze the specifications first."));
             page.Children.Add(Actions(frozen
@@ -73,43 +77,52 @@ public sealed partial class ProjectWindow
             return;
         }
 
-        var draft = workbook.ReadDraft(path, owner.Id, estimate.Id);
-        var state = workbook.ReadMapper(path, owner.Id, estimate.Id);
-        var editable = !readOnly && !draft.Approved;
-        var items = draft.Items;
+        var draft = library ? null : workbook.ReadDraft(path, owner!.Id, estimate!.Id);
+        var state = library ? new MapperState(0, definition!.Graph) : workbook.ReadMapper(path, owner!.Id, estimate!.Id);
+        var editable = library || !readOnly && !draft!.Approved;
+        IReadOnlyList<DraftItem> items = draft?.Items ?? [];
         var graph = state.Graph;
-        var stored = JsonSerializer.Serialize(graph);
+        // Items that mapped items fill are wired in their own definitions.
+        var used = graph.Uses.SelectMany(use => use.Item.Outputs.Select(use.ItemId)).ToHashSet();
         // A new canvas starts with one output for each item, so only the calculation is left to wire.
-        if (graph.Nodes.Count == 0 && editable)
-        {
-            graph = graph with { Nodes = OutputsFor(items, graph).ToArray() };
-            stored = JsonSerializer.Serialize(graph);
-        }
+        if (!library && graph.Nodes.Count == 0 && editable) graph = graph with { Nodes = OutputsFor(items, graph, used).ToArray() };
+        var stored = JsonSerializer.Serialize(graph);
         var undo = new Stack<MapperGraph>();
         var redo = new Stack<MapperGraph>();
         string? selected = null;
         (string Id, int Port)? pending = null;
-        var drawings = workbook.ListDrawings(path).Where(entry => entry.FileName.EndsWith(".dxf", StringComparison.OrdinalIgnoreCase)).ToArray();
+        var drawings = library ? [] : workbook.ListDrawings(path)
+            .Where(entry => entry.FileName.EndsWith(".dxf", StringComparison.OrdinalIgnoreCase)).ToArray();
         var read = new Dictionary<string, DxfTakeoff>();
 
-        var choose = new ComboBox
+        TextBox? nameBox = null;
+        if (library)
         {
-            Header = "Estimate", MinWidth = 420, DisplayMemberPath = nameof(MapperChoice.Label),
-            ItemsSource = estimates.Select(item => new MapperChoice(item.Id, item.Details.Name)).ToArray()
-        };
-        choose.SelectedItem = ((MapperChoice[])choose.ItemsSource).First(choice => choice.Id == estimate.Id);
-        choose.SelectionChanged += async (_, _) =>
+            nameBox = new TextBox { Header = "Name of the mapped item", Text = definition!.Name, PlaceholderText = "230 mm brick wall, finished", MinWidth = 420,
+                HorizontalAlignment = HorizontalAlignment.Left };
+            page.Children.Add(nameBox);
+        }
+        else
         {
-            if (choose.SelectedItem is not MapperChoice choice || choice.Id == estimate.Id) return;
-            if (await CanLeave()) ShowMapper(estimates.First(item => item.Id == choice.Id));
-            else choose.SelectedItem = ((MapperChoice[])choose.ItemsSource).First(item => item.Id == estimate.Id);
-        };
-        page.Children.Add(choose);
+            var choose = new ComboBox
+            {
+                Header = "Estimate", MinWidth = 420, DisplayMemberPath = nameof(MapperChoice.Label),
+                ItemsSource = estimates.Select(item => new MapperChoice(item.Id, item.Details.Name)).ToArray()
+            };
+            choose.SelectedItem = ((MapperChoice[])choose.ItemsSource).First(choice => choice.Id == estimate!.Id);
+            choose.SelectionChanged += async (_, _) =>
+            {
+                if (choose.SelectedItem is not MapperChoice choice || choice.Id == estimate!.Id) return;
+                if (await CanLeave()) ShowMapper(estimates.First(item => item.Id == choice.Id));
+                else choose.SelectedItem = ((MapperChoice[])choose.ItemsSource).First(item => item.Id == estimate.Id);
+            };
+            page.Children.Add(choose);
+        }
+        if (library) page.Children.Add(Label("Only connect the elements here. Every size is typed later, in the estimate."));
         page.Children.Add(Label(editable
             ? "Drag from a node's right-hand dot to another node's left-hand dot, or select one and then the other. "
                 + "Select a connected left-hand dot to remove its wires. Arrow keys move the selected node; Delete removes it."
-            : draft.Approved ? "This revision is approved. Start the next revision to change the mapper." : "This project is open read-only."));
-
+            : draft!.Approved ? "This revision is approved. Start the next revision to change the mapper." : "This project is open read-only."));
         var canvas = new Canvas { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
         var scroller = new ScrollViewer
         {
@@ -130,7 +143,8 @@ public sealed partial class ProjectWindow
             var menu = new MenuFlyout();
             foreach (var (title, kinds) in new[]
             {
-                ("Inputs", new[] { MapperKind.Number, MapperKind.Opening, MapperKind.Drawing, MapperKind.Measured }),
+                ("Inputs", library ? new[] { MapperKind.Input }
+                    : [MapperKind.Number, MapperKind.Opening, MapperKind.Drawing, MapperKind.Measured]),
                 ("Building", [MapperKind.Wall, MapperKind.Slab, MapperKind.Column, MapperKind.Deduct]),
                 ("Maths", [MapperKind.Add, MapperKind.Subtract, MapperKind.Multiply, MapperKind.Divide, MapperKind.Waste]),
                 ("Output", [MapperKind.Output])
@@ -147,9 +161,9 @@ public sealed partial class ProjectWindow
             }            add.Flyout = menu;
             var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related };
             bar.Children.Add(add);
-            bar.Children.Add(Plain("Add missing items", () =>
+            if (!library) bar.Children.Add(Plain("Add missing items", () =>
             {
-                var more = OutputsFor(items, graph).ToArray();
+                var more = OutputsFor(items, graph, used).ToArray();
                 if (more.Length == 0) ReportStatus("Every item already has a node.");
                 else Change(graph with { Nodes = graph.Nodes.Concat(more).ToArray() });
             }));
@@ -175,25 +189,40 @@ public sealed partial class ProjectWindow
         Draw();
 
         if (!editable) return;
-        hasPendingEdit = () => JsonSerializer.Serialize(graph) != stored;
-        SaveEditor = () =>
+        if (library)
         {
-            // Version 2 makes a build without the newer nodes refuse the graph, not misread it.
-            var newer = graph.Nodes.Any(node => node.Kind > MapperKind.Output) || graph.Wires.Any(wire => wire.FromPort > 0);
-            var saved = workbook.SaveMapper(path, owner.Id, estimate.Id, graph with { Version = newer ? 2 : 1 }, state.Version, draft.Version);
-            DraftHistory(estimate.Id).Sync(saved.Version);
-            hasPendingEdit = null;
-            ShowMapper(estimate);
-            var broken = QuantityMapper.Evaluate(graph, saved.Items)
-                .Count(entry => entry.Value.Value is null && graph.Wires.Any(wire => wire.To == entry.Key));
-            ReportStatus(broken == 0 ? "Mapper saved and quantities written to the estimate."
-                : $"Mapper saved. {broken} node(s) need attention.");
-            return Task.CompletedTask;
-        };
-        SetFormActions(
-            Action("Open measurements", async () => { if (await CanLeave()) ShowDraft(estimate); }),
-            Action("Save mapper", SaveEditor, true));
-
+            hasPendingEdit = () => JsonSerializer.Serialize(graph) != stored || nameBox!.Text != definition!.Name;
+            SaveEditor = () =>
+            {
+                MappedItems.Save(definition! with { Name = nameBox!.Text, Graph = graph });
+                hasPendingEdit = null;
+                ShowMappedItems(definition.Id);
+                ReportStatus("Mapped item saved. Add it from an estimate's Measurements page.");
+                return Task.CompletedTask;
+            };
+            SetFormActions(
+                Action("Cancel", async () => { if (await CanLeave()) ShowMappedItems(definition!.Id); }),
+                Action("Save mapped item", SaveEditor, true));
+        }
+        else
+        {
+            hasPendingEdit = () => JsonSerializer.Serialize(graph) != stored;
+            SaveEditor = () =>
+            {
+                var saved = workbook.SaveMapper(path, owner!.Id, estimate!.Id, graph, state.Version, draft!.Version);
+                DraftHistory(estimate.Id).Sync(saved.Version);
+                hasPendingEdit = null;
+                ShowMapper(estimate);
+                var broken = QuantityMapper.Evaluate(graph, saved.Items)
+                    .Count(entry => entry.Value.Value is null && graph.Wires.Any(wire => wire.To == entry.Key));
+                ReportStatus(broken == 0 ? "Mapper saved and quantities written to the estimate."
+                    : $"Mapper saved. {broken} node(s) need attention.");
+                return Task.CompletedTask;
+            };
+            SetFormActions(
+                Action("Open measurements", async () => { if (await CanLeave()) ShowDraft(estimate!); }),
+                Action("Save mapper", SaveEditor, true));
+        }
         Button Plain(string text, System.Action run)
         {
             var button = CreateCommandButton(text, false);
@@ -201,12 +230,12 @@ public sealed partial class ProjectWindow
             return button;
         }
 
-        static IEnumerable<MapperNode> OutputsFor(IReadOnlyList<DraftItem> items, MapperGraph graph)
+        static IEnumerable<MapperNode> OutputsFor(IReadOnlyList<DraftItem> items, MapperGraph graph, IReadOnlySet<string> used)
         {
             var have = graph.Nodes.Where(node => node.Kind == MapperKind.Output).Select(node => node.ItemId).ToHashSet();
             var top = graph.Nodes.Where(node => node.Kind == MapperKind.Output).Select(node => node.Y + MapperNodeHeight(node.Kind) + 16)
                 .DefaultIfEmpty(16).Max();
-            return items.Where(item => !have.Contains(item.Id) && item.Link is null).Take(QuantityMapper.MaximumNodes - graph.Nodes.Count)
+            return items.Where(item => !have.Contains(item.Id) && item.Link is null && !used.Contains(item.Id)).Take(QuantityMapper.MaximumNodes - graph.Nodes.Count)
                 .Select((item, index) => new MapperNode(Guid.NewGuid().ToString("N"), MapperKind.Output,
                     16 + 2 * MapperColumn, top + index * (MapperNodeHeight(MapperKind.Output) + 16), ItemId: item.Id));
         }
@@ -295,13 +324,14 @@ public sealed partial class ProjectWindow
             if (graph.Nodes.Count >= QuantityMapper.MaximumNodes) { ReportStatus("The mapper is full."); return; }
             var column = kind switch
             {
-                MapperKind.Number or MapperKind.Measured or MapperKind.Drawing or MapperKind.Opening => 0, MapperKind.Output => 2, _ => 1
+                MapperKind.Number or MapperKind.Measured or MapperKind.Drawing or MapperKind.Opening or MapperKind.Input => 0,
+                MapperKind.Output => 2, _ => 1
             };
             var x = scroller.HorizontalOffset / scroller.ZoomFactor + 16 + column * MapperColumn;
             var y = scroller.VerticalOffset / scroller.ZoomFactor + 16;
             while (graph.Nodes.Any(node => Math.Abs(node.X - x) < MapperNodeWidth && Math.Abs(node.Y - y) < MapperNodeHeight(node.Kind))) y += 40;
-            var added = new MapperNode(Guid.NewGuid().ToString("N"), kind, x, y, kind == MapperKind.Number ? "m" : "",
-                kind == MapperKind.Waste ? 5 : 0);
+            var added = new MapperNode(Guid.NewGuid().ToString("N"), kind, x, y, kind is MapperKind.Number or MapperKind.Input ? "m" : "",
+                kind == MapperKind.Waste ? 5 : kind == MapperKind.Input ? 1 : 0, Label: kind == MapperKind.Input ? "Breadth" : "");
             selected = added.Id;
             Change(graph with { Nodes = graph.Nodes.Append(added).ToArray() });
         }
@@ -357,7 +387,8 @@ public sealed partial class ProjectWindow
             {
                 var result = results[id];
                 var names = QuantityMapper.Results(graph.Nodes.First(node => node.Id == id).Kind);
-                block.Text = result.Second is { } second ? $"{names[0]} {Say(result)}\n{names[1]} {Say(second)}" : Say(result);
+                block.Text = library ? result.Error ?? ""
+                    : result.Second is { } second ? $"{names[0]} {Say(result)}\n{names[1]} {Say(second)}" : Say(result);
                 ToolTipService.SetToolTip(block, block.Text);
             }
             DrawWires();
@@ -530,6 +561,34 @@ public sealed partial class ProjectWindow
                 units.SelectionChanged += (_, _) => Replace(Now() with { Unit = QuantityMapper.Units[units.SelectedIndex] });
                 body.Children.Add(units);
             }
+            if (node.Kind == MapperKind.Input)
+            {
+                var name = new TextBox { Text = node.Label, PlaceholderText = "Name, such as Length", Height = 32 };
+                AutomationProperties.SetName(name, "Input name");
+                name.LostFocus += (_, _) => { if (graph.Nodes.Any(item => item.Id == node.Id) && name.Text.Trim() != Now().Label) Replace(Now() with { Label = name.Text.Trim() }); };
+                body.Children.Add(name);
+                string[] units = ["m", "", QuantityMapper.Opening];
+                var kind = Pick("Kind of input", ["Size in m", "Plain number", "Openings"], Array.IndexOf(units, node.Unit));
+                kind.SelectionChanged += (_, _) => Replace(Now() with { Unit = units[kind.SelectedIndex] }, redraw: true);
+            }
+            if (node.Kind == MapperKind.Output && library)
+            {
+                var chosen = node.Source;
+                var text = new TextBlock
+                {
+                    Text = chosen is null ? "No item yet" : chosen.Description.ReplaceLineEndings(" "), TextTrimming = TextTrimming.CharacterEllipsis,
+                    MaxLines = 1
+                };
+                ToolTipService.SetToolTip(text, text.Text);
+                body.Children.Add(text);
+                var pickItem = CreateCommandButton("Choose item", false);
+                pickItem.Click += async (_, _) => await Run(async () =>
+                {
+                    if (await PickMappedSource(Now().Source) is { } source) Replace(Now() with { Source = source }, redraw: true);
+                });
+                body.Children.Add(pickItem);
+                body.Children.Add(new TextBlock { Text = chosen is null ? "" : $"Needs {chosen.Unit}" });
+            }
             if (node.Kind == MapperKind.Opening)
             {
                 foreach (var (label, get, set) in new (string, Func<MapperNode, decimal>, Func<MapperNode, decimal, MapperNode>)[]
@@ -610,9 +669,9 @@ public sealed partial class ProjectWindow
                 body.Children.Add(box);
                 return box;
             }
-            if (node.Kind is MapperKind.Measured or MapperKind.Output or MapperKind.Linked)
+            if (node.Kind is MapperKind.Measured or MapperKind.Linked || node.Kind == MapperKind.Output && !library)
             {
-                var choices = items.Where(item => node.Kind != MapperKind.Output || item.Link is null)
+                var choices = items.Where(item => node.Kind != MapperKind.Output || item.Link is null && !used.Contains(item.Id))
                     .Select(item => new MapperChoice(item.Id,
                         $"{item.Description.ReplaceLineEndings(" ")} · {MeasurementTemplate.Find(item.Template).Unit}")).ToArray();
                 var pick = new ComboBox

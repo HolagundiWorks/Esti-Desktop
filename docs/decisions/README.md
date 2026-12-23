@@ -30,6 +30,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0020 Local entity numbering](0020-local-entity-numbering.md) records formats, allocation and offline limits.
 
 - [ADR 0043 Quantity mapper](0043-quantity-mapper.md) wires numbers and maths into item quantities and adds schema 11.
+- [ADR 0044 Mapped items](0044-mapped-items.md) makes related items one library item that asks an estimate only for dimensions.
 - [ADR 0042 Linked quantities](0042-linked-quantities.md) makes plaster and paint follow the measured wall.
 - [ADR 0041 CAD Kit tools in the DXF takeoff](0041-cad-kit-tools-in-dxf-takeoff.md) puts the kit's take-off tools on the drawing screen.
 - [ADR 0001 Native offline baseline and standalone workbooks](0001-native-offline-and-workbooks.md)

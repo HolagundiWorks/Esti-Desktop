@@ -59,6 +59,22 @@ For building work, **Wall** takes length, height and thickness and gives the fac
 
 Units travel with the values: metres × metres gives m², and an item refuses a quantity in the wrong unit. **Save mapper** writes one **Quantity mapper** row into each wired item. That row cannot be retyped; change the mapper instead. Rows you add by hand stay. Linked plaster and paint can follow a mapped area, but not a mapped volume.
 
+### Mapped items
+
+A mapped item is several related items that share their dimensions, such as a wall with its plaster and paint.
+
+1. Open **Reference → Mapped items** and choose **New mapped item**. Name it.
+2. Add a **Dimension input** for each size the estimator will type (size, plain number or openings), then the building
+   or maths nodes, then one **Item quantity** node for each related item, and connect them. Choose each item from the
+   PWD schedule, the market rates (only items priced at the chosen rate type are listed) or describe your own.
+   No sizes are entered here.
+3. In an estimate's **Measurements** page open **Add mapped item**, pick it and choose **Add to estimate**.
+4. Type one row for each place: location, number and the sizes. Openings are typed as width x height x number,
+   separated by semicolons. **Save dimensions** fills every related item. Its rows are read-only on the measurement
+   sheet; change them through **Dimension tables**.
+
+The estimate keeps its own copy, so a later change to the library item leaves it alone.
+
 ### Linked quantities
 
 Measure a wall once and let its finishes follow it. On an estimate's **Measurements** page choose **Linked quantities**. Pick the wall in **Start from**, select its box, choose an item in m² or **New item…**, and **Add link**. Select a plaster box to link its paint in the same way. The map shows each item with its quantity, and the linked rows are recalculated on every save. They cannot be retyped; rows you add by hand to a linked item are kept.

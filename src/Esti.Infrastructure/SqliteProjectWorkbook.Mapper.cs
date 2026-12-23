@@ -20,7 +20,7 @@ public sealed partial class SqliteProjectWorkbook
 
     // Links first, so that a measured node sees linked quantities; then the mapper; then links that follow mapped areas.
     private static IReadOnlyList<DraftItem> Calculated(MapperGraph graph, IReadOnlyList<DraftItem> items) =>
-        LinkedQuantities.Apply(QuantityMapper.Apply(graph, LinkedQuantities.Apply(items)));
+        LinkedQuantities.Apply(QuantityMapper.ApplyUses(graph.Uses, QuantityMapper.Apply(graph, LinkedQuantities.Apply(items))));
 
     public MapperState ReadMapper(string path, string projectId, string estimateId)
     {
@@ -47,8 +47,15 @@ public sealed partial class SqliteProjectWorkbook
         }
     }
 
-    public DraftEstimate SaveMapper(string path, string projectId, string estimateId, MapperGraph graph, long mapperVersion, long draftVersion)
+    public DraftEstimate SaveMapper(string path, string projectId, string estimateId, MapperGraph graph, long mapperVersion, long draftVersion,
+        MapperItemChange? change = null)
     {
+        // The version tells an earlier build what it cannot calculate.
+        graph = graph with
+        {
+            Version = graph.Uses.Count > 0 ? 3 : graph.Nodes.Any(node => node.Kind > MapperKind.Output)
+                || graph.Wires.Any(wire => wire.FromPort > 0) ? 2 : 1
+        };
         var draft = ReadDraft(path, projectId, estimateId);
         using var db = Connect(path, SqliteOpenMode.ReadWrite);
         using var transaction = db.BeginTransaction();
@@ -61,7 +68,18 @@ public sealed partial class SqliteProjectWorkbook
         // A drawing node's figure is only good against the drawing it was measured on.
         ValidateEvidence(db, transaction, graph.Nodes.Where(node => node.DrawingId is not null)
             .Select(node => new DrawingEvidence(node.DrawingId!, node.DrawingHash, 1, node.Measure, node.Unit, 1, [])));
-        var items = Calculated(graph, draft.Items);
+        var next = draft.Items;
+        if (change is not null)
+        {
+            InsertResourcePins(db, transaction, change.Pins);
+            next = next.Concat(change.Add).ToArray();
+        }
+        var items = Calculated(graph, next);
+        // An item a removed mapped item had added goes with it, unless it holds rows of its own.
+        if (change is { RemoveEmpty.Count: > 0 })
+            items = items.Select(item => change.RemoveEmpty.Contains(item.Id)
+                    ? item with { Rows = item.Rows.Where(row => row.MappedFrom != item.Id).ToArray() } : item)
+                .Where(item => !change.RemoveEmpty.Contains(item.Id) || item.Rows.Count > 0).ToArray();
         db.Execute("""
             INSERT INTO estimate_mapper VALUES (@estimateId, 1, @payload)
             ON CONFLICT(estimate_id) DO UPDATE SET version=version+1, payload=excluded.payload
@@ -81,6 +99,6 @@ public sealed partial class SqliteProjectWorkbook
         return db.Query<string>("SELECT payload FROM estimate_mapper", transaction: transaction)
             .Select(payload => JsonSerializer.Deserialize<MapperGraph>(payload))
             .Any(graph => graph is { Nodes: not null, Wires: not null }
-                && graph.Nodes.Any(node => node.Kind == MapperKind.Output && graph.Wires.Any(wire => wire.To == node.Id)));
+                && (graph.Uses.Count > 0 || graph.Nodes.Any(node => node.Kind == MapperKind.Output && graph.Wires.Any(wire => wire.To == node.Id))));
     }
 }

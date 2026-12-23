@@ -266,6 +266,11 @@ public sealed partial class ProjectWindow
                 SaveTracked(current with { Items = current.Items.Concat(items).ToArray() });
                 ShowDraft(estimate, items[0].Id, focusWorkItem: true);
             }));
+            page.Children.Add(MappedPicker(estimate, editable, () =>
+            {
+                // Keep unsaved measurement edits.
+                if (book!.Changed()) SaveTracked(Current());
+            }));
             page.Children.Add(MarketPicker("Add to estimate", (market, type) =>
             {
                 var item = new DraftItem(Guid.NewGuid().ToString("N"), "Interiors", market.Trade, market.Description(type), market.Template,

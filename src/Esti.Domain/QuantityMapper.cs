@@ -1,7 +1,7 @@
 namespace Esti.Domain;
 
 // Saved as numbers: add new kinds at the end.
-public enum MapperKind { Number, Measured, Add, Subtract, Multiply, Divide, Waste, Output, Wall, Slab, Column, Opening, Deduct, Drawing, Linked }
+public enum MapperKind { Number, Measured, Add, Subtract, Multiply, Divide, Waste, Output, Wall, Slab, Column, Opening, Deduct, Drawing, Linked, Input }
 
 /// <param name="Unit">For a number node; an empty unit is a plain number.</param>
 /// <param name="Value">The number, or the waste percentage.</param>
@@ -23,6 +23,8 @@ public sealed record MapperNode(string Id, MapperKind Kind, double X, double Y, 
     public string DrawingUnit { get; init; } = "";
     /// <summary>The item description a node in a saved group looks for.</summary>
     public string ItemHint { get; init; } = "";
+    /// <summary>In a mapped item's definition, the rate list work an output adds to an estimate.</summary>
+    public MappedSource? Source { get; init; }
 }
 
 /// <summary>A wire from one of a node's results into an input port of another.</summary>
@@ -34,6 +36,33 @@ public sealed record MapperGroup(string Name, IReadOnlyList<MapperNode> Nodes, I
 public sealed record MapperGraph(int Version, IReadOnlyList<MapperNode> Nodes, IReadOnlyList<MapperWire> Wires)
 {
     public static MapperGraph Empty { get; } = new(1, [], []);
+    /// <summary>The mapped items an estimate uses, each with its own copy of the definition and its dimension rows.</summary>
+    public IReadOnlyList<MappedUse> Uses { get; init; } = [];
+}
+
+public enum MappedSourceKind { Sor, Market, Own }
+
+/// <summary>Where an output's item and rate come from: a PWD work (by row), a market item (by code) or a description of your own.</summary>
+public sealed record MappedSource(MappedSourceKind Kind, string Key, string Description, string Unit, RateType RateType = RateType.Complete);
+
+/// <summary>
+/// An item made of related items: a flow from dimension inputs to rate list works, defined once and used in any estimate.
+/// </summary>
+public sealed record MappedItem(string Id, string Name, MapperGraph Graph)
+{
+    public IReadOnlyList<MapperNode> Inputs => Graph.Nodes.Where(node => node.Kind == MapperKind.Input).OrderBy(node => node.Y).ThenBy(node => node.X).ToArray();
+    public IReadOnlyList<MapperNode> Outputs => Graph.Nodes.Where(node => node.Kind == MapperKind.Output && node.Source is not null
+        && Graph.Wires.Any(wire => wire.To == node.Id)).OrderBy(node => node.Y).ThenBy(node => node.X).ToArray();
+}
+
+/// <param name="Nos">How many of this row, as typed.</param>
+/// <param name="Values">What was typed for each input, keyed by the input node.</param>
+public sealed record MappedRow(string Id, string Location, string Nos, IReadOnlyDictionary<string, string> Values);
+
+public sealed record MappedUse(string Id, MappedItem Item, IReadOnlyList<MappedRow> Rows)
+{
+    /// <summary>The estimate item an output of this use fills.</summary>
+    public string ItemId(MapperNode output) => $"{Id}:{output.Id}";
 }
 
 /// <summary>A node's result, or why it has none.</summary>
@@ -52,12 +81,13 @@ public static class QuantityMapper
 {
     public const int MaximumNodes = 500;
     public static IReadOnlyList<string> Units { get; } = ["", "m", "m²", "m³", "kg", "kg/m", "each"];
-    private const string Opening = "openings";
+    public const string Opening = "openings";
+    public static IReadOnlyList<string> OutputUnits { get; } = ["m", "m²", "m³", "kg", "each"];
 
     /// <summary>The names of a node's input ports.</summary>
     public static IReadOnlyList<string> Inputs(MapperKind kind) => kind switch
     {
-        MapperKind.Number or MapperKind.Measured or MapperKind.Drawing or MapperKind.Opening => [],
+        MapperKind.Number or MapperKind.Measured or MapperKind.Drawing or MapperKind.Opening or MapperKind.Input => [],
         MapperKind.Subtract => ["From", "Take"],
         MapperKind.Divide => ["Divide", "By"],
         MapperKind.Wall => ["Length", "Height", "Thickness", "Openings"],
@@ -100,15 +130,17 @@ public static class QuantityMapper
     private static bool Feeds(MapperGraph graph, string from, string to, HashSet<string> seen) =>
         from == to || seen.Add(from) && graph.Wires.Any(wire => wire.From == from && Feeds(graph, wire.To, to, seen));
 
-    public static IReadOnlyDictionary<string, MapperValue> Evaluate(MapperGraph graph, IReadOnlyList<DraftItem> items)
+    public static IReadOnlyDictionary<string, MapperValue> Evaluate(MapperGraph graph, IReadOnlyList<DraftItem> items,
+        IReadOnlyDictionary<string, MapperValue>? typed = null)
     {
-        if (graph.Version is not (1 or 2) || graph.Nodes.Count > MaximumNodes
+        if (graph.Version is < 1 or > 3 || graph.Nodes.Count > MaximumNodes
             || graph.Nodes.Select(node => node.Id).Distinct().Count() != graph.Nodes.Count)
             throw new ArgumentException($"A mapper holds up to {MaximumNodes} nodes with unique identifiers.");
         var nodes = graph.Nodes.ToDictionary(node => node.Id);
         var byItem = items.ToDictionary(item => item.Id);
         var filled = graph.Nodes.Where(node => node.Kind == MapperKind.Output && node.ItemId is not null
-            && graph.Wires.Any(wire => wire.To == node.Id)).Select(node => node.ItemId!).ToHashSet();
+            && graph.Wires.Any(wire => wire.To == node.Id)).Select(node => node.ItemId!)
+            .Concat(graph.Uses.SelectMany(use => use.Item.Outputs.Select(use.ItemId))).ToHashSet();
         var values = new Dictionary<string, MapperValue>();
         var active = new HashSet<string>();
         foreach (var node in graph.Nodes) Visit(node);
@@ -130,6 +162,9 @@ public static class QuantityMapper
             static MapperValue Fail(string why) => new(null, "", why);
             if (node.Kind == MapperKind.Number)
                 return Units.Contains(node.Unit) && node.Value >= 0 ? new(node.Value, node.Unit) : Fail("Enter a number that is not negative.");
+            if (node.Kind == MapperKind.Input)
+                return typed is not null && typed.TryGetValue(node.Id, out var given) ? given
+                    : node.Unit == Opening ? new(0, Opening) : Units.Contains(node.Unit) ? new(node.Value, node.Unit) : Fail("Choose a unit.");
             if (node.Kind == MapperKind.Drawing)
                 return node.DrawingId is not null && node.Value > 0 ? new(node.Value, node.Unit) : Fail("Choose a drawing, its units and a layer.");
             if (node.Kind == MapperKind.Opening)
@@ -194,8 +229,10 @@ public static class QuantityMapper
                 case MapperKind.Waste:
                     return node.Value >= 0 ? new(first * (1 + node.Value / 100), unit) : Fail("Waste cannot be negative.");
                 default:
-                    if (node.ItemId is null || !byItem.TryGetValue(node.ItemId, out var target)) return Fail("Choose an item.");
-                    var want = MeasurementTemplate.Find(target.Template).Unit;
+                    string want;
+                    if (node.ItemId is not null && byItem.TryGetValue(node.ItemId, out var target)) want = MeasurementTemplate.Find(target.Template).Unit;
+                    else if (node.Source is { } source) want = source.Unit;
+                    else return Fail("Choose an item.");
                     if (unit != want && !(want == "each" && unit == "")) return Fail($"The item needs {Name(want)}, not {Name(unit)}.");
                     return first >= 0 ? new(first, want) : Fail("A quantity cannot be negative.");
             }
@@ -317,6 +354,65 @@ public static class QuantityMapper
             return made;
         }
     }
+    /// <summary>Reads openings typed as width × height or width × height × number, separated by semicolons.</summary>
+    public static IReadOnlyList<(decimal Area, decimal Count)> ReadOpenings(string text) =>
+        text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(entry =>
+        {
+            var parts = entry.Split(['x', 'X', '×', '*'], StringSplitOptions.TrimEntries);
+            decimal Read(int index) => decimal.TryParse(parts[index], System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out var value) && value > 0
+                ? value : throw new ArgumentException($"Type openings as width x height x number, such as 0.9x2.1x2. \"{entry}\" is not.");
+            if (parts.Length is not (2 or 3)) throw new ArgumentException($"Type openings as width x height x number, such as 0.9x2.1x2. \"{entry}\" is not.");
+            return (Read(0) * Read(1), parts.Length == 3 ? Read(2) : 1m);
+        }).ToArray();
+
+    /// <summary>One row of dimensions run through a mapped item's flow: the count and each output's quantity for one.</summary>
+    public static (decimal Nos, IReadOnlyDictionary<string, MapperValue> Values) EvaluateRow(MappedItem item, MappedRow row)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        decimal Number(string text, string name) => decimal.TryParse(text.Trim(), System.Globalization.NumberStyles.AllowDecimalPoint, culture,
+            out var value) ? value : throw new ArgumentException($"Enter {name} as a number.");
+        var nos = string.IsNullOrWhiteSpace(row.Nos) ? 1 : Number(row.Nos, "Nos");
+        var typed = item.Inputs.ToDictionary(input => input.Id, input =>
+        {
+            var text = row.Values.GetValueOrDefault(input.Id, "");
+            if (input.Unit != Opening) return new MapperValue(Number(text, input.Label), input.Unit);
+            var openings = ReadOpenings(text);
+            return new MapperValue(openings.Sum(one => one.Area * one.Count), Opening) { Openings = openings };
+        });
+        return (nos, Evaluate(item.Graph, [], typed));
+    }
+
+    /// <summary>Writes the rows of every mapped item an estimate uses into the items it added. A removed item stays removed.</summary>
+    public static IReadOnlyList<DraftItem> ApplyUses(IReadOnlyList<MappedUse> uses, IReadOnlyList<DraftItem> items)
+    {
+        if (uses.Count == 0) return items;
+        var rows = new Dictionary<string, List<MeasurementRow>>();
+        foreach (var use in uses)
+        {
+            var outputs = use.Item.Outputs;
+            foreach (var output in outputs) rows[use.ItemId(output)] = [];
+            foreach (var (row, number) in use.Rows.Select((row, index) => (row, index + 1)))
+            {
+                var where = row.Location.Length > 0 ? row.Location : $"row {number}";
+                decimal nos;
+                IReadOnlyDictionary<string, MapperValue> values;
+                try { (nos, values) = EvaluateRow(use.Item, row); }
+                catch (ArgumentException problem) { throw new ArgumentException($"{use.Item.Name}, {where}: {problem.Message}"); }
+                foreach (var output in outputs)
+                {
+                    var value = values[output.Id];
+                    if (value.Value is null) throw new ArgumentException($"{use.Item.Name}, {where}: {output.Source!.Description}: {value.Error}");
+                    var id = use.ItemId(output);
+                    rows[id].Add(new MeasurementRow($"M-{row.Id}", where, false, nos.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        "", "", "", "", "") { MappedFrom = id, MappedQuantity = value.Value });
+                }
+            }
+        }
+        return items.Select(item => rows.TryGetValue(item.Id, out var made)
+            ? item with { Rows = item.Rows.Where(row => row.MappedFrom != item.Id).Concat(made).ToArray() } : item).ToArray();
+    }
+
     /// <summary>
     /// Writes the rows that output nodes give. A wired output without a value leaves a row that reports itself; an
     /// unwired output adds nothing.

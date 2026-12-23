@@ -6,6 +6,9 @@ public sealed record WorkbookView(Project Project, IReadOnlyList<Estimate> Estim
 
 public sealed record MapperState(long Version, MapperGraph Graph);
 
+/// <summary>Items a mapped item brings into an estimate, or takes out, together with saving the mapper.</summary>
+public sealed record MapperItemChange(IReadOnlyList<DraftItem> Add, IReadOnlyList<WorkDefinition> Pins, IReadOnlyList<string> RemoveEmpty);
+
 public interface IProjectWorkbook
 {
     Project Create(string path, ProjectDetails details);
@@ -27,7 +30,8 @@ public interface IProjectWorkbook
     /// <summary>The estimate's quantity mapper; an empty graph at version 0 when none is saved.</summary>
     MapperState ReadMapper(string path, string projectId, string estimateId);
     /// <summary>Saves the mapper and writes its quantities into the draft, refusing approved or stale data.</summary>
-    DraftEstimate SaveMapper(string path, string projectId, string estimateId, MapperGraph graph, long mapperVersion, long draftVersion);
+    DraftEstimate SaveMapper(string path, string projectId, string estimateId, MapperGraph graph, long mapperVersion, long draftVersion,
+        MapperItemChange? change = null);
     /// <summary>True when any estimate's mapper sends a quantity to an item.</summary>
     bool HasMappedQuantities(string path);
     DraftEstimate SaveDraft(string path, string projectId, string estimateId, DraftEstimate draft);

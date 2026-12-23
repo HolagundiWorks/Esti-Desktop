@@ -118,6 +118,7 @@ public sealed partial class ProjectWindow
         rateCard.IsExpanded = true;
         items.Add(rateCard);
         items.Add(Page("Market rates", "market-rates"));
+        items.Add(Page("Mapped items", "mapped-items"));
         items.Add(Page("Resource library", "library"));
         Separate(items);
         if (IsBuilder) { items.Add(Page("IS standards", "is-standards")); return; }
@@ -220,7 +221,7 @@ public sealed partial class ProjectWindow
             "settings" => "File",
             "users" or "sharing" => "Administration",
             "office-server" => "File",
-            "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "market-rates" or "rate-card-unavailable" => "Reference",
+            "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "market-rates" or "rate-card-unavailable" or "mapped-items" or "mapped-item-edit" => "Reference",
             "support" => "Help",
             _ when section.StartsWith("stores-", StringComparison.Ordinal) => "Stores",
             _ => HasWorkbook && ProjectTab(section) is not null ? "Project" : "Company"
@@ -232,6 +233,8 @@ public sealed partial class ProjectWindow
             "specifications" => "elements",
             "estimate-edit" or "draft" or "drawings" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
             "bill" => "billing",
+            "mapped-item-edit" => "mapped-items",
+            "mapped-use" => "estimates",
             "additional-work-edit" => "additional-work",
             "transmittal-edit" => "transmittals",
             "bid" => "tenders",

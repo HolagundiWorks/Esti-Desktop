@@ -281,6 +281,7 @@ public sealed partial class ProjectWindow : Window
             else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
             else if (section == "rates") ShowRateCard();
             else if (section == "market-rates") ShowMarketRates();
+            else if (section == "mapped-items") ShowMappedItems();
             else if (section == "settings") ShowAppearance();
             else if (section == "users") ShowUsers();
             else if (section == "sharing") ShowSharing();
