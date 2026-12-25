@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Markup;
 
 namespace Esti.WinUI;
 
-/// <summary>Carbon data table for selectable records: a header row, ruled 32 epx rows and aligned columns.</summary>
+/// <summary>Carbon data table for selectable records: a header row, ruled 28 epx rows and aligned columns.</summary>
 public sealed partial class ProjectWindow
 {
     private sealed record TableColumn(string Title, double Weight, Func<object, string> Value, bool Numeric = false);
@@ -39,7 +39,7 @@ public sealed partial class ProjectWindow
             var item = args.Item;
             Fill(cells, columns, column => column.Value(item));
             args.ItemContainer.Padding = new Thickness(0);
-            args.ItemContainer.MinHeight = 32;
+            args.ItemContainer.MinHeight = CarbonDesktop.CommandHeight;
             args.ItemContainer.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             AutomationProperties.SetName(args.ItemContainer,
                 string.Join(", ", columns.Select(column => column.Value(item)).Where(value => value.Length > 0)));

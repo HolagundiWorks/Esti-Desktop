@@ -19,7 +19,7 @@ public sealed partial class ProjectWindow
         {
             var versions = rates.Versions().Where(RateCard.IsMainVersion).ToArray();
             if (versions.Length == 0) { ReportStatus("No SOR rate versions are available."); return; }
-            sorReference = new SorReferenceWindow(rates, versions, versions[^1], ShellRoot.ActualTheme);
+            sorReference = new SorReferenceWindow(rates, versions, versions[^1]);
             sorReference.Closed += (_, _) => sorReference = null;
         }
         sorReference.Activate();

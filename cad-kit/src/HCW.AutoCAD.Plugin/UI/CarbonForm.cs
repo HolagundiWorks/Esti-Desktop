@@ -3,7 +3,6 @@
 
 using System.Drawing;
 using System.Windows.Forms;
-using Microsoft.Win32;
 
 namespace HCW.AutoCAD.Plugin.UI
 {
@@ -12,14 +11,8 @@ namespace HCW.AutoCAD.Plugin.UI
     {
         protected override void OnLoad(System.EventArgs e)
         {
-            if (!SystemInformation.HighContrast)
-            {
-                var light = Registry.GetValue(
-                    @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-                    "AppsUseLightTheme", 1);
-                var palette = light is int value && value == 0 ? CarbonPalette.Dark : CarbonPalette.Light;
-                Apply(this, palette);
-            }
+            // The kit is light only, like the other apps. Windows contrast themes keep their own colours.
+            if (!SystemInformation.HighContrast) Apply(this, CarbonPalette.Light);
             base.OnLoad(e);
         }
 

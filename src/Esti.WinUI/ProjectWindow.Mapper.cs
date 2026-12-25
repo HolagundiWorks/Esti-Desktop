@@ -607,7 +607,7 @@ public sealed partial class ProjectWindow
             }
             if (node.Kind == MapperKind.Input)
             {
-                var name = new TextBox { Text = node.Label, PlaceholderText = "Name, such as Length", Height = 32 };
+                var name = new TextBox { Text = node.Label, PlaceholderText = "Name, such as Length", Height = CarbonDesktop.CommandHeight };
                 AutomationProperties.SetName(name, $"{NodeName(node)}, name");
                 name.LostFocus += (_, _) => { if (graph.Nodes.Any(item => item.Id == node.Id) && name.Text.Trim() != Now().Label) Replace(Now() with { Label = name.Text.Trim() }); };
                 body.Children.Add(name);
@@ -645,7 +645,7 @@ public sealed partial class ProjectWindow
                     var box = new TextBox
                     {
                         Text = get(node) == 0 ? "" : get(node).ToString(CultureInfo.CurrentCulture), PlaceholderText = label,
-                        IsReadOnly = !editable, Height = 32
+                        IsReadOnly = !editable, Height = CarbonDesktop.CommandHeight
                     };
                     AutomationProperties.SetName(box, $"{NodeName(node)}, {label.ToLowerInvariant()}");
                     ToolTipService.SetToolTip(box, label);
@@ -685,7 +685,7 @@ public sealed partial class ProjectWindow
                 var box = new ComboBox
                 {
                     ItemsSource = options, SelectedIndex = chosen, PlaceholderText = label, IsEnabled = editable,
-                    HorizontalAlignment = HorizontalAlignment.Stretch, Height = 32
+                    HorizontalAlignment = HorizontalAlignment.Stretch, Height = CarbonDesktop.CommandHeight
                 };
                 AutomationProperties.SetName(box, $"{NodeName(node)}, {label}");
                 ToolTipService.SetToolTip(box, label);

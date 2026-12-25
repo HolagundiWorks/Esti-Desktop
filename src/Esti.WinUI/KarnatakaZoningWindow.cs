@@ -17,7 +17,7 @@ internal sealed class KarnatakaZoningWindow : Window
 
     public KarnatakaZoningWindow() =>
         ToolWindows.Prepare(this, CreateContent(AppWindow.Id), TitleText, 1120, 760,
-            ElementTheme.Default, showPin: true, stripTitle: TitleText);
+            showPin: true, stripTitle: TitleText);
 
     internal static FrameworkElement CreateContent(Microsoft.UI.WindowId owner, ByloFormContext? bylo = null)
     {

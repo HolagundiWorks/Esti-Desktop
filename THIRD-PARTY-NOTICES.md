@@ -1,6 +1,6 @@
 # Third-party notices
 
-The IBM Plex Sans and IBM Plex Mono font files in `src/Esti.UI.Carbon/Fonts` are from [IBM Plex](https://github.com/IBM/plex/tree/ba3013d72a8419a22c758cc51c44e04ac7ea565b). Copyright © 2017 IBM Corp. with Reserved Font Name “Plex”. The SIL Open Font License 1.1 is included in [OFL.txt](src/Esti.UI.Carbon/Fonts/OFL.txt).
+The Noto Sans font files in `src/Esti.UI.Carbon/Fonts` are cut by `scripts/Build-NotoFonts.py` from the variable font of [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) 2.015. Copyright 2022 The Noto Project Authors. The SIL Open Font License 1.1 is included in [OFL.txt](src/Esti.UI.Carbon/Fonts/OFL.txt).
 
 The WinUI icons and pictograms are IBM Carbon Design System artwork from the npm packages `@carbon/icons` 11.94.0 and `@carbon/pictograms` 12.90.0, licensed under Apache-2.0. `scripts/Import-CarbonIcons.ps1` converts the ones ARTO uses into native WinUI path data. Copyright IBM Corp. The [Carbon licence](docs/release/licenses/Carbon-icons-Apache-2.0.txt) is included with ARTO.
 
