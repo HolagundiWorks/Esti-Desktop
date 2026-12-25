@@ -61,6 +61,7 @@ public sealed partial class ProjectWindow
             page.Children.Add(Actions(add, Action("Import takeoff…", ImportCadTakeoff)));
             var alternate = new Expander { Header = "Other estimate routes",
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            AutomationProperties.SetName(alternate, "Other estimate routes");
             alternate.Content = Actions(manual,
                 Action("New estimate", () =>
                 {
@@ -102,12 +103,16 @@ public sealed partial class ProjectWindow
         var initial = estimate?.Details ?? new EstimateDetails("", EstimateType.Detailed, "");
         var page = Show("estimate-edit", fromElements ? "New building-item estimate" : estimate is null ? "New estimate" : "Edit estimate", EstimateBreadcrumbs());
         if (fromElements) page.Children.Add(Label("This creates a separate draft from saved geometric quantities. Review contractual quantities and unresolved rates before issue."));
-        var name = AddText(page, "Estimate name (required)", initial.Name);
+        var form = WorkspaceSection("Estimate details");
+        page.Children.Add(form);
+        var fields = FormFields(form);
+        var name = AddText(fields, "Estimate name (required)", initial.Name);
         AutomationProperties.SetIsRequiredForForm(name, true);
         FocusWhenLoaded(name);
-        var type = new ComboBox { Header = "Estimate type", ItemsSource = Enum.GetValues<EstimateType>(), SelectedItem = initial.Type };
-        page.Children.Add(type);
-        var purpose = AddText(page, "Purpose", initial.Purpose);
+        var type = new ComboBox { Header = "Estimate type", ItemsSource = Enum.GetValues<EstimateType>(), SelectedItem = initial.Type,
+            HorizontalAlignment = HorizontalAlignment.Stretch };
+        fields.Children.Add(type);
+        var purpose = AddText(fields, "Purpose", initial.Purpose);
         EstimateDetails Read() => new(name.Text, (EstimateType)type.SelectedItem, purpose.Text);
         hasPendingEdit = () => Read() != initial;
         SaveEditor = () =>
