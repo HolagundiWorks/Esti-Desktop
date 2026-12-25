@@ -1,6 +1,6 @@
 # Third-party notices
 
-Esti CAD Kit is released under the MIT License ([LICENSE](LICENSE)). It includes the following third-party material. The licence of each applies to that material only.
+ARTO CAD Kit is released under the MIT License ([LICENSE](LICENSE)). It includes the following third-party material. The licence of each applies to that material only.
 
 ## IBM Carbon Design System icons
 

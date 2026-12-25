@@ -80,7 +80,7 @@ public partial class MainWindow : Window
         }
         catch (Exception error) when (RateCardWorkspace.IsRateError(error) || error is DbException)
         {
-            MessageBox.Show(this, error.Message, "ESTI", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, error.Message, "ARTO", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

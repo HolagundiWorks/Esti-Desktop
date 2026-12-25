@@ -62,13 +62,13 @@ public sealed partial class ProjectWindow
         if (officeServer is { } server)
         {
             var addresses = OfficeCertificate.LocalAddresses();
-            status.Children.Add(Label("Other PCs on this network open ESTI, choose File, Office server, and enter these. "
-                + "Sharing works while Esti Admin is open."));
+            status.Children.Add(Label("Other PCs on this network open ARTO, choose File, Office server, and enter these. "
+                + "Sharing works while ARTO Admin is open."));
             status.Children.Add(SummaryRow("Address", addresses.Count == 0 ? "No network connection" : string.Join(" or ", addresses)));
             status.Children.Add(SummaryRow("Port", server.Port.ToString()));
             status.Children.Add(SummaryRow("Computer name", Environment.MachineName));
             status.Children.Add(SummaryRow("Fingerprint", server.Fingerprint));
-            status.Children.Add(Label("If Windows Firewall asks, allow Esti Admin on private networks."));
+            status.Children.Add(Label("If Windows Firewall asks, allow ARTO Admin on private networks."));
             status.Children.Add(Actions(Action("Stop sharing", () =>
             {
                 StopSharing();
@@ -164,7 +164,7 @@ public sealed partial class ProjectWindow
                 }) != ContentDialogResult.Primary) return;
             access.Set(row.Id, everyone.IsChecked == true ? null
                 : [.. people.Where(person => person.IsChecked == true).Select(person => (string)person.Tag)]);
-            new OfficeLog(company.Folder).Add(signedInUser?.Name ?? "", "Changed access", row.Name, "Esti Admin");
+            new OfficeLog(company.Folder).Add(signedInUser?.Name ?? "", "Changed access", row.Name, "ARTO Admin");
             ShowSharing();
             ReportStatus($"Access to {row.Name} saved.");
         })));
@@ -211,8 +211,8 @@ public sealed partial class ProjectWindow
     {
         var known = File.Exists(KnownServerFile)
             ? JsonSerializer.Deserialize<KnownServer>(File.ReadAllText(KnownServerFile))! : new("", OfficeServer.DefaultPort, "", "");
-        var section = WorkspaceSection("Connect to Esti Admin");
-        section.Children.Add(Label("The address and port are shown in Esti Admin under Network sharing. "
+        var section = WorkspaceSection("Connect to ARTO Admin");
+        section.Children.Add(Label("The address and port are shown in ARTO Admin under Network sharing. "
             + "Sign in with your company user."));
         var fields = FormFields(section);
         var host = AddText(fields, "Address or computer name", known.Host);
@@ -229,7 +229,7 @@ public sealed partial class ProjectWindow
             if (!(same && fingerprint == known.Fingerprint) && await ShowDialogAsync(new ContentDialog
                 {
                     Title = same && known.Fingerprint.Length > 0 ? "The server's fingerprint has changed" : "Is this your server?",
-                    Content = Label("Compare this with the fingerprint in Esti Admin under Network sharing. "
+                    Content = Label("Compare this with the fingerprint in ARTO Admin under Network sharing. "
                         + "Continue only if they are the same.\n\n" + fingerprint),
                     PrimaryButtonText = "They match", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close
                 }) != ContentDialogResult.Primary) return;

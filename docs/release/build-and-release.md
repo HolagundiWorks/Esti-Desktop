@@ -4,12 +4,12 @@ Use the pinned SDK and PowerShell 7.2 or later. Build the existing WPF installer
 
 CI performs locked restore, build, tests and dependency vulnerability checks. The packaging workflow produces review artifacts with the catalogue excluded. It does not publish releases. Source catalogue redistribution requires a separate decision. Review the [readiness checklist](product-readiness-checklist.md) before promotion.
 
-ESTI WinUI and Hospet Zoning Regulations have separate setup and uninstall identities. The companions share the self-contained WinUI runtime and start directly in their tool. Their packages omit the ESTI rate catalogue and CAD Kit. ESTI retains its read-only SOR reference and includes the Hospet calculator in its navigation. The WinUI release continues under the [desktop migration gates](../roadmap.md#winui-3-migration). Use `-CadKitBundle` for an ESTI release that requires the reviewed CAD archive.
+ARTO WinUI and Hospet Zoning Regulations have separate setup and uninstall identities. The companions share the self-contained WinUI runtime and start directly in their tool. Their packages omit the ARTO rate catalogue and CAD Kit. ARTO retains its read-only SOR reference and includes the Hospet calculator in its navigation. The WinUI release continues under the [desktop migration gates](../roadmap.md#winui-3-migration). Use `-CadKitBundle` for an ARTO release that requires the reviewed CAD archive.
 
-Build the ESTI-Builder, Esti Admin and zoning installers with the same NSIS tool and pinned SDK as ESTI.
+Build the COBIT, ARTO Admin and zoning installers with the same NSIS tool and pinned SDK as ARTO.
 
 ```powershell
-./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product Builder -Output ./artifacts/ESTI-Builder-Setup-x64.exe
+./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product Builder -Output ./artifacts/COBIT-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product Admin -Output ./artifacts/Esti-Admin-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HospetZoning -Output ./artifacts/Hospet-Zoning-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HampiZoning -Output ./artifacts/Hampi-Zoning-Setup-x64.exe
@@ -24,9 +24,9 @@ From the repository root, use the SDK declared in [global.json](../../global.jso
 dotnet restore --locked-mode
 dotnet build -c Release --no-restore
 dotnet test -c Release --no-build
-./packaging/Build-Installer.ps1 -MakeNsis $nsis -WinUIPreview -OmitCatalogue -Output ./artifacts/ESTI-WinUI-Setup-x64.exe
-./packaging/Test-ReleaseArtifact.ps1 -Artifact ./artifacts/ESTI-WinUI-Setup-x64.exe
-./packaging/Test-Installer.ps1 -Setup ./artifacts/ESTI-WinUI-Setup-x64.exe -WithoutCatalogue -WinUI
+./packaging/Build-Installer.ps1 -MakeNsis $nsis -WinUIPreview -OmitCatalogue -Output ./artifacts/ARTO-WinUI-Setup-x64.exe
+./packaging/Test-ReleaseArtifact.ps1 -Artifact ./artifacts/ARTO-WinUI-Setup-x64.exe
+./packaging/Test-Installer.ps1 -Setup ./artifacts/ARTO-WinUI-Setup-x64.exe -WithoutCatalogue -WinUI
 ```
 
 Build review artifacts from a clean commit. After validating the release version, create an annotated tag matching `v<version>` on that commit.

@@ -1,25 +1,25 @@
-# Using ESTI
+# Using ARTO
 
 The [WinUI 3 preview](#winui-3-preview) and [WPF release baseline](#wpf-release-baseline) use the same workbook format. The [migration roadmap](../roadmap.md#winui-3-migration) tracks features still being ported.
 
-## Esti Admin
+## ARTO Admin
 
-Esti Admin manages the company that ESTI and ESTI-Builder work on, on the same PC.
+ARTO Admin manages the company that ARTO and COBIT work on, on the same PC.
 
-- **Database** shows where the company and its projects are kept. **Back up company…** writes one zip with the records and projects; choose a folder on another drive. **Daily backup** makes one each day while Esti Admin is open, and **Restore company…** opens a backup as a company in an empty folder. See [Backup and recovery](backup-and-recovery.md).
+- **Database** shows where the company and its projects are kept. **Back up company…** writes one zip with the records and projects; choose a folder on another drive. **Daily backup** makes one each day while ARTO Admin is open, and **Restore company…** opens a backup as a company in an empty folder. See [Backup and recovery](backup-and-recovery.md).
 - **Company profile** holds the company details, logo and engineers.
-- **Clients** and **Contractors** register and edit their details. The other apps show them; contractor rate lists stay in ESTI.
-- **Users and sign-in** adds users and sets their roles. Once sign-in is on, only an administrator can open Esti Admin.
-- **New company…** and the company name at the bottom of the side panel work with other company folders. A new company is then opened in ESTI from the company name at the bottom of the side panel.
+- **Clients** and **Contractors** register and edit their details. The other apps show them; contractor rate lists stay in ARTO.
+- **Users and sign-in** adds users and sets their roles. Once sign-in is on, only an administrator can open ARTO Admin.
+- **New company…** and the company name at the bottom of the side panel work with other company folders. A new company is then opened in ARTO from the company name at the bottom of the side panel.
 
 ### Sharing projects on the office network
 
-1. In Esti Admin, turn sign-in on, then open **Administration, Network sharing** and choose **Start sharing**. It shows the address, port and fingerprint. If Windows Firewall asks, allow Esti Admin on private networks. Sharing works while Esti Admin is open.
-2. On another PC, open ESTI or ESTI-Builder, choose **File, Office server**, enter the address, port and your user, and **Connect**. The first time, check that the fingerprint matches the one in Esti Admin.
+1. In ARTO Admin, turn sign-in on, then open **Administration, Network sharing** and choose **Start sharing**. It shows the address, port and fingerprint. If Windows Firewall asks, allow ARTO Admin on private networks. Sharing works while ARTO Admin is open.
+2. On another PC, open ARTO or COBIT, choose **File, Office server**, enter the address, port and your user, and **Connect**. The first time, check that the fingerprint matches the one in ARTO Admin.
 3. **Take out and open** copies a project to this PC and reserves it for you. **Read only** opens a copy without reserving it.
 4. **Send back** returns your work. The server keeps the earlier copy in `server-backups`. **Release** gives up the reservation without sending; an administrator can release anyone's.
 
-**Project access**, on the same page in Esti Admin, sets who sees each project from other PCs. Every project is open to everyone who signs in until you choose **Change access…** and tick the users. Administrators always see all of them. If someone you leave out has the project out, ask them to send it back first. Removing a user also removes their access, so set it again if you add them back. It does not protect the files on the main PC.
+**Project access**, on the same page in ARTO Admin, sets who sees each project from other PCs. Every project is open to everyone who signs in until you choose **Change access…** and tick the users. Administrators always see all of them. If someone you leave out has the project out, ask them to send it back first. Removing a user also removes their access, so set it again if you add them back. It does not protect the files on the main PC.
 
 **Activity** lists who signed in, took out, read, sent back, released or added a project, and from which PC. It is kept in the company folder and its backup.
 
@@ -27,22 +27,22 @@ The address, port and user are remembered; the password is not.
 
 **Company records** can come from the server too. On the **Office server** page of the other PC, choose **Use the server's records**. The company profile, clients, contractors, contractor rate lists and PWD rate versions are then taken from the main PC, and changes arrive within about two minutes while you are connected. What that PC had before is copied to `records-before-server` in its company folder.
 
-- Change these records in Esti Admin on the main PC. Esti Admin on the other PC shows them but does not change them.
+- Change these records in ARTO Admin on the main PC. ARTO Admin on the other PC shows them but does not change them.
 - Contractor rate lists can still be published from the other PC while it is connected. They are saved on the server.
-- A PWD rate version already on the PC is kept, and ESTI says so if it differs from the server's. A PWD rate version you create on the other PC stays there.
+- A PWD rate version already on the PC is kept, and ARTO says so if it differs from the server's. A PWD rate version you create on the other PC stays there.
 - **Keep own records** stops the updates. The records received stay and can be changed on that PC again.
 
 ## WinUI 3 preview
 
-Esti Admin, ESTI and ESTI-Builder are the same application in three editions. Company setup is in [Esti Admin](#esti-admin); sign-in and roles are under [Sign-in](#sign-in).
+ARTO Admin, ARTO and COBIT are the same application in three editions. Company setup is in [ARTO Admin](#arto-admin); sign-in and roles are under [Sign-in](#sign-in).
 
 - The **Dashboard** opens with a **Project workflow** checklist: project details, planning and zoning, building and levels, scope of work, specifications, measurements, estimate, agreement schedule and RA bills. Each stage shows Done, Next or To do from the saved project data, and its Open or Review button goes to the page that completes it. The first incomplete stage is Next.
 
 - With a project open, use **Dashboard** for saved building-element and measurement counts, the number of estimates, contractor schedules with a frozen version, and draft and final RA bill status. The certified work amount sums the amounts from final bills. Open the relevant workspace or register from each section.
 
-- ESTI opens a **company**: its profile, clients, contractors, rate lists and projects. **Company → Dashboard** shows work in hand, what to follow up and each project's progress; **Projects**, **Tenders** and **Transmittals** list them across the company. Open a project, then use the **Project** tab and its side panel to move between its pages. Within **Project details**, use **Overview** for project identity and description, **Property and survey** for the site address, identifiers and dimensions, **Client and contractor** for the parties, **Office and engineers** for preparation and review, and **Files and backups** for workbook operations. Cards sit side by side in a wide window and stack in a narrow window.
+- ARTO opens a **company**: its profile, clients, contractors, rate lists and projects. **Company → Dashboard** shows work in hand, what to follow up and each project's progress; **Projects**, **Tenders** and **Transmittals** list them across the company. Open a project, then use the **Project** tab and its side panel to move between its pages. Within **Project details**, use **Overview** for project identity and description, **Property and survey** for the site address, identifiers and dimensions, **Client and contractor** for the parties, **Office and engineers** for preparation and review, and **Files and backups** for workbook operations. Cards sit side by side in a wide window and stack in a narrow window.
 - Under **Project**, the side panel lists building and levels, scope of work, level specifications, measured elements and room finishes. Choose **Project datum** or a building tab to view or edit its parameters. **Estimates** opens the register. An open estimate has tabs for measurements and pricing. **Agreement schedule** and **RA bills** cover contracts and billing. An open bill groups its details, measurements and abstract. Use breadcrumbs to return to a parent page and **F6** to enter the workspace by keyboard.
-- Register clients and contractors in **Esti Admin**; ESTI and ESTI-Builder show them under **Company**. In **New project**, select both parties from their dropdowns to fill the saved contact details. The workbook retains a copy. Enter the project-specific client requisition reference separately. **Company profile** in Esti Admin maintains company details and the engineer profiles.
+- Register clients and contractors in **ARTO Admin**; ARTO and COBIT show them under **Company**. In **New project**, select both parties from their dropdowns to fill the saved contact details. The workbook retains a copy. Enter the project-specific client requisition reference separately. **Company profile** in ARTO Admin maintains company details and the engineer profiles.
 - Open **Reference → PWD rates** to browse the bundled `2026-Q1` catalogue, pin eligible work items, or export and create a quarterly version. In the table, select a heading to sort and select it again to reverse the order. Numeric rates sort by value and unpriced entries follow priced entries. Column headings stay visible during vertical scrolling. Scroll sideways to see additional columns.
 - Open **Contracts and billing → Agreement schedule**, select the contractor and base quarter, add work and enter any rate overrides. Freeze to publish an ID such as `2026-Q1-C01-A`. **Start contractor rate revision** opens an editable copy. The next freeze yields `2026-Q1-C01-B` and both versions remain available in RateCard.
 - In the Agreement schedule, choose an approved estimate to add its SOR works and to see **Compare with the approved estimate**. It applies the agreed rates (override, or the SOR rate) to the estimate's approved quantities and shows both totals, the saving or excess, and any estimate work missing from the agreement, agreement work missing from the estimate, work without a rate, and custom estimate items that cannot be agreed.
@@ -50,15 +50,15 @@ Esti Admin, ESTI and ESTI-Builder are the same application in three editions. Co
 - In an editable measurement grid, **Tab** follows the native field order. **Enter** in a text or number cell moves to the same column in the next editable row. At the end of a populated item, Enter opens a blank row for continued entry. **Save measurements** stays visible at the bottom right while you scroll. Use **F6** to focus the command or **Ctrl+S** to save from the grid.
 
 
-### Esti CAD Kit takeoff
+### ARTO CAD Kit takeoff
 
-**Link the push file.** In CAD, run **Push to ESTI** (`ESTIPUSH`). In ESTI, on **Estimates**, under **CAD Kit takeoff**, choose **Link push file…** and pick the `.esti-push.csv` file written beside the drawing. ESTI does not open the drawing. After each push, choose **Review pushed changes**, check the added, changed and removed marks and choose **Apply changes**. ESTI keeps one estimate for the drawing: your work items, rates and typed rows stay, and quantities follow the drawing. An approved estimate is not changed; a new one is created.
+**Link the push file.** In CAD, run **Push to ARTO** (`ESTIPUSH`). In ARTO, on **Estimates**, under **CAD Kit takeoff**, choose **Link push file…** and pick the `.esti-push.csv` file written beside the drawing. ARTO does not open the drawing. After each push, choose **Review pushed changes**, check the added, changed and removed marks and choose **Apply changes**. ARTO keeps one estimate for the drawing: your work items, rates and typed rows stay, and quantities follow the drawing. An approved estimate is not changed; a new one is created.
 
-DWG drawings are measured with the Esti CAD Kit, the AutoCAD, BricsCAD and ZWCAD plug-in in the CAD-KIT folder of the install. In the drawing, set the units, define floors in MSCHED and run **ESTITAKEOFF** to mark walls, beams, columns, slabs, openings, rooms, floor outlines and steel, then export the unpriced draft BOQ as a CSV. The **Floor** option takes a slab outline and its cut-outs and gives slab concrete, soffit formwork, edge formwork and any floor or ceiling finish you name, from that one outline. Leave a finish code blank when rooms already carry it, so it is not counted twice. In ESTI choose **Estimates → Import Esti CAD Kit takeoff…**. The review lists every row with its mark, floor, unit, quantity and basis, and tells you if a floor matches no project level, if the file was already imported, or if the drawing changed since an earlier import. **Create CAD takeoff draft** makes an unpriced estimate; open it in the measurement book to map each item to a pinned SOR work before pricing. To take an element's length or count from the drawing, select it in **Measured elements**, choose **Drawing links**, then **Choose CAD takeoff CSV…** and pick the row for the element. **Link CAD length to element** sets the length in metres; **Link CAD count to element** sets the count. The quantity must stay equal to the CAD row, a row can feed only one element, and a row whose geometry changed since linking is flagged when you pick a later CSV. The estimate draft records the mark, drawing and geometry hash in its row notes. **Clear CAD length link** and **Clear CAD count link** keep the saved value. The same page clears links saved by an earlier version of ESTI from a PDF or DXF.
+DWG drawings are measured with the ARTO CAD Kit, the AutoCAD, BricsCAD and ZWCAD plug-in in the CAD-KIT folder of the install. In the drawing, set the units, define floors in MSCHED and run **ESTITAKEOFF** to mark walls, beams, columns, slabs, openings, rooms, floor outlines and steel, then export the unpriced draft BOQ as a CSV. The **Floor** option takes a slab outline and its cut-outs and gives slab concrete, soffit formwork, edge formwork and any floor or ceiling finish you name, from that one outline. Leave a finish code blank when rooms already carry it, so it is not counted twice. In ARTO choose **Estimates → Import ARTO CAD Kit takeoff…**. The review lists every row with its mark, floor, unit, quantity and basis, and tells you if a floor matches no project level, if the file was already imported, or if the drawing changed since an earlier import. **Create CAD takeoff draft** makes an unpriced estimate; open it in the measurement book to map each item to a pinned SOR work before pricing. To take an element's length or count from the drawing, select it in **Measured elements**, choose **Drawing links**, then **Choose CAD takeoff CSV…** and pick the row for the element. **Link CAD length to element** sets the length in metres; **Link CAD count to element** sets the count. The quantity must stay equal to the CAD row, a row can feed only one element, and a row whose geometry changed since linking is flagged when you pick a later CSV. The estimate draft records the mark, drawing and geometry hash in its row notes. **Clear CAD length link** and **Clear CAD count link** keep the saved value. The same page clears links saved by an earlier version of ARTO from a PDF or DXF.
 
 ### Quantity mapper
 
-The mapper works out item quantities on a canvas of wired nodes. It follows the specifications: freeze them and create the estimate from them; ESTI then opens its [mapped items](#mapped-items). The canvas itself is under **Estimating**, **Quantity mapper**, with one **Item quantity** node for each item.
+The mapper works out item quantities on a canvas of wired nodes. It follows the specifications: freeze them and create the estimate from them; ARTO then opens its [mapped items](#mapped-items). The canvas itself is under **Estimating**, **Quantity mapper**, with one **Item quantity** node for each item.
 
 Use **Add node** for a **Number** (with its unit), a **Measured item**, **Add**, **Subtract**, **Multiply**, **Divide** or **Waste %**. Drag from a node's right-hand dot to another's left-hand dot, or select one and then the other. Select a connected left-hand dot to remove its wires. Drag a node by its title, move it with the arrow keys, or select it, choose **Move node** and click the new place; **Delete** removes it. Each node shows its value as you work.
 
@@ -92,16 +92,16 @@ the agreed rate. The next bill starts with the same mapped items, ready for new 
 
 Measure a wall once and let its finishes follow it. On an estimate's **Measurements** page choose **Linked quantities**. Pick the wall in **Start from**, select its box, choose an item in m² or **New item…**, and **Add link**. Select a plaster box to link its paint in the same way. The map shows each item with its quantity, and the linked rows are recalculated on every save. They cannot be retyped; rows you add by hand to a linked item are kept.
 
-A link from a wall takes length × height of every wall row, including drawing takeoff rows. Choose **One face** or **Both faces, same finish**, and how openings are deducted. The IS 1200 (Part 12) 1976 choices follow clause 3.8: openings up to 0.5 m² are not deducted, openings from 0.5 to 3 m² are deducted on one face only, and larger ones on each face. Measure jambs, soffits and sills of openings above 3 m² as typed rows. ESTI does not compare reveal widths: pick this face, the other face, half, or full deduction yourself. Paint takes the same area as its plaster.
+A link from a wall takes length × height of every wall row, including drawing takeoff rows. Choose **One face** or **Both faces, same finish**, and how openings are deducted. The IS 1200 (Part 12) 1976 choices follow clause 3.8: openings up to 0.5 m² are not deducted, openings from 0.5 to 3 m² are deducted on one face only, and larger ones on each face. Measure jambs, soffits and sills of openings above 3 m² as typed rows. ARTO does not compare reveal widths: pick this face, the other face, half, or full deduction yourself. Paint takes the same area as its plaster.
 
 **Remove link** removes the linked rows. If the source item itself is deleted, the linked rows stay as ordinary rows. A wall row entered with a formula or as an assembly cannot supply a link. Give a new item its rate under **Pricing and issue**.
 
-### Esti Takeoff (DXF drawings)
+### ARTO Takeoff (DXF drawings)
 
-DXF drawings are measured in **Esti Takeoff**, a separate app with its own installer. It measures straight into an ESTI project; ESTI itself does not open drawings. Create the estimate and its items in ESTI first.
+DXF drawings are measured in **ARTO Takeoff**, a separate app with its own installer. It measures straight into an ARTO project; ARTO itself does not open drawings. Create the estimate and its items in ARTO first.
 
 1. **Open project** (Ctrl+O), then choose the estimate, the level and the item. Levels come from **Building and levels**.
-2. **Reference drawing** (Ctrl+R) shows a DXF saved as text underneath. It is not copied into the project. Points are read in the project's **Drawing units** (ESTI, Project details), metres unless changed there.
+2. **Reference drawing** (Ctrl+R) shows a DXF saved as text underneath. It is not copied into the project. Points are read in the project's **Drawing units** (ARTO, Project details), metres unless changed there.
 3. The pick bar follows the item: walls and running lengths in metres or square metres give a **Line**; floors and everything in cubic metres an **Area**; numbered items **Count** points. Switch with the other buttons on the bar.
 4. Type a description, click the points and press Enter. The row is saved to the item at once, with the level in front of its description.
 5. For an area in cubic metres the height, depth or thickness comes next: draw a line for it (two points), or type it and press Enter. With **Default heights** ticked, a height is the level's floor-to-floor height (the lintel height for a deduction), and the row is saved at once.
@@ -110,13 +110,13 @@ DXF drawings are measured in **Esti Takeoff**, a separate app with its own insta
 
 Each item is drawn on its own layer under **Takeoff layers**, with a colour from the CAD colour index and a lineweight and linetype by the kind of work. A length with a typed thickness is shown that wide, and deductions are dashed. Only the chosen level's shapes are shown.
 
-ESTI and its printed measurements show these rows with their sizes and quantities; an outline shows its area under the first dimension. Change them in Esti Takeoff. If the drawing file has changed since a row was measured, the row is marked **drawing changed**. Lump-sum, weight, steel and assembly items are not offered. PDF drawings are not supported.
+ARTO and its printed measurements show these rows with their sizes and quantities; an outline shows its area under the first dimension. Change them in ARTO Takeoff. If the drawing file has changed since a row was measured, the row is marked **drawing changed**. Lump-sum, weight, steel and assembly items are not offered. PDF drawings are not supported.
 
 ### WinUI menus, files and support
 
 The main menus are the tabs along the top. The side panel lists the items of the selected tab.
 
-- The top menus are the same in every app. **File** holds what opens, saves and closes: New project (Ctrl+N), Add existing project… (Ctrl+O), Save (Ctrl+S), Duplicate project… (Ctrl+Shift+S), Close project (Ctrl+W), Office server, Settings (Ctrl+,) and Exit. The bar at the bottom of the side panel shows the company (select it to open another), who is signed in with **Lock**, and the latest message. **Company** holds Dashboard, Projects, Tenders, Transmittals, Clients and Contractors. **Project** holds the dashboard and four groups: **Setup**, **Quantities**, **Estimating** and **Execution**. **Reference** (in ESTI-Builder, **Rates**) holds the rate lists and resources, then catalogues and regulations. **Help** opens the offline topics. Esti Admin has **File**, **Company** (profile, clients, contractors), **Administration** (database, users) and **Help**.
+- The top menus are the same in every app. **File** holds what opens, saves and closes: New project (Ctrl+N), Add existing project… (Ctrl+O), Save (Ctrl+S), Duplicate project… (Ctrl+Shift+S), Close project (Ctrl+W), Office server, Settings (Ctrl+,) and Exit. The bar at the bottom of the side panel shows the company (select it to open another), who is signed in with **Lock**, and the latest message. **Company** holds Dashboard, Projects, Tenders, Transmittals, Clients and Contractors. **Project** holds the dashboard and four groups: **Setup**, **Quantities**, **Estimating** and **Execution**. **Reference** (in COBIT, **Rates**) holds the rate lists and resources, then catalogues and regulations. **Help** opens the offline topics. ARTO Admin has **File**, **Company** (profile, clients, contractors), **Administration** (database, users) and **Help**.
 - Project files are under **Project details → Files and backups**: **Create backup…**, **Save project as…** and **Close project**, plus **Export project package…**, **Export pinned resources…** and **Import pinned resources…** under Import and export. **Restore backup…** and **Restore project package…** are on **Company → Projects**. Restoring always writes a new workbook.
 - **Help → Quick start** (F1) opens the quick start; **User manual**, **Keyboard shortcuts** and **More help topics** open the other bundled pages. **Help → Support and about** shows the version and Windows details and lists every offline topic. **Export diagnostics…** saves a ZIP with the version, Windows, architecture and runtime details only; it contains no project data. Review it before sharing. **Verify update checksum…** compares a downloaded installer or ZIP with its `.sha256` file and reports a match or mismatch; it does not check the publisher signature. **Open release page** and **Report a bug or request a feature** open the project's GitHub pages in your browser.
 - **Settings → Appearance** sets the theme and command density. **Settings → Component gallery** shows the native controls for checking focus and disabled states.
@@ -130,12 +130,12 @@ WinUI assigns new master records a number on save. Projects use `PRJ-YYYY-NNNN` 
 
 ## WPF release baseline
 
-ESTI opens editors and workspaces inside its main window. Choose **Back** or press Alt+Left to return to the previous workspace. Windows still provides file pickers and confirmation prompts.
+ARTO opens editors and workspaces inside its main window. Choose **Back** or press Alt+Left to return to the previous workspace. Windows still provides file pickers and confirmation prompts.
 
 ## Create and open a project
 
 1. Select **New project** or press Ctrl+N. Enter a name and any optional project code, location and client.
-2. Select **Save project** or press Ctrl+S. Choose a new `.esti` file. ESTI refuses to replace an existing file when creating a project.
+2. Select **Save project** or press Ctrl+S. Choose a new `.esti` file. ARTO refuses to replace an existing file when creating a project.
 3. Use **Open project** or Ctrl+O to reopen a workbook. An older schema 1 workbook is backed up in the same folder before conversion. Keep the resulting `.estibak` file if you need the earlier version.
 4. Open **Project details** in the project workspace and choose **Edit project details**. Save or cancel to return to the read-only view. If another copy was saved first, reopen the workbook before applying your changes again.
 5. Choose **File → Close project** or press Ctrl+W. If project details have unsaved changes, choose **No** to keep editing or **Yes** to discard them.
@@ -144,7 +144,7 @@ ESTI opens editors and workspaces inside its main window. Choose **Back** or pre
 
 Choose **Company → Projects → Open as read-only** to inspect project details and estimates or make a backup. Windows files marked read-only open in this mode automatically. The sidebar displays **Read-only**. You can inspect older schema 1 projects this way before upgrading them. To edit a restored copy, open the writable copy normally.
 
-If another save holds the workbook lock, retry when it finishes. If ESTI reports that a record changed, reopen the workbook and review the current values before reapplying your changes.
+If another save holds the workbook lock, retry when it finishes. If ARTO reports that a record changed, reopen the workbook and review the current values before reapplying your changes.
 
 ## Where to start and what comes next
 
@@ -164,10 +164,10 @@ The exported bill is a running bill for work done, with the measurement record, 
 
 **Project → Additional work** records work added to, or omitted from, a contractor's frozen agreement.
 
-1. In ESTI-Builder, choose **New request**, add each item (pick an agreement item for more or less of it, or enter a new one; a negative quantity omits work), **Submit**, then **Export request** and send the `.estiwork` file.
-2. In ESTI, **Import request**. Select each item to change the accepted quantity or a new item's rate, add a remark or refuse it, then enter **Checked by** and **Complete check**.
+1. In COBIT, choose **New request**, add each item (pick an agreement item for more or less of it, or enter a new one; a negative quantity omits work), **Submit**, then **Export request** and send the `.estiwork` file.
+2. In ARTO, **Import request**. Select each item to change the accepted quantity or a new item's rate, add a remark or refuse it, then enter **Checked by** and **Complete check**.
 3. Record who at the client decided, the date and the letter, then **Client approved** or **Client rejected**.
-4. **Export decision** and send it back. In ESTI-Builder, **Import decision**.
+4. **Export decision** and send it back. In COBIT, **Import decision**.
 
 Only approved work reaches a running bill. It adds to the agreed quantity, or appears as an additional item with its approval reference. Both offices need the same project code.
 
@@ -177,19 +177,19 @@ Tender, bid, additional work and running bill files (`.estitender`, `.estibid`, 
 
 When you open a file:
 
-- **First file from a sender.** ESTI shows their fingerprint. Ask them by phone to read it from their Settings page, and choose **Trust and open** only if it is the same. You are asked once.
-- **A known name with a different key.** ESTI says so. This happens after a change of PC or Windows user, and also when someone else uses the name, so confirm it again.
+- **First file from a sender.** ARTO shows their fingerprint. Ask them by phone to read it from their Settings page, and choose **Trust and open** only if it is the same. You are asked once.
+- **A known name with a different key.** ARTO says so. This happens after a change of PC or Windows user, and also when someone else uses the name, so confirm it again.
 - **Changed after signing.** The file is not opened. Ask the sender for it again.
-- **Not signed** (made by an earlier version). ESTI asks before opening it, and the tender, bid or request stays marked **Unsigned file**.
+- **Not signed** (made by an earlier version). ARTO asks before opening it, and the tender, bid or request stays marked **Unsigned file**.
 
 The company backup leaves the key out. On a new PC or Windows user, delete `signing-key.dat` from the company folder; a new key is made and your receivers are asked to trust it. Each PC with its own company folder signs with its own key. A signature is not a digital signature under the IT Act.
 
-**Encrypted bids.** A signed tender carries a key for bids, so a bid on it can be read only by the office that exported that tender. Not even the bidder can open the `.estibid` file again; their rates stay in their project. ESTI shows who the bid is encrypted for before it is submitted.
+**Encrypted bids.** A signed tender carries a key for bids, so a bid on it can be read only by the office that exported that tender. Not even the bidder can open the `.estibid` file again; their rates stay in their project. ARTO shows who the bid is encrypted for before it is submitted.
 
 - **Import bids on the PC and Windows user that exported the tender.** The key is `bid-key.dat` in the company folder, and the backup leaves it out.
 - **"Encrypted for another key".** The tender was exported elsewhere, or the key was lost or replaced. There is no way to recover that file: export the tender again and ask the bidder to open it and submit again. If `bid-key.dat` belongs to another Windows user, delete it first.
-- **A later copy of the tender with a different key.** Opening it changes who the bid is encrypted for. If someone else signed it, ESTI asks first; change only if the issuer told you.
-- **Not encrypted.** A bid made by an earlier version, or on an unsigned or earlier tender, is still imported and is marked as readable by anyone who had the file. Export the tender again for later bids. Earlier versions of ESTI cannot open an encrypted bid.
+- **A later copy of the tender with a different key.** Opening it changes who the bid is encrypted for. If someone else signed it, ARTO asks first; change only if the issuer told you.
+- **Not encrypted.** A bid made by an earlier version, or on an unsigned or earlier tender, is still imported and is marked as readable by anyone who had the file. Export the tender again for later bids. Earlier versions of ARTO cannot open an encrypted bid.
 
 **Running bill files.** Open a bill and choose **Export bill file…** under Reports. The receiver chooses **Open bill file…** on the RA bills page of the project with the same code and sees the abstract and measurements as you priced them. The received bill is not stored in their project.
 
@@ -211,13 +211,13 @@ To divide an estimate you already have, select it and choose **Split by trade**,
 
 ## Market rates
 
-**PWD rates** holds the schedule of rates. **Market rates**, under **Reference** (**Rates** in ESTI-Builder), holds interior finishing items priced from the market: carpentry, painting, polishing and stone or tile laying as labour only, and false ceiling with material. Electrical and plumbing labour is priced per **point** (one wired or plumbed outlet) or per item fixed, with material priced apart. Select an item to read its specification, scope and exclusions, and to save your own rate. Items shown as **Quote** need a rate before they can be used.
+**PWD rates** holds the schedule of rates. **Market rates**, under **Reference** (**Rates** in COBIT), holds interior finishing items priced from the market: carpentry, painting, polishing and stone or tile laying as labour only, and false ceiling with material. Electrical and plumbing labour is priced per **point** (one wired or plumbed outlet) or per item fixed, with material priced apart. Select an item to read its specification, scope and exclusions, and to save your own rate. Items shown as **Quote** need a rate before they can be used.
 
 In a draft estimate or agreement, open **Add from market rates**. Rates quoted per sq ft or running ft are converted to m² and m; points are counted. The starting figures are indicative web guides, not a published schedule.
 
 ## Sign-in
 
-A company opens without a password until you turn sign-in on under **Users and sign-in** in Esti Admin by creating an administrator. Administrators add users, change roles and remove users; **Lock** closes the company until someone signs in again. A signed-in company also locks itself after 15 minutes without keyboard or mouse use. The page is kept as you left it; if it has unsaved changes, only the same user can unlock. On the office server, five wrong sign-ins from one PC or for one name stop further tries for a minute.
+A company opens without a password until you turn sign-in on under **Users and sign-in** in ARTO Admin by creating an administrator. Administrators add users, change roles and remove users; **Lock** closes the company until someone signs in again. A signed-in company also locks itself after 15 minutes without keyboard or mouse use. The page is kept as you left it; if it has unsaved changes, only the same user can unlock. On the office server, five wrong sign-ins from one PC or for one name stop further tries for a minute.
 
 | Role | Can |
 | --- | --- |
@@ -226,31 +226,31 @@ A company opens without a password until you turn sign-in on under **Users and s
 | Manager | Also approve estimates, freeze agreements, finalise bills, award tenders, record client decisions, place purchase orders and change the company profile, clients and contractors. |
 | Administrator | Also manage users. |
 
-Roles guard ESTI's commands, not the files.
+Roles guard ARTO's commands, not the files.
 
 Sign-in does not encrypt the files: anyone who can read the company folder can still read them, so also protect the Windows account and disk. If every password is lost, someone with access to the folder can delete `company.db`. That turns sign-in off; projects are not affected.
 
 ## Companies and projects
 
-A company is a folder. ESTI starts with the one it has always used and reopens the company you used last. **New company…** in Esti Admin sets one up in a folder you choose; the company name at the bottom of the side panel switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.
+A company is a folder. ARTO starts with the one it has always used and reopens the company you used last. **New company…** in ARTO Admin sets one up in a folder you choose; the company name at the bottom of the side panel switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.
 
-Choose **File → Duplicate project…** or press **Ctrl+Shift+S** to create and open an independent copy, which joins the company. A company folder is for one PC at a time; do not open it from two computers together. To work from several PCs, share its projects from Esti Admin.
+Choose **File → Duplicate project…** or press **Ctrl+Shift+S** to create and open an independent copy, which joins the company. A company folder is for one PC at a time; do not open it from two computers together. To work from several PCs, share its projects from ARTO Admin.
 
 ## Work with estimates
 
-**Company profile**, **Clients** and **Contractors** are edited in Esti Admin; ESTI shows clients and contractors under **Company**. Each contractor has a **Rate list** on the **Contractors** page in ESTI. Use **Import rates CSV…** (columns Code, Description, Unit, RateINR, ItemId; **Export blank SOR template…** prepares one) or **Edit rates**, then publish. Every publish adds a version and earlier versions are kept. In **Agreement schedule**, choose the contractor's rate list version and **Apply contractor rates**: it sets the agreed rate on works that match by SOR item, or by code and unit; review and save. Rate lists are stored with the company on this computer, not inside project files. In Esti Admin, **Company profile** opens read-only; choose **Edit company settings** to change the details. Under **Engineers**, choose **New engineer**, **Edit engineer** or **Remove engineer** to keep each engineer's name, designation, discipline, registration number and credentials.
+**Company profile**, **Clients** and **Contractors** are edited in ARTO Admin; ARTO shows clients and contractors under **Company**. Each contractor has a **Rate list** on the **Contractors** page in ARTO. Use **Import rates CSV…** (columns Code, Description, Unit, RateINR, ItemId; **Export blank SOR template…** prepares one) or **Edit rates**, then publish. Every publish adds a version and earlier versions are kept. In **Agreement schedule**, choose the contractor's rate list version and **Apply contractor rates**: it sets the agreed rate on works that match by SOR item, or by code and unit; review and save. Rate lists are stored with the company on this computer, not inside project files. In ARTO Admin, **Company profile** opens read-only; choose **Edit company settings** to change the details. Under **Engineers**, choose **New engineer**, **Edit engineer** or **Remove engineer** to keep each engineer's name, designation, discipline, registration number and credentials.
 
-The company profile records the display and legal names, branch, contact person and designation, email, phone, address, website, GSTIN, PAN, registration number and a logo. Contractors record the name, contact person and designation, email, phone, address, GSTIN, PAN, reference, registration number, class, registering authority, validity date and a logo. ESTI checks the GSTIN and PAN format and that the PAN matches the GSTIN. Logos must be PNG or JPEG files of up to 2 MB. ESTI copies them into the `logos` folder beside `office.json`. The WPF release does not show these fields, but keeps them when you edit a record there.
+The company profile records the display and legal names, branch, contact person and designation, email, phone, address, website, GSTIN, PAN, registration number and a logo. Contractors record the name, contact person and designation, email, phone, address, GSTIN, PAN, reference, registration number, class, registering authority, validity date and a logo. ARTO checks the GSTIN and PAN format and that the PAN matches the GSTIN. Logos must be PNG or JPEG files of up to 2 MB. ARTO copies them into the `logos` folder beside `office.json`. The WPF release does not show these fields, but keeps them when you edit a record there.
 
-When you choose a contractor and save a project, ESTI copies that contractor's directory details, including the logo, into the project. Each save also copies the current company profile. **Project details** shows these copies under **Contractor** and **Preparing office**, so a project keeps them after it moves to another computer. Later changes in the office directory reach a project only when you select the contractor again and save. Estimate reports do not yet print GSTIN, PAN or logos.
+When you choose a contractor and save a project, ARTO copies that contractor's directory details, including the logo, into the project. Each save also copies the current company profile. **Project details** shows these copies under **Contractor** and **Preparing office**, so a project keeps them after it moves to another computer. Later changes in the office directory reach a project only when you select the contractor again and save. Estimate reports do not yet print GSTIN, PAN or logos.
 
-Under **Project details**, choose **Edit project details** to enter the work scope and parties. Choose **Prepared by** and **Checked by** from the engineers in the company profile. ESTI copies their designation, discipline, registration and credentials into the project. Projects no longer record a sanction reference or an SOR edition. Estimate reports state the SOR catalogues and editions of the rates each estimate uses. Contractor billing uses the edition or version in the contractor's agreement. Older projects keep any sanction reference or rate basis already saved, and their reports fall back to that rate basis when an estimate has no pinned edition. Save the project before opening pricing. Estimate exports include the saved profile and measurement detail. Approved reports use the profile recorded when the revision was approved. Client contact details stay in the project profile.
+Under **Project details**, choose **Edit project details** to enter the work scope and parties. Choose **Prepared by** and **Checked by** from the engineers in the company profile. ARTO copies their designation, discipline, registration and credentials into the project. Projects no longer record a sanction reference or an SOR edition. Estimate reports state the SOR catalogues and editions of the rates each estimate uses. Contractor billing uses the edition or version in the contractor's agreement. Older projects keep any sanction reference or rate basis already saved, and their reports fall back to that rate basis when an estimate has no pinned edition. Save the project before opening pricing. Estimate exports include the saved profile and measurement detail. Approved reports use the profile recorded when the revision was approved. Client contact details stay in the project profile.
 
 Save the project first. In **Estimates**, choose **New estimate** and enter the name, type and optional purpose. Select the estimate and choose **Open estimate** to work in its item register. **Edit estimate** changes the estimate details. Estimate records save directly to the workbook.
 
 ### Measure a work item
 
-1. Expand **Add work item**. Enter package and chapter labels, then choose a custom description, an existing project pin, or **Choose from SOR**. In the SOR picker, search by item code and choose **Use selected work**. ESTI saves that catalogue version as a project pin and returns to the item form. Confirm the compatible quantity template and choose **Add item**.
+1. Expand **Add work item**. Enter package and chapter labels, then choose a custom description, an existing project pin, or **Choose from SOR**. In the SOR picker, search by item code and choose **Use selected work**. ARTO saves that catalogue version as a project pin and returns to the item form. Confirm the compatible quantity template and choose **Add item**.
 2. Choose **Add row**. Enter count, dimensions and notes. The column heading shows the default unit. To enter another compatible unit, include a suffix such as `230 mm` or `10 ft`. Select **Deduct** for openings and other deductions.
 3. Choose **Save rows**. Review the signed row quantities, diagnostics and net quantity. An incomplete or invalid row suppresses the total. A negative net is flagged for review.
 4. Enter an optional formula using `N`, `A`, `B` and `C` for count and the visible input columns in their original template order. Copy a row's **Reference** value to refer to its signed quantity. For example, `ROUND(A*B*C*N, 4)` calculates a masonry volume. Sorting only changes the grid order.
@@ -258,9 +258,9 @@ Save the project first. In **Estimates**, choose **New estimate** and enter the 
 
 In the WinUI measurement book, copy rows from a spreadsheet and choose **Paste rows** under an item. Columns are Item, Deduct (Yes or No), Nos, Length, Breadth and Height; a blank Nos means 1, and a dimension the item does not use is rejected. Pasted rows appear with their quantities for review and are saved with **Save estimate**. Press Ctrl+D in a cell to copy the cell above it.
 
-**Undo** and **Redo** in the measurement book's bottom bar step back and forward through saved changes. Each one saves the earlier or later measurements as a new draft version, so approved revisions are never rewritten. History is kept per estimate while ESTI is open. It is cleared if the draft was changed elsewhere, and it stops at an approved revision. When the table has unsaved edits, **Undo** discards them all at once and **Redo** brings them back until you save. Saves made from the row editor, the assembly editor and the rate analysis page are also in the history, so Undo steps back through them too. Changing the SOR rate version is not part of the history.
+**Undo** and **Redo** in the measurement book's bottom bar step back and forward through saved changes. Each one saves the earlier or later measurements as a new draft version, so approved revisions are never rewritten. History is kept per estimate while ARTO is open. It is cleared if the draft was changed elsewhere, and it stops at an approved revision. When the table has unsaved edits, **Undo** discards them all at once and **Redo** brings them back until you save. Saves made from the row editor, the assembly editor and the rate analysis page are also in the history, so Undo steps back through them too. Changing the SOR rate version is not part of the history.
 
-**Import worksheet…** on Measured elements adds many elements at once from a spreadsheet saved as CSV. **Blank worksheet…** writes a file with the columns ESTI reads: Name, Kind, Building, Level, Top level, Length, Breadth, Thickness, Count, Opening area, Source and Specification. Name, Kind, Level, Length and Breadth are required. Kind is a measured-element kind such as Masonry wall or Rectangular slab. Building may be blank when the project has one. Numbers use a point as the decimal separator. ESTI checks every row with the same calculation as the element editor and lists each problem with its line. Nothing is added unless every row passes, and a row that repeats an existing element name, kind and level is rejected.
+**Import worksheet…** on Measured elements adds many elements at once from a spreadsheet saved as CSV. **Blank worksheet…** writes a file with the columns ARTO reads: Name, Kind, Building, Level, Top level, Length, Breadth, Thickness, Count, Opening area, Source and Specification. Name, Kind, Level, Length and Breadth are required. Kind is a measured-element kind such as Masonry wall or Rectangular slab. Building may be blank when the project has one. Numbers use a point as the decimal separator. ARTO checks every row with the same calculation as the element editor and lists each problem with its line. Nothing is added unless every row passes, and a row that repeats an existing element name, kind and level is rejected.
 
 ### SOR reference
 
@@ -272,7 +272,7 @@ Choose **Resource library** under Resources to search definitions by code prefix
 
 ### Archi Calc
 
-The architect calculator is no longer part of ESTI. It is a separate app with its own repository and installer: [Archi Calc](https://github.com/HolagundiWorks/Archi-Calc).
+The architect calculator is no longer part of ARTO. It is a separate app with its own repository and installer: [Archi Calc](https://github.com/HolagundiWorks/Archi-Calc).
 
 ### Project property and zoning
 
@@ -296,7 +296,7 @@ These calculations cover the cited tables for preliminary design. Confirm the pe
 
 ### Hampi Zoning Calculator
 
-Open **Hampi zoning** in ESTI or select **Hampi** in **BYLO Calc**. Choose a village, then confirm the parcel’s planning area, mapped land use and special controls against the authority’s survey maps. Enter the net site area. For an ordinary buffer or peripheral settlement, enter the distance from the existing built-up envelope. For a monument-regulated parcel, enter the monument height and confirm the required clearance before screening building types. [Official survey maps](https://hwhama.tpa.gov.in/en/LPAM)
+Open **Hampi zoning** in ARTO or select **Hampi** in **BYLO Calc**. Choose a village, then confirm the parcel’s planning area, mapped land use and special controls against the authority’s survey maps. Enter the net site area. For an ordinary buffer or peripheral settlement, enter the distance from the existing built-up envelope. For a monument-regulated parcel, enter the monument height and confirm the required clearance before screening building types. [Official survey maps](https://hwhama.tpa.gov.in/en/LPAM)
 
 Select a building type from the screened list. Enter the north–south and east–west dimensions, front boundary, existing road width and road classification. A listed road class requires the surveyed centreline offset. Enter the proposed height, storeys and applicable parking quantities to check the proposal. **Calculate** shows FAR, coverage, setbacks, building line, corridor and parking where available. **Export PDF** saves the inputs and results.
 
@@ -304,7 +304,7 @@ The calculation uses the Hampi master plan’s village and land-use provisions a
 
 ### BBMP Zoning Calculator
 
-Open **BBMP zoning** in ESTI or select **BBMP (Bengaluru)** in **BYLO Calc**. Enter the city corporation, mapped RMP land use and planning ring, plot area, existing public-road width, site dimensions and front boundary. Choose a screened building type. Enter the proposed height above any parking-only stilt and record the stilt height separately. For a small plot with a one-side setback, select which side will carry it. Enter the confirmed building line measured inward from the plot boundary if one applies.
+Open **BBMP zoning** in ARTO or select **BBMP (Bengaluru)** in **BYLO Calc**. Enter the city corporation, mapped RMP land use and planning ring, plot area, existing public-road width, site dimensions and front boundary. Choose a screened building type. Enter the proposed height above any parking-only stilt and record the stilt height separately. For a small plot with a one-side setback, select which side will carry it. Enter the confirmed building line measured inward from the plot boundary if one applies.
 
 Select **Calculate** to review base FAR, the setback envelope, development checks and applicable parking. Select **Export PDF** to save the inputs and results. **Include 2003 Table 4 setback comparison** shows the older byelaw values for buildings up to 9.5 m as a reference.
 
@@ -364,7 +364,7 @@ The report identifies the draft basis and separates the geometric setback envelo
 
 ### Building and levels
 
-Open **Building and levels → Project datum**. Each building shows a read-only section with horizontal lines and signed offsets, ordered from highest to lowest. The diagram is not to scale. Choose **Edit project datum** or **Edit building levels** and confirm the warning before making changes. Changing saved levels can affect quantities and totals when an estimate is recalculated or rebuilt. Choose **Natural Ground Level**, **Road Level** or **Plinth Level** as the datum. ESTI fixes the selected field at **0.00 m**. Enter the other two heights as signed offsets from it.
+Open **Building and levels → Project datum**. Each building shows a read-only section with horizontal lines and signed offsets, ordered from highest to lowest. The diagram is not to scale. Choose **Edit project datum** or **Edit building levels** and confirm the warning before making changes. Changing saved levels can affect quantities and totals when an estimate is recalculated or rebuilt. Choose **Natural Ground Level**, **Road Level** or **Plinth Level** as the datum. ARTO fixes the selected field at **0.00 m**. Enter the other two heights as signed offsets from it.
 
 In **Floor setup**, enter the number of floors above and below plinth. If the heights are uniform, enter one finished-floor-to-finished-floor height and one lintel height. For different heights, clear **All floors have the same heights** and choose **Set individual floor heights** to enter each interval and lintel. Choose **Generate levels** to populate the elevations. Numbering follows elevation relative to the datum, and a separate LVL 0 is included when no floor coincides with it. Generation opens **Level details**, where you can adjust individual level or lintel values before saving. Regenerate after changing plinth or the datum if the floor stack should follow the new reference. Existing numeric datum projects retain their manual setup.
 
@@ -374,7 +374,7 @@ For a blank BOQ, choose **Estimates → New manual estimate** and add your own w
 2. Expand an item to show related work from the bundled SOR. Ctrl+click to select individual entries or Shift+click to select a range. The collapsed header shows the selected count. For Earthworks, you can select both **1.4.1** for depth up to 1.5 m and **1.4.2** for depth over 1.5 m through 3 m. Set an optional default, or use **Level specifications** for location-specific mappings. Use **Browse specifications** for other compatible work or to publish custom work, then choose **Save and enter measurements**.
 3. Choose the building and enter each row's description, level, dimensions, count and source. Use **Add measurement row** for additional occurrences or a different measurement type. For Earthworks excavation, explicitly choose the applicable depth band on each row. Tab moves between cells and Enter moves down to the next editable cell in that column. Blank rows are skipped. Resolve any missing prerequisites shown above the table, then choose **Save measurement rows**. Use **Review saved measurements** for quantity traces and detailed editors.
 
-Rectangular volume work uses length × breadth × height or depth. For rectangular area work, choose **Length × breadth**, **Length × height** or **Breadth × height**. The table enables the two dimensions used by that orientation. Enter dimensions in metres. ESTI converts the resulting square metres to square feet when the selected specification bills in `sqft` or `ft²`. Wall volumes can derive height from the saved base and top levels.
+Rectangular volume work uses length × breadth × height or depth. For rectangular area work, choose **Length × breadth**, **Length × height** or **Breadth × height**. The table enables the two dimensions used by that orientation. Enter dimensions in metres. ARTO converts the resulting square metres to square feet when the selected specification bills in `sqft` or `ft²`. Wall volumes can derive height from the saved base and top levels.
 
 To check the conversion, map a `cum` specification to a volume activity such as excavation and a `sqft` specification to a rectangular area activity such as a screen. In **Enter measurements**, choose the specification for each row. Save the rows, create a building-item estimate, and open **Pricing and issue**. The pricing table shows the work code, description, **Measured quantity**, **Billing quantity**, rate, amount and status, with the total below.
 
@@ -401,7 +401,7 @@ Enable **Stairs and ramps**, **Fabrication**, or **Glazing and cladding** to add
 
 For foundations, **Add foundation excavation** and **Add foundation blinding** record independent rectangular volumes. Enter the measured length, breadth and depth, the number of identical occurrences and the source reference. Measure overlapping pits as non-overlapping portions. Select the appropriate mapped volume specification when entering each activity. Excavation and blinding do not inherit the RCC footing specification.
 
-Use **Add foundation formwork** to record the measured contact area of rectangular faces. Enter dissimilar faces separately and use the count for identical faces. Use **Add foundation backfill** and **Add foundation disposal** to record separately measured quantities in cubic metres. Select the work specification for each activity. ESTI uses the dimensions and source entered for each row, so the estimator must review overlap, reuse, and any work already covered by another rate.
+Use **Add foundation formwork** to record the measured contact area of rectangular faces. Enter dissimilar faces separately and use the count for identical faces. Use **Add foundation backfill** and **Add foundation disposal** to record separately measured quantities in cubic metres. Select the work specification for each activity. ARTO uses the dimensions and source entered for each row, so the estimator must review overlap, reuse, and any work already covered by another rate.
 
 Choose **New estimate** from **Estimates** or **Measured elements**. Review quantities by building and level, the effective specification and rate for each activity, and any contract quantity or composite coverage before creating the draft. The estimate snapshots the saved scope. Unmapped rates remain available for pricing review before issue. For CAD quantities, choose **Import CAD takeoff CSV**, review the rows and create an unpriced draft. A revised export creates a separate draft for comparison.
 
@@ -409,11 +409,11 @@ During **Review measured scope**, apply a documented quantity override or choose
 
 In the review, pick a work item, enter the contract quantity, covering activity or activity specification, and give the contract reference (required whenever any of the three is set). Choose **Apply decision** to record it. The applied decisions are listed below the form, and clearing all three fields removes the decision. Apply or reset the current fields before choosing another item or **Create reviewed estimate**; the page will not create the estimate while a decision is unapplied. **Reset decision fields** restores the saved values for the selected item.
 
-Use **Element specification** on a measured item to set a type or instance override. Use **Link saved drawing length or count** to reuse a calibrated length or a calibrated count (a Count takeoff in each) already recorded in a workbook takeoff row. A linked count sets how many identical members the element covers and is locked to the drawing until you clear the link. A masonry wall has no count. Panel and area elements (glazing, ACP, stair treads and risers, foundation formwork, area wall) can also take the area of one member from an m² row of an Esti CAD Kit CSV with **Link CAD area to element**. The quantity is then the CAD area × Nos, length and breadth are not used, and the area link cannot be combined with a length link. If a newer drawing revision is imported, review and relink before creating a new draft or approving the linked work.
+Use **Element specification** on a measured item to set a type or instance override. Use **Link saved drawing length or count** to reuse a calibrated length or a calibrated count (a Count takeoff in each) already recorded in a workbook takeoff row. A linked count sets how many identical members the element covers and is locked to the drawing until you clear the link. A masonry wall has no count. Panel and area elements (glazing, ACP, stair treads and risers, foundation formwork, area wall) can also take the area of one member from an m² row of an ARTO CAD Kit CSV with **Link CAD area to element**. The quantity is then the CAD area × Nos, length and breadth are not used, and the area link cannot be combined with a length link. If a newer drawing revision is imported, review and relink before creating a new draft or approving the linked work.
 
 In **Design and specifications → Room finishes**, record measured floor and ceiling areas and explicit exclusions. Under **Further layers over the same area**, name a layer such as screed or waterproofing, choose its specification and select **Add layer** (up to 10 per room surface). Each layer becomes its own estimate line with the same net area. On a masonry wall with positioned openings, **Wall finish surfaces** also takes a **Reveal depth** (no more than the wall thickness). The reveal area is the depth times the two jambs and head of each opening, plus the sill when **Include the sill in reveals** is ticked, and becomes a separate estimate line with the finish specification. This reveal rule is a proposal (decision D-14); it applies no contractual deduction or addition rule. In the wall opening editor, save rough dimensions as a named type to reuse them on other openings. Enable **Stairs and ramps** to measure landings, groups of identical treads, and groups of identical risers in addition to the waist slab.
 
-For stirrups and distribution bars, **Approved spacing zones** takes zones as `length@spacing` in metres, for example `1.2@0.1; 1.6@0.15; 1.2@0.1`. Leave **Bars per member** empty to derive it, or enter it and ESTI checks that it matches. Each zone counts its length divided by its spacing, rounded up, and one closing bar is added for the member. This counting rule is a proposal (decision D-12), so check the count against your approved bar schedule.
+For stirrups and distribution bars, **Approved spacing zones** takes zones as `length@spacing` in metres, for example `1.2@0.1; 1.6@0.15; 1.2@0.1`. Leave **Bars per member** empty to derive it, or enter it and ARTO checks that it matches. Each zone counts its length divided by its spacing, rounded up, and one closing bar is added for the member. This counting rule is a proposal (decision D-12), so check the count against your approved bar schedule.
 
 **IS detailing rules** on the reinforcement schedule shows, for a chosen bar diameter, steel grade (Fe 250 to Fe 550D) and concrete grade (M20 to M60): the unit mass (d² ÷ 162), the development length (0.87 fy φ ÷ 4 τbd, with the 60 % bond increase for deformed bars and 25 % for compression), lap lengths for flexural tension, direct tension and compression, the 45°, 90°, 135° and 180° bend deductions, the standard 180° hook and the stirrup hook extension. It also gives the cutting length of a closed rectangular stirrup from the member width, depth and clear cover (2(a + b) plus two hook extensions, less three 90° and two 135° bend deductions). **Use as stirrup bar mark** opens the bar editor filled with that stirrup. These rules are proposals until decision D-13 is resolved, so check them against your approved detailing, which always takes precedence. **Reference → IS standards** lists the BIS standards that material specifications cite (cement, aggregates, concrete, reinforcement, structural steel, masonry, finishes and glass) with their grades and classes. It is a reference list of numbers and titles, not the standards themselves. With a project open, select a standard and choose **Adopt for this project** (or **Remove from this project**). Adopted standards are saved with the project and appear as "Standards adopted" on the cover of PDF, Excel, CSV and JSON estimate reports. In the bar editor, **Fill unit mass from IS 1786** sets the unit mass from the diameter, and **Add IS lap allowance to cutting length** adds the chosen number of laps, at the lap length for the chosen concrete grade and lap condition, to the cutting length. Both only fill the fields when you click, and need a diameter and a steel grade such as Fe 500. Enter a straight bar length to get the cutting length with a 180° hook at both ends, and a crank height and number of cranks for a bar cranked at 45°; **Use as hooked bar mark** and **Use as cranked bar mark** start a bar mark from them.
 
@@ -432,7 +432,7 @@ In the WinUI preview, **Measurements** is laid out like a measurement book. A sh
 - **Running work (m):** length only.
 - **Count items:** Nos only.
 
-When you pin an SOR work, ESTI suggests the matching template from its unit and wording. You can choose a different compatible template before adding the item. Type in the table directly. Quantities, the total and the amount update as you type, and rows that need attention show **Check**. Choose **Add row** for more rows and the bin icon to remove one. The pencil icon saves the table and opens the row's formula and notes. Choose **Save measurements**, or press Ctrl+S, to save.
+When you pin an SOR work, ARTO suggests the matching template from its unit and wording. You can choose a different compatible template before adding the item. Type in the table directly. Quantities, the total and the amount update as you type, and rows that need attention show **Check**. Choose **Add row** for more rows and the bin icon to remove one. The pencil icon saves the table and opens the row's formula and notes. Choose **Save measurements**, or press Ctrl+S, to save.
 
 ## Back up and restore
 
@@ -479,7 +479,7 @@ Choose **Project → RA bills** after freezing a contractor's agreement. Choose 
 3. Choose **Save bill** to keep a draft, or **Discard draft** to delete it.
 4. In **Bill details**, check **Certified by**. Choose **Finalise bill**, then **Confirm finalisation** on the page. A final bill is locked. Each bill keeps the agreement version it was created with. New bills use the latest frozen revision.
 
-Only one draft bill per contractor is allowed. Bills are stored in the project file, schema 9. ESTI backs up older projects before upgrading them. Bills export to Excel and PDF. ESTI does not record taxes, deductions or payments.
+Only one draft bill per contractor is allowed. Bills are stored in the project file, schema 9. ARTO backs up older projects before upgrading them. Bills export to Excel and PDF. ARTO does not record taxes, deductions or payments.
 
 Open **RateCard → Work definition library…**. Choose **New definition**, enter the name, unit, catalogue, source and rights, and optionally an edition. Choose **Publish version**. To revise a definition, select its latest published version, edit the fields and publish again.
 
@@ -491,7 +491,7 @@ Choose **Import SOR CSV…** in the resource library, map the columns, review th
 
 ## Price and issue an estimate
 
-1. From the estimate register, select an item and choose **Review pricing and issue**. ESTI saves pending measurement cells and opens pricing at that item. **Back** returns to the same work item. You can also open **Pricing and issue** directly from the Estimates list. Review amounts or diagnostics for pinned work rates.
+1. From the estimate register, select an item and choose **Review pricing and issue**. ARTO saves pending measurement cells and opens pricing at that item. **Back** returns to the same work item. You can also open **Pricing and issue** directly from the Estimates list. Review amounts or diagnostics for pinned work rates.
 2. Select a line to enter a manual rate and reason, or add pinned material, labour and machinery consumption. Enter the unit for a rate with an unspecified billing basis. Set the analysis output basis and add nested rates and markups in order. Choose **Save pricing**.
 3. Review the **Abstract** and **Resource statement**. Enter the local approver's name and choose **Approve**. Use **Start next revision** to continue editing. Select an earlier approved revision to see or export its frozen totals.
 4. Under **Export estimate**, choose **Excel…**, **PDF…**, **CSV…** or **JSON…**. Clear **Include rates and amounts** for an unpriced copy. Draft and approved outputs carry their revision status.
@@ -506,14 +506,14 @@ Estimates, RA bills and agreement schedules export to Excel (.xlsx) and PDF. Eac
 **Accessibility of exports:** PDF reports are not tagged for screen readers. For an accessible copy, use the Excel or CSV export of the same estimate or bill.
 - **Agreement schedule:** from the Agreement page. It lists each work's code, full specification, unit, SOR rate and agreed rate. A draft is marked DRAFT.
 
-Excel reports use one sheet per table, with number formats, a frozen header and landscape fit-to-width printing. Text such as `=1+2` stays text and never becomes a formula. PDFs are A4 landscape, with the table header repeated on each page and page numbers. After saving, ESTI offers to open the file.
+Excel reports use one sheet per table, with number formats, a frozen header and landscape fit-to-width printing. Text such as `=1+2` stays text and never becomes a formula. PDFs are A4 landscape, with the table header repeated on each page and page numbers. After saving, ARTO offers to open the file.
 
 
 ## Invite and compare bids
 
 1. **Approve** the estimate in Pricing and issue, then open **Project, Tenders and bids**, choose the approved revision and **Call for tender…**.
 2. Save the tender package and send the `.estitender` file to each contractor. It holds the client, site, scope, due date, instructions, items and measurement sheets, and no rates. **Export tender package…** writes it again.
-3. The contractor opens it in ESTI-Builder, which makes it a project, prices it there and sends back the bid file.
+3. The contractor opens it in COBIT, which makes it a project, prices it there and sends back the bid file.
 4. Back in **Tenders and bids**, **Import bid…** for each file. Importing a bidder again replaces their bid.
 5. Under **Scoring**, set the price weight and criteria (weights total 100), give each bidder a mark out of 100 and **Save scoring**.
 6. Read the ranking and each bidder's remarks, then **Excel…** or **PDF…** for the comparison report.
@@ -528,7 +528,7 @@ Select a transmittal to export its covering note as PDF or Excel.
 
 ## Link measurements from drawings
 
-This section describes the legacy WPF host. To measure a DXF now, use [Esti Takeoff](#esti-takeoff-dxf-drawings) or the [Esti CAD Kit](#esti-cad-kit-takeoff).
+This section describes the legacy WPF host. To measure a DXF now, use [ARTO Takeoff](#arto-takeoff-dxf-drawings) or the [ARTO CAD Kit](#arto-cad-kit-takeoff).
 
 1. Open **Measurements**, select an item and choose **Drawings and takeoff**. Enter a drawing number and title and import a PDF or ASCII DXF. Importing the same number creates a new embedded version.
 2. For DXF, confirm the unit and select a layer or vector entity. For PDF, select a page, enter a known distance in metres, choose **Calibrate 2 points** and click both ends of that distance. Select an extracted vector path or trace along the page image.

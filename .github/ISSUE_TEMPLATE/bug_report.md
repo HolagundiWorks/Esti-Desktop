@@ -1,9 +1,9 @@
 ---
 name: Bug report
-about: Report an ESTI problem using a synthetic example
+about: Report an ARTO problem using a synthetic example
 ---
 
-**ESTI version and Windows build**
+**ARTO version and Windows build**
 
 **Steps to reproduce**
 

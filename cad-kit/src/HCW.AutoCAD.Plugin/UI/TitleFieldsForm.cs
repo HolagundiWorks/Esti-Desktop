@@ -14,7 +14,7 @@ namespace HCW.AutoCAD.Plugin.UI
 
         public TitleFieldsForm(IList<KeyValuePair<string, string>> fields)
         {
-            Text = "Esti CAD Kit — Title block";
+            Text = "ARTO CAD Kit — Title block";
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterScreen;
             MinimizeBox = false;

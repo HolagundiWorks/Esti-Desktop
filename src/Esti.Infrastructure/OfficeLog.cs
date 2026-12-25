@@ -44,7 +44,7 @@ public sealed class OfficeLog(string companyFolder)
         {
             db.Open();
             var version = db.ExecuteScalar<int>("PRAGMA user_version");
-            if (version > Version) throw new InvalidDataException($"{FileName} was made by a newer version of ESTI.");
+            if (version > Version) throw new InvalidDataException($"{FileName} was made by a newer version of ARTO.");
             if (version < Version)
                 db.Execute($"""
                     CREATE TABLE IF NOT EXISTS event (id INTEGER PRIMARY KEY, at TEXT NOT NULL, user TEXT NOT NULL,

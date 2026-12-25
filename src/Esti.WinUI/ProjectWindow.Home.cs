@@ -45,7 +45,7 @@ public sealed partial class ProjectWindow
         if (OwnCompanyName().Length == 0)
         {
             var setup = WorkspaceSection("Set up your company");
-            setup.Children.Add(Label("Add your company's name and details in Esti Admin. They appear on tenders, bids and reports."));
+            setup.Children.Add(Label("Add your company's name and details in ARTO Admin. They appear on tenders, bids and reports."));
             page.Children.Add(setup);
         }
         var projects = CompanyProjects(page);

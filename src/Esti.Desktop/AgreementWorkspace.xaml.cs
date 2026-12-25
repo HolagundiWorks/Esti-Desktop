@@ -58,7 +58,7 @@ public partial class AgreementWorkspace : WorkspaceView
             lines.Where((row, index) => baseline is not null && index < baseline.Works.Count)
                 .Select((row, index) => row.Work != baseline!.Works[index] || row.Override != Format(baseline.Works[index].OverrideRate))
                 .Any(difference => difference));
-        return !changed || MessageBox.Show(Shell, "Discard unsaved agreement changes?", "ESTI",
+        return !changed || MessageBox.Show(Shell, "Discard unsaved agreement changes?", "ARTO",
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
     }
 
@@ -190,7 +190,7 @@ public partial class AgreementWorkspace : WorkspaceView
     private void SaveDraft(object sender, RoutedEventArgs e) => Save(freeze: false);
     private void Freeze(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show(Shell, "Freeze these work items and rates?", "ESTI", MessageBoxButton.YesNo,
+        if (MessageBox.Show(Shell, "Freeze these work items and rates?", "ARTO", MessageBoxButton.YesNo,
                 MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes) Save(freeze: true);
     }
 

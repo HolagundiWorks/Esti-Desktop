@@ -1,4 +1,8 @@
-# ESTi brand assets
+# ARTO and COBIT brand assets
+
+`logos/arto-*`, `logos/cobit-*`, `icons/arto.*` and `icons/cobit.*` are the marks in use, drawn from the shapes in the ARTO and COBIT phone apps. Use the dark files on dark surfaces and the light files on light ones. The `esti-*` files below are the earlier mark, kept for reference.
+
+## Earlier ESTi mark
 
 Construction estimation desktop application.
 

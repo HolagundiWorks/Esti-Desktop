@@ -35,7 +35,7 @@ In a new drawing draw on `A-WALL`, with lines only: a 4000 x 3000 rectangle, one
 
 | Step | Expect |
 |---|---|
-| Open the **Esti CAD Kit Project** tab; `HCWPROJECT`, fill the details, OK with "Fill the title block" ticked | Title block fields filled (project title, owner, architect, engineer, PID, site area, plot use); `HCWPROJECTTITLE` fills them again |
+| Open the **ARTO CAD Kit Project** tab; `HCWPROJECT`, fill the details, OK with "Fill the title block" ticked | Title block fields filled (project title, owner, architect, engineer, PID, site area, plot use); `HCWPROJECTTITLE` fills them again |
 | `HCWFLOORS`: set 2 floors, heights 3150 / 3000 / 2100 / 150 mm, OK; then `HCWLEVELS` | Two floors listed with the same heights; `MSCHED` Floors tab shows them |
 | `HCWBEAMS`: enter `230, 300, 375, 450, 600`, OK; reopen | The depths are kept, sorted |
 | `HCWOPENSTD` | The schedule holds D1 800, D2 900, D3 1200, W1 600 ... W5 2000, V1 600 (check in `MSCHED`) |
@@ -83,7 +83,7 @@ Use the file `HCWBRIDGE` just wrote, or a copy edited in a text editor (change `
 ## 6. If something throws
 
 Send the full text of the AutoCAD dialog (Details expanded) or the command line, plus `diag.log`.
-## ESTI takeoff companion
+## ARTO takeoff companion
 
 1. In a synthetic millimetre DWG, add floors B1 and GF in `MSCHED`. Run `ESTITAKEOFF` → **Grid** three times. Draw a 20,000 mm full-brick guide, a half-brick guide offset from it and a beam guide on a third alignment. Toggle each of `ESTI-GRID-FULL`, `ESTI-GRID-HALF` and `ESTI-GRID-BEAM`.
 2. Use **Wall** on the full guide, floor B1, custom brick specification, 230 mm thickness and 2,750 mm clear height. Verify the tag starts with `B1-WF-`. Try another wall overlapping that span and verify the command rejects it. Repeat on the half-brick guide, floor GF, and verify the tag starts with `GF-WH-`.
@@ -91,5 +91,5 @@ Send the full text of the AutoCAD dialog (Details expanded) or the command line,
 4. Draw a 5,000 mm beam with a 230 × 450 mm section on the beam guide. Use **Column → Draw** to create a rectangle, **CopySize** to place an equal-sized one and **Pick** to measure a separate existing rectangle. Check marks and dimensions. Draw a 2,500 × 5,000 mm closed polyline and mark it as a room with TILE flooring and PAINT ceiling.
 5. Use **Steel** against the beam mark with 8 bars, 2,000 mm approved cut length, and 1.58 kg/m. Save and reopen the DWG. Export the CSV and verify 11.8013 m³ of net full masonry, 0.5175 m³ of gross beam concrete, 25.28 kg of steel, and two 12.5 m² finish rows.
 7. **Floor**: draw a 10,000 × 8,000 mm closed polyline with a 3,000 × 2,000 mm polyline inside it. Run **Floor**, pick both (and repeat once using **Draw**), check they are on `ESTI-FLOOR` and `ESTI-CUTOUT`, enter M25, 150 mm, TILE and a blank ceiling code. Export and verify 11.1 m³ of concrete, 74 m² of soffit formwork, 6.9 m² of edge formwork, 74 m² of floor finish and no ceiling row. Move the cut-out and verify that export is refused. A cut-out crossing or touching the outline must be rejected.
-8. **Push**: link the saved DWG on ESTI's Estimates page. Run `ESTIPUSH`, switch to ESTI, review and apply. Map one item to a work item, change that member in CAD, push and apply again, and check the work item is kept and the quantity changed.
+8. **Push**: link the saved DWG on ARTO's Estimates page. Run `ESTIPUSH`, switch to ARTO, review and apply. Map one item to a work item, change that member in CAD, push and apply again, and check the work item is kept and the quantity changed.
 6. Modify the room outline and try exporting to the same file. Check that export reports stale geometry and the existing CSV is preserved. Retire and remeasure the room; check that the next mark has a new instance sequence. Repeat the length picking checks in a metre or imperial drawing.

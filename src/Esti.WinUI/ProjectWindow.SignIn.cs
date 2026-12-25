@@ -163,7 +163,7 @@ public sealed partial class ProjectWindow
                     failedSignIns = 0;
                     if (IsAdmin && user.Role != UserRole.Administrator)
                     {
-                        message.Text = "Only an administrator can open Esti Admin.";
+                        message.Text = "Only an administrator can open ARTO Admin.";
                         user = null;
                         args.Cancel = true;
                     }
@@ -207,7 +207,7 @@ public sealed partial class ProjectWindow
     private async Task Lock()
     {
         if (!new CompanyAccounts(company.Folder).Required)
-            throw new InvalidOperationException("Turn sign-in on in Esti Admin first.");
+            throw new InvalidOperationException("Turn sign-in on in ARTO Admin first.");
         if (!await CanLeave()) return;
         hasPendingEdit = null;
         sorReference?.Close();
@@ -221,7 +221,7 @@ public sealed partial class ProjectWindow
     {
         var accounts = new CompanyAccounts(company.Folder);
         var page = Show("users", "Users and sign-in");
-        page.Children.Add(Label("Sign-in controls who can open this company in ESTI. It does not encrypt the files: anyone who can read "
+        page.Children.Add(Label("Sign-in controls who can open this company in ARTO. It does not encrypt the files: anyone who can read "
             + "the company folder can still read them, so also protect the Windows account and disk."));
         (TextBox Name, PasswordBox Password, PasswordBox Again) NewUser(StackPanel section)
         {

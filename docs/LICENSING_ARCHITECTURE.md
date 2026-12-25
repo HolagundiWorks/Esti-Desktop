@@ -1,6 +1,6 @@
 # Open-source licence and compliance
 
-ESTI uses Apache License 2.0. The repository carries the [licence](../LICENSE), [NOTICE](../NOTICE), and [dependency notices](../THIRD-PARTY-NOTICES.md). The offline compliance interface presents these texts from the installed package. Package builders collect licence metadata and native/runtime notices where provided and produce a CycloneDX inventory.
+ARTO uses Apache License 2.0. The repository carries the [licence](../LICENSE), [NOTICE](../NOTICE), and [dependency notices](../THIRD-PARTY-NOTICES.md). The offline compliance interface presents these texts from the installed package. Package builders collect licence metadata and native/runtime notices where provided and produce a CycloneDX inventory.
 
 The compliance interface reads static metadata. It has no connection to pricing, workbook access or feature permissions. The product has no activation, commercial entitlements, account checks or licence keys. Product names and logos are addressed separately in the [trademark policy](../TRADEMARK_POLICY.md).
 

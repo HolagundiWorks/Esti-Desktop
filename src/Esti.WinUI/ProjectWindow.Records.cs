@@ -107,7 +107,7 @@ public sealed partial class ProjectWindow
     {
         RequireRole(UserRole.Manager, "change company records");
         if (OfficeRecords.Link(company.Folder) is { } link)
-            throw new InvalidOperationException($"These records come from the office server {link.Server}. Change them in Esti Admin on that PC.");
+            throw new InvalidOperationException($"These records come from the office server {link.Server}. Change them in ARTO Admin on that PC.");
     }
 
     /// <summary>The server to publish rates on, or null when this company keeps its own.</summary>

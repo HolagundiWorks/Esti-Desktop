@@ -93,7 +93,7 @@ public sealed partial class ProjectWindow
         if (entries.Length == 0)
         {
             page.Children.Add(EmptyState("user", IsAdmin ? $"No {section.ToLowerInvariant()} yet. Select New {singular} to add one."
-                : $"No {section.ToLowerInvariant()} yet. Add them in Esti Admin."));
+                : $"No {section.ToLowerInvariant()} yet. Add them in ARTO Admin."));
             return;
         }
         var directory = WorkspaceSection($"{section} directory");

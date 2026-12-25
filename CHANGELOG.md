@@ -1,7 +1,8 @@
-# ESTI changelog
+# ARTO changelog
 
 ## Unreleased
 
+- **New names**: ESTI is now **ARTO**, ESTI-Builder is **COBIT**, Esti Admin is **ARTO Admin**, Esti Takeoff is **ARTO Takeoff** and the Esti CAD Kit is the **ARTO CAD Kit**, with new logos and icons. Files, data folders and office sharing work as before, and an update installs over the earlier version. Entries below use the names of their time.
 - **Network sharing**: connected PCs can take the company profile, clients, contractors and rate lists from the main PC.
 - **Network sharing**: limit a project to chosen users, and see who took out, read or sent back each project.
 - **Esti Admin**: a daily backup while it is open, and **Restore company…** into an empty folder.

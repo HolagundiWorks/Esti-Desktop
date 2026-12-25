@@ -1,4 +1,4 @@
-# ESTI documentation
+# ARTO documentation
 
 ## Start here
 
@@ -8,6 +8,7 @@
 | [Product and workflows](product.md) | Product boundaries, ownership, project lifecycle and end-to-end behavior |
 | [Desktop UX](desktop-ux.md) | WinUI preview, WPF parity baseline, navigation and accessibility |
 | [Names](terminology.md) | One name for each thing in both apps, reports and guides |
+| [Rebrand handover](rebrand-arto-cobit.md) | What was renamed to ARTO and COBIT, what keeps its earlier name, and what is left to connect |
 | [Practitioner workflows](research/practitioner-workflows-2026.md) | Research, proposed workflow redesign and feature backlog (proposal) |
 | [Interior finishing rates](research/interior-finishing-rates.md) | Indicative Bengaluru rates, draft specifications and scope (not app data) |
 | [WinUI accessibility audit](accessibility-audit.md) | WCAG 2.2 AA findings, Appearance settings and verification scope |
@@ -16,7 +17,7 @@
 | [Estimation and reporting](estimation.md) | Item register, measurement input, units, formulas, rates, totals, BOQ, approvals and exports |
 | [CPWD-oriented workflow specification](cpwd-workflow.md) | Planned project and party records, detailed estimates, MB, rate analysis, reconciliation and contractor bills |
 | [Drawing takeoff and relationships](takeoff-relationships.md) | Drawing versions, calibration, geometry evidence, generated quantities and graph behavior |
-| [CAD takeoff companion](cad-kit-takeoff-plan.md) | CAD grids, member and opening marks, room finishes, RCC quantities and ESTI packaging |
+| [CAD takeoff companion](cad-kit-takeoff-plan.md) | CAD grids, member and opening marks, room finishes, RCC quantities and ARTO packaging |
 | [Architecture](architecture.md) | Module boundaries, persistence ownership, commands, dependency choices and diagnostics |
 | [Element-first architecture brief](../ESTI_Developer_Architecture.md) | Proposed workflow and phase exit gates |
 | [Repository structure](REPOSITORY_STRUCTURE.md) | Layout, source ownership, relocations and cleanup evidence |
@@ -29,8 +30,8 @@
 | [Full-system qualification](testing/FINAL_RELEASE_QUALIFICATION.md) | Beta.9 AutoCAD comparisons, release evidence and remaining acceptance checks |
 | [BIM estimating workflow case study](testing/bim-estimating-workflow-case-study.md) | Research basis and synthetic tests for scope, mapping and measurement readiness |
 | [Decision register](decisions/README.md) | Accepted baselines and open choices with their required evidence |
-| [Using the current app](user/manual.md) | Workflows available in the current build, including Esti Admin and network sharing |
-| [ESTI-Builder guide](user/builder.md) | The contractor's edition |
+| [Using the current app](user/manual.md) | Workflows available in the current build, including ARTO Admin and network sharing |
+| [COBIT guide](user/builder.md) | The contractor's edition |
 | [Threat model](enterprise-readiness/THREAT_MODEL.md) | What is protected, entry points, the office network and remaining risks |
 | [Quick start](user/quick-start.md) | Start a project and produce an estimate |
 | [Installation and distribution](user/installation.md) | Install, repair, upgrade, portable mode and rollback |

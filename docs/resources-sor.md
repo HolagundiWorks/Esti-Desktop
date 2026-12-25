@@ -6,7 +6,7 @@ The current application supports custom work definitions, publication history an
 
 ## BIM element discovery
 
-The v2 **Elements and specifications** catalogue groups work by building element. The SOR remains the source for work codes, units, rates, editions and source pages. Initial explicit links use the original source document and work code for 27 individual rows in the bundled Works CSVs. Some rows in `Works2.csv` identify `WORKS3.pdf` as their original document. ESTI displays that attribution as recorded.
+The v2 **Elements and specifications** catalogue groups work by building element. The SOR remains the source for work codes, units, rates, editions and source pages. Initial explicit links use the original source document and work code for 27 individual rows in the bundled Works CSVs. Some rows in `Works2.csv` identify `WORKS3.pdf` as their original document. ARTO displays that attribution as recorded.
 
 Explicitly linked items appear first in the family picker. Text and unit matches remain suggestions, and **Include other compatible work** exposes additional rows for review. A catalogue link does not generate a charge. Review flags distinguish alternative excavation methods, the original area unit on 6.4, RCC bands included in 6.31, and reinforcement versus formwork.
 
@@ -45,7 +45,7 @@ Material purchase and consumption units require explicit conversions, such as a 
 
 ## Custom SOR CSV import
 
-The custom SOR import workflow uses the WPF resource library. The WinUI preview can pin eligible work from RateCard and create quarterly rate revisions from the RateCard CSV template. See [Using ESTI](user/manual.md) for the two workflows.
+The custom SOR import workflow uses the WPF resource library. The WinUI preview can pin eligible work from RateCard and create quarterly rate revisions from the RateCard CSV template. See [Using ARTO](user/manual.md) for the two workflows.
 
 In **Resources → Work definition library**, choose **Import SOR CSV…**. Try the [synthetic catalogue](../samples/synthetic-sor.csv) for a two-item walkthrough.
 
