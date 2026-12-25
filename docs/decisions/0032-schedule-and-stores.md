@@ -22,4 +22,4 @@ The company pages show projects, tenders and documents. Work on site also needs 
 ## Consequences
 
 No workbook schema change. A version of ESTI older than this drops a project's tasks if it saves project details.
-Working-day calendars, other dependency types, baselines, supplier records and stock valuation are later work.
+Working-day calendars followed in [ADR 0049](0049-work-calendar.md). Other dependency types, baselines, supplier records and stock valuation are later work.

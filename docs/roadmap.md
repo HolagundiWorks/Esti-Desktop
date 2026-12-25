@@ -14,7 +14,6 @@ Updated 2026-12-25. This is the single list of what is left; the sections below 
 | N2 Hardening | Built: a time limit before sign-in, project access for each user, a lasting activity log and a cap on files held in memory. Open: the owner accepts the risks that remain. | The [remaining network risks](enterprise-readiness/THREAT_MODEL.md#remaining-network-risks) are closed or accepted. |
 | N3 Shared company records | Built: connected PCs receive the company profile, clients, contractors and rate lists. Open: the check from a second PC, with N1. Specification templates, mapped items and saved mapper groups still stay on each PC. | A change on the main PC appears on a connected PC. |
 | N4 Windows service | Serve, and make the daily backup, while ARTO is closed. | Sharing survives sign-out and restart of the main PC. |
-| N5 Scheduled backup and restore | Built: a daily backup while ARTO is open, and **Restore company…**. Open: the restore on screen through the file dialogs. | A backup restores to a working company from the app. |
 | A2 Signed file checks | On-screen check of signed additional work files between two companies; decide whether to keep received bills. | The signed exchange is checked from both sides. |
 | N6 ARTO on site | Built: site records and running bills both ways on the office network ([ADR 0045](decisions/0045-site-records-from-arto.md)). Open: a check over real office Wi-Fi with Windows Firewall, a fix in ARTO for a snag closed offline that opens again when the office replied meanwhile, and the optional Supabase route for use away from the office. | A record made away from the office reaches ARTO without the office network. |
 | A3 Server version | The same service on a hosted server. | Later. |
@@ -25,7 +24,7 @@ Updated 2026-12-25. This is the single list of what is left; the sections below 
 | --- | --- |
 | Quantity mapper | Using a mapped item with PWD work all the way to pricing and a frozen issue on screen. Opening assemblies as nodes, and on-screen checks of renaming and deleting groups, the slab, column, add, subtract, divide, waste and measured item nodes, canvas zoom and arrow-key moves. |
 | Linked quantities | Saved chain templates, floor and ceiling links, and on-screen checks of editing, removing and undoing links |
-| S4 Site and stores | Working-day calendars, baselines, supplier records, material requirements from estimates and stock valuation. |
+| S4 Site and stores | Built: a work calendar for each project ([ADR 0049](decisions/0049-work-calendar.md)). Open: baselines, supplier records, material requirements from estimates and stock valuation. |
 | CAD Kit | Live AutoCAD check of a real kit export and push; BricsCAD and ZWCAD builds. |
 | Drawing takeoff | A window of ARTO that measures into the open project ([ADR 0043](decisions/0043-takeoff-measures-into-the-project.md), [ADR 0048](decisions/0048-one-arto-app.md)). On-screen checks of the file dialogs, wheel zoom and pan, ortho, a changed drawing and High Contrast. Default slab thickness and footing depth need a project setting first. |
 | Legacy WPF | Remove its PDF drawing import, which the [data and drawing rules](../AGENTS.md#data-and-drawing-rules) do not allow, or retire the WPF app at cutover. |
@@ -267,9 +266,9 @@ COBIT only.
 | S1 Tasks and schedule | Done | Tasks, dependencies, critical path, progress and late work, per project and across the company. |
 | S2 Warehouses and stock | Done | Warehouses, stock items, issues, transfers, adjustments and reorder levels. |
 | S3 Purchase orders | Done | Orders from draft to received, with receipts into a warehouse. |
-| S4 Later | Started | Printed orders are done. Working-day calendars, baselines, supplier records, material requirements from estimates and stock valuation are not started. |
+| S4 Later | Started | Printed orders and project work calendars are done. Baselines, supplier records, material requirements from estimates and stock valuation are not started. |
 
-Decisions: [ADR 0032](decisions/0032-schedule-and-stores.md).
+Decisions: [ADR 0032](decisions/0032-schedule-and-stores.md) and [ADR 0049](decisions/0049-work-calendar.md).
 
 ## Administration
 
@@ -289,6 +288,7 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-25 | N5 backup and restore; S4 work calendar | In a COBIT test copy with synthetic data: **Back up company…** and **Restore company…** ran through the Windows file dialogs, and the restored company opened with its project and schedule. With Sundays off and a two-day holiday, a five-day programme from 2027-01-01 moved its finish from 2027-01-05 to 2027-01-08; the calendar was kept after closing, reopening and restoring. A holiday ending before it starts was refused. Automated tests cover the dates, float, milestones, limits, storage and late-task notices. Removing the holiday moved the finish to 2027-01-06. All 922 desktop tests and the layout check pass. Not checked on screen: the company schedule's late counts. |
 | 2026-12-25 | One ARTO app | ARTO Admin and ARTO Takeoff became the Administration tab and the takeoff window. In a test copy with a synthetic company: an administrator saw Administration, a manager could edit company records but not see it, and a viewer could do neither. The takeoff window opened on the open estimate with its drawing, and a row deleted there was gone from the estimate page on return. It was refused with unsaved edits and closed on lock. Closing ARTO with sharing on asked first, a second window reported that it could not share, sharing resumed on reopening, and COBIT showed the same tab. Rows were seeded, not picked with the mouse. Sharing was tested on one PC, on the loopback address. Not run: removal of the two old apps by the ARTO installer. |
 | 2026-12-25 | ARTO and COBIT names, Noto Sans and light theme | The rename, the phone link and the shared design were merged. 919 desktop and 676 CAD kit tests passed, with the token, documentation and secret checks. On a PC with Windows in dark mode, ARTO, ARTO Admin, COBIT and ARTO Takeoff opened light, with Noto Sans and Carbon Blue. COBIT was checked at its sign-in only. Not checked: High Contrast, display scaling and the CAD kit dialogs inside a CAD program. |
 | 2026-12-25 | N3 Shared company records | On screen with a synthetic company: ESTI connected to a server, took its records, showed a client added on the server within a minute without a refresh, and published a contractor rate that was stored on the server and returned. Esti Admin on the connected copy refused to add a client and named the server. Tests cover logos, rate versions that differ, stale rate lists, roles, damaged records and the copy kept of earlier records. Server and client ran on one PC. |

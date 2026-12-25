@@ -49,7 +49,11 @@ levels, scope, measured elements, room finishes, estimates, **Agreement schedule
 from your rate list and freeze), **RA bills** priced at that contract, and **Transmittals**.
 ## Schedule
 
-In a project, **Project → Schedule** holds the tasks. **New task** takes a name, who is responsible, a duration in calendar days (0 for a milestone), an optional **Not before** date, progress and the tasks it follows. ARTO works out start and finish dates from the project start date, the float of each task and the critical path, and draws a timeline, with filled bars for critical tasks and outlined bars for tasks that have float. The first task sets the start date to that day; **Set start date** changes it. **Company → Schedule** lists unfinished tasks across all projects, with those that are late.
+In a project, **Project → Schedule** holds the tasks. **New task** takes a name, who is responsible, a duration in working days (0 for a milestone), an optional **Not before** date, progress and the tasks it follows. ARTO works out start and finish dates from the project start date, the float of each task and the critical path, and draws a timeline, with filled bars for critical tasks and outlined bars for tasks that have float. The first task sets the start date to that day; **Set start date** changes it.
+
+**Work calendar** on the same page sets the days you work and the holidays. Clear the weekly day off, add each holiday with its first day, an optional last day and a name, then choose **Save**. Tasks then skip those days, and duration and float count working days. Until you set a calendar, every day is a working day.
+
+**Company → Schedule** lists unfinished tasks across all projects, with those that are late.
 
 ## Purchase orders, warehouses and stock
 

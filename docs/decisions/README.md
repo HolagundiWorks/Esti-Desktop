@@ -9,6 +9,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0023 Rupee-only pricing](0023-rupee-only-pricing.md) fixes the currency at INR and shows the rupee symbol.
 - [ADR 0027 linked CAD drawing and push](0027-linked-cad-drawing-push.md) links a drawing to a project and applies pushed takeoff after review.
 - [ADR 0047 One light Carbon design](0047-one-light-carbon-design.md) sets one light theme, Noto Sans, ultra compact sizes and shared tokens for all apps.
+- [ADR 0049 Work calendar](0049-work-calendar.md) counts schedule durations in working days.
 - [ADR 0048 One ARTO app](0048-one-arto-app.md) brings administration and drawing takeoff into ARTO.
 - [ADR 0043 Takeoff measures into the project](0043-takeoff-measures-into-the-project.md) over a referenced drawing.
 - [ADR 0042 Esti Takeoff](0042-esti-takeoff-app.md) moved DXF viewing and measuring into a separate app. Replaced by ADR 0048.

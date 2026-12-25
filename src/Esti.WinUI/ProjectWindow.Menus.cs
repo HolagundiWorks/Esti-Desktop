@@ -239,7 +239,7 @@ public sealed partial class ProjectWindow
             "additional-work-edit" => "additional-work",
             "transmittal-edit" => "transmittals",
             "bid" => "tenders",
-            "task-edit" => "schedule",
+            "task-edit" or "work-calendar" => "schedule",
             "stores-order" => "stores-orders",
             "stores-move" => "stores-stock",
             "rates" => $"rates:{rateCategory}",

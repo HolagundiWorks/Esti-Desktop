@@ -30,6 +30,7 @@ internal static class CarbonActionIcons
         "Calculate all" => "list--checked",
         "Mapped items" => "category",
         "Linked quantities" => "link",
+        "Work calendar" => "settings",
         "Pricing and issue" => "money",
         "Split by trade" => "tools",
         "Estimate register" => "list",

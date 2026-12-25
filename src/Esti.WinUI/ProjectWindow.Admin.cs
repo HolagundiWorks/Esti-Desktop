@@ -141,7 +141,7 @@ public sealed partial class ProjectWindow
         if (picked is null) return;
         if (Path.GetFullPath(picked.Path).StartsWith(company.Folder, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Choose a folder outside the company folder, ideally on another drive.");
-        var file = Path.Combine(picked.Path, $"ARTO company {DateTime.Now:yyyy-MM-dd HHmm}.zip");
+        var file = Path.Combine(picked.Path, $"{ProductName} company {DateTime.Now:yyyy-MM-dd HHmm}.zip");
         var (folder, count) = (company, 0);
         await Task.Run(() => count = CompanyBackup.Create(folder, file));
         ReportStatus($"Backed up the company and {count} project{(count == 1 ? "" : "s")} to {file}.");
