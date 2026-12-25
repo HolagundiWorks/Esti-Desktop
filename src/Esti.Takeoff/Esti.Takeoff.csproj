@@ -19,11 +19,11 @@
     <ProjectReference Include="../Esti.Infrastructure/Esti.Infrastructure.csproj" />
     <Content Include="../../assets/brand/icons/esti-blue.ico" Link="Assets/esti.ico"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../../src/Esti.UI.Carbon/Fonts/IBMPlexSans-SemiBold.ttf" Link="Assets/IBMPlexSans-SemiBold.ttf"
+    <Content Include="../../src/Esti.UI.Carbon/Fonts/NotoSans-SemiBold.ttf" Link="Assets/NotoSans-SemiBold.ttf"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../../src/Esti.UI.Carbon/Fonts/IBMPlexSans-Regular.ttf" Link="Assets/IBMPlexSans-Regular.ttf"
+    <Content Include="../../src/Esti.UI.Carbon/Fonts/NotoSans-Regular.ttf" Link="Assets/NotoSans-Regular.ttf"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../../src/Esti.UI.Carbon/Fonts/IBMPlexSansCondensed-Regular.ttf" Link="Assets/IBMPlexSansCondensed-Regular.ttf"
+    <Content Include="../../src/Esti.UI.Carbon/Fonts/NotoSans-Condensed.ttf" Link="Assets/NotoSans-Condensed.ttf"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Unpackaged Windows App SDK publish can omit the application's compiled XAML and PRI. -->

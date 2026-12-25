@@ -17,7 +17,7 @@ namespace Esti.WinUI;
 internal static class WorkspaceCharts
 {
     private static readonly Lazy<SKTypeface> ChartTypeface = new(() =>
-        SKTypeface.FromFile(Path.Combine(AppContext.BaseDirectory, "Assets", "IBMPlexSans-Regular.ttf")) ?? SKTypeface.Default);
+        SKTypeface.FromFile(Path.Combine(AppContext.BaseDirectory, "Assets", "NotoSans-Regular.ttf")) ?? SKTypeface.Default);
 
     public static Expander Columns(string title, IReadOnlyList<(string Label, decimal Amount)> points)
     {

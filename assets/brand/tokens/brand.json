@@ -3,12 +3,5 @@
     "blue": "#0530AD",
     "black": "#000000",
     "white": "#FFFFFF"
-  },
-  "ui": {
-    "primaryLight": "#0F62FE",
-    "primaryDark": "#78A9FF",
-    "font": "IBM Plex Sans",
-    "numericFont": "IBM Plex Mono",
-    "spacingBase": 4
   }
 }

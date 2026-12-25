@@ -172,9 +172,9 @@ public static class ReportWriter
     private static void Pdf(Stream stream, ReportDocument report)
     {
         using var document = SKDocument.CreatePdf(stream, new SKDocumentPdfMetadata { Title = report.Title, Subject = report.Status, Creator = "ESTI", Producer = "ESTI", Creation = DateTime.UtcNow }) ?? throw new IOException("Could not create the PDF.");
-        // ESTI's brand face, IBM Plex Sans (OFL), ships beside the app; it embeds at about a fifth of Segoe UI's size.
-        using var regular = Face("IBMPlexSans-Regular.ttf") ?? SKTypeface.FromFamilyName("Segoe UI") ?? SKTypeface.Default;
-        using var boldFace = Face("IBMPlexSans-SemiBold.ttf") ?? SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Bold) ?? regular;
+        // The apps' typeface, Noto Sans (OFL), ships beside the app; it embeds at about a fifth of Segoe UI's size.
+        using var regular = Face("NotoSans-Regular.ttf") ?? SKTypeface.FromFamilyName("Segoe UI") ?? SKTypeface.Default;
+        using var boldFace = Face("NotoSans-SemiBold.ttf") ?? SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Bold) ?? regular;
         using var body = new SKFont(regular, 8.5f);
         using var strong = new SKFont(boldFace, 8.5f);
         using var heading = new SKFont(boldFace, 11);
@@ -196,11 +196,11 @@ public static class ReportWriter
             if (canvas is not null) document.EndPage();
             canvas = document.BeginPage(PageWidth, PageHeight);
             pageNumber++;
-            canvas.DrawText(Fit(report.Title, titleFont, width * 0.65f), Margin, Margin + 10, SKTextAlign.Left, titleFont, ink);
-            canvas.DrawText(report.Status, PageWidth - Margin, Margin + 10, SKTextAlign.Right, body, muted);
+            canvas.Write(Fit(report.Title, titleFont, width * 0.65f), Margin, Margin + 10, SKTextAlign.Left, titleFont, ink);
+            canvas.Write(report.Status, PageWidth - Margin, Margin + 10, SKTextAlign.Right, body, muted);
             canvas.DrawLine(Margin, Margin + 18, PageWidth - Margin, Margin + 18, rule);
-            canvas.DrawText(Fit(report.Title, small, width * 0.7f), Margin, PageHeight - Margin + 4, SKTextAlign.Left, small, muted);
-            canvas.DrawText($"Page {pageNumber}", PageWidth - Margin, PageHeight - Margin + 4, SKTextAlign.Right, small, muted);
+            canvas.Write(Fit(report.Title, small, width * 0.7f), Margin, PageHeight - Margin + 4, SKTextAlign.Left, small, muted);
+            canvas.Write($"Page {pageNumber}", PageWidth - Margin, PageHeight - Margin + 4, SKTextAlign.Right, small, muted);
             y = Margin + 34;
         }
 
@@ -226,9 +226,9 @@ public static class ReportWriter
             var lines = Wrap(value, body, coverWidth);
             var height = Math.Max(1, lines.Count) * Line + 2;
             if (!Fits(height)) NewPage();
-            canvas!.DrawText(label, Margin, y + 9, SKTextAlign.Left, strong, ink);
+            canvas!.Write(label, Margin, y + 9, SKTextAlign.Left, strong, ink);
             for (var index = 0; index < lines.Count; index++)
-                canvas.DrawText(lines[index], Margin + 190, y + 9 + index * Line, SKTextAlign.Left, body, ink);
+                canvas!.Write(lines[index], Margin + 190, y + 9 + index * Line, SKTextAlign.Left, body, ink);
             y += height;
         }
         if (report.Cover.Count > 0) y += 10;
@@ -254,7 +254,7 @@ public static class ReportWriter
                     canvas!.DrawRect(x, y, widths[index], height, rule);
                     var right = table.Columns[index].Align == ReportAlign.Right;
                     for (var lineIndex = 0; lineIndex < cells[index].Length; lineIndex++)
-                        canvas.DrawText(cells[index][lineIndex], right ? x + widths[index] - CellPad : x + CellPad,
+                        canvas.Write(cells[index][lineIndex], right ? x + widths[index] - CellPad : x + CellPad,
                             y + CellPad + 9 + lineIndex * Line, right ? SKTextAlign.Right : SKTextAlign.Left, font, ink);
                     x += widths[index];
                 }
@@ -263,7 +263,7 @@ public static class ReportWriter
 
             void Header()
             {
-                canvas!.DrawText(table.Title, Margin, y + 11, SKTextAlign.Left, heading, ink);
+                canvas!.Write(table.Title, Margin, y + 11, SKTextAlign.Left, heading, ink);
                 y += 18;
                 DrawRow(headerCells, headerHeight, strong, shade);
             }
@@ -280,7 +280,7 @@ public static class ReportWriter
                     canvas!.DrawRect(Margin, y, width, height, light);
                     canvas.DrawRect(Margin, y, width, height, rule);
                     for (var index = 0; index < lines.Count; index++)
-                        canvas.DrawText(lines[index], Margin + CellPad, y + CellPad + 9 + index * Line, SKTextAlign.Left, strong, ink);
+                        canvas.Write(lines[index], Margin + CellPad, y + CellPad + 9 + index * Line, SKTextAlign.Left, strong, ink);
                     y += height;
                     continue;
                 }
@@ -305,8 +305,8 @@ public static class ReportWriter
 
     private static string Fit(string text, SKFont font, float width)
     {
-        if (font.MeasureText(text) <= width) return text;
-        while (text.Length > 1 && font.MeasureText(text + "…") > width) text = text[..^1];
+        if (font.WidthOf(text) <= width) return text;
+        while (text.Length > 1 && font.WidthOf(text + "…") > width) text = text[..^1];
         return text + "…";
     }
 
@@ -320,13 +320,13 @@ public static class ReportWriter
             foreach (var word in paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
                 var candidate = line.Length == 0 ? word : $"{line} {word}";
-                if (font.MeasureText(candidate) <= width) { line = candidate; continue; }
+                if (font.WidthOf(candidate) <= width) { line = candidate; continue; }
                 if (line.Length > 0) lines.Add(line);
                 line = word;
-                while (font.MeasureText(line) > width && line.Length > 1)
+                while (font.WidthOf(line) > width && line.Length > 1)
                 {
                     var cut = line.Length - 1;
-                    while (cut > 1 && font.MeasureText(line[..cut]) > width) cut--;
+                    while (cut > 1 && font.WidthOf(line[..cut]) > width) cut--;
                     lines.Add(line[..cut]);
                     line = line[cut..];
                 }

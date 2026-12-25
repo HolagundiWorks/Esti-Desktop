@@ -107,17 +107,11 @@ try {
         Invoke-Control "Settings"
     }
     Find-Control "Appearance" | Out-Null
-    $system = (Find-Control "System").GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
-    if (!$system.Current.IsSelected) { throw "System is not the default appearance." }
-    foreach ($theme in "Gray 90", "Gray 100", "White", "Gray 10", "System") {
-        (Find-Control $theme).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
-        Find-Control "App theme set to $theme." | Out-Null
-    }
     foreach ($density in "Comfortable", "Standard", "Compact") {
         (Find-Control $density).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
         Find-Control "Command density set to $density." | Out-Null
     }
-    "WinUI startup, help, Office, RateCard, five appearance choices and three command densities passed."
+    "WinUI startup, help, Office, RateCard, and three command densities passed."
 } finally {
     if ($app -and !$app.HasExited -and (!$app.CloseMainWindow() -or !$app.WaitForExit(2000))) {
         Stop-Process -Id $app.Id

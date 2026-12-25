@@ -16,7 +16,7 @@ internal sealed class BengaluruZoningWindow : Window
     private const string Byelaws = "https://site.bbmp.gov.in/documents/BBMP%20Building%20Bye-Laws%202003.pdf";
 
     public BengaluruZoningWindow() => ToolWindows.Prepare(this, CreateContent(AppWindow.Id), "BBMP Zoning Calculator",
-        1120, 760, ElementTheme.Default, showPin: true, stripTitle: "BBMP Zoning");
+        1120, 760, showPin: true, stripTitle: "BBMP Zoning");
 
     internal static FrameworkElement CreateContent(Microsoft.UI.WindowId owner,
         ProjectZoningDraft? draft = null, Action<Func<ProjectZoningDraft>, Func<bool>, Action>? bind = null,

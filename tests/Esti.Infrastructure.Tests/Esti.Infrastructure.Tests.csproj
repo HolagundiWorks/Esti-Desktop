@@ -7,6 +7,8 @@
   <ItemGroup>
     <Content Include="../../Esti_SOR_CSV/*.csv" Link="Esti_SOR_CSV/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../src/Esti.UI.Carbon/Fonts/NotoSans-*.ttf" Link="Assets/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/Esti.Infrastructure/Esti.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="coverlet.collector" PrivateAssets="all" />

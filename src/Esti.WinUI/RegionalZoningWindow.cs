@@ -12,7 +12,7 @@ internal sealed class RegionalZoningWindow : Window
 {
     public RegionalZoningWindow(RegionalPlanningArea city) =>
         ToolWindows.Prepare(this, CreateContent(AppWindow.Id, city), CityTitle(city), 1120, 760,
-            ElementTheme.Default, showPin: true, stripTitle: CityTitle(city));
+            showPin: true, stripTitle: CityTitle(city));
 
     internal static FrameworkElement CreateContent(Microsoft.UI.WindowId owner, RegionalPlanningArea city,
         ProjectZoningDraft? draft = null, Action<Func<ProjectZoningDraft>, Func<bool>, Action>? bind = null,

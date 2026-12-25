@@ -1,4 +1,4 @@
-# ESTI development instructions
+# ARTO development instructions
 
 ## Start here
 
@@ -10,7 +10,7 @@
 
 - Use the [repository structure](docs/REPOSITORY_STRUCTURE.md) for file placement and the [component catalogue](docs/architecture/component-catalogue.md) for reuse. Keep build outputs under ignored output directories and local application data outside the source tree.
 
-- Keep ESTI native to Windows, offline-first, and usable without accounts or a cloud dependency. Keep project data under user control.
+- Keep ARTO native to Windows, offline-first, and usable without accounts or a cloud dependency. Keep project data under user control.
 - Use native WinUI 3 for the migration target. Apply the [WinUI migration gates](docs/roadmap.md#winui-3-migration) before changing the production desktop entry point.
 - Keep the domain and calculation code independent of WPF, SQLite and external parsers. Use application contracts, infrastructure adapters and the existing composition root. Reuse working components and add modules when a roadmap slice needs them.
 - Preserve existing workbook data and functions. Version schema changes, create a recoverable backup before migration, and test upgrades from all supported schemas. Use parameterized writes, foreign keys, transactions and stale-edit protection.
@@ -23,21 +23,37 @@
 
 ## Data and drawing rules
 
-These apply to new work in every ESTI application, including Esti Admin.
+These apply to new work in every application, including COBIT and ARTO Admin.
 
-- Store only data entered or generated in an ESTI application. Do not attach or store outside documents, PDFs or site photos. The company logo is the one image kept.
-- Bring outside data in from CSV only, validated and written into the database. Do not keep the CSV as a record. Files that ESTI applications produce for each other are app data.
+- Store only data entered or generated in an ARTO application. Do not attach or store outside documents, PDFs or site photos. The company logo is the one image kept.
+- Bring outside data in from CSV only, validated and written into the database. Do not keep the CSV as a record. Files that ARTO applications produce for each other are app data.
 - The only drawing file an app loads is DXF. The user loads it and takes quantities from it.
-- Apps do not open, link or store DWG files. DWG work stays in AutoCAD or other CAD software and reaches ESTI through the CAD Kit.
+- Apps do not open, link or store DWG files. DWG work stays in AutoCAD or other CAD software and reaches ARTO through the CAD Kit.
 - Do not take off quantities from PDF drawings.
 - PDF and Excel are export formats for reports, never inputs.
 - Data already stored under earlier rules stays readable.
+
 ## UI and UX
 
-- Use the installed **UI/UX Pro Max** skill for all UI/UX design, implementation, audits and refinements. Apply it within the existing architecture. Follow approved ESTI specifications and the [desktop design system](docs/desktop-ux.md#carbon-and-winui-foundation) before generic skill recommendations.
-- Use IBM Carbon for visual foundations and native WinUI 3 for control templates, shell and Windows interaction. Use Gray 10 light, Gray 100 dark, Carbon Blue as the primary accent, and Carbon semantic color roles. Respect system theme and High Contrast.
-- Use Carbon Productive IBM Plex Sans typography for interface text, numbers and technical values. Use Carbon spacing, adaptive 4/8/16-column layouts and Carbon Productive motion for custom animations. Group related fields horizontally when space allows. Use shared form, list-detail, data workspace and editor-inspector patterns with restrained surfaces.
-- Consume shared semantic tokens and layout primitives. Use ThemeResource for theme-dependent values and maintain Light, Dark and High Contrast resources. Introduce reusable patterns centrally before adoption across applications. Preserve native templates, Fluent icons, Windows shortcuts and focus conventions. Use WinUI-compatible visualizations.
+These rules are fixed by the owner and apply to every app: ARTO, COBIT, ARTO Admin, ARTO Takeoff, BYLO Calc, the ARTO CAD Kit, the ARTO and COBIT phone apps and the PC pages they serve. The [UI and UX guidelines](docs/design/ui-ux-guidelines.md) give the detail. Read them before any UI work.
+
+- **Light theme only.** Do not add a dark theme, a theme setting or a check of the system theme. Keep Windows contrast themes working.
+- **Same UX in every app.** Steps, order, names, icons and results of a task match the other apps. Only the UI and its components differ by platform. Before you build a screen, look at how the other apps do the same task.
+- **Phone:** keep the current mobile UI, and keep ARTO and COBIT alike.
+- **Desktop:** Microsoft Fluent 2 through native WinUI 3 controls, with Carbon color schemes only. Do not show Fluent, Material or Windows accent colors, and do not replace native control templates.
+- **Carbon styling** is visible in every app: White theme, Carbon Blue 60 for actions, Carbon icons, rules instead of boxes.
+- **Noto Sans** is the only typeface, in apps and PDFs.
+- **Ultra compact sizing** in every app: 28 for buttons, 13 for text, 16 for icons, 12 for gutters. On Windows inputs and rows are 28 too. On the phone inputs are 32 and rows 36.
+- **Speed comes first.** Prefer a native control to a custom one, and no decoration that costs time to load or draw.
+- **Shared design tokens.** Take every color, size, space and font from [tokens.json](assets/design-tokens/tokens.json). Never write a hex color, font name or new size in app code. To change a value, edit that file, run `scripts/Export-DesignTokens.ps1` and `scripts/Test-DesignTokens.ps1`, and update every platform copy in the same change. Phone changes go through the [phone and web handover](docs/design/phone-and-web-handover.md).
+- Record an exception in the guidelines before you build it.
+
+For the Windows apps:
+
+- Use the installed **UI/UX Pro Max** skill for all UI/UX design, implementation, audits and refinements. Apply it within the existing architecture. Follow the rules above, approved ARTO specifications and the [desktop design system](docs/desktop-ux.md#carbon-and-winui-foundation) before generic skill recommendations.
+- Use IBM Carbon for color and icons, and native WinUI 3 for control templates, shell and Windows interaction. Respect High Contrast.
+- Use Noto Sans for interface text, numbers and technical values. Use the shared spacing, adaptive 4/8/16-column layouts and Carbon Productive motion for custom animations. Group related fields horizontally when space allows. Use shared form, list-detail, data workspace and editor-inspector patterns with restrained surfaces.
+- Consume shared semantic tokens and layout primitives. Use ThemeResource for colors and maintain the Light and High Contrast resources. Introduce reusable patterns centrally before adoption across applications. Preserve native templates, Fluent icons, Windows shortcuts and focus conventions. Use WinUI-compatible visualizations.
 - Verify each screen for theme consistency, responsive layout, keyboard navigation, accessibility, display scaling, semantic colors and visual hierarchy. Document and justify exceptions in the desktop design guide.
 - Preserve keyboard-first interaction, accessibility, high-DPI behavior and responsiveness. Keep essential commands discoverable and verify changes by launching the actual app and exercising the affected workflow.
 - Avoid web-style dashboards, oversized controls, unnecessary cards, excessive whitespace, and incompatible UI frameworks.

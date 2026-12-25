@@ -71,13 +71,13 @@ internal sealed class MainWindow : Window
         SystemBackdrop = null;
         Build();
         Content = shell;
-        // The shell follows Windows; the drawing keeps a dark model space, as CAD does, so layer colours read the same.
-        shell.ActualThemeChanged += (_, _) => ApplyTheme();
+        // The shell is light; the drawing keeps a dark model space, as CAD does, so layer colours read the same.
+        contrast = Microsoft.UI.System.ThemeSettings.CreateForWindowId(AppWindow.Id);
+        contrast.Changed += (_, _) => DispatcherQueue.TryEnqueue(ApplyTheme);
         shell.Loaded += (_, _) => ApplyTheme();
         ApplyTheme();
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "esti.ico");
         if (File.Exists(icon)) AppWindow.SetIcon(icon);
-        AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
         AppWindow.Resize(new(1400, 900));
         canvas.CursorMoved += point => coordinates.Text = FormattableString.Invariant($"X {point.X:0.###}   Y {point.Y:0.###}");
         canvas.PointPicked += Pick;
@@ -108,25 +108,26 @@ internal sealed class MainWindow : Window
 
     public void Report(string message) => Say(message);
 
-    // Shared by the shell and recoloured together when the Windows theme changes: Gray 10 and Gray 100, or the contrast theme.
+    // Shared by the shell and recoloured together: the light tokens, or the Windows contrast theme.
     private readonly SolidColorBrush layerBrush = new(), lineBrush = new(), mutedBrush = new(), bandBrush = new();
     private readonly Windows.UI.ViewManagement.UISettings system = new();
-    private readonly Windows.UI.ViewManagement.AccessibilitySettings accessibility = new();
+    private readonly Microsoft.UI.System.ThemeSettings contrast;
 
     private void ApplyTheme()
     {
-        static Windows.UI.Color Gray(byte shade) => Windows.UI.Color.FromArgb(255, shade, shade, shade);
-        if (accessibility.HighContrast)
+        static Windows.UI.Color Token(string name) => (Windows.UI.Color)Microsoft.UI.Xaml.Application.Current.Resources["Carbon" + name];
+        AppWindow.TitleBar.PreferredTheme = contrast.HighContrast
+            ? Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode : Microsoft.UI.Windowing.TitleBarTheme.Light;
+        if (contrast.HighContrast)
         {
             layerBrush.Color = bandBrush.Color = system.GetColorValue(Windows.UI.ViewManagement.UIColorType.Background);
             lineBrush.Color = mutedBrush.Color = system.GetColorValue(Windows.UI.ViewManagement.UIColorType.Foreground);
             return;
         }
-        var dark = shell.ActualTheme == ElementTheme.Dark;
-        layerBrush.Color = Gray(dark ? (byte)0x26 : (byte)0xF4);
-        lineBrush.Color = Gray(dark ? (byte)0x39 : (byte)0xC6);
-        mutedBrush.Color = Gray(dark ? (byte)0xC6 : (byte)0x52);
-        bandBrush.Color = Gray(dark ? (byte)0x16 : (byte)0xE0);
+        layerBrush.Color = Token("Gray10");
+        lineBrush.Color = Token("Gray30");
+        mutedBrush.Color = Token("Gray70");
+        bandBrush.Color = Token("Gray20");
     }
 
     /// <summary>A layer's name beside its colour, so the name keeps the theme's contrast.</summary>
