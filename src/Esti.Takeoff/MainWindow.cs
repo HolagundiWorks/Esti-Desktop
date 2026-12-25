@@ -39,8 +39,8 @@ internal sealed class MainWindow : Window
     private readonly ComboBox items = new() { PlaceholderText = "Estimate item", Width = 360, DisplayMemberPath = nameof(ItemChoice.Label) };
     // Set in ESTI's project details; metres unless changed there.
     private string unit = "m";
-    private readonly ToggleButton snap = new() { Content = "SNAP", IsChecked = true, MinWidth = 0 };
-    private readonly ToggleButton ortho = new() { Content = "ORTHO", MinWidth = 0 };
+    private readonly ToggleButton snap = new() { Content = "Snap", IsChecked = true, MinWidth = 0 };
+    private readonly ToggleButton ortho = new() { Content = "Ortho", MinWidth = 0 };
     private readonly List<TextBox> sizes = [];
     private readonly List<string> log = [];
     // Sizes last typed for each item, so the next wall keeps its thickness and height.
@@ -135,7 +135,7 @@ internal sealed class MainWindow : Window
     {
         var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         line.Children.Add(new Border { Width = 12, Height = 12, Background = new SolidColorBrush(color),
-            BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x8D, 0x8D, 0x8D)), BorderThickness = new Thickness(1),
+            BorderBrush = new SolidColorBrush((Windows.UI.Color)Microsoft.UI.Xaml.Application.Current.Resources["CarbonGray50"]), BorderThickness = new Thickness(1),
             VerticalAlignment = VerticalAlignment.Center });
         line.Children.Add(new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis });
         return line;

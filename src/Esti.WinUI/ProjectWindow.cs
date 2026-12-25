@@ -52,7 +52,9 @@ public sealed partial class ProjectWindow : Window
             AutomationProperties.SetName(BrandImage, ProductName);
         }
         Activated += CheckCadPush;
-        Title = IsBuilder || IsAdmin ? ProductName : "ARTO · WinUI 3 preview";
+        Title = ProductName;
+        CompanyIcon.Content = CarbonActionIcons.NavigationIcon("enterprise");
+        ReferenceIcon.Content = CarbonActionIcons.NavigationIcon("book");
         if (IsAdmin) ReferenceTool.Visibility = Visibility.Collapsed;
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,

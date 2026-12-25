@@ -30,7 +30,7 @@ internal sealed class DrawingCanvas : UserControl
     ];
 
     private readonly Image image = new() { Stretch = Stretch.Fill };
-    private readonly Grid root = new() { Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x16, 0x16, 0x16)) };
+    private readonly Grid root = new() { Background = new SolidColorBrush((Windows.UI.Color)Microsoft.UI.Xaml.Application.Current.Resources["CarbonGray100"]) };
     private readonly Dictionary<string, SKColor> colors = new(StringComparer.OrdinalIgnoreCase);
     private WriteableBitmap? bitmap;
     private Point? panFrom;

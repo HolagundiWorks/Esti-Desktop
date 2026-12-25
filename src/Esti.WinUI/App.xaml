@@ -96,11 +96,6 @@
                 <Setter Property="FontSize" Value="{StaticResource EstiLabelSize}" />
                 <Setter Property="Foreground" Value="{ThemeResource EstiTextSecondary}" />
             </Style>
-            <Style x:Key="ShellIcon" TargetType="FontIcon">
-                <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
-                <Setter Property="FontSize" Value="16" />
-                <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
-            </Style>
             <Style x:Key="WorkspaceHeading" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
                 <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
                 <Setter Property="FontSize" Value="{StaticResource EstiTitleSize}" />
@@ -120,14 +115,14 @@
                 <Setter Property="BorderThickness" Value="0,0,0,1" />
             </Style>
             <Style x:Key="RateTableHeader" TargetType="Grid">
-                <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
+                <Setter Property="Background" Value="{ThemeResource EstiField}" />
             </Style>
             <Style x:Key="RateTableCell" TargetType="Border">
                 <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />
                 <Setter Property="BorderThickness" Value="0,0,1,1" />
             </Style>
             <Style x:Key="TableHeaderCell" TargetType="Border" BasedOn="{StaticResource RateTableCell}">
-                <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
+                <Setter Property="Background" Value="{ThemeResource EstiField}" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

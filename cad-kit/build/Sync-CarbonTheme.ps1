@@ -1,25 +1,18 @@
 #Requires -Version 7.2
-param([Parameter(Mandatory)][string]$Tokens)
+param([string]$Tokens = (Join-Path $PSScriptRoot '../../assets/design-tokens/tokens.json'))
 $ErrorActionPreference = 'Stop'
 $source = Get-Content -LiteralPath $Tokens -Raw | ConvertFrom-Json -AsHashtable
-$neutrals = $source.'$extensions'.'com.holagundi.aorms.winuiNeutrals'
-$colors = $source.'$extensions'.'com.holagundi.aorms.winuiAccentPalettes'.Sand
-function ColorCode([string]$hex) {
-    if ($hex -notmatch '^#[A-Fa-f0-9]{6}$') { throw "Invalid Carbon color '$hex'." }
+function ColorCode([string]$role) {
+    $hex = $source.palette[$source.color[$role]]
+    if ($hex -notmatch '^#[A-Fa-f0-9]{6}$') { throw "Invalid Carbon color for '$role'." }
     "Color.FromArgb(0x$($hex.Substring(1, 2)), 0x$($hex.Substring(3, 2)), 0x$($hex.Substring(5, 2)))"
 }
-$variants = foreach ($mode in 'light', 'dark') {
-    $variant = (Get-Culture).TextInfo.ToTitleCase($mode)
-    $neutral = $neutrals[$mode]
-    $accent = $colors[$mode]
-    $parts = @($neutral.SuiteBackground, $neutral.SuiteSurface, $neutral.SuiteInk, $neutral.SuiteEdge, $accent.accent, $accent.on) |
-        ForEach-Object { ColorCode $_ }
-    "        public static readonly CarbonPalette $variant = new CarbonPalette(`n            $($parts -join ",`n            "));"
-}
+$parts = 'layer', 'background', 'text', 'border', 'action', 'text-on-color' | ForEach-Object { ColorCode $_ }
+$variants = @("        public static readonly CarbonPalette Light = new CarbonPalette(`n            $($parts -join ",`n            "));")
 $code = @"
  // SPDX-License-Identifier: MIT
  // SPDX-FileCopyrightText: 2026 Holgundi Consulting Works
- // Generated from AORMS-UI eb82b5e48f6f59b8cac20d728ad3708b3d7d140f by build/Sync-CarbonTheme.ps1.
+ // Generated from assets/design-tokens/tokens.json by build/Sync-CarbonTheme.ps1.
 
 using System.Drawing;
 
