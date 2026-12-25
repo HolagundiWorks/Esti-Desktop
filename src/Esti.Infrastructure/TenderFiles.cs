@@ -43,7 +43,7 @@ public static class TenderFiles
     {
         (var content, signer) = SignedFile.Read(path);
         var file = Read<TenderFile>(content);
-        if (file.Format != "esti-tender-1") throw new InvalidDataException("This is not an ESTI tender file.");
+        if (file.Format != "esti-tender-1") throw new InvalidDataException("This is not an ARTO tender file.");
         var tender = Checked(file.Tender);
         // Anyone could have put a key into an unsigned tender, so bids are never encrypted for one.
         return tender with { BidKey = signer is null ? "" : tender.BidKey ?? "" };
@@ -70,7 +70,7 @@ public static class TenderFiles
             content = BidSealing.Unseal(content, companyFolder, signer!);
         }
         var file = Read<BidFile>(content);
-        if (file.Format != "esti-bid-1" || file.Bid?.Lines is null) throw new InvalidDataException("This is not an ESTI bid file.");
+        if (file.Format != "esti-bid-1" || file.Bid?.Lines is null) throw new InvalidDataException("This is not an ARTO bid file.");
         // Only a tender file says who bids are encrypted for, never the copy inside a bid.
         return (Checked(file.Tender) with { BidKey = "" }, file.Bid);
     }
@@ -87,7 +87,7 @@ public static class TenderFiles
         {
             return JsonSerializer.Deserialize<T>(content) ?? throw new InvalidDataException("The file is empty.");
         }
-        catch (JsonException error) { throw new InvalidDataException("The file is not a readable ESTI tender or bid.", error); }
+        catch (JsonException error) { throw new InvalidDataException("The file is not a readable ARTO tender or bid.", error); }
     }
 
     private static void Write<T>(string path, T value, CompanyKey? signer) =>

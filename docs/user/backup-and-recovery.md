@@ -2,9 +2,9 @@
 
 ## Company backup
 
-In Esti Admin, choose **Back up company…** and a folder outside the company folder, preferably on another drive. The zip holds `company` (records, databases, logos and rate lists) and `projects`. It does not hold this PC's preferences, the signing and bid keys or the network sharing certificate.
+In ARTO Admin, choose **Back up company…** and a folder outside the company folder, preferably on another drive. The zip holds `company` (records, databases, logos and rate lists) and `projects`. It does not hold this PC's preferences, the signing and bid keys or the network sharing certificate.
 
-**Daily backup** on the **Database** page: choose a folder and Esti Admin saves one backup a day while it is open, starting at once. If it was closed for a day, the next backup is made when it opens. The last 14 daily backups are kept; older ones made by the schedule are deleted, and no other file in the folder is touched.
+**Daily backup** on the **Database** page: choose a folder and ARTO Admin saves one backup a day while it is open, starting at once. If it was closed for a day, the next backup is made when it opens. The last 14 daily backups are kept; older ones made by the schedule are deleted, and no other file in the folder is touched.
 
 **Restore company…** unpacks a backup into an empty folder you choose and opens it as the company. Nothing already on the PC is replaced. The restored projects are in its `Projects` folder; a bid register from before the restore may still point to the old project files.
 

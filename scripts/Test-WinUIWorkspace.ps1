@@ -39,12 +39,12 @@ try {
     }
     $app = Start-Process -FilePath (Join-Path $run 'Esti.WinUI.exe') -WorkingDirectory $run -PassThru
     for ($attempt = 0; $attempt -lt 80; $attempt++) {
-        if ($app.WaitForExit(150)) { throw "ESTI exited with code $($app.ExitCode)." }
+        if ($app.WaitForExit(150)) { throw "ARTO exited with code $($app.ExitCode)." }
         $app.Refresh()
         $handle = $app.MainWindowHandle
-        if ($handle -ne [IntPtr]::Zero -and $app.MainWindowTitle -eq 'ESTI') { break }
+        if ($handle -ne [IntPtr]::Zero -and $app.MainWindowTitle -eq 'ARTO') { break }
     }
-    if ($handle -eq [IntPtr]::Zero) { throw 'ESTI did not create its main window.' }
+    if ($handle -eq [IntPtr]::Zero) { throw 'ARTO did not create its main window.' }
     $window = $ae::FromHandle($handle)
     $dpi = [EstiWorkspaceProbe]::GetDpiForWindow($handle) / 96.0
     # Choose File, then Settings, through UI Automation. Typed shortcuts would go to whichever window has the foreground.
@@ -84,7 +84,7 @@ try {
 finally {
     if ($app -and !$app.HasExited) {
         Stop-Process -Id $app.Id
-        if (!$app.WaitForExit(10000)) { throw 'The isolated ESTI process did not stop.' }
+        if (!$app.WaitForExit(10000)) { throw 'The isolated ARTO process did not stop.' }
     }
     # The target was created by this script directly under the system temporary folder.
     if ([IO.Path]::GetDirectoryName($run) -ne [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath())) {

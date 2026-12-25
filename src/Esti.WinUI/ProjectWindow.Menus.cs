@@ -128,7 +128,7 @@ public sealed partial class ProjectWindow
 
     private void AddHelpItems(IList<object> items)
     {
-        if (IsBuilder) items.Add(Topic("ESTI-Builder guide", "ESTI-Builder guide", "F1"));
+        if (IsBuilder) items.Add(Topic("COBIT guide", "COBIT guide", "F1"));
         else if (!IsAdmin) items.Add(Topic("Quick start", "Quick start", "F1"));
         if (!IsBuilder)
         {
@@ -154,7 +154,7 @@ public sealed partial class ProjectWindow
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
         ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
         ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Items and warehouses"] = "catalog",
-        ["My rate lists"] = "money", ["ESTI-Builder guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
+        ["My rate lists"] = "money", ["COBIT guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",

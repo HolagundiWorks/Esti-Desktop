@@ -58,8 +58,8 @@ namespace HCW.AutoCAD.Plugin.UI
             try
             {
                 var doc = AcAp.DocumentManager.MdiActiveDocument;
-                if (doc != null) doc.Editor.WriteMessage("\n[Esti CAD Kit] " + message);
-                else AcAp.ShowAlertDialog("Esti CAD Kit: " + message);
+                if (doc != null) doc.Editor.WriteMessage("\n[ARTO CAD Kit] " + message);
+                else AcAp.ShowAlertDialog("ARTO CAD Kit: " + message);
             }
             catch (System.Exception) { }
         }
@@ -137,7 +137,7 @@ namespace HCW.AutoCAD.Plugin.UI
                 if (existing.Id == ToolsTabId) return; // already built (e.g. NETLOAD run twice)
 
             // Build everything first and add the tabs last, so a failure in one panel leaves no half-built tab behind.
-            var toolsTab = new RibbonTab { Title = "Esti-CAD-Kit", Id = ToolsTabId };
+            var toolsTab = new RibbonTab { Title = "ARTO CAD Kit", Id = ToolsTabId };
             toolsTab.Panels.Add(BuildWallsPanel());
             toolsTab.Panels.Add(BuildStructurePanel());
             toolsTab.Panels.Add(BuildLevelsPanel());
@@ -148,13 +148,13 @@ namespace HCW.AutoCAD.Plugin.UI
             toolsTab.Panels.Add(BuildAreaTextPanel());
             toolsTab.Panels.Add(BuildNotesPanel());
 
-            var projectTab = new RibbonTab { Title = "Esti CAD Kit Project", Id = ProjectTabId };
+            var projectTab = new RibbonTab { Title = "ARTO CAD Kit Project", Id = ProjectTabId };
             projectTab.Panels.Add(BuildProjectDetailsPanel());
             projectTab.Panels.Add(BuildProjectFloorsPanel());
             projectTab.Panels.Add(BuildProjectSchedulesPanel());
             projectTab.Panels.Add(BuildProjectBridgePanel());
 
-            var settingsTab = new RibbonTab { Title = "Esti CAD Kit Settings", Id = SettingsTabId };
+            var settingsTab = new RibbonTab { Title = "ARTO CAD Kit Settings", Id = SettingsTabId };
             settingsTab.Panels.Add(BuildLayerPanel());
             settingsTab.Panels.Add(BuildLayerChecksPanel());
             settingsTab.Panels.Add(BuildBpltSetupPanel());
@@ -311,8 +311,8 @@ namespace HCW.AutoCAD.Plugin.UI
         {
             var src = NewSource("TakeOff");
             AddLarge(src, "TOSTART", "Start", "flag", "Read the drawing units and create the take-off layers");
-            AddLarge(src, "ESTITAKEOFF", "ESTI\nTakeoff", "grid", "Draw takeoff grids and numbered members, review openings and export a draft BOQ");
-            AddLarge(src, "ESTIPUSH", "Push to\nESTI", "grid", "Send this drawing's takeoff to the ESTI project it is linked to");
+            AddLarge(src, "ESTITAKEOFF", "ARTO\nTakeoff", "grid", "Draw takeoff grids and numbered members, review openings and export a draft BOQ");
+            AddLarge(src, "ESTIPUSH", "Push to\nARTO", "grid", "Send this drawing's takeoff to the ARTO project it is linked to");
             AddSmallGroup(src,
                 ("MLIN", "Linear", "ruler", "Length of lines on MEASURE-LINEAR, less openings on MEASURE-DEDUCT"),
                 ("MBRK", "Brickwork", "box", "Full brick and half brick, grouped by equal length"),

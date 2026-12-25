@@ -1,7 +1,8 @@
-# ESTI changelog
+# ARTO changelog
 
 ## Unreleased
 
+- **New names**: ESTI is now **ARTO**, ESTI-Builder is **COBIT**, Esti Admin is **ARTO Admin**, Esti Takeoff is **ARTO Takeoff** and the Esti CAD Kit is the **ARTO CAD Kit**, with new logos and icons. Files, data folders and office sharing work as before, and an update installs over the earlier version. Entries below use the names of their time.
 - **Esti Admin**: a daily backup while it is open, and **Restore company…** into an empty folder.
 - ESTI-Builder: purchase orders export to Excel and PDF.
 - Rows drawn in Esti Takeoff show their sizes on the measurement sheet and in printed measurements. The agreement report shows agreed quantities.

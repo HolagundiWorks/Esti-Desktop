@@ -67,7 +67,7 @@ internal sealed class MainWindow : Window
 
     public MainWindow()
     {
-        Title = "Esti Takeoff";
+        Title = "ARTO Takeoff";
         SystemBackdrop = null;
         Build();
         Content = shell;
@@ -101,7 +101,7 @@ internal sealed class MainWindow : Window
             ShowReference();
         });
         ShowItem();
-        Say("Open an ESTI project to start (Ctrl+O).");
+        Say("Open an ARTO project to start (Ctrl+O).");
     }
 
     public void OpenWhenReady(string file) => shell.Loaded += async (_, _) => await Guard(() => OpenProject(file));
@@ -390,7 +390,7 @@ internal sealed class MainWindow : Window
         Cancel();
         (projectPath, projectId, selected, draft) = (file, project.Id, null, null);
         unit = project.Details.Profile.DrawingUnit;
-        Title = $"{project.Details.Name} - Esti Takeoff";
+        Title = $"{project.Details.Name} - ARTO Takeoff";
         drawing = drawingHash = null;
         drawingName.Text = "No reference drawing";
         canvas.Load([]);
@@ -406,14 +406,14 @@ internal sealed class MainWindow : Window
         hiddenItems.Clear();
         listing = false;
         LoadDraft();
-        Say(choices.Length == 0 ? "This project has no estimate. Create one with its items in ESTI."
+        Say(choices.Length == 0 ? "This project has no estimate. Create one with its items in ARTO."
             : $"Opened {project.Details.Name}. Choose an item, then attach a reference drawing.");
         if (References().TryGetValue(file, out var reference) && File.Exists(reference)) await OpenDrawing(reference);
     }
 
     private async Task PickDrawing()
     {
-        if (projectPath is null) throw new InvalidOperationException("Open an ESTI project first.");
+        if (projectPath is null) throw new InvalidOperationException("Open an ARTO project first.");
         if (await PickOpen(".dxf") is { } file) await OpenDrawing(file);
     }
 
@@ -437,7 +437,7 @@ internal sealed class MainWindow : Window
         Say($"{Path.GetFileName(file)}: {read.Paths.Count} shapes" + (read.Skipped > 0 ? $", {read.Skipped} unsupported entities left out" : "")
             + (changed > 0 ? $". {changed} measurements were taken before the drawing changed; check them." : "."));
         if (read.UnitHint != "Unspecified" && read.UnitHint != unit)
-            Say($"The drawing says it is in {read.UnitHint} but the project uses {unit}. If that is wrong, change Drawing units in ESTI's project details.");
+            Say($"The drawing says it is in {read.UnitHint} but the project uses {unit}. If that is wrong, change Drawing units in ARTO's project details.");
         // Only this computer remembers where the reference is.
         var held = References();
         held[projectPath!] = file;
@@ -551,7 +551,7 @@ internal sealed class MainWindow : Window
             {
                 var quantity = sheet.Rows.TryGetValue(held.Id, out var result) && result.Quantity is { } value
                     ? value.ToString("0.00", CultureInfo.InvariantCulture) : "";
-                var source = held.Evidence?.Xref is null ? "Entered in ESTI" : held.Notes
+                var source = held.Evidence?.Xref is null ? "Entered in ARTO" : held.Notes
                     + (drawing is not null && held.Evidence.Hash != drawingHash
                         && string.Equals(held.Evidence.DrawingId, Path.GetFileName(drawing), StringComparison.OrdinalIgnoreCase)
                             ? " · drawing changed" : "");
@@ -611,10 +611,10 @@ internal sealed class MainWindow : Window
         if (item is null)
         {
             pickBar.Children.Add(new TextBlock { Text = "Choose an estimate item to get its pick tools.", Margin = new Thickness(4) });
-            Note(projectPath is null ? "Open an ESTI project." : "Add items to the estimate in ESTI, then reload (F5).");
+            Note(projectPath is null ? "Open an ARTO project." : "Add items to the estimate in ARTO, then reload (F5).");
             return;
         }
-        if (draft!.Approved) Note("This revision is approved. Start the next revision in ESTI to measure.");
+        if (draft!.Approved) Note("This revision is approved. Start the next revision in ARTO to measure.");
         var options = XrefMeasure.Options(item);
         properties.Children.Add(new TextBlock { Text = $"{item.Description} · {Unit(item)}", TextWrapping = TextWrapping.Wrap,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
@@ -710,9 +710,9 @@ internal sealed class MainWindow : Window
     private void Save(Func<DraftEstimate, DraftEstimate> change)
     {
         if (projectPath is null || estimates.SelectedItem is not EstimateChoice estimate)
-            throw new InvalidOperationException("Open an ESTI project and choose an estimate.");
+            throw new InvalidOperationException("Open an ARTO project and choose an estimate.");
         var latest = workbook.ReadDraft(projectPath, projectId!, estimate.Id);
-        if (latest.Approved) throw new InvalidOperationException("This revision is approved. Start the next revision in ESTI.");
+        if (latest.Approved) throw new InvalidOperationException("This revision is approved. Start the next revision in ARTO.");
         draft = workbook.SaveDraft(projectPath, projectId!, estimate.Id, change(latest));
         draft = workbook.ReadDraft(projectPath, projectId!, estimate.Id);
     }
@@ -753,7 +753,7 @@ internal sealed class MainWindow : Window
         var item = Item;
         if (item is null || selected is not { } key || item.Rows.All(row => row.Id != key || row.Evidence?.Xref is null))
             throw new InvalidOperationException("Select a measurement first: press Esc, then click its shape or row.");
-        if (draft!.Approved) throw new InvalidOperationException("This revision is approved. Start the next revision in ESTI.");
+        if (draft!.Approved) throw new InvalidOperationException("This revision is approved. Start the next revision in ARTO.");
         Stop();
         copying = key;
         canvas.Picking = true;
@@ -831,7 +831,7 @@ internal sealed class MainWindow : Window
     {
         var item = Item ?? throw new InvalidOperationException("Choose an estimate item first.");
         if (drawing is null) throw new InvalidOperationException("Attach a reference drawing first (Ctrl+R).");
-        if (draft!.Approved) throw new InvalidOperationException("This revision is approved. Start the next revision in ESTI.");
+        if (draft!.Approved) throw new InvalidOperationException("This revision is approved. Start the next revision in ARTO.");
         _ = Scale();
         if (selected is not null) Select(null);
         Stop();

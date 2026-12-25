@@ -31,7 +31,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:ESTI_PACKAGE -eq 'portable') {
-            $output = 'release/ESTI-WinUI-Preview-x64.zip'
+            $output = 'release/ARTO-WinUI-Preview-x64.zip'
             ./packaging/Build-Installer.ps1 -Portable -WinUIPreview -OmitCatalogue -Output $output
             ./packaging/Test-ReleaseArtifact.ps1 -Artifact $output
           } else {
@@ -39,7 +39,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Could not install NSIS.' }
             $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe'
             $winui = $env:ESTI_PACKAGE -eq 'winui'
-            $output = if ($winui) { 'release/ESTI-WinUI-Setup-x64.exe' } else { 'release/ESTI-Setup-x64.exe' }
+            $output = if ($winui) { 'release/ARTO-WinUI-Setup-x64.exe' } else { 'release/ESTI-Setup-x64.exe' }
             ./packaging/Build-Installer.ps1 -MakeNsis $nsis -WinUIPreview:$winui -OmitCatalogue -Output $output
             ./packaging/Test-ReleaseArtifact.ps1 -Artifact $output
             ./packaging/Test-Installer.ps1 -Setup $output -WithoutCatalogue -WinUI:$winui -WorkbookFixture "$env:RUNNER_TEMP/release-fixture.esti"

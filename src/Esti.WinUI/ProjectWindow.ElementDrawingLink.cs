@@ -20,7 +20,7 @@ public sealed partial class ProjectWindow
         var page = Show("measured-elements", "Drawing links", MeasuredElementBreadcrumbs());
         AddCadLink(page, element, Save);
         if (element.LengthEvidence is not null || element.CountEvidence is not null)
-            page.Children.Add(Label("An earlier version linked this element to a saved PDF or DXF measurement. ESTI no longer creates these links. " +
+            page.Children.Add(Label("An earlier version linked this element to a saved PDF or DXF measurement. ARTO no longer creates these links. " +
               "Clearing one keeps the saved length or count and removes the drawing evidence."));
         if (element.CountEvidence is not null)
             page.Children.Add(Action("Clear count link and keep count", () =>
@@ -58,9 +58,9 @@ public sealed partial class ProjectWindow
             Visibility = element.Kind == MeasuredElementKind.MasonryWall ? Visibility.Collapsed : Visibility.Visible };
         var areas = new ComboBox { Header = "CAD area (m²) per member", DisplayMemberPath = nameof(CadChoice.Label), MinWidth = 360, IsEnabled = false,
             Visibility = MeasuredElement.SupportsAreaPlane(element.Kind) ? Visibility.Visible : Visibility.Collapsed };
-        var source = Label(element.CadLength is null && element.CadCount is null && element.CadArea is null ? "No Esti CAD Kit row is linked."
+        var source = Label(element.CadLength is null && element.CadCount is null && element.CadArea is null ? "No ARTO CAD Kit row is linked."
             : string.Join(" ", new[] { element.CadLength, element.CadArea, element.CadCount }.OfType<CadRowEvidence>().Select(row => row.Describe())));
-        page.Children.Add(SectionHeading("Esti CAD Kit"));
+        page.Children.Add(SectionHeading("ARTO CAD Kit"));
         page.Children.Add(source);
         page.Children.Add(Actions(Action("Choose CAD takeoff CSV…", async () =>
         {

@@ -171,7 +171,7 @@ public static class ReportWriter
 
     private static void Pdf(Stream stream, ReportDocument report)
     {
-        using var document = SKDocument.CreatePdf(stream, new SKDocumentPdfMetadata { Title = report.Title, Subject = report.Status, Creator = "ESTI", Producer = "ESTI", Creation = DateTime.UtcNow }) ?? throw new IOException("Could not create the PDF.");
+        using var document = SKDocument.CreatePdf(stream, new SKDocumentPdfMetadata { Title = report.Title, Subject = report.Status, Creator = "ARTO", Producer = "ARTO", Creation = DateTime.UtcNow }) ?? throw new IOException("Could not create the PDF.");
         // ESTI's brand face, IBM Plex Sans (OFL), ships beside the app; it embeds at about a fifth of Segoe UI's size.
         using var regular = Face("IBMPlexSans-Regular.ttf") ?? SKTypeface.FromFamilyName("Segoe UI") ?? SKTypeface.Default;
         using var boldFace = Face("IBMPlexSans-SemiBold.ttf") ?? SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Bold) ?? regular;

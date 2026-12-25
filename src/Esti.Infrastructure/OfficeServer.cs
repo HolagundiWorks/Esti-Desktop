@@ -231,7 +231,7 @@ public sealed class OfficeServer : IDisposable
                 company.Add(added);
                 return (new(), null);
             default:
-                throw new InvalidOperationException("The server does not know that request. Update Esti Admin.");
+                throw new InvalidOperationException("The server does not know that request. Update ARTO Admin.");
         }
     }
 
@@ -269,7 +269,7 @@ public sealed class OfficeServer : IDisposable
             catch (Exception error) when (error is SqliteException or InvalidDataException or JsonException or InvalidOperationException)
             {
                 log?.Invoke("office server", error);
-                throw new InvalidDataException("The file sent is not an ESTI project.");
+                throw new InvalidDataException("The file sent is not an ARTO project.");
             }
             if (existing)
             {

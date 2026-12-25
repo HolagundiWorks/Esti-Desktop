@@ -245,7 +245,7 @@ public sealed class StoresDatabase(string path)
         if (version > Version)
         {
             db.Dispose();
-            throw new InvalidDataException("These stores were saved by a newer ESTI. Update ESTI to open them.");
+            throw new InvalidDataException("These stores were saved by a newer ARTO. Update ARTO to open them.");
         }
         return db;
     }

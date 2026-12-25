@@ -57,7 +57,7 @@ namespace HCW.AutoCAD.Plugin.Logic
         public static string Format(IEnumerable<KeyValuePair<string, string[]>> keysWithHelp)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("# Esti CAD Kit settings. Lines starting with # are comments. Delete a line to use its default.");
+            sb.AppendLine("# ARTO CAD Kit settings. Lines starting with # are comments. Delete a line to use its default.");
             foreach (var entry in keysWithHelp)
             {
                 sb.AppendLine();

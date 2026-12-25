@@ -157,7 +157,7 @@ public sealed partial class ProjectWindow
         commands.Add(Action("Export template…", async () =>
         {
             var graph = Candidate();
-            var file = await PickSave(".estiasm", "ESTI assembly", $"{item.Description} assembly");
+            var file = await PickSave(".estiasm", "ARTO assembly", $"{item.Description} assembly");
             if (file is null) return;
             DefinitionExchange.ExportAssembly(file, graph);
             ReportStatus("Assembly template exported.");

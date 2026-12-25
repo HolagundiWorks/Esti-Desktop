@@ -21,7 +21,7 @@ namespace HCW.AutoCAD.Plugin.UI
 
         public TitleNotesForm()
         {
-            Text = "Esti CAD Kit — Sheet notes";
+            Text = "ARTO CAD Kit — Sheet notes";
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterScreen;
             MinimizeBox = false;

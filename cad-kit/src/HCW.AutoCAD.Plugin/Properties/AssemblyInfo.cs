@@ -5,11 +5,11 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using Autodesk.AutoCAD.Runtime;
 
-[assembly: AssemblyTitle("Esti CAD Kit")]
-[assembly: AssemblyDescription("Esti CAD Kit — Holgundi Consulting Works AutoCAD tools for layers, room tags, quantity take-off and text")]
+[assembly: AssemblyTitle("ARTO CAD Kit")]
+[assembly: AssemblyDescription("ARTO CAD Kit — Holgundi Consulting Works AutoCAD tools for layers, room tags, quantity take-off and text")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("Holgundi Consulting Works")]
-[assembly: AssemblyProduct("Esti CAD Kit")]
+[assembly: AssemblyProduct("ARTO CAD Kit")]
 [assembly: AssemblyCopyright("Copyright 2026")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]

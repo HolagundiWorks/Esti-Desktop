@@ -64,7 +64,7 @@ public sealed partial class ProjectWindow
                 {
                     if (source.SelectedItem is not EstimateSource chosen) return;
                     var package = TenderPackage.From(chosen.Issue, office.Read().Company.Name, due.Text, instructions.Text);
-                    var output = await PickSave(TenderFiles.TenderExtension, "ESTI tender package",
+                    var output = await PickSave(TenderFiles.TenderExtension, "ARTO tender package",
                         DocumentReference.For(package.ProjectCode, "TDR", $"R{package.Revision}", package.EstimateName));
                     if (output is null) return;
                     var key = SigningKey();
@@ -99,7 +99,7 @@ public sealed partial class ProjectWindow
         {
             Action("Export tender package…", async () =>
             {
-                var output = await PickSave(TenderFiles.TenderExtension, "ESTI tender",
+                var output = await PickSave(TenderFiles.TenderExtension, "ARTO tender",
                     DocumentReference.For(tender.Package.ProjectCode, "TDR", $"R{tender.Package.Revision}", tender.Package.EstimateName));
                 if (output is null) return;
                 var key = SigningKey();
@@ -137,7 +137,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(Actions([.. files]));
         if (tender.Bids.Count == 0)
         {
-            page.Children.Add(Label("No bids yet. A bidder opens the tender package in ESTI-Builder, prices it and sends back the bid file."));
+            page.Children.Add(Label("No bids yet. A bidder opens the tender package in COBIT, prices it and sends back the bid file."));
             return;
         }
 

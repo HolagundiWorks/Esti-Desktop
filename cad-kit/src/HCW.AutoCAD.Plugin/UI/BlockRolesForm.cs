@@ -36,7 +36,7 @@ namespace HCW.AutoCAD.Plugin.UI
             _kinds = kinds;
             _map = map.ToDictionary(e => e.Key, e => new List<string>(e.Value), StringComparer.OrdinalIgnoreCase);
 
-            Text = "Esti CAD Kit — Electrical blocks";
+            Text = "ARTO CAD Kit — Electrical blocks";
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterScreen;
             MinimizeBox = false;
