@@ -1,10 +1,10 @@
 @font-face {
-  font-family: "IBM Plex Sans";
-  src: url("../src/Esti.UI.Carbon/Fonts/IBMPlexSans-Regular.ttf");
+  font-family: "Noto Sans";
+  src: url("../src/Esti.UI.Carbon/Fonts/NotoSans-Regular.ttf");
 }
 @font-face {
-  font-family: "IBM Plex Sans";
-  src: url("../src/Esti.UI.Carbon/Fonts/IBMPlexSans-SemiBold.ttf");
+  font-family: "Noto Sans";
+  src: url("../src/Esti.UI.Carbon/Fonts/NotoSans-SemiBold.ttf");
   font-weight: 600;
 }
 :root {
@@ -27,7 +27,7 @@
   --cds-spacing-06: 1.5rem;
   --cds-spacing-07: 2rem;
   --cds-spacing-09: 3rem;
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: "Noto Sans", sans-serif;
   color: var(--cds-text-primary);
   background: var(--cds-background);
 }

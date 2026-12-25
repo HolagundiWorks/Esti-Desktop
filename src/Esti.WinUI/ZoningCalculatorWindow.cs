@@ -102,7 +102,7 @@ internal sealed class ZoningCalculatorWindow : Window
         AddCommand(referenceMenu, "Definitions", () => Show(definitions ??= ByloDefinitions.Create()));
         selector.SelectionChanged += (_, _) => ShowAuthority();
         header.Loaded += (_, _) => selector.Focus(FocusState.Programmatic);
-        ToolWindows.Prepare(this, layout, title, 1160, 800, ElementTheme.Default, showPin: true, stripTitle: title);
+        ToolWindows.Prepare(this, layout, title, 1160, 800, showPin: true, stripTitle: title);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "bylo-calc.ico"));
         AppWindow.Closing += async (_, args) =>
         {

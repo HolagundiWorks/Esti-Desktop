@@ -7,6 +7,8 @@
 | [Roadmap](roadmap.md) | Implementation order, work slices, prerequisites, acceptance gates and current status |
 | [Product and workflows](product.md) | Product boundaries, ownership, project lifecycle and end-to-end behavior |
 | [Desktop UX](desktop-ux.md) | WinUI preview, WPF parity baseline, navigation and accessibility |
+| [UI and UX guidelines](design/ui-ux-guidelines.md) | Shared design rules, tokens, sizes and UX for all desktop, phone and web apps |
+| [Phone and web handover](design/phone-and-web-handover.md) | What the phone apps and their PC pages change to follow the guidelines |
 | [Names](terminology.md) | One name for each thing in both apps, reports and guides |
 | [Rebrand handover](rebrand-arto-cobit.md) | What was renamed to ARTO and COBIT, what keeps its earlier name, and what is left to connect |
 | [Practitioner workflows](research/practitioner-workflows-2026.md) | Research, proposed workflow redesign and feature backlog (proposal) |

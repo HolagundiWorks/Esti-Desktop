@@ -362,7 +362,7 @@ public sealed partial class ProjectWindow
     private void AddLogoPicker(StackPanel page, Func<string> current, Action<string> update)
     {
         var preview = new ContentControl();
-        var remove = new Button { Content = "Remove logo", MinHeight = 32 };
+        var remove = new Button { Content = "Remove logo", MinHeight = CarbonDesktop.CommandHeight };
         CarbonButtons.Ghost(remove, danger: true);
         CarbonActionIcons.SetLabel(remove, "Remove logo");
         remove.Click += (_, _) => { update(""); Refresh(); };

@@ -37,7 +37,7 @@ internal static class ToolWindows
         button.MinWidth = icon.FontSize + CarbonDesktop.ControlPadding.Left + CarbonDesktop.ControlPadding.Right;
         icon.FontSize *= 0.75;
         button.Content = icon;
-        button.Height = WorkspaceSpacing.Major;
+        button.Height = CarbonDesktop.CompactControlHeight;
         button.MinHeight = 0;
         button.Padding = CarbonDesktop.ControlPadding;
         var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
@@ -88,7 +88,7 @@ internal static class ToolWindows
     }
 
     public static void Prepare(Window window, FrameworkElement root, string title,
-        int width, int height, ElementTheme theme, bool showPin = false, string stripTitle = "", FontFamily? stripFont = null)
+        int width, int height, bool showPin = false, string stripTitle = "", FontFamily? stripFont = null)
     {
         window.Title = title;
         var layout = new Grid();
@@ -147,17 +147,15 @@ internal static class ToolWindows
         }
 
         window.AppWindow.Resize(new Windows.Graphics.SizeInt32(width, height));
-        ApplyAppearance(window, theme);
+        ApplyAppearance(window);
     }
 
-    public static void ApplyAppearance(Window window, ElementTheme theme)
+    /// <summary>The apps are light only. A Windows contrast theme still replaces the palette and the title bar.</summary>
+    public static void ApplyAppearance(Window window)
     {
-        if (window.Content is not FrameworkElement root) return;
-        root.RequestedTheme = theme;
-        var dark = theme == ElementTheme.Dark;
         var highContrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
         if (AppWindowTitleBar.IsCustomizationSupported())
-            window.AppWindow.TitleBar.PreferredTheme = (highContrast || theme == ElementTheme.Default)
-                ? TitleBarTheme.UseDefaultAppMode : dark ? TitleBarTheme.Dark : TitleBarTheme.Light;
+            window.AppWindow.TitleBar.PreferredTheme = highContrast
+                ? TitleBarTheme.UseDefaultAppMode : TitleBarTheme.Light;
     }
 }

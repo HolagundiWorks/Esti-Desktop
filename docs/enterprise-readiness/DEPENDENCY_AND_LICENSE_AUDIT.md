@@ -17,7 +17,7 @@ Versions are pinned centrally in `Directory.Packages.props`, and resolved graphs
 | Microsoft.NET.Test.Sdk | 18.12.0 | Tests | MIT | None | Active |
 | xunit | 2.9.3 | Tests | Apache-2.0 | None | Legacy, replaced by xunit.v3 (ER-11) |
 | xunit.runner.visualstudio | 3.1.5 | Tests | Apache-2.0 | None | Active |
-| IBM Plex Sans and Mono fonts | Repository copy | UI and report typeface | SIL OFL 1.1 | — | — |
+| Noto Sans fonts | Repository copy | UI and report typeface | SIL OFL 1.1 | — | — |
 
 Security status comes from `dotnet list Esti.slnx package --vulnerable --include-transitive` against nuget.org, which also covers transitive packages, and is now a CI gate.
 

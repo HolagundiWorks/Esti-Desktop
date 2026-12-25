@@ -9,8 +9,7 @@
             </DrawingGroup>
         </DrawingImage.Drawing>
     </DrawingImage>
-    <FontFamily x:Key="CarbonSans">pack://application:,,,/Esti.UI.Carbon;component/Fonts/#IBM Plex Sans</FontFamily>
-    <FontFamily x:Key="CarbonMono">pack://application:,,,/Esti.UI.Carbon;component/Fonts/#IBM Plex Mono</FontFamily>
+    <FontFamily x:Key="CarbonSans">pack://application:,,,/Esti.UI.Carbon;component/Fonts/#Noto Sans</FontFamily>
     <SolidColorBrush x:Key="background" Color="#F4F4F4" />
     <SolidColorBrush x:Key="layer-01" Color="#FFFFFF" />
     <SolidColorBrush x:Key="text-primary" Color="#161616" />

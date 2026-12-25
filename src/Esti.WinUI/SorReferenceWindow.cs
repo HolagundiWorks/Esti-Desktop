@@ -28,7 +28,7 @@ internal sealed class SorReferenceWindow : Window
         public override string ToString() => Label;
     }
 
-    public SorReferenceWindow(RateCard rates, IReadOnlyList<string> versions, string initial, ElementTheme theme)
+    public SorReferenceWindow(RateCard rates, IReadOnlyList<string> versions, string initial)
     {
         this.rates = rates;
         ToolWindows.StyleControl(version);
@@ -71,7 +71,7 @@ internal sealed class SorReferenceWindow : Window
         layout.Children.Add(body);
         Grid.SetRow(status, 3);
         layout.Children.Add(status);
-        ToolWindows.Prepare(this, layout, "ARTO · SOR item reference", 760, 540, theme);
+        ToolWindows.Prepare(this, layout, "ARTO · SOR item reference", 760, 540);
 
         version.ItemsSource = versions;
         version.SelectedItem = versions.Contains(initial) ? initial : versions.LastOrDefault();

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from tokens.json by scripts/Export-DesignTokens.ps1. Do not edit. -->
+<resources>
+    <color name="background">#FFFFFF</color>
+    <color name="layer">#F4F4F4</color>
+    <color name="field">#E0E0E0</color>
+    <color name="raised">#D1D1D1</color>
+    <color name="text">#161616</color>
+    <color name="text_secondary">#525252</color>
+    <color name="border">#C6C6C6</color>
+    <color name="border_strong">#8D8D8D</color>
+    <color name="link">#0F62FE</color>
+    <color name="highlight">#D0E2FF</color>
+    <color name="error">#DA1E28</color>
+</resources>

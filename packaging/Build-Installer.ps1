@@ -70,7 +70,7 @@ if ($WinUIPreview -or $companion) {
 foreach ($notice in "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md") {
     Copy-Item -LiteralPath (Join-Path $repo $notice) -Destination $publish
 }
-Copy-Item -LiteralPath (Join-Path $repo "src/Esti.UI.Carbon/Fonts/OFL.txt") -Destination (Join-Path $publish "IBM-Plex-OFL.txt")
+Copy-Item -LiteralPath (Join-Path $repo "src/Esti.UI.Carbon/Fonts/OFL.txt") -Destination (Join-Path $publish "Noto-Sans-OFL.txt")
 if ($companion -and $Product -ne "Takeoff") {
     $mode = switch ($Product) {
         "Builder" { "builder.mode" }

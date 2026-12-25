@@ -196,7 +196,7 @@ Project profiles and estimate reporting retain saved client and preparer details
 
 ## Carbon and WinUI design system rollout
 
-Use ARTO as the reference implementation. See the [desktop design rules](desktop-ux.md#carbon-and-winui-foundation). Keep the release gates below in effect while these phases progress.
+The rows below are the record of December 2026. [ADR 0047](decisions/0047-one-light-carbon-design.md) has since replaced their themes, font and sizes with one light, ultra compact design. Use ARTO as the reference implementation. See the [desktop design rules](desktop-ux.md#carbon-and-winui-foundation). Keep the release gates below in effect while these phases progress.
 
 | Phase | Status | Deliverables and exit checks |
 | --- | --- | --- |
@@ -273,7 +273,7 @@ Decisions: [ADR 0032](decisions/0032-schedule-and-stores.md).
 
 ## ARTO Admin
 
-In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storage-modes.md); what is left is listed under [Pending work](#office-network-and-esti-admin).
+In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storage-modes.md); what is left is listed under [Pending work](#office-network-and-arto-admin).
 
 | Item | Status | Work |
 | --- | --- | --- |

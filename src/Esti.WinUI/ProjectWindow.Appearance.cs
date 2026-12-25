@@ -3,66 +3,43 @@ using Microsoft.UI.System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Windows.UI.ViewManagement;
-using Appearance = Esti.Infrastructure.SqliteProjectHistory.Appearance;
 using Density = Esti.Infrastructure.SqliteProjectHistory.Density;
 
 namespace Esti.WinUI;
 
 public sealed partial class ProjectWindow
 {
-    private readonly UISettings systemColors = new();
     private ThemeSettings? contrast;
-    private Appearance appearance = Appearance.System;
     private Density density = Density.Compact;
     private readonly CarbonDesktop carbonDesktop = new();
-    private static readonly string[] ThemeNames = ["System", "Gray 10", "Gray 100", "White", "Gray 90"];
 
     private void InitializeAppearance()
     {
-        try { appearance = history.ReadAppearance(); density = history.ReadDensity(); }
+        try { density = history.ReadDensity(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or DbException)
         {
-            Status.Text = "Appearance preference is unavailable. Using the Windows theme.";
+            Status.Text = "Command density preference is unavailable. Using Compact.";
         }
         contrast = ThemeSettings.CreateForWindowId(AppWindow.Id);
         ApplyAppearance();
         ApplyDensity();
-        systemColors.ColorValuesChanged += SystemColorsChanged;
         contrast.Changed += ContrastChanged;
-        Closed += (_, _) =>
-        {
-            systemColors.ColorValuesChanged -= SystemColorsChanged;
-            contrast.Changed -= ContrastChanged;
-        };
+        Closed += (_, _) => contrast.Changed -= ContrastChanged;
     }
 
-    private void SystemColorsChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(ApplyAppearance);
     private void ContrastChanged(ThemeSettings sender, object args) => DispatcherQueue.TryEnqueue(ApplyAppearance);
 
     private void ApplyAppearance()
     {
-        CarbonDesktop.ApplyPalette(appearance);
-        var foreground = systemColors.GetColorValue(UIColorType.Foreground);
-        var lightForeground = 5 * foreground.G + 2 * foreground.R + foreground.B > 8 * 128;
-        ShellRoot.RequestedTheme = appearance switch
-        {
-            Appearance.Light or Appearance.White => ElementTheme.Light,
-            Appearance.Dark or Appearance.Gray90 => ElementTheme.Dark,
-            _ => lightForeground ? ElementTheme.Dark : ElementTheme.Light
-        };
-        if (Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported())
-            AppWindow.TitleBar.PreferredTheme = appearance switch
-            {
-                Appearance.Light or Appearance.White => Microsoft.UI.Windowing.TitleBarTheme.Light,
-                Appearance.Dark or Appearance.Gray90 => Microsoft.UI.Windowing.TitleBarTheme.Dark,
-                _ => Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode
-            };
+        // App.xaml sets the light theme. Only a Windows contrast theme changes what is shown.
         var highContrast = contrast?.HighContrast == true;
+        if (Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported())
+            AppWindow.TitleBar.PreferredTheme = highContrast
+                ? Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode : Microsoft.UI.Windowing.TitleBarTheme.Light;
         BrandImage.Visibility = highContrast ? Visibility.Collapsed : Visibility.Visible;
         BrandLabel.Visibility = highContrast ? Visibility.Visible : Visibility.Collapsed;
         if (sorReference is not null)
-            ToolWindows.ApplyAppearance(sorReference, ShellRoot.RequestedTheme);
+            ToolWindows.ApplyAppearance(sorReference);
     }
 
     private void ApplyDensity()
@@ -88,28 +65,7 @@ public sealed partial class ProjectWindow
             ShowComponentGallery();
             return Task.CompletedTask;
         }));
-        page.Children.Add(Label("Windows contrast themes take priority over this setting."));
-        var choices = new RadioButtons { Header = "App theme", ItemsSource = ThemeNames, SelectedIndex = (int)appearance };
-        AutomationProperties.SetName(choices, "App theme");
-        page.Children.Add(choices);
-        choices.SelectionChanged += async (_, _) =>
-        {
-            if (choices.SelectedIndex < 0 || (Appearance)choices.SelectedIndex == appearance) return;
-            await Run(() =>
-            {
-                var selection = (Appearance)choices.SelectedIndex;
-                try { history.SetAppearance(selection); }
-                catch
-                {
-                    choices.SelectedIndex = (int)appearance;
-                    throw;
-                }
-                appearance = selection;
-                ApplyAppearance();
-                Status.Text = $"App theme set to {ThemeNames[(int)appearance]}.";
-                return Task.CompletedTask;
-            });
-        };
+        page.Children.Add(Label("The app has one light theme. Windows contrast themes take priority over it."));
         var densities = new RadioButtons { Header = "Command density", ItemsSource = Enum.GetNames<Density>(), SelectedIndex = (int)density };
         AutomationProperties.SetName(densities, "Command density");
         page.Children.Add(densities);
