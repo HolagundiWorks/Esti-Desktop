@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Command buttons in ESTI, ESTI-Builder, Esti Admin and the tool bar of Esti Takeoff show icons, with the command name as tooltip.
 - **Esti Takeoff** is a new, separate app for DXF drawings. It opens an ESTI project, shows the drawing as a reference and saves each line, area or count drawn over it as a measurement row of the chosen estimate item; the pick tool follows the item's unit. ESTI no longer opens drawings.
 - Accessibility: schedule bars keep their contrast, the quantity mapper has a Move node command that needs no dragging, repeated fields and ports have distinct names, images are named and the sidebar no longer cuts off labels.
 - **Encrypted bids**: a bid on a signed tender can be opened only by the office that exported it. Unencrypted bids still import and are marked. Earlier versions cannot open an encrypted bid.

@@ -124,3 +124,7 @@ Labels are left-aligned with 16 DIP padding and any icon at the trailing edge. A
 Inputs use standard widths inside the shared grid: 160 DIP for numbers, dates and codes, 320 for choices and standard text, 480 for names and other single-line text, and the readable form width of 680 for multi-line text. A field is never narrower than its label (up to 320), so labels do not wrap. A control that sets its own width keeps it.
 
 A saved record that is edited in place opens read-only. Its Edit command is the first command under the page heading. Choosing it unlocks the inputs and shows the persistent bottom-right action bar with Cancel before the save commands and the primary save last. Cancel reloads the saved values after the unsaved-edit check, and saving returns the page to read-only. Project details, Office records, Building and levels, Scope of work and Project zoning follow this pattern. Creation commands stay at the top of the page, and the action bar is hidden while a page is read-only.
+
+## Icon buttons
+
+A command button with a known action shows its Carbon icon alone, with the command's name as tooltip and accessible name (`CarbonActionIcons.SetLabel`). Text stays where no icon stands for the action, in menus, dialogs and links, and on Esti Takeoff's pick bar, whose buttons differ only by the measurement they supply.

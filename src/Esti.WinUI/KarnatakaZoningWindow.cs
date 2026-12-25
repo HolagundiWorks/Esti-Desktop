@@ -57,6 +57,8 @@ internal sealed class KarnatakaZoningWindow : Window
         var calculate = new Button { Content = "Calculate", Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         var export = new Button { Content = "Export PDF…", IsEnabled = false };
         CarbonButtons.Size(calculate, export);
+        CarbonActionIcons.SetLabel(calculate, "Calculate");
+        CarbonActionIcons.SetLabel(export, "Export PDF…");
         var status = ToolWindows.Caption("");
         status.TextWrapping = TextWrapping.Wrap;
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);

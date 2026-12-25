@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Page Include="../Esti.UI.Carbon/Carbon.WinUI.xaml" Link="Carbon.WinUI.xaml" />
+    <Compile Include="../Esti.WinUI/CarbonIcons.g.cs" Link="CarbonIcons.g.cs" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <ProjectReference Include="../Esti.Domain/Esti.Domain.csproj" />
     <ProjectReference Include="../Esti.Application/Esti.Application.csproj" />

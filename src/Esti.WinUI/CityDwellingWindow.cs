@@ -62,6 +62,8 @@ internal static class CityDwellingWindow
         var calculate = new Button { Content = "Calculate", Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         var export = new Button { Content = "Export PDF…", IsEnabled = false };
         CarbonButtons.Size(calculate, export);
+        CarbonActionIcons.SetLabel(calculate, "Calculate");
+        CarbonActionIcons.SetLabel(export, "Export PDF…");
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = WorkspaceSpacing.Related,
             Children = { calculate, export } };
         var body = new StackPanel { Padding = ToolWindows.PagePadding, Spacing = WorkspaceSpacing.Section,

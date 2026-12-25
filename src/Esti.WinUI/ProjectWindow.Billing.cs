@@ -90,6 +90,7 @@ public sealed partial class ProjectWindow
             row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(Sum(lines, line => line.UpToDateAmount()))), 5, right: true));
             var open = new Button { Content = bill.Final ? "View" : "Open", MinWidth = 0 };
             CarbonButtons.Ghost(open);
+            CarbonActionIcons.SetLabel(open, bill.Final ? "View" : "Open");
             AutomationProperties.SetName(open, $"{(bill.Final ? "View" : "Open")} RA bill {bill.Number}");
             open.Click += async (_, _) => await Run(async () => { if (await CanLeave()) ShowBill(bill); });
             row.Children.Add(MeasurementBook.Cell(open, 6));

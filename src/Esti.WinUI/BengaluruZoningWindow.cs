@@ -56,6 +56,8 @@ internal sealed class BengaluruZoningWindow : Window
         var calculate = new Button { Content = "Calculate", Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         var export = new Button { Content = "Export PDF…", IsEnabled = false };
         CarbonButtons.Size(calculate, export);
+        CarbonActionIcons.SetLabel(calculate, "Calculate");
+        CarbonActionIcons.SetLabel(export, "Export PDF…");
         var resultBody = new ZoningResults();
         ReportDocument? report = null;
         IReadOnlyList<BengaluruUse> choices = [];

@@ -71,6 +71,8 @@ public sealed partial class ProjectWindow
         StatusBand.MinHeight = carbonDesktop.ControlHeight;
         carbonDesktop.StyleButton(ReferenceTool);
         carbonDesktop.StyleButton(CompanyButton);
+        CarbonActionIcons.SetLabel(LockButton, "Lock");
+        CarbonActionIcons.SetLabel(OpenExportButton, "Open export");
         carbonDesktop.StyleButton(LockButton);
         StatusBand.Visibility = IsAdmin ? Visibility.Collapsed : Visibility.Visible;
     }

@@ -211,18 +211,32 @@ internal sealed class MainWindow : Window
         AutomationProperties.SetName(items, "Estimate item");
         AutomationProperties.SetName(units, "Drawing units");
         ToolTipService.SetToolTip(units, "Confirm the drawing units before measuring");
-        bar.Children.Add(Command("Open project", async () => await Guard(PickProject)));
+        bar.Children.Add(Icon("folder--open", "Open project (Ctrl+O)", async () => await Guard(PickProject)));
         bar.Children.Add(estimates);
         bar.Children.Add(items);
-        bar.Children.Add(Command("Reference drawing", async () => await Guard(PickDrawing)));
+        bar.Children.Add(Icon("document--add", "Reference drawing (Ctrl+R)", async () => await Guard(PickDrawing)));
         bar.Children.Add(units);
-        bar.Children.Add(Command("Distance", BeginDistance));
-        bar.Children.Add(Command("Zoom extents", canvas.Fit));
+        bar.Children.Add(Icon("ruler", "Distance", BeginDistance));
+        bar.Children.Add(Icon("view", "Zoom extents (Ctrl+0)", canvas.Fit));
         return new ScrollViewer
         {
             Content = bar, HorizontalScrollMode = ScrollMode.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollMode = ScrollMode.Disabled
         };
+    }
+
+    /// <summary>A Carbon icon button; the text is its tooltip and accessible name.</summary>
+    private Button Icon(string icon, string text, Action action)
+    {
+        var button = Command(text, action);
+        var (size, data) = Esti.WinUI.CarbonIcons.Icons[icon];
+        var glyph = (PathIcon)Microsoft.UI.Xaml.Markup.XamlReader.Load(
+            $"<PathIcon xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Data=\"{data}\" />");
+        glyph.Data.Transform = new ScaleTransform { ScaleX = 16d / size, ScaleY = 16d / size };
+        button.Content = new Viewbox { Width = 16, Height = 16, Child = new Grid { Width = 16, Height = 16, Children = { glyph } } };
+        AutomationProperties.SetName(button, text);
+        ToolTipService.SetToolTip(button, text);
+        return button;
     }
 
     private Button Command(string text, Action action)

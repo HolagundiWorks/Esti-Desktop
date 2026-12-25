@@ -710,16 +710,18 @@ public sealed partial class ProjectWindow : Window
     private Button CreateCommandButton(string text, bool primary = false)
     {
         var button = new Button();
-        var iconOnly = !primary && CarbonActionIcons.SetIconOnly(button, text);
-        if (!iconOnly) CarbonActionIcons.SetLabel(button, text);
+        var icon = CarbonActionIcons.SetLabel(button, text);
         carbonDesktop.StyleButton(button);
         var kind = CarbonButtons.KindOf(text, primary);
-        if (iconOnly)
-        {
+        // Commands repeated beside each record stay quiet; the others keep the weight of their role.
+        if (icon && !primary && text is "Back" or "Edit" or "Remove" or "Previous" or "Next" or "Undo" or "Redo")
             CarbonButtons.Ghost(button, kind == CarbonButtons.Kind.Danger);
-            button.Padding = new Thickness(WorkspaceSpacing.Related);
-        }
         else CarbonButtons.Apply(button, kind);
+        if (icon)
+        {
+            button.Padding = new Thickness(WorkspaceSpacing.Related);
+            button.HorizontalContentAlignment = HorizontalAlignment.Center;
+        }
         if (kind == CarbonButtons.Kind.Secondary) button.Tag = "exit";
         return button;
     }

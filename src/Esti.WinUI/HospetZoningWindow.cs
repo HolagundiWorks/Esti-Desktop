@@ -92,6 +92,7 @@ internal sealed class HospetZoningWindow : Window
         ReportDocument? calculatedReport = null;
         var exportPdf = new Button { Content = "Export PDF…", IsEnabled = false };
         CarbonButtons.Size(exportPdf);
+        CarbonActionIcons.SetLabel(exportPdf, "Export PDF…");
         var exportStatus = Regular(ToolWindows.Caption(""));
         AutomationProperties.SetLiveSetting(exportStatus, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         var exporting = false;
@@ -258,6 +259,7 @@ internal sealed class HospetZoningWindow : Window
         homes.TextChanged += (_, _) => InvalidateSite();
         var calculateAll = new Button { Content = "Calculate all", HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center, Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
+        CarbonActionIcons.SetLabel(calculateAll, "Calculate all");
         StyleControl(calculateAll);
         StyleControl(exportPdf);
         calculateAll.Click += (_, _) => CalculateAll();

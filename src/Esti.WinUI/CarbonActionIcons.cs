@@ -15,60 +15,70 @@ internal static class CarbonActionIcons
     private static string? NameFor(string text) => text switch
     {
         "Save project as…" or "Create backup…" => "copy",
-        "Open as read-only…" => "view",
+        "Open as read-only…" or "Open project read-only…" or "Read only" => "view",
         "Quick start" => "help",
         "Excel…" => "xls",
-        "PDF…" => "document--pdf",
+        "PDF…" or "Export PDF…" => "document--pdf",
         "Blank template…" or "Quote request…" or "Blank worksheet…" => "download",
+        "Paste rows" => "copy",
+        "Add assembly" or "Edit assembly" => "layers",
+        "Calculate all" => "list--checked",
+        "Mapped items" => "category",
+        "Linked quantities" => "link",
+        "Pricing and issue" => "money",
+        "Split by trade" => "tools",
+        "Estimate register" => "list",
+        "Measured elements" => "ruler",
+        "Specifications" or "Specification library" or "Browse specifications" => "book",
+        "Building and levels" => "building",
+        "Licences" => "license",
+        "Report a problem" => "help",
+        "Enter measurements" => "ruler",
+        "Call for tender…" or "Call for tender" => "partnership",
         _ => text.Split(' ', 2)[0].TrimEnd('…') switch
         {
-            "New" or "Create" or "Add" => "add",
+            "New" or "Create" or "Add" or "Generate" => "add",
             "Open" => "folder--open",
+            "Choose" or "Browse" => "catalog",
             "Save" => "save",
-            "Close" or "Cancel" => "close",
-            "Edit" => "edit",
+            "Close" or "Cancel" or "Clear" or "Disconnect" or "Stop" => "close",
+            "Edit" or "Change" or "Adjust" or "Update" => "edit",
             "Back" => "arrow--left",
+            "Previous" => "chevron--left",
+            "Next" or "Continue" => "chevron--right",
+            "Undo" => "undo",
+            "Redo" => "redo",
             "Export" => "download",
-            "Import" or "Restore" => "upload",
-            "Remove" or "Discard" => "trash-can",
-            "Link" => "link",
-            "Approve" or "Finalise" or "Freeze" => "checkmark",
+            "Import" or "Restore" or "Publish" => "upload",
+            "Remove" or "Discard" or "Delete" => "trash-can",
+            "Link" or "Unlink" => "link",
+            "Apply" or "Approve" or "Confirm" or "Finalise" or "Freeze" or "Submit" or "Complete" or "Release" or "Receive" => "checkmark",
+            "View" or "Review" or "Preview" => "view",
+            "Duplicate" => "copy",
+            "Calculate" or "Price" => "calculator",
+            "Select" or "Assign" => "list--checked",
+            "Set" or "Manage" => "settings",
+            "Lock" => "license",
+            "Exit" => "logout",
+            "Refresh" => "redo",
             _ => null
         }
     };
 
-    public static void SetLabel(Button button, string text)
+    /// <summary>
+    /// A button with a known action shows its Carbon icon alone; the label stays as its accessible name and tooltip.
+    /// Returns false, keeping the text, when no icon stands for the action.
+    /// </summary>
+    public static bool SetLabel(Button button, string text)
     {
         if (NameFor(text) is not { } name)
         {
             button.Content = text;
-            return;
+            return false;
         }
 
-        var label = new TextBlock { Text = text, FontFamily = CarbonDesktop.Font, FontSize = CarbonDesktop.BodySize,
-            TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-        var icon = Create(name, label);
-        // Carbon places the icon after the label, at the trailing edge of a widened button.
-        Grid.SetColumn(icon, 1);
-        button.Content = new Grid
-        {
-            ColumnSpacing = CarbonDesktop.CommandGap,
-            ColumnDefinitions = { new(), new() { Width = GridLength.Auto } },
-            Children = { label, icon }
-        };
-        AutomationProperties.SetName(button, text);
-    }
-
-    /// <summary>Carbon icon-only button: the label stays as the accessible name and tooltip.</summary>
-    public static bool SetIconOnly(Button button, string text)
-    {
-        var name = text switch
-        {
-            "Back" => "arrow--left", "Edit" => "edit", "Remove" => "trash-can", "Previous" => "chevron--left",
-            "Next" => "chevron--right", "Undo" => "undo", "Redo" => "redo", _ => null
-        };
-        if (name is null) return false;
         button.Content = Create(name, button);
+        button.MinWidth = 0;
         AutomationProperties.SetName(button, text);
         ToolTipService.SetToolTip(button, text);
         return true;

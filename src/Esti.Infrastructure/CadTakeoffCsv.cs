@@ -22,7 +22,7 @@ public static class CadTakeoffCsv
         using var csv = new TextFieldParser(new MemoryStream(payload, 0, length, writable: false));
         csv.SetDelimiters(",");
         if (csv.ReadFields()?.SequenceEqual(Header) != true)
-            throw new InvalidDataException("Choose a takeoff CSV from the Esti CAD Kit or Esti Takeoff.");
+            throw new InvalidDataException("Choose a takeoff CSV from the Esti CAD Kit.");
         var rows = new List<CadTakeoffRow>();
         Guid drawing = default;
         while (!csv.EndOfData)
