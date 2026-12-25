@@ -100,7 +100,7 @@ public sealed partial class ProjectWindow
         {
             Column<ProjectSummary>("Project code", 1.6, item => item.Code), Column<ProjectSummary>("Project", 2.6, item => item.Name),
             Column<ProjectSummary>("Client", 2, item => item.Client),
-            Column<ProjectSummary>("Stages done", 1.1, item => $"{item.StagesDone} of {item.Stages}"),
+            Column<ProjectSummary>("Stages", 1.1, item => $"{item.StagesDone} of {item.Stages}"),
             Column<ProjectSummary>("Next step", 1.8, item => item.NextStep),
             Column<ProjectSummary>("Bids due", 1.3, item => item.NextDue)
         };

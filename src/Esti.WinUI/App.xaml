@@ -72,12 +72,6 @@
             <Style x:Key="ToolWindowSurface" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
             </Style>
-            <Style x:Key="FloatingIcon" TargetType="FontIcon">
-                <Setter Property="Foreground" Value="{ThemeResource EstiTextSecondary}" />
-            </Style>
-            <Style x:Key="FloatingIconActive" TargetType="FontIcon" BasedOn="{StaticResource FloatingIcon}">
-                <Setter Property="Foreground" Value="{ThemeResource EstiText}" />
-            </Style>
             <Style x:Key="ToolWindowLayer" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource EstiLayer}" />
             </Style>
@@ -116,6 +110,15 @@
             </Style>
             <Style x:Key="RateTableHeader" TargetType="Grid">
                 <Setter Property="Background" Value="{ThemeResource EstiField}" />
+            </Style>
+            <!-- The selected row of a table: square, the full width, with a bar at its start. In a Windows contrast theme the bar marks it. -->
+            <Style x:Key="TableRowSelected" TargetType="Grid">
+                <Setter Property="Background" Value="{ThemeResource EstiHighlight}" />
+            </Style>
+            <Style x:Key="TableRowMark" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource EstiInteractiveText}" />
+                <Setter Property="Width" Value="3" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
             </Style>
             <Style x:Key="RateTableCell" TargetType="Border">
                 <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />

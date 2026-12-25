@@ -15,6 +15,7 @@
             <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource CarbonWhite}" />
             <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource CarbonGray10}" />
             <SolidColorBrush x:Key="EstiField" Color="{ThemeResource CarbonGray20}" />
+            <SolidColorBrush x:Key="EstiHighlight" Color="{ThemeResource CarbonBlue20}" />
             <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource CarbonGray30}" />
             <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource CarbonRed60}" />
             <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource CarbonWhite}" />
@@ -116,6 +117,7 @@
             <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="EstiField" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="EstiHighlight" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource SystemColorHighlightTextColor}" />

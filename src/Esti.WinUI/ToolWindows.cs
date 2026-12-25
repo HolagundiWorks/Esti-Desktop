@@ -30,12 +30,10 @@ internal static class ToolWindows
         control.FontSize = CarbonDesktop.BodySize;
     }
 
-    public static FontIcon StyleIconCommand(ButtonBase button, string glyph, string name)
+    public static ContentControl StyleIconCommand(ButtonBase button, string carbonIcon, string name)
     {
-        var idleStyle = (Style)Resources["FloatingIcon"];
-        var icon = new FontIcon { Glyph = glyph, Style = idleStyle, IsHitTestVisible = false };
-        button.MinWidth = icon.FontSize + CarbonDesktop.ControlPadding.Left + CarbonDesktop.ControlPadding.Right;
-        icon.FontSize *= 0.75;
+        var icon = new ContentControl { IsTabStop = false, IsHitTestVisible = false, Content = CarbonActionIcons.NavigationIcon(carbonIcon) };
+        button.MinWidth = 16 + CarbonDesktop.ControlPadding.Left + CarbonDesktop.ControlPadding.Right;
         button.Content = icon;
         button.Height = CarbonDesktop.CompactControlHeight;
         button.MinHeight = 0;
@@ -48,12 +46,6 @@ internal static class ToolWindows
             button.Resources[prefix + state] = transparent;
         foreach (var state in new[] { "PointerOver", "Pressed", "CheckedPointerOver", "CheckedPressed" })
             button.Resources[prefix + "HighLightOverlay" + state] = transparent;
-        if (button is ToggleButton toggle)
-        {
-            var activeStyle = (Style)Resources["FloatingIconActive"];
-            toggle.Checked += (_, _) => icon.Style = activeStyle;
-            toggle.Unchecked += (_, _) => icon.Style = idleStyle;
-        }
         icon.Opacity = button.IsEnabled ? 1 : 0.5;
         button.IsEnabledChanged += (_, _) => icon.Opacity = button.IsEnabled ? 1 : 0.5;
         StyleControl(button);
@@ -109,16 +101,16 @@ internal static class ToolWindows
             if (showPin)
             {
                 pin = new ToggleButton();
-                var floatingIcon = StyleIconCommand(pin, "\uEE49", "Keep on top");
+                var floatingIcon = StyleIconCommand(pin, "pin", "Keep on top");
                 pin.Checked += (_, _) =>
                 {
                     presenter.IsAlwaysOnTop = true;
-                    floatingIcon.Glyph = "\uEE47";
+                    floatingIcon.Content = CarbonActionIcons.NavigationIcon("pin--filled");
                 };
                 pin.Unchecked += (_, _) =>
                 {
                     presenter.IsAlwaysOnTop = false;
-                    floatingIcon.Glyph = "\uEE49";
+                    floatingIcon.Content = CarbonActionIcons.NavigationIcon("pin");
                 };
             }
 

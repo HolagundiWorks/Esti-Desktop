@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $iconNames = 'add', 'arrow--left', 'book', 'box', 'building', 'calculator', 'catalog', 'category', 'checkmark',
     'chevron--left', 'chevron--right', 'close', 'copy', 'dashboard', 'document', 'document--add', 'document--pdf',
     'download', 'edit', 'enterprise', 'floorplan', 'folder--open', 'help', 'information', 'keyboard', 'layers', 'license',
-    'link', 'list', 'list--checked', 'logout', 'map', 'money', 'partnership', 'receipt', 'redo', 'ruler', 'save',
+    'link', 'list', 'list--checked', 'logout', 'map', 'money', 'partnership', 'pin', 'pin--filled', 'receipt', 'redo', 'ruler', 'save',
     'settings', 'tools', 'trash-can', 'undo', 'upload', 'user--multiple', 'view', 'xls'
 $pictogramNames = 'construct', 'documentation', 'folder', 'handshake', 'receipt', 'user'
 

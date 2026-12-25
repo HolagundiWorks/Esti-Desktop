@@ -1,7 +1,9 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Markup;
+using Microsoft.UI.Xaml.Media;
 
 namespace Esti.WinUI;
 
@@ -33,11 +35,23 @@ public sealed partial class ProjectWindow
         header.Children.Add(headings);
         list.Header = header;
 
+        // WinUI insets and rounds its own selection, which does not meet the ruled cells, so the row draws it instead.
+        var clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        foreach (var state in new[] { "", "PointerOver", "Pressed" }) list.Resources["ListViewItemBackgroundSelected" + state] = clear;
+        list.Resources["ListViewItemSelectionIndicatorVisualEnabled"] = false;
+        var watched = new HashSet<SelectorItem>();
+
         list.ContainerContentChanging += (_, args) =>
         {
             if (args.ItemContainer.ContentTemplateRoot is not Grid cells) return;
             var item = args.Item;
             Fill(cells, columns, column => column.Value(item));
+            MarkSelected(cells, args.ItemContainer.IsSelected);
+            if (watched.Add(args.ItemContainer))
+                args.ItemContainer.RegisterPropertyChangedCallback(SelectorItem.IsSelectedProperty, (sender, _) =>
+                {
+                    if (sender is SelectorItem { ContentTemplateRoot: Grid row } container) MarkSelected(row, container.IsSelected);
+                });
             args.ItemContainer.Padding = new Thickness(0);
             args.ItemContainer.MinHeight = CarbonDesktop.CommandHeight;
             args.ItemContainer.HorizontalContentAlignment = HorizontalAlignment.Stretch;
@@ -47,6 +61,13 @@ public sealed partial class ProjectWindow
         };
         if (list.SelectionMode == ListViewSelectionMode.Single) Paginate(list);
         return list;
+    }
+
+    private static void MarkSelected(Grid row, bool selected)
+    {
+        if (row.Children.LastOrDefault() is Border { Tag: "selected" } mark) row.Children.Remove(mark);
+        row.Style = selected ? (Style)CarbonDesktop.Resources["TableRowSelected"] : null;
+        if (selected) row.Children.Add(new Border { Tag = "selected", Style = (Style)CarbonDesktop.Resources["TableRowMark"] });
     }
 
     /// <summary>Carbon popover: an information button beside a section heading that opens a short explanation.</summary>
