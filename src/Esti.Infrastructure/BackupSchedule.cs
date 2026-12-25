@@ -12,6 +12,7 @@ public sealed class BackupSchedule(CompanyWorkspace company)
     public const string FileName = "backup-schedule.json";
     /// <summary>Daily backups kept; older ones made by the schedule are removed.</summary>
     public const int Kept = 14;
+    // The name from before the rename to ARTO, so older daily backups are still found and thinned out.
     private const string Prefix = "ESTI company daily ";
 
     public sealed record Setting(string Folder, DateTime? Last = null);

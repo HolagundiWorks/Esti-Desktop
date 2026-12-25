@@ -7,7 +7,8 @@
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <ApplicationIcon>../../assets/brand/icons/esti-blue.ico</ApplicationIcon>
+    <ApplicationIcon>../../assets/brand/icons/arto.ico</ApplicationIcon>
+    <ApplicationIcon Condition="'$(EstiInstallerProduct)' == 'Builder'">../../assets/brand/icons/cobit.ico</ApplicationIcon>
     <ApplicationIcon Condition="'$(EstiInstallerProduct)' == 'Zoning'">../../assets/brand/icons/bylo-calc.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
@@ -30,9 +31,13 @@
     <ProjectReference Include="../Esti.Infrastructure/Esti.Infrastructure.csproj" />
     <Content Include="../../Esti_SOR_CSV/*.csv" Condition="'$(EstiOmitCatalogue)' != 'True'" Link="Esti_SOR_CSV/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../../assets/brand/logos/esti-dark.png" Link="Assets/esti-dark.png"
+    <Content Include="../../assets/brand/logos/arto-dark.png" Link="Assets/arto-dark.png"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../../assets/brand/logos/esti-light.png" Link="Assets/esti-light.png"
+    <Content Include="../../assets/brand/logos/arto-light.png" Link="Assets/arto-light.png"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../assets/brand/logos/cobit-dark.png" Link="Assets/cobit-dark.png"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../assets/brand/logos/cobit-light.png" Link="Assets/cobit-light.png"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../assets/brand/logos/bylo-calc.png" Link="Assets/bylo-logo.png"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

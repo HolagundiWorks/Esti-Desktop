@@ -44,7 +44,7 @@ public static class PortableProject
         using var archive = ZipFile.OpenRead(package);
         if (archive.Entries.Count != 2 || archive.GetEntry("manifest.json") is not { Length: > 0 and <= 4096 } header ||
             archive.GetEntry(Payload) is not { } content)
-            throw new InvalidDataException("Invalid ESTI project package layout.");
+            throw new InvalidDataException("Invalid ARTO project package layout.");
         Manifest manifest;
         try
         {
@@ -54,7 +54,7 @@ public static class PortableProject
             if (stream.ReadByte() != -1) throw new InvalidDataException("Manifest exceeds its declared size.");
             manifest = JsonSerializer.Deserialize<Manifest>(data) ?? throw new InvalidDataException("Project manifest is missing.");
         }
-        catch (JsonException error) { throw new InvalidDataException("Invalid ESTI project manifest.",error); }
+        catch (JsonException error) { throw new InvalidDataException("Invalid ARTO project manifest.",error); }
         if (manifest.Format != 1 || manifest.Bytes is <= 0 or > Limit || manifest.Bytes != content.Length)
             throw new InvalidDataException("The workbook length or package version is unsupported.");
         using (var input = content.Open())

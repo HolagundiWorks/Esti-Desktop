@@ -21,7 +21,7 @@ namespace HCW.AutoCAD.Plugin.UI
 
         public AutoDimLayersForm(IList<string> layers, LayerChoice initial, string furnitureNote)
         {
-            Text = "Esti CAD Kit — Dimension layers";
+            Text = "ARTO CAD Kit — Dimension layers";
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterScreen;
             MinimizeBox = false;

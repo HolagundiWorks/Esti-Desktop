@@ -21,7 +21,7 @@ namespace HCW.AutoCAD.Plugin.UI
 
         public AutoLabelForm(string block, string tag, string prefix, string suffix, int start, int digits, bool blocks, bool leaders)
         {
-            Text = "Esti CAD Kit — Label attributes";
+            Text = "ARTO CAD Kit — Label attributes";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
             MaximizeBox = false;

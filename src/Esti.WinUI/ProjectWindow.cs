@@ -48,9 +48,11 @@ public sealed partial class ProjectWindow : Window
         {
             ShellTitleBar.Title = BrandLabel.Text = ProductName;
             AutomationProperties.SetName(BrandLabel, ProductName);
+            BrandImage.Style = BrandImageStyle;
+            AutomationProperties.SetName(BrandImage, ProductName);
         }
         Activated += CheckCadPush;
-        Title = IsBuilder || IsAdmin ? ProductName : "ESTI · WinUI 3 preview";
+        Title = IsBuilder || IsAdmin ? ProductName : "ARTO · WinUI 3 preview";
         if (IsAdmin) ReferenceTool.Visibility = Visibility.Collapsed;
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
@@ -495,7 +497,7 @@ public sealed partial class ProjectWindow : Window
         // Engineers come from Company settings. Their designation, discipline, registration and credentials are copied in.
         var engineer = AddChoice(preparerFields, "Prepared by", details.Profile.Engineer, profile.Engineers);
         var checker = AddChoice(checkerFields, "Checked by", details.Profile.CheckedBy, profile.Engineers);
-        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers to the company profile in Esti Admin to choose them here."));
+        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers to the company profile in ARTO Admin to choose them here."));
         ProjectPerson? Person(ComboBox box, string previousName, ProjectPerson? previous)
         {
             var chosen = (string?)box.SelectedItem ?? "";
@@ -763,7 +765,7 @@ public sealed partial class ProjectWindow : Window
     private async void DuplicateProject(object sender, RoutedEventArgs args) => await Run(async () =>
     {
         if (project is null || projectPath is null || readOnly || !await CanLeave()) return;
-        var destination = await PickSave(ProjectExtension, "ESTI project", $"{project.Details.Name} copy");
+        var destination = await PickSave(ProjectExtension, "ARTO project", $"{project.Details.Name} copy");
         if (destination is null) return;
         workbook.Duplicate(projectPath, destination, project);
         Open(destination, false);
@@ -771,7 +773,7 @@ public sealed partial class ProjectWindow : Window
     private async void BackupProject(object sender, RoutedEventArgs args) => await Run(async () =>
     {
         if (projectPath is null) return;
-        var destination = await PickSave(".estibak", "ESTI backup", Path.GetFileNameWithoutExtension(projectPath));
+        var destination = await PickSave(".estibak", "ARTO backup", Path.GetFileNameWithoutExtension(projectPath));
         if (destination is null) return;
         workbook.CopySnapshot(projectPath, destination);
         Status.Text = $"Backup created · {destination}";
@@ -781,7 +783,7 @@ public sealed partial class ProjectWindow : Window
         if (!await CanLeave()) return;
         var backup = await PickOpen(".estibak");
         if (backup is null) return;
-        var destination = await PickSave(ProjectExtension, "ESTI project", "Restored project");
+        var destination = await PickSave(ProjectExtension, "ARTO project", "Restored project");
         if (destination is null) return;
         workbook.CopySnapshot(backup, destination);
         Open(destination, false);
@@ -790,7 +792,7 @@ public sealed partial class ProjectWindow : Window
     private async void ExportProjectPackage(object sender, RoutedEventArgs args) => await Run(async () =>
     {
         if (projectPath is not { } saved) return;
-        var output = await PickSave(".estipkg", "ESTI project package", Path.GetFileNameWithoutExtension(saved));
+        var output = await PickSave(".estipkg", "ARTO project package", Path.GetFileNameWithoutExtension(saved));
         if (output is null) return;
         await Working("Exporting the package…", () => PortableProject.Export(workbook, saved, output));
         Status.Text = $"Exported · {output}";
@@ -801,7 +803,7 @@ public sealed partial class ProjectWindow : Window
         if (!await CanLeave()) return;
         var package = await PickOpen(".estipkg");
         if (package is null) return;
-        var output = await PickSave(ProjectExtension, "ESTI project", "Imported project");
+        var output = await PickSave(ProjectExtension, "ARTO project", "Imported project");
         if (output is null) return;
         await Working("Restoring the package…", () => PortableProject.Restore(workbook, package, output));
         Open(output, false);
@@ -810,7 +812,7 @@ public sealed partial class ProjectWindow : Window
     private async void ExportResourcePackage(object sender, RoutedEventArgs args) => await Run(async () =>
     {
         if (projectPath is not { } saved) return;
-        var output = await PickSave(".estires", "ESTI resource package", "Project resources");
+        var output = await PickSave(".estires", "ARTO resource package", "Project resources");
         if (output is null) return;
         await Working("Exporting resources…", () => DefinitionExchange.ExportResources(output, workbook.OpenReadOnly(saved).Resources));
         Status.Text = $"Exported · {output}";

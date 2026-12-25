@@ -195,7 +195,7 @@ Project profiles and estimate reporting retain saved client and preparer details
 
 ## Carbon and WinUI design system rollout
 
-The rows below are the record of December 2026. [ADR 0045](decisions/0045-one-light-carbon-design.md) has since replaced their themes, font and sizes with one light, ultra compact design. Use ESTI as the reference implementation. See the [desktop design rules](desktop-ux.md#carbon-and-winui-foundation). Keep the release gates below in effect while these phases progress.
+The rows below are the record of December 2026. [ADR 0045](decisions/0045-one-light-carbon-design.md) has since replaced their themes, font and sizes with one light, ultra compact design. Use ARTO as the reference implementation. See the [desktop design rules](desktop-ux.md#carbon-and-winui-foundation). Keep the release gates below in effect while these phases progress.
 
 | Phase | Status | Deliverables and exit checks |
 | --- | --- | --- |

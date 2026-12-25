@@ -1,6 +1,6 @@
 # Engineering architecture
 
-ESTI uses a modular monolith on C#/.NET 10. The WPF release baseline and the native WinUI 3 preview have separate desktop entry points and share application, domain, and infrastructure projects. The WPF host configures dependency injection and logging and uses CommunityToolkit.Mvvm. SQLite and Dapper implement workbook access. Domain models and engines remain independent of UI frameworks and SQL.
+ARTO uses a modular monolith on C#/.NET 10. The WPF release baseline and the native WinUI 3 preview have separate desktop entry points and share application, domain, and infrastructure projects. The WPF host configures dependency injection and logging and uses CommunityToolkit.Mvvm. SQLite and Dapper implement workbook access. Domain models and engines remain independent of UI frameworks and SQL.
 
 | Module | Present responsibility |
 | --- | --- |
@@ -16,7 +16,7 @@ Desktop invokes application contracts. Infrastructure implements those contracts
 
 ## Editions and the office network
 
-One WinUI executable runs as ESTI, ESTI-Builder or Esti Admin, chosen by a mode file beside it or a command-line switch. All three work on company folders. Esti Admin can serve a company over TLS ([ADR 0040](decisions/0040-connector-app-and-storage-modes.md)): `OfficeServer` and `OfficeClient` in Infrastructure exchange whole project files, so a client edits a local copy with the same workbook code and no screen talks to the network directly. No third-party server or HTTP framework is used.
+One WinUI executable runs as ARTO, COBIT or ARTO Admin, chosen by a mode file beside it or a command-line switch. All three work on company folders. ARTO Admin can serve a company over TLS ([ADR 0040](decisions/0040-connector-app-and-storage-modes.md)): `OfficeServer` and `OfficeClient` in Infrastructure exchange whole project files, so a client edits a local copy with the same workbook code and no screen talks to the network directly. No third-party server or HTTP framework is used.
 
 ## Commands and state
 

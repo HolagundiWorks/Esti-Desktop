@@ -25,7 +25,7 @@ $companion = $Product -ne "Esti"
 if ($companion -and ($Portable -or $CadKitBundle.Count -gt 0)) {
     throw "Companion releases use separate installers and do not include CAD Kit."
 }
-# ESTI-Builder is a companion installer that still needs the rate card for its own rate lists.
+# COBIT is a companion installer that still needs the rate card for its own rate lists.
 $catalogueOmitted = $OmitCatalogue.IsPresent -or ($companion -and $Product -ne "Builder")
 $desktop = if ($Product -eq "Takeoff") { "Esti.Takeoff" } elseif ($WinUIPreview -or $companion) { "Esti.WinUI" } else { "Esti.Desktop" }
 $project = Join-Path $repo "src/$desktop/$desktop.csproj"
@@ -34,7 +34,7 @@ $cadHosts = @{}
 foreach ($bundle in $CadKitBundle) {
     $file = Get-Item -LiteralPath $bundle
     if ($file.PSIsContainer -or $file.Name -notmatch '^Esti-CAD-Kit-(AutoCAD|BricsCAD|ZWCAD)-([0-9]+\.[0-9]+\.[0-9]+)-bundle\.zip$') {
-        throw "Use a host-specific Esti CAD Kit bundle ZIP from the CAD kit build."
+        throw "Use a host-specific ARTO CAD Kit bundle ZIP from the CAD kit build."
     }
     $cadHost = $Matches[1]
     $cadVersion = $Matches[2]
@@ -51,7 +51,7 @@ foreach ($bundle in $CadKitBundle) {
     New-Item -Path $destination -ItemType Directory -Force | Out-Null
     Copy-Item -LiteralPath $file.FullName -Destination $destination
     $hash = (Get-FileHash -LiteralPath (Join-Path $destination $file.Name) -Algorithm SHA256).Hash.ToLowerInvariant()
-    $cadComponents += @{ type = "application"; name = "Esti CAD Kit ($cadHost)"; version = $cadVersion
+    $cadComponents += @{ type = "application"; name = "ARTO CAD Kit ($cadHost)"; version = $cadVersion
         hashes = @(@{ alg = "SHA-256"; content = $hash })
         licenses = @(@{ expression = "MIT AND Apache-2.0" }) }
 }
@@ -138,7 +138,7 @@ function Write-ReleaseChecksum {
 if ($Portable) {
     if ([IO.Path]::GetExtension($setup) -ne ".zip") { throw "Portable output must have a .zip extension." }
     New-Item -Path (Join-Path $publish "ESTI.portable") -ItemType File | Out-Null
-    $archive = Join-Path $scratch "ESTI-Portable.zip"
+    $archive = Join-Path $scratch "ARTO-Portable.zip"
     [IO.Compression.ZipFile]::CreateFromDirectory($publish, $archive)
     Move-Item -LiteralPath $archive -Destination $setup -Force
     Write-ReleaseChecksum

@@ -74,7 +74,7 @@ try {
 
     Find-Control "New project" | Out-Null
     Invoke-Control "Quick start"
-    Find-Control "About ESTI" | Out-Null
+    Find-Control "About ARTO" | Out-Null
     Find-Control "Offline help topic" | Out-Null
     $documentation = (Find-Control "Documentation").GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
     if ($documentation.Current.Value -notmatch 'Quick start') { throw "Bundled quick start did not open." }

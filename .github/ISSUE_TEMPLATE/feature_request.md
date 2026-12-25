@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Describe an improvement to an ESTI workflow
+about: Describe an improvement to an ARTO workflow
 ---
 
 **Workflow and problem**

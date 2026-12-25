@@ -1,16 +1,16 @@
-# ESTI-Builder guide
+# COBIT guide
 
-ESTI-Builder is the contractor's edition of ESTI. It prices tenders that an engineer's office issues from ESTI, and keeps
+COBIT is the contractor's edition of ARTO. It prices tenders that an engineer's office issues from ARTO, and keeps
 your company details, rate lists and bids on your own computer. It works offline; sign-in is optional.
 
-Company details, clients, users and company backup are managed in **Esti Admin**, so install it too.
+Company details, clients, users and company backup are managed in **ARTO Admin**, so install it too.
 
-Its data is kept apart from ESTI's, in `%LOCALAPPDATA%\ESTI-Builder`.
+Its data is kept apart from ARTO's, in `%LOCALAPPDATA%\ESTI-Builder`.
 
 ## Set up
 
-1. **Company profile** in Esti Admin (use **Manage the ESTI-Builder company**) — enter your firm's name, address, GSTIN, PAN, registration class and validity, logo and engineers.
-2. **Clients** in Esti Admin — add the engineers' offices and clients you bid to.
+1. **Company profile** in ARTO Admin (use **Manage the COBIT company**) — enter your firm's name, address, GSTIN, PAN, registration class and validity, logo and engineers.
+2. **Clients** in ARTO Admin — add the engineers' offices and clients you bid to.
 3. **Rates > My rate lists** — import a CSV or enter your rates, then publish version 1. **Blank template…** writes a CSV of the
    schedule of rates for you to fill in. Publishing again adds a version; earlier versions are kept.
 
@@ -34,22 +34,22 @@ Raise work outside your agreement under **Project → Additional work** and send
 
 ## Sharing projects on the office network
 
-**File → Office server** connects to Esti Admin, so that several PCs can work on the same projects one at a time. See [Sharing projects on the office network](manual.md#sharing-projects-on-the-office-network). On the main PC, use **Manage the ESTI-Builder company** before starting sharing.
+**File → Office server** connects to ARTO Admin, so that several PCs can work on the same projects one at a time. See [Sharing projects on the office network](manual.md#sharing-projects-on-the-office-network). On the main PC, use **Manage the COBIT company** before starting sharing.
 
 ## Codes and versions
 
-The **project code** is the one ESTI gave the project, so you and the issuer mean the same job. **Our code** is yours: set it on a project (**Project details**) and the tender and project lists sort by it. File names and printed documents carry the project code and a version: tender revision (R1), bid version (V1, V2 …), bill number and transmittal number.
+The **project code** is the one ARTO gave the project, so you and the issuer mean the same job. **Our code** is yours: set it on a project (**Project details**) and the tender and project lists sort by it. File names and printed documents carry the project code and a version: tender revision (R1), bid version (V1, V2 …), bill number and transmittal number.
 
 ## Company and projects
 
-ESTI-Builder opens your company: its profile, clients, rate lists and projects. New projects are saved in
+COBIT opens your company: its profile, clients, rate lists and projects. New projects are saved in
 `Documents\ESTI-Builder Projects`; **Add existing project…** brings in one from elsewhere.
-The company name at the bottom of the side panel opens another company, made in Esti Admin. A new project has your company as its contractor. Each project has details,
+The company name at the bottom of the side panel opens another company, made in ARTO Admin. A new project has your company as its contractor. Each project has details,
 levels, scope, measured elements, room finishes, estimates, **Agreement schedule** (your agreed rates, which you can fill
 from your rate list and freeze), **RA bills** priced at that contract, and **Transmittals**.
 ## Schedule
 
-In a project, **Project → Schedule** holds the tasks. **New task** takes a name, who is responsible, a duration in calendar days (0 for a milestone), an optional **Not before** date, progress and the tasks it follows. ESTI works out start and finish dates from the project start date, the float of each task and the critical path, and draws a timeline, with filled bars for critical tasks and outlined bars for tasks that have float. The first task sets the start date to that day; **Set start date** changes it. **Company → Schedule** lists unfinished tasks across all projects, with those that are late.
+In a project, **Project → Schedule** holds the tasks. **New task** takes a name, who is responsible, a duration in calendar days (0 for a milestone), an optional **Not before** date, progress and the tasks it follows. ARTO works out start and finish dates from the project start date, the float of each task and the critical path, and draws a timeline, with filled bars for critical tasks and outlined bars for tasks that have float. The first task sets the start date to that day; **Set start date** changes it. **Company → Schedule** lists unfinished tasks across all projects, with those that are late.
 
 ## Purchase orders, warehouses and stock
 

@@ -1,14 +1,11 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Native vector equivalent of assets/brand/logos/esti-dark.svg, including its clear space. -->
+    <!-- Native vector equivalent of assets/brand/logos/arto-dark.svg, including its clear space. -->
     <DrawingImage x:Key="EstiDarkLogo">
         <DrawingImage.Drawing>
             <DrawingGroup>
-                <GeometryDrawing Brush="Transparent" Geometry="M313,261 H934 V911 H313 Z" />
-                <GeometryDrawing Brush="#FFFFFF" Geometry="M351.5 299.5 H503.5 V337 H390.5 V477 H486.5 V515 H390.5 V835 H499 V873 H351.5 Z" />
-                <GeometryDrawing Brush="#0530AD" Geometry="M499 835 H538 C559 835 576 818 576 797 V375 C576 333 610 299.5 652 299.5 H684 V337 H652 C631 337 615 354 615 375 V797 C615 839 581 873 538 873 H499 Z" />
-                <GeometryDrawing Brush="#FFFFFF" Geometry="M684 299.5 H844 V337 H783 V873 H744.5 V337 H684 Z" />
-                <GeometryDrawing Brush="#FFFFFF" Geometry="M857 299.5 H896 V350 H857 Z M857 367 H896 V873 H857 Z" />
+                <GeometryDrawing Brush="Transparent" Geometry="M-4,-4 H227.5 V105 H-4 Z" />
+                <GeometryDrawing Brush="#FFFFFF" Geometry="F0 M0 7C3.5 10.3 7 12 11.3 12C22.5 12 31 .1 42.7 .1C47 .1 51 2 53.7 5.2V22.6C51 19.4 47 17.5 42.7 17.5C31 17.5 22.5 29.4 11.3 29.4C7 29.4 3.5 27.7 0 24.4ZM68.2 101V68.5A31.8 33.4 0 0 0 4.6 68.5A31.8 33.4 0 0 0 56.7 94.2V86.4A26.2 28.3 0 0 1 10.2 68.5A26.2 28.3 0 0 1 62.6 68.5V101ZM84.1 36H89.7V48C93 40.5 99.5 36 107.5 36H114.7V41.2H108C99 41.2 89.7 48.5 89.7 63.5V101H84.1ZM121.9 18H127.5V36H150.7V41.2H127.5V83C127.5 91.2 131.5 96 139 96H150.7V101H138.5C127.5 101 121.9 94.5 121.9 83ZM156.7 68.5A33.4 33.4 0 1 0 223.5 68.5A33.4 33.4 0 1 0 156.7 68.5ZM162.2 68.5A27.9 27.9 0 1 0 218 68.5A27.9 27.9 0 1 0 162.2 68.5Z" />
             </DrawingGroup>
         </DrawingImage.Drawing>
     </DrawingImage>

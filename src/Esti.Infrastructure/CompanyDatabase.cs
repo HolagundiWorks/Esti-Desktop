@@ -46,7 +46,7 @@ public sealed class CompanyDatabase(string companyFolder)
         {
             db.Open();
             var version = db.ExecuteScalar<int>("PRAGMA user_version");
-            if (version > SchemaVersion) throw new InvalidDataException($"{FileName} was made by a newer version of ESTI.");
+            if (version > SchemaVersion) throw new InvalidDataException($"{FileName} was made by a newer version of ARTO.");
             if (version < SchemaVersion)
                 db.Execute($"""
                     CREATE TABLE IF NOT EXISTS user (name TEXT PRIMARY KEY COLLATE NOCASE, role TEXT NOT NULL,

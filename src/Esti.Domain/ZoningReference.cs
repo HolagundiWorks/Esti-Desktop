@@ -259,7 +259,7 @@ public static class ZoningReference
                         $"{N(com.Front)} / {N(com.Rear)}", $"{N(com.Left)} / {N(com.Right)}");
                 })], "Front and rear follow plot depth. Left and right follow plot width."),
             new(BuildingLine, "Restricted building line", "RMP 2015", ["Item", "Value"],
-                [Row("Table value", "Not tabulated in ESTI. The calculator takes a confirmed building line from the boundary and raises the front setback to it.")]),
+                [Row("Table value", "Not tabulated in ARTO. The calculator takes a confirmed building line from the boundary and raises the front setback to it.")]),
             new(Parking, "Car parking requirement", "RMP 2015 and 2026 Gazettes", ["Use", "Basis", "Spaces required"],
             [
                 Row("Retail or office", "Floor area", "1 per 50 m² or part"),

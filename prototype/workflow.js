@@ -196,7 +196,7 @@ byId("feedback").addEventListener("input", event => {
 });
 byId("download").addEventListener("click", () => {
   const text = phases.map((phase, index) => `## ${index + 1}. ${phase.name}\n\n${notes[index] || "(No notes)"}`).join("\n\n");
-  const url = URL.createObjectURL(new Blob([`# ESTI workflow review\n\n${text}\n`], { type: "text/markdown" }));
+  const url = URL.createObjectURL(new Blob([`# ARTO workflow review\n\n${text}\n`], { type: "text/markdown" }));
   const link = document.createElement("a");
   link.href = url;
   link.download = "esti-workflow-review.md";

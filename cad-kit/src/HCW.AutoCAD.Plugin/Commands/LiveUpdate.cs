@@ -131,7 +131,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                 using (doc.LockDocument())
                     foreach (var w in watchers)
                         try { w.Refresh(doc); }
-                        catch (System.Exception ex) { doc.Editor.WriteMessage("\n[Esti CAD Kit] live update (" + w.Name + ") failed: " + ex.Message); }
+                        catch (System.Exception ex) { doc.Editor.WriteMessage("\n[ARTO CAD Kit] live update (" + w.Name + ") failed: " + ex.Message); }
             }
             finally { _busy = false; }
         }

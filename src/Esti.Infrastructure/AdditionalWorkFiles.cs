@@ -24,7 +24,7 @@ public static class AdditionalWorkFiles
         WorkFile? file;
         try { file = JsonSerializer.Deserialize<WorkFile>(content); }
         catch (JsonException error) { throw new InvalidDataException("The file is not a readable additional work file.", error); }
-        if (file is not { Format: Format, Work: not null }) throw new InvalidDataException("This is not an ESTI additional work file.");
+        if (file is not { Format: Format, Work: not null }) throw new InvalidDataException("This is not an ARTO additional work file.");
         if (!string.Equals(file.ProjectCode, projectCode, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException($"This file is for project {file.ProjectCode}, not {projectCode}.");
         AdditionalWork.Validate([file.Work]);

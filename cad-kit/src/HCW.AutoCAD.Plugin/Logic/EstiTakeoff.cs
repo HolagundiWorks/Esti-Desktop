@@ -23,7 +23,7 @@ namespace HCW.AutoCAD.Plugin.Logic
         public static TakeoffEntry Read(string value)
         {
             var p = value.Split('|');
-            if (p.Length != 16 || p[0] != "1") throw new FormatException("Unsupported ESTI takeoff record.");
+            if (p.Length != 16 || p[0] != "1") throw new FormatException("Unsupported ARTO takeoff record.");
             decimal N(int i) => decimal.Parse(p[i], CultureInfo.InvariantCulture);
             return new TakeoffEntry { Mark = p[1], Floor = p[2], Kind = p[3], Type = p[4], Parent = p[5], Source = p[6],
                 Geometry = p[7], Note = p[8], Label = p[9], Length = N(10), Width = N(11), Height = N(12),
