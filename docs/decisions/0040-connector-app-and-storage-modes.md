@@ -19,7 +19,7 @@ managed in one place, on the office's own computers, with no cloud service.
 - One person edits a project at a time; others open it read-only. A project can be taken out to work away from the office.
 - The service backs up daily to a second drive.
 - The company profile, users, clients and contractors are changed only in Esti Admin; contractor rate lists stay in ESTI. ESTI works without it, but those cannot be entered there.
-- Supabase and every other cloud service are dropped.
+- Supabase and every other cloud service are dropped. ([ADR 0045](0045-site-records-from-arto.md) reopens Supabase as an optional second route for site records.)
 
 ### The network protocol
 
@@ -31,6 +31,12 @@ managed in one place, on the office's own computers, with no cloud service.
   memory on both sides; removing a user or changing a password ends it.
 - A returned project must be the same project, and replaces the server's copy only if that copy is unchanged since it was
   taken out. The earlier copy is kept.
+- Project access is a list of user names for each project identity, kept in `project-access.json`. No entry means everyone who
+  signs in; administrators are never limited. A damaged file refuses everyone else rather than opening projects.
+- What users do is added to `office-log.sqlite`. A failed sign-in is recorded without the typed name, which may be a password.
+- Company records go one way, from the server to PCs that choose to follow it. A PC asks with the hash of what it holds and
+  receives all of them when they differ. It then refuses local changes, so there is nothing to merge. Contractor rate lists are
+  the exception: ESTI publishes them, so a following PC sends a new version to the server, which refuses it if another came first.
 - The company backup leaves out the certificate, so a restored server is confirmed again by each client.
 
 ### Signed files between companies
@@ -70,4 +76,5 @@ that hosting does not change the applications.
 ## Consequences
 
 The sign-in pages leave ESTI and ESTI-Builder when Esti Admin replaces them. The Connector pages and Supabase code are
-already removed. The Android site app is dropped.
+already removed. The Android site app is dropped; [ADR 0045](0045-site-records-from-arto.md) replaces that
+point with the separate ARTO app.

@@ -28,6 +28,7 @@ public sealed partial class ProjectWindow
         var latest = versions.FirstOrDefault();
         async Task Import()
         {
+            RequireRecordsServer();
             var file = await PickOpen(".csv");
             if (file is null) return;
             ReviewContractorRates(contact, latest, ContractorRateStore.ReadCsv(file));
@@ -95,17 +96,17 @@ public sealed partial class ProjectWindow
             Column<ContractorRateLine>("Description", 4, line => line.Description), Column<ContractorRateLine>("Unit", 1, line => line.Unit),
             Column<ContractorRateLine>("Rate (₹)", 1, line => MeasurementBook.Money(line.Rate), true)));
         var note = AddText(page, "Version note (optional)", "");
-        page.Children.Add(Actions(Action($"Publish version {(latest?.Number ?? 0) + 1}", () =>
+        page.Children.Add(Actions(Action($"Publish version {(latest?.Number ?? 0) + 1}", async () =>
         {
-            var published = contractorRates.Publish(contact.Id, note.Text, lines, latest?.Number ?? 0);
+            var published = await PublishRates(contact, note.Text, lines, latest?.Number ?? 0);
             ReturnFromRates(contact);
-            ReportStatus($"Published rate list version {published.Number}.");
-            return Task.CompletedTask;
+            ReportStatus($"Published rate list version {published}.");
         }, true), Action("Cancel", () => { ReturnFromRates(contact); return Task.CompletedTask; })));
     }
 
     private void EditContractorRates(OfficeContact contact, ContractorRateVersion? latest)
     {
+        RequireRecordsServer();
         var page = Show(contact.Id == OwnRatesId ? "my-rates" : "Contractors", $"Edit rates · {contact.Name}", RateParents(contact));
         var lines = (latest?.Lines ?? []).ToList();
         var list = new ListView { Header = "Rates (select one to change it)", MaxHeight = 320 };
@@ -147,13 +148,12 @@ public sealed partial class ProjectWindow
         })));
         var initial = lines.ToArray();
         hasPendingEdit = () => !lines.SequenceEqual(initial);
-        Task Publish()
+        async Task Publish()
         {
-            var published = contractorRates.Publish(contact.Id, note.Text, lines, latest?.Number ?? 0);
+            var published = await PublishRates(contact, note.Text, lines, latest?.Number ?? 0);
             hasPendingEdit = null;
             ReturnFromRates(contact);
-            ReportStatus($"Published rate list version {published.Number}.");
-            return Task.CompletedTask;
+            ReportStatus($"Published rate list version {published}.");
         }
         SaveEditor = Publish;
         SetFormActions(Action("Cancel", async () => { if (await CanLeave()) ReturnFromRates(contact); }),

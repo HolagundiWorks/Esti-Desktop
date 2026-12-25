@@ -1,6 +1,6 @@
 # UI and UX guidelines
 
-These rules cover every app: ARTO, COBIT, ARTO Admin, ARTO Takeoff, BYLO Calc and the ARTO CAD Kit on Windows, ARTO and COBIT on the phone, and the PC pages the phone serves over the office network. The names are those of the [rebrand](../terminology.md). Rules that only concern the Windows apps are in [Desktop UX](../desktop-ux.md). The decision behind them is [ADR 0045](../decisions/0045-one-light-carbon-design.md).
+These rules cover every app: ARTO, COBIT, ARTO Admin, ARTO Takeoff, BYLO Calc and the ARTO CAD Kit on Windows, ARTO and COBIT on the phone, and the PC pages the phone serves over the office network. The names are those of the [rebrand](../terminology.md). Rules that only concern the Windows apps are in [Desktop UX](../desktop-ux.md). The decision behind them is [ADR 0047](../decisions/0047-one-light-carbon-design.md).
 
 ## The rules in short
 

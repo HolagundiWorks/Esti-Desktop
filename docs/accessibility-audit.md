@@ -11,7 +11,7 @@
 | 2.5.8 | Shared workspace command buttons have a 28-DIP minimum height. Menu and navigation items use native sizing. |
 | 3.3.1, 3.3.2, 3.3.3, 4.1.3 | Required names are marked in UI Automation. Invalid required-name submissions return focus to the field and display inline guidance. Measurement diagnostics and repeated command errors are announced through the status region. |
 
-**Appearance** The app is light only since [ADR 0045](decisions/0045-one-light-carbon-design.md); findings below that name dark themes are history. Windows contrast themes take priority. [Windows theme detection](https://learn.microsoft.com/windows/apps/desktop/modernize/ui/apply-windows-themes) · [Windows contrast themes](https://learn.microsoft.com/windows/apps/design/accessibility/high-contrast-themes)
+**Appearance** The app is light only since [ADR 0047](decisions/0047-one-light-carbon-design.md); findings below that name dark themes are history. Windows contrast themes take priority. [Windows theme detection](https://learn.microsoft.com/windows/apps/desktop/modernize/ui/apply-windows-themes) · [Windows contrast themes](https://learn.microsoft.com/windows/apps/design/accessibility/high-contrast-themes)
 
 ## Verification and open checks
 

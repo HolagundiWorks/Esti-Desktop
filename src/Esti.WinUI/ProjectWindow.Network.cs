@@ -25,8 +25,12 @@ public sealed partial class ProjectWindow
 
     private void WriteSharing(Sharing sharing) => File.WriteAllText(SharingFile, JsonSerializer.Serialize(sharing));
 
-    private void StartSharing(int port) =>
+    private void StartSharing(int port)
+    {
+        if (OfficeRecords.Link(company.Folder) is { } link)
+            throw new InvalidOperationException($"This company takes its records from {link.Server}, so it cannot be shared from here too.");
         officeServer = new OfficeServer(company, workbook, IPAddress.Any, port, (area, error) => App.Log.Error(area, error));
+    }
 
     private void StopSharing()
     {
@@ -93,6 +97,96 @@ public sealed partial class ProjectWindow
                 }, true)));
         }
         page.Children.Add(status);
+        if (!new CompanyAccounts(company.Folder).Required) return;
+        ShowProjectAccess(page);
+        ShowServerActivity(page);
+    }
+
+    private sealed record AccessRow(string Name, string Id, string[]? Users);
+
+    /// <summary>Which users see each project through the office server.</summary>
+    private void ShowProjectAccess(StackPanel page)
+    {
+        var section = WorkspaceSection("Project access");
+        section.Children.Add(Label("Everyone who signs in from another PC sees every project until you limit it. Administrators always "
+            + "see all of them. This does not protect the files on this PC."));
+        page.Children.Add(section);
+        var access = new ProjectAccess(company.Folder);
+        var limits = access.Read();
+        var rows = new List<AccessRow>();
+        foreach (var path in company.Projects().Where(File.Exists))
+        {
+            var name = Path.GetFileNameWithoutExtension(path);
+            try
+            {
+                var id = workbook.OpenReadOnly(path).Project.Id;
+                rows.Add(new(name, id, limits.GetValueOrDefault(id)));
+            }
+            catch (Exception error) when (error is System.Data.Common.DbException or IOException or InvalidDataException or JsonException
+                or InvalidOperationException or UnauthorizedAccessException)
+            {
+                App.Log.Error("project access", error);
+                section.Children.Add(Label($"{name} cannot be read, so its access cannot be set."));
+            }
+        }
+        if (rows.Count == 0)
+        {
+            section.Children.Add(Label("The company has no projects yet."));
+            return;
+        }
+        var list = new ListView { ItemsSource = rows.OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase).ToArray(), MaxHeight = 320 };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, "Project access");
+        section.Children.Add(AsTable(list, Column<AccessRow>("Project", 2, row => row.Name),
+            Column<AccessRow>("Who can see it", 3, row => row.Users switch
+            {
+                null => "Everyone", [] => "Administrators only", var users => string.Join(", ", users)
+            })));
+        section.Children.Add(Actions(Action("Change access…", async () =>
+        {
+            var row = list.SelectedItem as AccessRow ?? throw new ArgumentException("Select a project.");
+            var everyone = new CheckBox { Content = "Everyone who signs in", IsChecked = row.Users is null };
+            var people = new CompanyAccounts(company.Folder).Users().Where(user => !user.Administrator).Select(user => new CheckBox
+            {
+                Content = new TextBlock { Text = $"{user.Name} · {user.Role}" }, Tag = user.Name,
+                IsChecked = row.Users?.Contains(user.Name, StringComparer.OrdinalIgnoreCase) == true, IsEnabled = row.Users is not null
+            }).ToArray();
+            foreach (var person in people)
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(person, (string)person.Tag);
+            everyone.Click += (_, _) => { foreach (var person in people) person.IsEnabled = everyone.IsChecked != true; };
+            var choices = new StackPanel { Spacing = WorkspaceSpacing.Micro, Children = { everyone } };
+            foreach (var person in people) choices.Children.Add(person);
+            choices.Children.Add(Label(people.Length == 0 ? "Without this, only administrators see it."
+                : "With no one ticked, only administrators see it. If someone you leave out has the project out, ask them to send it back first."));
+            if (await ShowDialogAsync(new ContentDialog
+                {
+                    Title = $"Who can see {row.Name}?", Content = new ScrollViewer { Content = choices, MaxHeight = 360 },
+                    PrimaryButtonText = "Save", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary
+                }) != ContentDialogResult.Primary) return;
+            access.Set(row.Id, everyone.IsChecked == true ? null
+                : [.. people.Where(person => person.IsChecked == true).Select(person => (string)person.Tag)]);
+            new OfficeLog(company.Folder).Add(signedInUser?.Name ?? "", "Changed access", row.Name, "ARTO Admin");
+            ShowSharing();
+            ReportStatus($"Access to {row.Name} saved.");
+        })));
+    }
+
+    private void ShowServerActivity(StackPanel page)
+    {
+        const int shown = 200;
+        var section = WorkspaceSection("Activity");
+        page.Children.Add(section);
+        var events = new OfficeLog(company.Folder).Latest(shown);
+        if (events.Count == 0)
+        {
+            section.Children.Add(Label("Sign-ins and projects taken out, read, sent back, released or added are listed here."));
+            return;
+        }
+        if (events.Count == shown) section.Children.Add(Label($"The latest {shown} entries. Earlier ones stay in the company folder."));
+        var list = new ListView { ItemsSource = events.ToArray(), MaxHeight = 320 };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, "Office server activity");
+        section.Children.Add(AsTable(list, Column<OfficeEvent>("When", 2, item => item.When.ToString("dd-MM-yyyy HH:mm")),
+            Column<OfficeEvent>("User", 2, item => item.User), Column<OfficeEvent>("Action", 2, item => item.Action),
+            Column<OfficeEvent>("Project", 3, item => item.Project), Column<OfficeEvent>("From", 2, item => item.From)));
     }
 
     private async void ShowOfficeServer()
@@ -183,7 +277,8 @@ public sealed partial class ProjectWindow
             ShowOfficeServer();
             throw;
         }
-        if (activeSection != "office-server") return;
+        await RefreshRecords();
+        if (activeSection != "office-server" || officeClient != client) return;
         var page = Show("office-server", "Office server");
         var section = WorkspaceSection($"{client.Address} · signed in as {client.User}, {client.Role}");
         var list = new ListView { ItemsSource = projects, MaxHeight = 320 };
@@ -271,6 +366,7 @@ public sealed partial class ProjectWindow
             return Task.CompletedTask;
         }));
         page.Children.Add(Actions([.. other]));
+        page.Children.Add(RecordsSection(client));
     }
 
     private async Task<bool> CloseIfOpen(string file)

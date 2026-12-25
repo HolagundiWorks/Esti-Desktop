@@ -12,10 +12,6 @@
                     <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/arto-light.png" />
                     <BitmapImage x:Key="CobitBrandImage" UriSource="ms-appx:///Assets/cobit-light.png" />
                 </ResourceDictionary>
-                <ResourceDictionary x:Key="Default">
-                    <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/arto-dark.png" />
-                    <BitmapImage x:Key="CobitBrandImage" UriSource="ms-appx:///Assets/cobit-dark.png" />
-                </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/arto-dark.png" />
                     <BitmapImage x:Key="CobitBrandImage" UriSource="ms-appx:///Assets/cobit-dark.png" />

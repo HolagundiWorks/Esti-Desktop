@@ -319,7 +319,7 @@ public sealed partial class ProjectWindow
         {
             accounts.Add(newName.Text, Matching(newPassword, newAgain), (UserRole)role.SelectedIndex);
             ShowUsers();
-            ReportStatus("User added. To reset a forgotten password, remove the user and add them again.");
+            ReportStatus("User added. To reset a forgotten password, remove the user, add them again and set their project access again.");
             return Task.CompletedTask;
         }, true)));
         page.Children.Add(add);

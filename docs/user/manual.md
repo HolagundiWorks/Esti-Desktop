@@ -19,7 +19,30 @@ ARTO Admin manages the company that ARTO and COBIT work on, on the same PC.
 3. **Take out and open** copies a project to this PC and reserves it for you. **Read only** opens a copy without reserving it.
 4. **Send back** returns your work. The server keeps the earlier copy in `server-backups`. **Release** gives up the reservation without sending; an administrator can release anyone's.
 
-The address, port and user are remembered; the password is not. Only projects are shared: the company profile, clients, contractors and rate lists stay on each PC.
+**Project access**, on the same page in ARTO Admin, sets who sees each project from other PCs. Every project is open to everyone who signs in until you choose **Change access…** and tick the users. Administrators always see all of them. If someone you leave out has the project out, ask them to send it back first. Removing a user also removes their access, so set it again if you add them back. It does not protect the files on the main PC.
+
+**Activity** lists who signed in, took out, read, sent back, released or added a project, and from which PC. It is kept in the company folder and its backup.
+
+The address, port and user are remembered; the password is not.
+
+**Company records** can come from the server too. On the **Office server** page of the other PC, choose **Use the server's records**. The company profile, clients, contractors, contractor rate lists and PWD rate versions are then taken from the main PC, and changes arrive within about two minutes while you are connected. What that PC had before is copied to `records-before-server` in its company folder.
+
+- Change these records in ARTO Admin on the main PC. ARTO Admin on the other PC shows them but does not change them.
+- Contractor rate lists can still be published from the other PC while it is connected. They are saved on the server.
+- A PWD rate version already on the PC is kept, and ARTO says so if it differs from the server's. A PWD rate version you create on the other PC stays there.
+- **Keep own records** stops the updates. The records received stay and can be changed on that PC again.
+
+### Site records and bills from ARTO on the phone
+
+ARTO also has a phone app for site work. It signs in to the same office server.
+
+1. Start sharing in ARTO Admin. The phone's user needs the Estimator role or higher.
+2. On the phone, open **Settings, Esti at the office**, enter the address, port and user, and compare the fingerprint. Choose the projects to join.
+3. While the phone is on Wi-Fi and the app is open, it syncs every minute. Away from the office, records wait on the phone.
+4. On the desktop, open **Execution, From site**. Choose a record to read it, set its status and write **Reply to site**. The phone shows both after its next sync.
+5. For a running bill, choose **Take into RA bills**. It becomes a draft RA bill at the frozen agreement; check and finalise it as usual. **Return to site** sends it back with your note, so that it can be corrected and sent again.
+
+The amount on site is a guide: the phone rounds quantities to two decimals, so the desktop's amount can differ by a few paise. A bill already taken cannot be changed from the phone. Photos and fees are not sent.
 
 ## WinUI 3 preview
 

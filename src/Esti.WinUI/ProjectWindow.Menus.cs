@@ -103,8 +103,8 @@ public sealed partial class ProjectWindow
         items.Add(Submenu("Estimating", false, ("Quantity mapper", "mapper"), ("Estimates", "estimates"), ("Tenders and bids", "tenders"),
             ("Agreement schedule", "agreement")));
         items.Add(Submenu("Execution", false, IsBuilder
-            ? [("Schedule", "schedule"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]
-            : [("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]));
+            ? [("Schedule", "schedule"), ("From site", "site"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]
+            : [("From site", "site"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]));
     }
 
     /// <summary>Rates first, then catalogues and regulations.</summary>
@@ -152,7 +152,7 @@ public sealed partial class ProjectWindow
         ["Dashboard"] = "dashboard", ["Project details"] = "information", ["Project zoning"] = "map",
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
-        ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
+        ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["From site"] = "list--checked", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
         ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Items and warehouses"] = "catalog",
         ["My rate lists"] = "money", ["COBIT guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",

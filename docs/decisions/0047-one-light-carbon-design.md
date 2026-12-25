@@ -1,4 +1,4 @@
-# ADR 0045: One light Carbon design for all apps
+# ADR 0047: One light Carbon design for all apps
 
 Status: accepted (the owner asked for it on 25 December 2026).
 

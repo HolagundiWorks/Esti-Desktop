@@ -8,7 +8,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0022 BYLO project files](0022-bylo-project-files.md) records the standalone project format and export lifecycle.
 - [ADR 0023 Rupee-only pricing](0023-rupee-only-pricing.md) fixes the currency at INR and shows the rupee symbol.
 - [ADR 0027 linked CAD drawing and push](0027-linked-cad-drawing-push.md) links a drawing to a project and applies pushed takeoff after review.
-- [ADR 0045 One light Carbon design](0045-one-light-carbon-design.md) sets one light theme, Noto Sans, ultra compact sizes and shared tokens for all apps.
+- [ADR 0047 One light Carbon design](0047-one-light-carbon-design.md) sets one light theme, Noto Sans, ultra compact sizes and shared tokens for all apps.
 - [ADR 0043 Takeoff measures into the project](0043-takeoff-measures-into-the-project.md) over a referenced drawing.
 - [ADR 0042 Esti Takeoff](0042-esti-takeoff-app.md) moves DXF viewing and measuring into a separate app.
 - [ADR 0041 DXF takeoff](0041-dxf-takeoff.md) loads DXF drawings in the app and leaves DWG to the CAD Kit.
@@ -20,6 +20,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0034 Additional work approval](0034-additional-work-approval.md) records how extra items and quantities are requested, checked and approved.
 - [ADR 0035 Company sign-in](0035-company-sign-in.md) records the optional users and passwords of a company, now managed in Esti Admin.
 - [ADR 0039 Connector](0039-connector.md) is withdrawn; its Supabase connection was removed. It had superseded ADR 0036, 0037 and 0038.
+- [ADR 0045 Site records from ARTO](0045-site-records-from-arto.md) connects the ARTO phone app to the office server and brings back a site app, which ADR 0040 had dropped.
 - [ADR 0040 Esti Admin](0040-connector-app-and-storage-modes.md) is accepted and partly built: the Esti Admin application, office network sharing, daily backup, restore and signed files are in place; the Windows service is not.
 - [ADR 0048 Online site sync](0048-online-site-sync.md) amends ADR 0040: an office may sync site records through its own Supabase project. Only the database script is built.
 - [ADR 0026 Esti CAD Kit drawing input](0026-esti-cad-kit-drawing-input.md) makes the Esti CAD Kit the only drawing input and removes PDF and DXF import from WinUI.

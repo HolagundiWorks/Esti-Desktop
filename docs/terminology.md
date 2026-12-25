@@ -7,6 +7,7 @@ One name for one thing, in both apps, their reports and the guides. Menu items, 
 | Company | Office, firm | The folder of work ARTO opens, and the firm it belongs to. |
 | ARTO Admin | Connector, server app | The application that manages a company and shares its projects. |
 | Office server | Database, cloud | What ARTO and COBIT connect to: ARTO Admin with sharing on. |
+| From site | Site inbox, sync | The records and running bills that ARTO, the phone app, sent for a project. |
 | Take out, send back | Check out, sync | Reserving a server project to edit it, and returning it. |
 | Company profile | Company settings | The firm's name, registrations, logo and engineers. |
 | Project file | Workbook | The `.esti` file of one project. "Excel workbook" is only an export. |
