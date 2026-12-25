@@ -23,4 +23,4 @@ ARTO on the phone exchanges site records and measured bills with the office over
 
 ## Verification
 
-`tests/SiteSync/check-site-sync.sql` holds 62 checks of access, conflicts, bills and signals. They pass on a local PostgreSQL 16 with stand-ins for Supabase's own parts, also when run without superuser rights. Eight phones changing records at once left no change unseen by a ninth. It has not run on a Supabase project.
+`tests/SiteSync/check-site-sync.sql` holds 62 checks of access, conflicts, bills and signals. They pass on a local PostgreSQL 16 with stand-ins for Supabase's own parts, also when run without superuser rights. With eight connections changing records at once, a ninth reading along missed no change. It has not run on a Supabase project.
