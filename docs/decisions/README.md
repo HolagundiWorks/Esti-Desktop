@@ -19,6 +19,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0035 Company sign-in](0035-company-sign-in.md) records the optional users and passwords of a company, now managed in Esti Admin.
 - [ADR 0039 Connector](0039-connector.md) is withdrawn; its Supabase connection was removed. It had superseded ADR 0036, 0037 and 0038.
 - [ADR 0040 Esti Admin](0040-connector-app-and-storage-modes.md) is accepted and partly built: the Esti Admin application, office network sharing, daily backup, restore and signed files are in place; the Windows service is not.
+- [ADR 0048 Online site sync](0048-online-site-sync.md) amends ADR 0040: an office may sync site records through its own Supabase project. Only the database script is built.
 - [ADR 0026 Esti CAD Kit drawing input](0026-esti-cad-kit-drawing-input.md) makes the Esti CAD Kit the only drawing input and removes PDF and DXF import from WinUI.
 - [ADR 0024 Tagged PDF output](0024-tagged-pdf-output.md) records the choice to keep untagged PDF reports and use Excel and CSV as the accessible exports.
 - [ADR 0025 Test coverage tool](0025-test-coverage-tool.md) adopts the coverlet collector for local and CI coverage figures, with no percentage gate yet.
