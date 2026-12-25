@@ -13,7 +13,7 @@
 #endif
 
 #define AppVersion "1.0.0"
-#define AppName "Esti CAD Kit for " + Host
+#define AppName "ARTO CAD Kit for " + Host
 #define Publisher "Holgundi Consulting Works"
 
 [Setup]
@@ -41,4 +41,4 @@ CloseApplications=no
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Messages]
-FinishedLabel=Esti CAD Kit is installed for {#Host}.%n%nClose {#Host} if it is open, then start it again. The Esti CAD Kit tabs load with the program.
+FinishedLabel=ARTO CAD Kit is installed for {#Host}.%n%nClose {#Host} if it is open, then start it again. The ARTO CAD Kit tabs load with the program.

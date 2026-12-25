@@ -221,7 +221,7 @@ public sealed partial class ProjectWindow
         if (readOnly || project is not { } owner || projectPath is not { } path) return;
         var current = element.Reinforcement;
         var page = Show("measured-elements", existing is null ? "Add bar mark" : "Edit bar mark", MeasuredElementBreadcrumbs());
-        page.Children.Add(Label($"Enter values from the approved detailing for one member. ESTI multiplies the count across {element.Count} identical members."));
+        page.Children.Add(Label($"Enter values from the approved detailing for one member. ARTO multiplies the count across {element.Count} identical members."));
         var identity = WorkspaceSection("Bar identification");
         var detail = WorkspaceSection("Cutting length and mass");
         page.Children.Add(SectionLayout(identity, detail));

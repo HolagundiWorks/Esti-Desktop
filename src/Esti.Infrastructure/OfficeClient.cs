@@ -95,12 +95,12 @@ public sealed class OfficeClient
         }
         catch (AuthenticationException)
         {
-            throw new InvalidOperationException("The server is not the one you confirmed before. Check the fingerprint in Esti Admin.");
+            throw new InvalidOperationException("The server is not the one you confirmed before. Check the fingerprint in ARTO Admin.");
         }
         catch (Exception error) when (error is SocketException or IOException
             || error is OperationCanceledException && !cancel.IsCancellationRequested)
         {
-            throw new InvalidOperationException($"No answer from {host}:{port}. Check that sharing is on in Esti Admin and that "
+            throw new InvalidOperationException($"No answer from {host}:{port}. Check that sharing is on in ARTO Admin and that "
                 + "Windows Firewall on that PC allows it.");
         }
     }

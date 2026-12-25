@@ -34,7 +34,7 @@ public sealed partial class ProjectWindow
             .Select(file => new CompanyFile(Path.GetFileNameWithoutExtension(file.Name), file.FullName, file.Length, file.LastWriteTime))
             .OrderBy(file => file.Name).ToArray();
         var data = WorkspaceSection("Projects in the database");
-        if (projects.Length == 0) data.Children.Add(Label("No projects yet. They are created in ESTI."));
+        if (projects.Length == 0) data.Children.Add(Label("No projects yet. They are created in ARTO."));
         else data.Children.Add(AsTable(new ListView { ItemsSource = projects, MaxHeight = 280 },
             Column<CompanyFile>("Project file", 3, item => item.Name), Column<CompanyFile>("Size", 1, item => $"{item.Size / 1024:N0} KB", true),
             Column<CompanyFile>("Changed", 1, item => item.Changed.ToString("dd-MM-yyyy HH:mm"))));
@@ -44,7 +44,7 @@ public sealed partial class ProjectWindow
         // A contractor's company on this PC is kept apart from ESTI's.
         var builder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ESTI-Builder");
         if (CompanyWorkspace.IsCompany(builder) && !Path.GetFullPath(builder).Equals(company.Folder, StringComparison.OrdinalIgnoreCase))
-            actions.Add(Action("Manage the ESTI-Builder company", () => UseCompany(builder)));
+            actions.Add(Action("Manage the COBIT company", () => UseCompany(builder)));
         actions.Add(Action("Restore company…", RestoreCompany));
         page.Children.Add(Actions([.. actions]));
         page.Children.Add(DailyBackupSection());
@@ -56,8 +56,8 @@ public sealed partial class ProjectWindow
         var schedule = new BackupSchedule(company);
         var setting = schedule.Read();
         section.Children.Add(Label(setting is null
-            ? $"Off. Choose a folder, ideally on another drive, and Esti Admin saves one backup a day while it is open. The last {BackupSchedule.Kept} are kept."
-            : $"On while Esti Admin is open. The last {BackupSchedule.Kept} daily backups are kept."));
+            ? $"Off. Choose a folder, ideally on another drive, and ARTO Admin saves one backup a day while it is open. The last {BackupSchedule.Kept} are kept."
+            : $"On while ARTO Admin is open. The last {BackupSchedule.Kept} daily backups are kept."));
         if (setting is not null)
         {
             section.Children.Add(SummaryRow("Folder", setting.Folder));
@@ -133,7 +133,7 @@ public sealed partial class ProjectWindow
         if (picked is null) return;
         if (Path.GetFullPath(picked.Path).StartsWith(company.Folder, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Choose a folder outside the company folder, ideally on another drive.");
-        var file = Path.Combine(picked.Path, $"ESTI company {DateTime.Now:yyyy-MM-dd HHmm}.zip");
+        var file = Path.Combine(picked.Path, $"ARTO company {DateTime.Now:yyyy-MM-dd HHmm}.zip");
         var (folder, count) = (company, 0);
         await Task.Run(() => count = CompanyBackup.Create(folder, file));
         ReportStatus($"Backed up the company and {count} project{(count == 1 ? "" : "s")} to {file}.");

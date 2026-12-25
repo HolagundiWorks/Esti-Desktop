@@ -23,7 +23,7 @@ public static class RunningBillFiles
         RunningBillFile? file;
         try { file = JsonSerializer.Deserialize<RunningBillFile>(content); }
         catch (JsonException error) { throw new InvalidDataException("The file is not a readable running bill.", error); }
-        if (file is not { Format: Format, Bill: not null, Lines: not null }) throw new InvalidDataException("This is not an ESTI running bill file.");
+        if (file is not { Format: Format, Bill: not null, Lines: not null }) throw new InvalidDataException("This is not an ARTO running bill file.");
         var bill = file.Bill;
         if (string.IsNullOrWhiteSpace(bill.Contractor) || bill.BillDate is null || bill.Items is not { Count: <= MaximumLines }
             || file.Lines.Count > MaximumLines || file.Lines.Any(line => line?.SourceId is null || line.Specification is null || line.Unit is null)

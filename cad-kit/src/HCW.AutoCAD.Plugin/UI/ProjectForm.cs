@@ -37,7 +37,7 @@ namespace HCW.AutoCAD.Plugin.UI
             Data = data;
             _newFfl = newFloor.FflMm; _newCeiling = newFloor.CeilingMm; _newLintel = newFloor.LintelMm; _newSlab = newFloor.SlabMm;
 
-            Text = "Esti CAD Kit — Project data";
+            Text = "ARTO CAD Kit — Project data";
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterScreen;
             MinimizeBox = false;

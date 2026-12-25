@@ -97,7 +97,7 @@ internal static class SignedFile
             if (!signed) return (Sized(bytes), null);
             envelope = document.Deserialize<Envelope>();
         }
-        catch (JsonException error) { throw new InvalidDataException("The file is not a readable ESTI file, or it has been damaged.", error); }
+        catch (JsonException error) { throw new InvalidDataException("The file is not a readable ARTO file, or it has been damaged.", error); }
 
         const string changed = "Not opened: the file was changed or damaged after it was signed. Ask the sender again.";
         try

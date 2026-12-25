@@ -1,7 +1,7 @@
 <Window x:Class="Esti.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ESTI" Icon="/Esti.Desktop;component/Brand/esti-blue-64.png" Width="1040" Height="680" MinWidth="640" MinHeight="500"
+        Title="ARTO" Icon="/Esti.Desktop;component/Brand/arto-64.png" Width="1040" Height="680" MinWidth="640" MinHeight="500"
         FontFamily="{StaticResource CarbonSans}" FontSize="14"
         Background="{DynamicResource background}" Foreground="{DynamicResource text-primary}">
     <Window.Resources>
@@ -68,7 +68,7 @@
                     BorderBrush="{DynamicResource border-subtle-01}" BorderThickness="0,1,1,0">
                 <DockPanel>
                     <Border DockPanel.Dock="Bottom" Background="{DynamicResource g100-background}" Padding="16,4">
-                        <Image Source="{StaticResource EstiDarkLogo}" Height="36" HorizontalAlignment="Left" AutomationProperties.Name="ESTI" />
+                        <Image Source="{StaticResource EstiDarkLogo}" Height="36" HorizontalAlignment="Left" AutomationProperties.Name="ARTO" />
                     </Border>
                 <StackPanel>
                     <TextBlock Text="Project" FontWeight="SemiBold" />

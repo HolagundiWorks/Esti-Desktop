@@ -178,7 +178,7 @@ public partial class RateCardWorkspace : WorkspaceView
 
     private void Export(object sender, RoutedEventArgs e)
     {
-        var file = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = $"ESTI-rates-{Version}.csv" };
+        var file = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = $"ARTO-rates-{Version}.csv" };
         if (file.ShowDialog(Shell) != true) return;
         Run(() => { card.Export(Version, file.FileName, Selection?.Agreement); Status.Text = "Rate CSV exported."; });
     }

@@ -59,7 +59,7 @@ public sealed partial class ProjectWindow
         rateExport = Action("Export rates to CSV…", async () =>
         {
             if (RateVersions.SelectedItem is not RateVersion selected) return;
-            var file = await PickSave(".csv", "Rate card CSV", $"ESTI-rates-{selected.Name}");
+            var file = await PickSave(".csv", "Rate card CSV", $"ARTO-rates-{selected.Name}");
             if (file is null) return;
             await Working("Exporting…", () => rates.Export(selected.Name, file, selected.Frozen));
             Status.Text = "Rate card exported.";
@@ -127,7 +127,7 @@ public sealed partial class ProjectWindow
         catch (IOException failure) when (failure is FileNotFoundException or DirectoryNotFoundException)
         {
             error = "Rate catalogue files are missing. Add Materials.csv, Works1.csv, Works2.csv, Wages.csv and Machinery.csv "
-                + "to the Esti_SOR_CSV folder next to ESTI, then restart the app.";
+                + "to the Esti_SOR_CSV folder next to ARTO, then restart the app.";
             return null;
         }
     }
@@ -228,7 +228,7 @@ public sealed partial class ProjectWindow
         name.TextChanged += (_, _) => Invalidate();
         page.Children.Add(Actions(Action("Export base CSV…", async () =>
         {
-            var path = await PickSave(".csv", "Rate card CSV", $"ESTI-rates-{basis}");
+            var path = await PickSave(".csv", "Rate card CSV", $"ARTO-rates-{basis}");
             if (path is null) return;
             await Working("Exporting…", () => rates.Export(basis, path));
             Status.Text = $"Base CSV exported · {path}";

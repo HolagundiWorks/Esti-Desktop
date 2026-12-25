@@ -358,7 +358,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                     new KeyValuePair<string, List<string>>("Lighting wires (lights, fans, switches, bell)", wiring["LT"]),
                     new KeyValuePair<string, List<string>>("Power wires (sockets, AC, geyser, fridge ...)", wiring["PW"])
                 };
-                using (var dlg = new UI.LayerListsForm("Esti CAD Kit — Wiring layers",
+                using (var dlg = new UI.LayerListsForm("ARTO CAD Kit — Wiring layers",
                     "Tick the layers the wiring lines (lines, polylines, arcs) are drawn on. Use one layer for both if they share it: each circuit group then reads only its own items.",
                     names, lists))
                 {

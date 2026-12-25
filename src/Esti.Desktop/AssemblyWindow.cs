@@ -51,12 +51,12 @@ public sealed class AssemblyWindow : WorkspaceView
         AddButton("Apply assembly", () => Run(true),editable);
         AddButton("Export template…", () =>
         {
-            var save = new SaveFileDialog { Filter = "ESTI assembly (*.estiasm)|*.estiasm", OverwritePrompt = false };
+            var save = new SaveFileDialog { Filter = "ARTO assembly (*.estiasm)|*.estiasm", OverwritePrompt = false };
             if (save.ShowDialog(Shell) == true) TryExchange(() => DefinitionExchange.ExportAssembly(save.FileName, Candidate()));
         },true);
         AddButton("Import template…", () =>
         {
-            var open = new OpenFileDialog { Filter = "ESTI assembly (*.estiasm)|*.estiasm" };
+            var open = new OpenFileDialog { Filter = "ARTO assembly (*.estiasm)|*.estiasm" };
             if (open.ShowDialog(Shell) != true) return;
             TryExchange(() =>
             {

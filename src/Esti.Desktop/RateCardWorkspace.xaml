@@ -6,7 +6,7 @@
         <DataTemplate x:Key="Specification">
             <DockPanel>
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource g100-background}" Padding="12,4">
-                <Image Source="{StaticResource EstiDarkLogo}" Height="36" HorizontalAlignment="Left" AutomationProperties.Name="ESTI" />
+                <Image Source="{StaticResource EstiDarkLogo}" Height="36" HorizontalAlignment="Left" AutomationProperties.Name="ARTO" />
             </Border>
             <StackPanel>
                 <TextBlock Text="{Binding ParentText}" TextWrapping="Wrap" />

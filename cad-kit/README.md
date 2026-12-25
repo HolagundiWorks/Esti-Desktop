@@ -1,21 +1,21 @@
-# Esti CAD Kit
+# ARTO CAD Kit
 
 Holgundi Consulting Works drawing tools for AutoCAD, BricsCAD, and ZWCAD. One set of commands — layers, building-permission sheets, room labels, take-off, area fields, and text — loaded from `Esti-CAD-Kit.dll`. The ribbon has the same two tabs in each host.
 
-Esti CAD Kit is the drawing input for ESTI. It was forked from TOQ-CAD-KIT at commit `e86ba72` and lives in this repository as `cad-kit/`. It builds on its own and is not part of `Esti.slnx`. See [ADR 0026](../docs/decisions/0026-esti-cad-kit-drawing-input.md).
+ARTO CAD Kit is the drawing input for ARTO. It was forked from TOQ-CAD-KIT at commit `e86ba72` and lives in this repository as `cad-kit/`. It builds on its own and is not part of `Esti.slnx`. See [ADR 0026](../docs/decisions/0026-esti-cad-kit-drawing-input.md).
 
 Version 1.0.0. Author: Holgundi Consulting Works. Licensed under the [MIT License](LICENSE).
 
-On load the plugin adds two ribbon tabs and switches to **Esti CAD Kit**:
+On load the plugin adds two ribbon tabs and switches to **ARTO CAD Kit**:
 
 | Tab | Use it for |
 |---|---|
-| **Esti CAD Kit** | Notes and sheet fields, room labels, take-off, electrical layout, stairs, area and text |
-| **Esti CAD Kit Settings** | Layer creation, layer checks, BPLT setup, room checks, text checks |
+| **ARTO CAD Kit** | Notes and sheet fields, room labels, take-off, electrical layout, stairs, area and text |
+| **ARTO CAD Kit Settings** | Layer creation, layer checks, BPLT setup, room checks, text checks |
 
 Every button sends its command as if it were typed (`_COMMAND`). You can type any command at the command line without using the ribbon.
 
-## ESTI takeoff companion
+## ARTO takeoff companion
 
 Run `ESTITAKEOFF` from the **TakeOff** panel in model space. Set the drawing units and define floors in `MSCHED` first.
 
@@ -27,10 +27,10 @@ Run `ESTITAKEOFF` from the **TakeOff** panel in model space. Set the drawing uni
 | **Room** | Pick a closed outline, then enter the room, floor finish and ceiling finish codes. |
 | **Floor** | Draw or pick a closed floor (slab) outline and any stair, lift or shaft cut-outs inside it (on `ESTI-FLOOR` and `ESTI-CUTOUT`; a boundary another mark uses keeps its layer), then enter the slab concrete code, thickness and, if rooms do not already carry them, floor and ceiling finish codes. One mark exports slab concrete (m³, net area × thickness), soffit formwork (m², net area), edge formwork (m², outline and cut-out edges × thickness) and the named finishes. A room may share the same boundary. |
 | **Steel** | Record a bar mark against an RCC member. Enter steel grade and diameter, approved count and cut length, specified kg/m and the standard edition and bar schedule revision. |
-| **Push** (`ESTIPUSH`, **Push to ESTI**) | Write the takeoff beside the saved drawing as `<drawing>.esti-push.csv`, the file an ESTI project links to. |
+| **Push** (`ESTIPUSH`, **Push to ARTO**) | Write the takeoff beside the saved drawing as `<drawing>.esti-push.csv`, the file an ARTO project links to. |
 | **Export**, **Remove** | Export the saved drawing’s unpriced draft BOQ. Retire measurements before remeasuring changed or erased source geometry. Retire dependent steel or openings before the parent. |
 
-The kit records floor/type instance marks such as `B1-OP-D2-001` in the DWG. The draft BOQ contains full opening deductions for masonry, gross concrete volumes, floor and ceiling plan areas, floor outline measurements and steel weights from the entered bar schedule. Project rule packs and native ESTI workbook import are follow-up work.
+The kit records floor/type instance marks such as `B1-OP-D2-001` in the DWG. The draft BOQ contains full opening deductions for masonry, gross concrete volumes, floor and ceiling plan areas, floor outline measurements and steel weights from the entered bar schedule. Project rule packs and native ARTO workbook import are follow-up work.
 
 The plug-in dialogs use native WinForms with shared Carbon Gray 10, Gray 100 and Blue for the form surfaces and schedule selection. New dialogs read Windows app appearance. Windows High Contrast keeps the system colors. The host owns the ribbon, native controls and dialog font. Refresh the checked-in palette with `build/Sync-CarbonTheme.ps1 -Tokens <path-to-aorms.tokens.json>` from AORMS-UI revision eb82b5e48f6f59b8cac20d728ad3708b3d7d140f.
 
@@ -46,7 +46,7 @@ Windows 64-bit. The host’s API DLLs are referenced at build time and are not c
 
 ## Install
 
-**Try it in the current session.** Type `NETLOAD` and pick the `Esti-CAD-Kit.dll` built for that host. The **Esti CAD Kit** and **Esti CAD Kit Settings** tabs appear. Loading the DLL a second time does not add a second copy of the tabs. Do not NETLOAD the AutoCAD DLL into BricsCAD or ZWCAD; each host needs its own build.
+**Try it in the current session.** Type `NETLOAD` and pick the `Esti-CAD-Kit.dll` built for that host. The **ARTO CAD Kit** and **ARTO CAD Kit Settings** tabs appear. Loading the DLL a second time does not add a second copy of the tabs. Do not NETLOAD the AutoCAD DLL into BricsCAD or ZWCAD; each host needs its own build.
 
 **Installers.** Each host has its own setup program. Run the one that matches the program you use. It does not need administrator rights. It copies `Esti-CAD-Kit.bundle` into that user’s ApplicationPlugins folder. Close the host, run the setup, then start the host again.
 
@@ -140,11 +140,11 @@ Room-label text height and floor prefix live in memory and reset when the host c
 
 ---
 
-## Esti CAD Kit
+## ARTO CAD Kit
 
 ### Notes and fields
 
-Notes stay on the **Esti CAD Kit** tab. The dropdown places a saved set. **Notes** opens the library: **New set** starts a blank set, **Add note** appends the next numbered line, **Save set** stores it, **Place** drops it on the sheet, and **Update** rewrites a notes block already on the drawing. Move a placed set with MOVE. `TITLENOTESAVE` stores a notes block already on the drawing under a name such as ELECTRIC NOTES.
+Notes stay on the **ARTO CAD Kit** tab. The dropdown places a saved set. **Notes** opens the library: **New set** starts a blank set, **Add note** appends the next numbered line, **Save set** stores it, **Place** drops it on the sheet, and **Update** rewrites a notes block already on the drawing. Move a placed set with MOVE. `TITLENOTESAVE` stores a notes block already on the drawing under a name such as ELECTRIC NOTES.
 
 **Fields** opens a list you can add to, edit, and save. **Place on sheet** drops the list as a movable block. **Update selected** rewrites a fields block already on the sheet. **Edit Field** picks that block and opens the same list. The title block is no longer on the ribbon. `TITLEBLOCK` still inserts the old A3 sheet if you type it.
 
@@ -261,7 +261,7 @@ Walls are numbered `FB01`, `FB02` … left to right (then bottom to top) by defa
 
 ### Project tab (project data, floors, schedules)
 
-The **Esti CAD Kit Project** tab keeps the data a whole project shares, once, in the drawing. `HCWPROJECT`, `HCWFLOORS` and `HCWBEAMS` open one dialog on three pages:
+The **ARTO CAD Kit Project** tab keeps the data a whole project shares, once, in the drawing. `HCWPROJECT`, `HCWFLOORS` and `HCWBEAMS` open one dialog on three pages:
 
 * **Project details:** project title, owner, consulting architect, structural or stability engineer, PID, site area, plot use (each of these fills the title block field of the same name), and site address, local authority and date (kept only). With "Fill the title block" ticked, OK fills every title block in the drawing, in model space and on every layout. `HCWPROJECTTITLE` fills them again later from the saved details without the dialog. Empty details leave the title block field as it is.
 * **Floors:** the number of floors, and for each floor its name, floor to floor height, ceiling height, lintel bottom and slab thickness and **beam depth** in millimetres (the beam depth is kept with the project data, by floor name; a floor with none gets the first depth on the Beams page, else 450; the AQC bridge uses it to work out clear column heights). Raising the count adds floors that copy the last one (named Ground, First, Second, Third, Fourth, Floor 6 ...). These are the same levels as the Floors tab of `MSCHED`, so `HCWSECTIONDRAW`, the stairs, doors, windows, `HCWLEVELS` and the area statement all read what is entered here.
@@ -341,11 +341,11 @@ Commands that did closely related jobs share a button, and the command asks whic
 
 `SHEETSET` makes numbered sheets from a template layout (title block, notes and a viewport). It asks for the template, the number of sheets, a prefix and first number, and the plot scale. Started from the Model tab it also asks for a model window per sheet (Enter uses the whole drawing); started from a layout it uses the drawing extents. For each sheet it also asks its **own scale** (Enter takes the common one) and which **layers to show in its viewport**: names or patterns such as `A-*;AN-DIMS` separated by `;` (Enter repeats the last answer, a dot shows every layer); every other layer is frozen in that viewport only, except layer 0 and Defpoints. Each new layout gets its viewport set to the scale, centred and filtered, and the title block's `DRAWING_NO` (and `DRAWING_TITLE`, when you type one). Title block fields the template left blank (project title, owner, architect, plot use, PID …) are filled from the fields library (`FIELDS`) when the label matches the field (`Consulting architect` fills `ARCHITECT`); `SheetSetFillFields` 0 turns that off. An existing layout name is never overwritten.
 
-`SHEETFIT` (**Fit to Sheet**, on the **Tools** tab) readies one layout. Run it on the layout, or from the Model tab and type the layout name. It asks you to select the drawing in model space (Enter takes everything that is visible: objects on switched-off or frozen layers are left out), then **Standard** or **Exact**. If the layout has no Esti CAD Kit title plate it places the A3 plate on the paper corner, scaled to the sheet size. The paper-space area above the plate's data panel gets a locked viewport (on layer `AN-REF`, non-plotting) centred on the selection. **Standard** picks the smallest standard scale (1:50, 1:100, 1:200 …) that shows the whole selection; **Exact** fits it to about 95% of the area. A plate or viewport already on the layout is reused, and the viewport is resized to the area. Plates on sheets turned 90° are placed at the layout origin.
+`SHEETFIT` (**Fit to Sheet**, on the **Tools** tab) readies one layout. Run it on the layout, or from the Model tab and type the layout name. It asks you to select the drawing in model space (Enter takes everything that is visible: objects on switched-off or frozen layers are left out), then **Standard** or **Exact**. If the layout has no ARTO CAD Kit title plate it places the A3 plate on the paper corner, scaled to the sheet size. The paper-space area above the plate's data panel gets a locked viewport (on layer `AN-REF`, non-plotting) centred on the selection. **Standard** picks the smallest standard scale (1:50, 1:100, 1:200 …) that shows the whole selection; **Exact** fits it to about 95% of the area. A plate or viewport already on the layout is reused, and the viewport is resized to the area. Plates on sheets turned 90° are placed at the layout origin.
 
 ### Walls, doors, windows, axis grid and columns
 
-These tools are on the **Walls & Openings** and **Structure** panels of the Esti CAD Kit tab (walls, doors, windows, hatch and the opening schedule on the first; grid, columns, handrail, stairs, lift and escalator on the second). They draw plan geometry that the auto-dimension and take-off tools already read. Draw in a UCS whose Z axis is the world Z.
+These tools are on the **Walls & Openings** and **Structure** panels of the ARTO CAD Kit tab (walls, doors, windows, hatch and the opening schedule on the first; grid, columns, handrail, stairs, lift and escalator on the second). They draw plan geometry that the auto-dimension and take-off tools already read. Draw in a UCS whose Z axis is the world Z.
 
 | Command | What it does |
 |---|---|
@@ -380,7 +380,7 @@ An opening is refused, with the reason, when the pick is not near a wall, there 
 
 ### Symbols
 
-The **Symbols** panel (Esti CAD Kit tab) draws symbols sized for the sheet. Each command asks the plot scale once, remembers it, and draws the symbol in sheet millimetres times that scale, so it plots at the same size at 1:50 or 1:200. Symbols go on `AN-SYMB`; loose text goes on `AN-TEXT`.
+The **Symbols** panel (ARTO CAD Kit tab) draws symbols sized for the sheet. Each command asks the plot scale once, remembers it, and draws the symbol in sheet millimetres times that scale, so it plots at the same size at 1:50 or 1:200. Symbols go on `AN-SYMB`; loose text goes on `AN-TEXT`.
 
 | Command | What it does |
 |---|---|
@@ -401,7 +401,7 @@ The **Area Statement** button (Rooms & Areas panel) builds the building permit a
 
 It prints a table: gross, deduction and net per floor, the totals, the site area, the F.A.R. (total net area as a percentage of the site) and ground cover (the first floor's gross area, and its percentage of the site). It warns when a floor's deductions exceed its area, or ground cover is more than the site.
 
-Every Esti CAD Kit title block in the drawing, in model space or on any layout, can then be filled: `SITE_AREA`, `FL1`–`FL4` with their `DED`, `NET` and `GROSS`, `TOT_DED`, `TOT_NET`, `TOT_GROSS`, `FAR_ACH`, `GC_ACH` and `GC_PCT`. Unused floor rows read `--`. The title block has four floor rows (see **More than four floors** below). The permissible fields `FAR_PERM` and `GC_PERM` of the title block are not filled by the plugin (bylaw checks are done by separate software); type them if you want them. Finally you can pick a point to draw the same figures as a table on `AN-TEXT`.
+Every ARTO CAD Kit title block in the drawing, in model space or on any layout, can then be filled: `SITE_AREA`, `FL1`–`FL4` with their `DED`, `NET` and `GROSS`, `TOT_DED`, `TOT_NET`, `TOT_GROSS`, `FAR_ACH`, `GC_ACH` and `GC_PCT`. Unused floor rows read `--`. The title block has four floor rows (see **More than four floors** below). The permissible fields `FAR_PERM` and `GC_PERM` of the title block are not filled by the plugin (bylaw checks are done by separate software); type them if you want them. Finally you can pick a point to draw the same figures as a table on `AN-TEXT`.
 
 **Reading from layers.** At the first prompt choose **Selection** (as above) or **Layers**. With layers you give, for the site and for each floor, the layer(s) its closed polylines are on, separated by `;` (offered first: `AreaSiteLayer`, `BP-SITE-BOUNDARY`, and `AreaGrossLayer`, `BP-BUILDING-CUT`; a floor needs its own layer, for example one per floor). The exempt areas of a floor are the closed polylines on the layers you name for it.
 
@@ -639,7 +639,7 @@ Floor to floor height, ceiling height, lintel bottom and slab thickness for each
 * `HCWLIFT` section takes the number of floors and floor to floor height from the levels the first time it runs in a drawing.
 * Wall paint (`MPAINT`) already offers the ceiling heights of the floors in the levels.
 
-### Ribbon layout (Esti CAD Kit tab)
+### Ribbon layout (ARTO CAD Kit tab)
 
 Walls & Openings; Structure (grid, columns, handrail, stairs, lift, escalator); Levels & Sections; Rooms & Areas (room labels, rooms from walls, poly area, area statement, room report); Take-off; Electrical; Symbols; Drawing & Text Tools; Notes. The Settings tab keeps layers, layer checks, BPLT, text checks and the plugin file.
 
@@ -662,7 +662,7 @@ RCC stairs take the waist slab thickness as an input (`AECSTAIR`, `AECSTAIREDIT`
 * Doors and windows are tagged `<code>/<number>`, such as `D2/1` or `W1/3`: the code is the opening's mark in the opening schedule (openings of the same kind, width, height and sill share a code; a new size is added to the schedule at once) and the number counts the openings of that code. The marks follow standard widths: **D1 800, D2 900, D3 1200** (doors); **W1 600, W2 900, W3 1200, W4 1500, W5 2000** (windows); **V1 600** (ventilator, the 600 mm window no taller than `VentilatorMaxHeightMm`, 600). At the width prompt of `HCWDOOR` or `HCWWINDOW` you can type a standard mark instead of a number (`W3` gives 1200; `V1` gives 600 and offers `VentilatorHeightMm` 450 and `VentilatorSillMm` 1800). A size not in the table, or a standard width at another height or sill, gets the next number after the standard ones (D4, W6, V2 ...). Settings `DoorTagFormat` and `WindowTagFormat` change the pattern (`{code}/{no}`; use `{code}` alone for the mark only). Replacing a window with a different size gives it a new code and number.
 * `HCWWALL` hatches the walls: all walls are joined into one shape, doors and windows are cut out of it, and it is hatched on `A-WALL-HATCH`. The hatch is redrawn when walls are drawn, edited or rebuilt and after every door and window command. Settings: `WallHatch` (0 turns it off), `WallHatchPattern` (ANSI31), `WallHatchSpacingMm` (60). It is not tied to the outlines, so after moving walls by hand run `HCWWALLHATCH` (Refresh Hatch on the Walls & Openings panel) to redraw it.
 
-## Esti CAD Kit Settings
+## ARTO CAD Kit Settings
 
 ### Layers
 
@@ -694,7 +694,7 @@ These commands work on the HCW v4.0 names (`AN-`, `A-`, `I-`, `E-`, `P-`, `S-`, 
 
 ### Room tool settings
 
-These buttons drive the same auto-unit engine as the **Esti CAD Kit** room panel. 
+These buttons drive the same auto-unit engine as the **ARTO CAD Kit** room panel.
 
 | Command | What it does |
 |---|---|
@@ -798,7 +798,7 @@ src/
 
 ## License
 
-Esti CAD Kit is released under the MIT License. See [LICENSE](LICENSE). Every source file carries the header `// SPDX-License-Identifier: MIT` (new files need it too: `powershell -File build\Check-LicenseHeaders.ps1 -Fix` adds it, and CI checks it). The licence and the third-party notices are installed with the plugin, and the installer shows the licence page.
+ARTO CAD Kit is released under the MIT License. See [LICENSE](LICENSE). Every source file carries the header `// SPDX-License-Identifier: MIT` (new files need it too: `powershell -File build\Check-LicenseHeaders.ps1 -Fix` adds it, and CI checks it). The licence and the third-party notices are installed with the plugin, and the installer shows the licence page.
 
 Third-party material and its licences are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), with the Apache-2.0 text in [licenses/Apache-2.0.txt](licenses/Apache-2.0.txt).
 

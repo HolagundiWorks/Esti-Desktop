@@ -22,7 +22,7 @@ public sealed partial class ProjectWindow
         if (signer is null)
         {
             var unsigned = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = $"This {kind} is not signed",
-                Content = Label("ESTI cannot tell who sent it or whether it was changed. Open it only if you know where it came from."),
+                Content = Label("ARTO cannot tell who sent it or whether it was changed. Open it only if you know where it came from."),
                 PrimaryButtonText = "Open unsigned", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
             return await ShowDialogAsync(unsigned) == ContentDialogResult.Primary ? UnsignedSource : null;
         }
@@ -56,7 +56,7 @@ public sealed partial class ProjectWindow
     private async Task ExportBillFile(RaBill bill, IReadOnlyList<BillLine> lines)
     {
         var code = project!.Details.Number;
-        var output = await PickSave(RunningBillFiles.Extension, "ESTI running bill",
+        var output = await PickSave(RunningBillFiles.Extension, "ARTO running bill",
             Coded($"RA bill {bill.Number} {bill.Contractor}{(bill.Final ? "" : " draft")}"));
         if (output is null) return;
         RunningBillFiles.Write(output, code, bill, lines, SigningKey());

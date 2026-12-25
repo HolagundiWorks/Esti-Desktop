@@ -38,7 +38,7 @@ public partial class RateCreatorWorkspace : WorkspaceView
 
     private void Export(object sender, RoutedEventArgs args)
     {
-        var picker = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = $"ESTI-rates-{baseVersion}.csv" };
+        var picker = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = $"ARTO-rates-{baseVersion}.csv" };
         if (picker.ShowDialog(Shell) == true) Run(() => card.Export(baseVersion, picker.FileName));
     }
 

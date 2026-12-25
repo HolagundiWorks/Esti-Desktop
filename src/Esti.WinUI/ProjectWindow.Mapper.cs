@@ -676,7 +676,7 @@ public sealed partial class ProjectWindow
             if (node.Kind == MapperKind.Drawing)
                 body.Children.Add(new TextBlock
                 {
-                    Text = $"Measured from a drawing by an earlier version{(node.Layer.Length > 0 ? $", layer {node.Layer}" : "")}. The value is kept; measure new quantities in Esti Takeoff.",
+                    Text = $"Measured from a drawing by an earlier version{(node.Layer.Length > 0 ? $", layer {node.Layer}" : "")}. The value is kept; measure new quantities in ARTO Takeoff.",
                     TextWrapping = TextWrapping.Wrap
                 });
 

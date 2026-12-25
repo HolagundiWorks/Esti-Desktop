@@ -139,7 +139,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                 if (kr.Status == PromptStatus.Cancel) return;
                 cfg.FillTitleBlocks = kr.Status != PromptStatus.OK || kr.StringResult == "Yes";
             }
-            else ed.WriteMessage("\nHCWAREASTMT: no Esti CAD Kit title block found (SHEETFIT or TITLEBLOCK places one); the numbers are above.");
+            else ed.WriteMessage("\nHCWAREASTMT: no ARTO CAD Kit title block found (SHEETFIT or TITLEBLOCK places one); the numbers are above.");
 
             // Optional table.
             var pr = ed.GetPoint(new PromptPointOptions("\nTop-left of an area table (Enter to skip): ") { AllowNone = true });

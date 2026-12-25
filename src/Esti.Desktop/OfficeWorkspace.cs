@@ -28,7 +28,7 @@ internal sealed class OfficeWorkspace : WorkspaceView
     private string Singular => Clients ? "client" : "contractor";
     private OfficeContact[] Contacts(OfficeProfile profile) => Clients ? profile.Clients : profile.Contractors;
 
-    internal override bool CanLeave() => !editing || MessageBox.Show(Shell, "Discard unsaved changes?", "ESTI",
+    internal override bool CanLeave() => !editing || MessageBox.Show(Shell, "Discard unsaved changes?", "ARTO",
         MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     private void ShowSummary()

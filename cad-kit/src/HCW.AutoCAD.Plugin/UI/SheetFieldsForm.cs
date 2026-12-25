@@ -16,7 +16,7 @@ namespace HCW.AutoCAD.Plugin.UI
 
         public SheetFieldsForm(IList<KeyValuePair<string, string>> fields)
         {
-            Text = "Esti CAD Kit — Sheet fields";
+            Text = "ARTO CAD Kit — Sheet fields";
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterScreen;
             MinimizeBox = false;

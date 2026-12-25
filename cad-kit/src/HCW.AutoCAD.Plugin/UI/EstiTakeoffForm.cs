@@ -15,7 +15,7 @@ namespace HCW.AutoCAD.Plugin.UI
 
         public EstiTakeoffForm(IEnumerable<TakeoffEntry> stored)
         {
-            Text = "ESTI takeoff schedule";
+            Text = "ARTO takeoff schedule";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(940, 480);
             MinimumSize = new Size(700, 320);

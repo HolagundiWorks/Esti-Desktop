@@ -71,7 +71,7 @@ internal sealed class SorReferenceWindow : Window
         layout.Children.Add(body);
         Grid.SetRow(status, 3);
         layout.Children.Add(status);
-        ToolWindows.Prepare(this, layout, "ESTI · SOR item reference", 760, 540, theme);
+        ToolWindows.Prepare(this, layout, "ARTO · SOR item reference", 760, 540, theme);
 
         version.ItemsSource = versions;
         version.SelectedItem = versions.Contains(initial) ? initial : versions.LastOrDefault();

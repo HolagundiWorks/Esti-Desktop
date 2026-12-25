@@ -60,7 +60,7 @@ public sealed partial class ProjectWindow
         {
             SectionHeading("Fields and selection"), ToolWindows.Divider(), disableFields, reference, unit,
             include, quantities,
-            new TextBox { Header = "Read-only reference", Text = "ESTI-001", IsReadOnly = true },
+            new TextBox { Header = "Read-only reference", Text = "ARTO-001", IsReadOnly = true },
             validate, validation
         } };
 

@@ -1,10 +1,14 @@
 Unicode true
+; APPKEY, APPEXE and the program IDs keep the names from before the rename to ARTO and COBIT, so an update finds the
+; installed copy and its file links. OLDNAME is the earlier Start menu name.
 !ifdef BUILDER
-  !define APPNAME "ESTI-Builder"
+  !define APPNAME "COBIT"
+  !define OLDNAME "ESTI-Builder"
   !define APPKEY "HolagundiWorks.EstiBuilder"
   !define APPEXE "Esti.WinUI.exe"
 !else ifdef ADMIN
-  !define APPNAME "Esti Admin"
+  !define APPNAME "ARTO Admin"
+  !define OLDNAME "Esti Admin"
   !define APPKEY "HolagundiWorks.EstiAdmin"
   !define APPEXE "Esti.WinUI.exe"
 !else ifdef ZONING
@@ -28,7 +32,8 @@ Unicode true
   !define APPKEY "HolagundiWorks.BbmpZoning"
   !define APPEXE "Esti.WinUI.exe"
 !else ifdef TAKEOFF
-  !define APPNAME "Esti Takeoff"
+  !define APPNAME "ARTO Takeoff"
+  !define OLDNAME "Esti Takeoff"
   !define APPKEY "HolagundiWorks.EstiTakeoff"
   !define APPEXE "Esti.Takeoff.exe"
 !else ifdef HAMPIZONING
@@ -40,24 +45,26 @@ Unicode true
   !define APPKEY "HolagundiWorks.HospetZoning"
   !define APPEXE "Esti.WinUI.exe"
 !else ifdef WINUI
-  !define APPNAME "ESTI WinUI Beta"
+  !define APPNAME "ARTO WinUI Beta"
+  !define OLDNAME "ESTI WinUI Beta"
   !define APPKEY "ESTI.WinUI.Beta"
   !define APPEXE "Esti.WinUI.exe"
   !define PROJECTPROGID "ESTI.WinUI.Project"
-  !define PROJECTDESCRIPTION "ESTI WinUI project"
+  !define PROJECTDESCRIPTION "ARTO WinUI project"
 !else
-  !define APPNAME "ESTI"
+  !define APPNAME "ARTO"
+  !define OLDNAME "ESTI"
   !define APPKEY "ESTI"
   !define APPEXE "Esti.Desktop.exe"
   !define PROJECTPROGID "ESTI.Project"
-  !define PROJECTDESCRIPTION "ESTI project"
+  !define PROJECTDESCRIPTION "ARTO project"
 !endif
 Name "${APPNAME}"
 VIProductVersion "${FILEVERSION}"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileDescription" "${APPNAME} Windows installer"
 VIAddVersionKey "FileVersion" "${APPVERSION}"
-VIAddVersionKey "LegalCopyright" "Copyright ESTI contributors. Licensed under the Apache License 2.0."
+VIAddVersionKey "LegalCopyright" "Copyright ARTO contributors. Licensed under the Apache License 2.0."
 OutFile "${SETUP}"
 InstallDir "$LOCALAPPDATA\Programs\${APPNAME}"
 InstallDirRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}" "InstallLocation"
@@ -65,9 +72,12 @@ RequestExecutionLevel user
 !ifdef ZONING
   Icon "..\assets\brand\icons\bylo-calc.ico"
   UninstallIcon "..\assets\brand\icons\bylo-calc.ico"
+!else ifdef BUILDER
+  Icon "..\assets\brand\icons\cobit.ico"
+  UninstallIcon "..\assets\brand\icons\cobit.ico"
 !else
-  Icon "..\assets\brand\icons\esti-blue.ico"
-  UninstallIcon "..\assets\brand\icons\esti-blue.ico"
+  Icon "..\assets\brand\icons\arto.ico"
+  UninstallIcon "..\assets\brand\icons\arto.ico"
 !endif
 
 !include "LogicLib.nsh"
@@ -105,6 +115,12 @@ Section "Install"
   ${GetOptions} $0 "/Smoke" $1
   ${If} ${Errors}
     CreateShortCut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\${APPEXE}"
+    !ifdef OLDNAME
+    IfFileExists "$SMPROGRAMS\${APPNAME}.lnk" 0 +2
+    Delete "$SMPROGRAMS\${OLDNAME}.lnk"
+    Delete "$INSTDIR\Assets\esti-dark.png"
+    Delete "$INSTDIR\Assets\esti-light.png"
+    !endif
     !ifdef ZONING
     IfFileExists "$SMPROGRAMS\${APPNAME}.lnk" 0 +2
     Delete "$SMPROGRAMS\Zoning Calculators.lnk"
