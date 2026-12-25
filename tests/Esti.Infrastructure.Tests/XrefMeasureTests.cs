@@ -57,7 +57,7 @@ public sealed class XrefMeasureTests : IDisposable
     }
 
     [Theory]
-    [InlineData("masonry", XrefShape.Line)]
+    [InlineData("masonry", XrefShape.Area)]
     [InlineData("wall", XrefShape.Line)]
     [InlineData("length", XrefShape.Line)]
     [InlineData("floor", XrefShape.Area)]
@@ -65,6 +65,41 @@ public sealed class XrefMeasureTests : IDisposable
     [InlineData("count", XrefShape.Count)]
     public void TheFirstPickToolFollowsTheItem(string template, XrefShape shape) =>
         Assert.Equal(shape, XrefMeasure.Default(Item(template))!.Shape);
+
+    [Fact]
+    public void ACopyAddsOneToNosAndKeepsTheLevel()
+    {
+        var item = Item("column");
+        var row = XrefMeasure.Row(item, Option(item, XrefShape.Area, "Area"), [3m], 1, false, "C1", Square, 0.001m,
+            "plan.dxf", "ABC", level: "Ground floor");
+
+        var copied = XrefMeasure.Copy(XrefMeasure.Copy(row, new(5000, 0)), new(10000, 0));
+
+        Assert.Equal(("3", "Ground floor · C1", "C1"), (copied.Count, copied.Description, XrefMeasure.Typed(copied)));
+        Assert.Equal(144m, MeasurementCalculator.Calculate(item with { Rows = [copied] }).Net);
+        Assert.Equal(2, copied.Evidence!.Copies!.Count);
+    }
+
+    [Fact]
+    public void LevelsGiveFloorToFloorAndLintelHeights()
+    {
+        var setup = new BuildingSetup(100, [new("b", "Hall",
+            [new("g", "Ground", 0, null), new("f", "First", 3.3m, null)])]) { DefaultLintelHeight = 2.1m };
+
+        Assert.Equal([new TakeoffLevel("Ground", 3.3m, 2.1m), new TakeoffLevel("First", null, 2.1m)], TakeoffLevel.Of(setup));
+        Assert.Empty(TakeoffLevel.Of(null));
+    }
+
+    [Fact]
+    public void EveryItemGetsItsOwnLayerStyledByItsWork()
+    {
+        DraftItem[] items = [Item("masonry"), Item("column"), Item("beam")];
+
+        Assert.Equal(["A-WALL-01", "S-COLS-02", "S-BEAM-03"], items.Select(item => TakeoffStyle.For(items, item.Id).Layer));
+        Assert.Equal(3, items.Select(item => TakeoffStyle.For(items, item.Id).Rgb).Distinct().Count());
+        Assert.True(TakeoffStyle.For(items, "i-beam").Dashed);
+        Assert.True(TakeoffStyle.For(items, "i-column").Weight > TakeoffStyle.For(items, "i-masonry").Weight);
+    }
 
     [Fact]
     public void ADrawnRowIsSavedInTheWorkbookWithoutStoringTheDrawing()

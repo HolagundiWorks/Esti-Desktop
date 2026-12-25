@@ -18,6 +18,10 @@ public sealed record DrawingEvidence(string DrawingId, string Hash, int Page, st
     public string? Xref { get; init; }
     /// <summary>The measurement parameter the drawn shape supplies, such as Length or Area.</summary>
     public string Parameter { get; init; } = "";
+    /// <summary>The project level the shape was measured on.</summary>
+    public string Level { get; init; } = "";
+    /// <summary>Offsets, in drawing units, at which the shape was copied; each copy is one more in Nos.</summary>
+    public IReadOnlyList<DrawingPoint>? Copies { get; init; }
     public decimal Quantity()
     {
         if (Points.Count == 0 || Points.Count > 10000 || Points.Any(p => !double.IsFinite(p.X) || !double.IsFinite(p.Y)))

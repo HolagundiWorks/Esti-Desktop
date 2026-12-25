@@ -48,6 +48,13 @@ internal sealed class MainWindow : Window
     private readonly StackPanel pickBar = new() { Orientation = Orientation.Horizontal, Spacing = 4, Padding = new Thickness(8, 0, 8, 6) };
     private readonly StackPanel fields = new() { Spacing = 8 };
     private XrefOption? option;
+    private readonly ComboBox levels = new() { PlaceholderText = "Level", Width = 180, DisplayMemberPath = nameof(TakeoffLevel.Name) };
+    private readonly CheckBox defaults = new() { Content = "Default heights", IsChecked = true, MinWidth = 0, Margin = new Thickness(8, 0, 0, 0) };
+    private readonly HashSet<string> hiddenItems = [];
+    private IReadOnlyList<TakeoffLevel> projectLevels = [];
+    // An outline waiting for its height, and the row being copied.
+    private List<DrawingPoint>? outline;
+    private string? copying;
     private TextBox? nos, description, picking;
     private CheckBox? deduct;
     private string? projectPath, projectId, drawing, drawingHash, selected;
@@ -77,6 +84,12 @@ internal sealed class MainWindow : Window
             if (!listing) { selected = null; Stop(); ShowItem(); Arm(); }
             return Task.CompletedTask;
         });
+        levels.SelectionChanged += async (_, _) => await Guard(() =>
+        {
+            if (!listing) { selected = null; Stop(); ShowItem(); Arm(); }
+            return Task.CompletedTask;
+        });
+        defaults.Click += async (_, _) => await Guard(() => { FillHeights(); return Task.CompletedTask; });
         units.SelectionChanged += async (_, _) => await Guard(() => { Arm(); canvas.Invalidate(); return Task.CompletedTask; });
         ShowItem();
         Say("Open an ESTI project to start (Ctrl+O).");
@@ -91,7 +104,7 @@ internal sealed class MainWindow : Window
     private void Build()
     {
         shell.Background = Brush(0x26);
-        foreach (var host in new Control[] { command, estimates, items, units, snap, ortho, schedule })
+        foreach (var host in new Control[] { command, estimates, levels, items, units, defaults, snap, ortho, schedule })
             host.FontFamily = (FontFamily)Microsoft.UI.Xaml.Application.Current.Resources["EstiFont"];
         foreach (var height in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), new GridLength(200), GridLength.Auto, GridLength.Auto })
             shell.RowDefinitions.Add(new RowDefinition { Height = height });
@@ -194,6 +207,7 @@ internal sealed class MainWindow : Window
         Item(draw, "Area (A)", () => Draw(XrefShape.Area));
         Item(draw, "Count points (C)", () => Draw(XrefShape.Count));
         var edit = Top("Edit");
+        Item(edit, "Copy measurement (CO)", BeginCopy);
         Item(edit, "Delete measurement", DeleteSelected);
         var view = Top("View");
         Item(view, "Zoom extents", canvas.Fit, VirtualKey.Number0);
@@ -212,7 +226,9 @@ internal sealed class MainWindow : Window
         AutomationProperties.SetName(units, "Drawing units");
         ToolTipService.SetToolTip(units, "Confirm the drawing units before measuring");
         bar.Children.Add(Icon("folder--open", "Open project (Ctrl+O)", async () => await Guard(PickProject)));
+        AutomationProperties.SetName(levels, "Level");
         bar.Children.Add(estimates);
+        bar.Children.Add(levels);
         bar.Children.Add(items);
         bar.Children.Add(Icon("document--add", "Reference drawing (Ctrl+R)", async () => await Guard(PickDrawing)));
         bar.Children.Add(units);
@@ -346,6 +362,11 @@ internal sealed class MainWindow : Window
         var choices = workbook.ListEstimates(file, project.Id).Select(item => new EstimateChoice(item.Id, item.Details.Name)).ToArray();
         estimates.ItemsSource = choices;
         estimates.SelectedIndex = choices.Length > 0 ? 0 : -1;
+        projectLevels = TakeoffLevel.Of(project.Details.Profile.BuildingSetup);
+        levels.ItemsSource = projectLevels;
+        levels.SelectedIndex = projectLevels.Count > 0 ? 0 : -1;
+        levels.PlaceholderText = projectLevels.Count > 0 ? "Level" : "No levels in project";
+        hiddenItems.Clear();
         listing = false;
         LoadDraft();
         Say(choices.Length == 0 ? "This project has no estimate. Create one with its items in ESTI."
@@ -419,8 +440,11 @@ internal sealed class MainWindow : Window
         items.SelectedItem = choices.FirstOrDefault(choice => choice.Id == keep) ?? choices.FirstOrDefault();
         listing = false;
         selected = null;
+        ListLayers();
         ShowItem();
     }
+
+    private TakeoffLevel? Level => levels.SelectedItem as TakeoffLevel;
 
     private static string Unit(DraftItem item) => MeasurementTemplate.Find(item.Template).Unit;
 
@@ -448,6 +472,30 @@ internal sealed class MainWindow : Window
                 if (visible.IsChecked == true) canvas.Hidden.Remove(name);
                 else canvas.Hidden.Add(name);
                 canvas.Invalidate();
+            };
+            layers.Children.Add(visible);
+        }
+        if (draft is null) return;
+        var title = Heading("Takeoff layers");
+        title.Margin = new Thickness(12, 10, 12, 4);
+        layers.Children.Add(title);
+        foreach (var item in draft.Items.Where(item => XrefMeasure.Options(item).Count > 0))
+        {
+            var style = TakeoffStyle.For(draft.Items, item.Id);
+            var visible = new CheckBox
+            {
+                IsChecked = !hiddenItems.Contains(item.Id), MinWidth = 0, MinHeight = 24, Margin = new Thickness(12, 0, 8, 0),
+                Content = new TextBlock { Text = $"{style.Layer}  {style.Weight.ToString("0.00", CultureInfo.InvariantCulture)} mm{(style.Dashed ? " dashed" : "")}\n{item.Description}",
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, (byte)(style.Rgb >> 16), (byte)(style.Rgb >> 8), (byte)style.Rgb)) }
+            };
+            ToolTipService.SetToolTip(visible, item.Description);
+            AutomationProperties.SetName(visible, $"Show {style.Layer} {item.Description}");
+            visible.Click += (_, _) =>
+            {
+                if (visible.IsChecked == true) hiddenItems.Remove(item.Id);
+                else hiddenItems.Add(item.Id);
+                ShowItem();
             };
             layers.Children.Add(visible);
         }
@@ -489,12 +537,29 @@ internal sealed class MainWindow : Window
         foreach (var (owner, held) in Rows())
         {
             var evidence = held.Evidence!;
+            if (hiddenItems.Contains(owner.Id) || evidence.Level.Length > 0 && Level is { } level && evidence.Level != level.Name) continue;
+            var style = TakeoffStyle.For(draft!.Items, owner.Id);
+            var color = new SkiaSharp.SKColor((byte)(style.Rgb >> 16), (byte)(style.Rgb >> 8), (byte)style.Rgb);
             var area = evidence.Mode == "Area";
-            IReadOnlyList<DrawingPoint>[] shapes = evidence.Mode == "Count"
-                ? [.. evidence.Points.Select(point => (IReadOnlyList<DrawingPoint>)[point])]
-                : [area ? [.. evidence.Points, evidence.Points[0]] : evidence.Points];
-            foreach (var points in shapes)
-                canvas.Measures.Add(new(held.Id, new(held.Id, "", points, area), owner.Id == item?.Id, held.Deduct));
+            // A line of length with a typed thickness or width is drawn as wide as the work.
+            var band = 0d;
+            if (evidence.Mode == "Length" && evidence.Factors is { } factors)
+            {
+                var names = MeasurementTemplate.Find(owner.Template).Fields.Select(field => field.Label)
+                    .Where(name => name != evidence.Parameter).ToList();
+                var across = names.FindIndex(name => name is "Thickness" or "Breadth" or "Width");
+                if (across >= 0 && across < factors.Count) band = (double)(factors[across] / evidence.Scale);
+            }
+            foreach (var offset in new[] { new DrawingPoint(0, 0) }.Concat(evidence.Copies ?? []))
+            {
+                var placed = evidence.Points.Select(point => new DrawingPoint(point.X + offset.X, point.Y + offset.Y)).ToArray();
+                IReadOnlyList<DrawingPoint>[] shapes = evidence.Mode == "Count"
+                    ? [.. placed.Select(point => (IReadOnlyList<DrawingPoint>)[point])]
+                    : [area ? [.. placed, placed[0]] : placed];
+                foreach (var points in shapes)
+                    canvas.Measures.Add(new(held.Id, new(held.Id, "", points, area), owner.Id == item?.Id, held.Deduct,
+                        color, (float)(style.Weight * 6), style.Dashed, band));
+            }
         }
         canvas.Selected = selected;
         canvas.Invalidate();
@@ -533,18 +598,25 @@ internal sealed class MainWindow : Window
             tool.Click += async (_, _) => await Guard(() => { Stop(); Choose(item, choice, evidence); Arm(); return Task.CompletedTask; });
             pickBar.Children.Add(tool);
         }
+        pickBar.Children.Add(defaults);
         Choose(item, first, evidence);
         nos = new TextBox { Header = "Nos", Text = row?.Count ?? "1" };
-        description = new TextBox { Header = "Description or location", Text = row?.Description ?? "" };
+        description = new TextBox { Header = "Description or location", Text = row is null ? "" : XrefMeasure.Typed(row) };
         deduct = new CheckBox { Content = "Deduction (opening or cut-out)", IsChecked = row?.Deduct == true };
         properties.Children.Add(nos);
         properties.Children.Add(description);
         properties.Children.Add(deduct);
+        // An opening takes the level's lintel height, everything else its floor height.
+        deduct.Click += (_, _) => FillHeights();
+        if (row is null) FillHeights();
         if (row is null) { Note("Pick on the drawing, then press Enter to save into this item. Esc stops picking."); return; }
         var main = Command("Apply changes", ApplyChanges);
         main.Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["AccentButtonStyle"];
         main.IsEnabled = !draft.Approved;
         properties.Children.Add(main);
+        var copy = Command("Copy to another place", BeginCopy);
+        copy.IsEnabled = !draft.Approved;
+        properties.Children.Add(copy);
         var remove = Command("Delete measurement", DeleteSelected);
         remove.IsEnabled = !draft.Approved;
         properties.Children.Add(remove);
@@ -558,7 +630,8 @@ internal sealed class MainWindow : Window
         option = choice;
         fields.Children.Clear();
         sizes.Clear();
-        foreach (var tool in pickBar.Children.OfType<ToggleButton>()) tool.IsChecked = tool.Tag is XrefOption other && other.Label == choice.Label;
+        foreach (var tool in pickBar.Children.OfType<ToggleButton>())
+            if (tool.Tag is XrefOption other) tool.IsChecked = other.Label == choice.Label;
         foreach (var button in pickBar.Children.OfType<Button>().Where(button => button.Tag is TextBox).ToArray()) pickBar.Children.Remove(button);
         for (var i = 0; i < choice.Sizes.Count; i++)
         {
@@ -572,6 +645,14 @@ internal sealed class MainWindow : Window
             pick.Tag = box;
             pickBar.Children.Add(pick);
         }
+    }
+
+    /// <summary>Puts the level's predefined height in the height box when default heights are on.</summary>
+    private void FillHeights()
+    {
+        if (defaults.IsChecked != true || sizes.FirstOrDefault(box => (string)box.Tag == "Height") is not { } height) return;
+        var value = deduct?.IsChecked == true ? Level?.Lintel : Level?.Height;
+        if (value is { } metres) height.Text = metres.ToString("0.###", CultureInfo.InvariantCulture);
     }
 
     private void Select(string? key)
@@ -607,18 +688,14 @@ internal sealed class MainWindow : Window
 
     private decimal[] Sizes() => sizes.Select(box => Number(box, ((string)box.Tag).ToLowerInvariant())).ToArray();
 
-    private MeasurementRow Build(DraftItem item, XrefOption option, IReadOnlyList<DrawingPoint> points, decimal scale, string reference,
-        string hash, string? id) =>
-        XrefMeasure.Row(item, option, Sizes(), Number(nos!, "Nos"), deduct!.IsChecked == true, description!.Text, points, scale,
-            reference, hash, id);
-
     private void ApplyChanges()
     {
         var item = Item ?? throw new InvalidOperationException("Choose an item.");
         var evidence = item.Rows.FirstOrDefault(row => row.Id == selected)?.Evidence
             ?? throw new InvalidOperationException("Select a measurement first.");
         if (option is null) throw new InvalidOperationException("This measurement cannot be changed here.");
-        var row = Build(item, option, evidence.Points, evidence.Scale, evidence.Xref!, evidence.Hash, selected);
+        var row = XrefMeasure.Row(item, option, Sizes(), Number(nos!, "Nos"), deduct!.IsChecked == true, description!.Text,
+            evidence.Points, evidence.Scale, evidence.Xref!, evidence.Hash, selected, evidence.Level, evidence.Copies);
         Save(latest => XrefMeasure.Put(latest, item.Id, row));
         ShowItem();
         Say("Updated the measurement.");
@@ -633,6 +710,39 @@ internal sealed class MainWindow : Window
         selected = null;
         ShowItem();
         Say("Deleted the measurement.");
+    }
+
+    /// <summary>Places the selected shape again wherever the drawing is clicked, adding one to Nos each time.</summary>
+    private void BeginCopy()
+    {
+        var item = Item;
+        if (item is null || selected is not { } key || item.Rows.All(row => row.Id != key || row.Evidence?.Xref is null))
+            throw new InvalidOperationException("Select a measurement first: press Esc, then click its shape or row.");
+        if (draft!.Approved) throw new InvalidOperationException("This revision is approved. Start the next revision in ESTI.");
+        Stop();
+        copying = key;
+        canvas.Picking = true;
+        canvas.Focus(FocusState.Programmatic);
+        canvas.Invalidate();
+        Say("COPY: the first corner goes where you click. Click each place, then Esc.");
+    }
+
+    private void Place(DrawingPoint point)
+    {
+        var item = Item!;
+        var key = copying!;
+        canvas.Picked.Clear();
+        Save(latest =>
+        {
+            var row = latest.Items.FirstOrDefault(entry => entry.Id == item.Id)?.Rows.FirstOrDefault(held => held.Id == key)
+                ?? throw new InvalidOperationException("The measurement is no longer in the estimate.");
+            var from = row.Evidence!.Points[0];
+            return XrefMeasure.Put(latest, item.Id, XrefMeasure.Copy(row, new(point.X - from.X, point.Y - from.Y)));
+        });
+        ShowItem();
+        // Showing the item again leaves the copy tool running.
+        (copying, canvas.Picking) = (key, true);
+        Say($"Copied. Nos is now {Item!.Rows.First(row => row.Id == key).Count}. {total.Text}.");
     }
 
     // ───── Drawing over the reference
@@ -650,6 +760,7 @@ internal sealed class MainWindow : Window
             case "A" or "AREA" or "AA": Draw(XrefShape.Area); break;
             case "C" or "COUNT": Draw(XrefShape.Count); break;
             case "E" or "ERASE": DeleteSelected(); break;
+            case "CO" or "COPY" or "CP": BeginCopy(); break;
             case "DIST" or "DI": BeginDistance(); break;
             case "ZE" or "ZOOM": canvas.Fit(); break;
             case "HELP" or "?": Help(); break;
@@ -658,7 +769,7 @@ internal sealed class MainWindow : Window
         return Task.CompletedTask;
     }
 
-    private void Help() => Say("L line · A area · C count points · Enter saves the shape · E delete · DIST distance · ZE zoom extents · XR reference drawing · OPEN project");
+    private void Help() => Say("L line · A area · C count points · Enter saves the shape · CO copy · E delete · DIST distance · ZE zoom extents · XR reference drawing · OPEN project");
 
     private decimal Scale() => units.SelectedItem is string unit ? MeasurementCalculator.ConvertQuantity(1, unit, "m")
         : throw new InvalidOperationException("Confirm the drawing units in the tool bar.");
@@ -729,6 +840,7 @@ internal sealed class MainWindow : Window
     private void Stop()
     {
         distance = drawingShape = false;
+        (outline, copying, picking) = (null, null, null);
         canvas.Picking = false;
         canvas.Picked.Clear();
         canvas.Invalidate();
@@ -736,6 +848,7 @@ internal sealed class MainWindow : Window
 
     private void Pick(DrawingPoint point)
     {
+        if (copying is not null) { _ = Guard(() => { Place(point); return Task.CompletedTask; }); return; }
         canvas.Picked.Add(point);
         if (!distance || canvas.Picked.Count < 2) return;
         var (a, b) = (canvas.Picked[0], canvas.Picked[1]);
@@ -748,27 +861,41 @@ internal sealed class MainWindow : Window
         if (picking is null) return;
         picking.Text = Math.Round(metres, 3).ToString("0.###", CultureInfo.InvariantCulture);
         picking = null;
-        Arm();
+        if (outline is null) Arm();
+        else _ = Guard(() => { Finish(); return Task.CompletedTask; });
     }
 
     /// <summary>Saves the drawn shape as a measurement row of the chosen item. Refused shapes stay for correction.</summary>
     private void Finish()
     {
-        if (!drawingShape) return;
+        if (!drawingShape && outline is null) return;
         var item = Item ?? throw new InvalidOperationException("Choose an estimate item.");
         if (option is null) throw new InvalidOperationException("Choose what the drawn shape gives.");
-        var points = canvas.Picked.ToList();
+        var points = outline ?? canvas.Picked.ToList();
         if (points.Count == 0) return;
         var chosen = option;
+        if (outline is null && chosen.Shape == XrefShape.Area && sizes is [var height] && height.Text.Trim().Length == 0)
+        {
+            var name = ((string)height.Tag).ToLowerInvariant();
+            _ = XrefMeasure.Row(item, chosen, [1m], 1, false, "", points, Scale(), "check.dxf", "");
+            (outline, picking, drawingShape) = (points, height, false);
+            (distance, canvas.Picking) = (true, true);
+            canvas.Picked.Clear();
+            canvas.Invalidate();
+            Say($"Outline taken. Draw a line for its {name} (two points), or type it and press Enter.");
+            return;
+        }
         // Store the reference relative to the project, or by name alone: never a path through someone's folders.
         var relative = Path.GetRelativePath(Path.GetDirectoryName(projectPath!)!, drawing!);
         var reference = relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? Path.GetFileName(drawing!) : relative;
         // A refused row leaves the picked points in place, so the sizes can be corrected and Enter pressed again.
-        var row = Build(item, chosen, points, Scale(), reference, drawingHash!, null);
+        var row = XrefMeasure.Row(item, chosen, Sizes(), Number(nos!, "Nos"), deduct!.IsChecked == true, description!.Text, points,
+            Scale(), reference, drawingHash!, null, Level?.Name ?? "");
         typed[item.Id] = sizes.ToDictionary(box => (string)box.Tag, box => box.Text);
         typed[item.Id][""] = chosen.Label;
         Save(latest => XrefMeasure.Put(latest, item.Id, row));
         Stop();
+        canvas.Picked.Clear();
         ShowItem();
         Arm();
         var quantity = MeasurementCalculator.Calculate(Item!).Rows[row.Id].Quantity;

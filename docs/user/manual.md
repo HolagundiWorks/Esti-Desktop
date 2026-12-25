@@ -89,12 +89,15 @@ A link from a wall takes length × height of every wall row, including drawing t
 
 DXF drawings are measured in **Esti Takeoff**, a separate app with its own installer. It measures straight into an ESTI project; ESTI itself does not open drawings. Create the estimate and its items in ESTI first.
 
-1. **Open project** (Ctrl+O), then choose the estimate and the item.
+1. **Open project** (Ctrl+O), then choose the estimate, the level and the item. Levels come from **Building and levels**.
 2. **Reference drawing** (Ctrl+R) shows a DXF saved as text underneath. It is not copied into the project. Choose the drawing **Units**.
-3. The pick bar follows the item: walls and running work give a **Line**, floors, slabs and footings an **Area**, numbered items **Count** points. Switch with the other buttons on the bar.
-4. Type the other sizes in metres, or use **Pick thickness**, **Pick height** and so on and click two points.
-5. Click the points and press Enter. The row is saved to the item at once and picking continues. F3 turns snap on or off, F8 holds lines level or plumb.
-6. To change or delete a measurement, press Esc and click its shape or its row. Tick **Deduction** before drawing an opening or cut-out.
+3. The pick bar follows the item: walls and running lengths in metres or square metres give a **Line**; floors and everything in cubic metres an **Area**; numbered items **Count** points. Switch with the other buttons on the bar.
+4. Type a description, click the points and press Enter. The row is saved to the item at once, with the level in front of its description.
+5. For an area in cubic metres the height, depth or thickness comes next: draw a line for it (two points), or type it and press Enter. With **Default heights** ticked, a height is the level's floor-to-floor height (the lintel height for a deduction), and the row is saved at once.
+6. To place the same shape again, press Esc, click it and choose **Copy to another place** (`CO`). Each click adds one to Nos.
+7. To change or delete a measurement, press Esc and click its shape or its row. Tick **Deduction** before drawing an opening or cut-out.
+
+Each item is drawn on its own layer under **Takeoff layers**, with a colour from the CAD colour index and a lineweight and linetype by the kind of work. A length with a typed thickness is shown that wide, and deductions are dashed. Only the chosen level's shapes are shown.
 
 ESTI shows these rows with their quantities. Their dimensions are changed in Esti Takeoff. If the drawing file has changed since a row was measured, the row is marked **drawing changed**. Lump-sum, weight, steel and assembly items are not offered. PDF drawings are not supported.
 

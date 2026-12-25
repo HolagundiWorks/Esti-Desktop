@@ -41,18 +41,19 @@ public static class XrefMeasure
 
     /// <summary>
     /// The shape picked first for an item, from its template and unit: walls and running work are lines along a plan,
-    /// floors, slabs and footings are areas, and items counted in numbers are points.
+    /// floors and every item billed by volume start as areas, and items counted in numbers are points.
     /// </summary>
     public static XrefOption? Default(DraftItem item)
     {
         var options = Options(item);
-        var line = item.Template is "length" or "wall" or "breadth-height" or "masonry" or "beam";
+        var line = item.Template is "length" or "wall" or "breadth-height";
         return options.FirstOrDefault(option => option.Shape == (line ? XrefShape.Line : XrefShape.Area)) ?? options.FirstOrDefault();
     }
 
     /// <param name="sizes">Metres, one for each of the option's sizes.</param>
     public static MeasurementRow Row(DraftItem item, XrefOption option, IReadOnlyList<decimal> sizes, decimal count, bool deduct,
-        string description, IReadOnlyList<DrawingPoint> points, decimal metresPerUnit, string xref, string hash, string? id = null)
+        string description, IReadOnlyList<DrawingPoint> points, decimal metresPerUnit, string xref, string hash, string? id = null,
+        string level = "", IReadOnlyList<DrawingPoint>? copies = null)
     {
         if (!Options(item).Any(other => other.Shape == option.Shape && other.Field == option.Field))
             throw new ArgumentException("This item cannot be measured that way.");
@@ -66,17 +67,37 @@ public static class XrefMeasure
         if (option.Shape == XrefShape.Area && vertices.Length > 1 && vertices[0] == vertices[^1]) vertices = vertices[..^1];
         var evidence = new DrawingEvidence(Path.GetFileName(xref), hash, 1,
             option.Shape switch { XrefShape.Line => "Length", XrefShape.Area => "Area", _ => "Count" }, unit, metresPerUnit, vertices)
-        { Factors = sizes.Count == 0 ? null : sizes.ToArray(), Xref = xref, Parameter = option.Field };
+        { Factors = sizes.Count == 0 ? null : sizes.ToArray(), Xref = xref, Parameter = option.Field, Level = level, Copies = copies };
         var measured = (evidence with { Factors = null, Unit = option.Shape switch { XrefShape.Line => "m", XrefShape.Area => "m²", _ => "each" } })
             .Quantity();
         var notes = $"{option.Field} {Text(Math.Round(measured, 3))} from {Path.GetFileName(xref)}"
             + string.Concat(option.Sizes.Zip(sizes, (name, size) => $" · {name} {Text(size)}"));
         var row = new MeasurementRow(id ?? Guid.NewGuid().ToString("N"),
-            description.Trim().Length == 0 ? "From drawing" : description.Trim(), deduct, Text(count), "", "", "", "", notes)
+            Described(description, level), deduct, Text(count), "", "", "", "", notes)
         { Evidence = evidence };
         // The estimate's own calculation decides whether the row is acceptable.
         MeasurementCalculator.Calculate(item with { Rows = [row with { Deduct = false }] });
         return row;
+    }
+
+    private static string Described(string description, string level)
+    {
+        var text = description.Trim().Length == 0 ? "From drawing" : description.Trim();
+        return level.Length == 0 ? text : $"{level} · {text}";
+    }
+
+    /// <summary>The description as typed, without the level put in front of it.</summary>
+    public static string Typed(MeasurementRow row) => row.Evidence is { Level.Length: > 0 } evidence
+        && row.Description.StartsWith(evidence.Level + " · ", StringComparison.Ordinal)
+            ? row.Description[(evidence.Level.Length + 3)..] : row.Description;
+
+    /// <summary>One more of the same: the shape placed again, <paramref name="offset"/> from where it was drawn.</summary>
+    public static MeasurementRow Copy(MeasurementRow row, DrawingPoint offset)
+    {
+        if (row.Evidence is not { Xref: not null } evidence)
+            throw new ArgumentException("Select a measurement drawn here to copy.");
+        var nos = decimal.Parse(row.Count, CultureInfo.InvariantCulture);
+        return row with { Count = Text(nos + 1), Evidence = evidence with { Copies = [.. evidence.Copies ?? [], offset] } };
     }
 
     /// <summary>The draft with the row added or, when its identifier is already there, replaced.</summary>

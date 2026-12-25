@@ -13,7 +13,8 @@ using Windows.Foundation;
 namespace Esti.Takeoff;
 
 /// <summary>A shape measured over the reference, drawn on top of it.</summary>
-internal sealed record Measure(string Key, DrawingPath Path, bool Current, bool Deduct);
+/// <param name="Band">The real width of the work in drawing units, such as a wall's thickness; 0 for none.</param>
+internal sealed record Measure(string Key, DrawingPath Path, bool Current, bool Deduct, SKColor Color, float Weight, bool Dashed, double Band);
 
 /// <summary>
 /// The model view. The reference drawing lies underneath, dimmed and not editable; measured shapes lie on top. The wheel
@@ -196,7 +197,8 @@ internal sealed class DrawingCanvas : UserControl
             // The current item's shapes are bright, other items' are quiet and deductions are red.
             foreach (var measure in Measures)
             {
-                var color = measure.Deduct ? new SKColor(0xFA, 0x4D, 0x56) : measure.Current ? new(0x45, 0x89, 0xFF) : new(0x8D, 0x8D, 0x8D);
+                // Each item keeps its layer's colour; other items' shapes are quieter and deductions are dashed.
+                var color = measure.Current ? measure.Color : measure.Color.WithAlpha(0x99);
                 var chosen = measure.Key == Selected;
                 var closed = measure.Path.Closed;
                 if (closed)
@@ -211,9 +213,18 @@ internal sealed class DrawingCanvas : UserControl
                     canvas.DrawPath(region, measured);
                 }
                 measured.Style = SKPaintStyle.Stroke;
-                measured.StrokeWidth = chosen ? 5 : 2.5f;
+                if (measure.Band * View.Scale > 2)
+                {
+                    measured.StrokeWidth = (float)(measure.Band * View.Scale);
+                    measured.Color = color.WithAlpha(0x40);
+                    Draw(measure.Path.Points, measured);
+                }
+                measured.StrokeWidth = chosen ? measure.Weight + 2.5f : measure.Weight;
                 measured.Color = color;
+                using var dash = measure.Dashed || measure.Deduct ? SKPathEffect.CreateDash([9, 6], 0) : null;
+                measured.PathEffect = dash;
                 Draw(measure.Path.Points, measured);
+                measured.PathEffect = null;
                 if (measure.Path.Points.Count > 1) continue;
                 measured.Style = SKPaintStyle.Fill;
                 canvas.DrawCircle(Screen(measure.Path.Points[0]), chosen ? 6 : 4, measured);
