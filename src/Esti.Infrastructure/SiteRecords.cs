@@ -61,10 +61,10 @@ public static class SiteJson
 /// while someone has a project out. Nothing is lost when two people change one record: the later change stands and the other
 /// is kept in the superseded table.
 /// </summary>
-public sealed class SiteRecords(string companyFolder)
+public sealed partial class SiteRecords(string companyFolder)
 {
     public const string FileName = "site.sqlite";
-    private const int Version = 1;
+    private const int Version = 2;
     private const int MostRecords = 5000;
     private const int LongestPayload = 1 << 20;
     private readonly string path = Path.Combine(companyFolder, FileName);
@@ -142,6 +142,7 @@ public sealed class SiteRecords(string companyFolder)
         // A device's clock can be ahead; it must not win every later change by that.
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         if (record.Changed > now) record = record with { Changed = now };
+        var next = Last(db, tx) + 1;
         if (Held(db, tx, record.Id) is { } held)
         {
             if (held.Project != record.Project || held.Kind != record.Kind) throw new InvalidDataException("A site record cannot move to another project or kind.");
@@ -155,7 +156,9 @@ public sealed class SiteRecords(string companyFolder)
                     {
                         Keep(db, tx, record);
                         // The device gets the standing record back.
-                        db.Execute("UPDATE record SET revision=@next WHERE id=@Id", new { next = Last(db, tx) + 1, record.Id }, tx);
+                        db.Execute("UPDATE record SET revision=@next WHERE id=@Id", new { next, record.Id }, tx);
+                        MoveSeen(db, tx, record.Id, held.Revision, next);
+                        Queue(db, tx, record, office, null);
                     }
                     return;
                 }
@@ -163,14 +166,17 @@ public sealed class SiteRecords(string companyFolder)
             if (held.Revision != record.Revision || held.Payload != record.Payload) Keep(db, tx, held);
         }
         else if (!office) record = record with { Locked = false };
-        db.Execute("""
+        Write(db, tx, record, next);
+        Queue(db, tx, record, office, next);
+    }
+
+    private static void Write(SqliteConnection db, SqliteTransaction tx, SiteRecord record, long next) => db.Execute("""
             INSERT INTO record(id, project, kind, changed, author, deleted, locked, revision, payload)
             VALUES(@Id, @Project, @Kind, @Changed, @By, @Deleted, @Locked, @next, @Payload)
             ON CONFLICT(id) DO UPDATE SET changed=excluded.changed, author=excluded.author, deleted=excluded.deleted,
                 locked=excluded.locked, revision=excluded.revision, payload=excluded.payload
             """, new { record.Id, record.Project, record.Kind, record.Changed, record.By, record.Deleted, record.Locked, record.Payload,
-                next = Last(db, tx) + 1 }, tx);
-    }
+                next }, tx);
 
     private static void Keep(SqliteConnection db, SqliteTransaction tx, SiteRecord record) => db.Execute(
         "INSERT INTO superseded(id, changed, author, deleted, payload) VALUES(@Id, @Changed, @By, @Deleted, @Payload)", record, tx);
@@ -199,6 +205,7 @@ public sealed class SiteRecords(string companyFolder)
                     CREATE INDEX IF NOT EXISTS record_project ON record(project);
                     CREATE TABLE IF NOT EXISTS superseded (number INTEGER PRIMARY KEY, id TEXT NOT NULL, changed INTEGER NOT NULL,
                         author TEXT NOT NULL, deleted INTEGER NOT NULL, payload TEXT NOT NULL) STRICT;
+                    {OnlineTables}
                     PRAGMA user_version = {Version};
                     COMMIT;
                     """);

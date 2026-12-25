@@ -35,6 +35,21 @@ internal static class ProtectedFile
         }
     }
 
+    /// <summary>Writes a protected file in place of the one there.</summary>
+    internal static void Replace(string path, byte[] content)
+    {
+        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllBytes(temporary, Transform(content, protect: true));
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
+    }
+
     private static byte[] Transform(byte[] input, bool protect)
     {
         var handle = GCHandle.Alloc(input, GCHandleType.Pinned);

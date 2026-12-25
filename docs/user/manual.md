@@ -44,6 +44,19 @@ ARTO also has a phone app for site work. It signs in to the same office server.
 
 The amount on site is a guide: the phone rounds quantities to two decimals, so the desktop's amount can differ by a few paise. A bill already taken cannot be changed from the phone. Photos and fees are not sent.
 
+### Online sync
+
+This is optional and not ready for daily use: the phone app cannot use it yet. It sends site records through a Supabase account of the office's own when phones are away from the office Wi-Fi.
+
+1. Set up the Supabase account with the [setup steps](../../src/Esti.Infrastructure/Online/README.md).
+2. In ARTO Admin, open **Administration, Online sync** and enter the project address, the publishable key, and the office user's email and password.
+3. Under **People**, add the company users who take part, with the email each has in Supabase.
+4. Under **Projects online**, choose a project, then **Put online or change people…**. Only those projects leave the PC: their site records, agreed items and rates, and billed totals.
+
+ARTO Admin syncs every 20 seconds while it is open. Changes made without internet wait and go out later. **Not taken online** lists changes Supabase refused, such as a bill taken here after it changed on site.
+
+**Take offline…** ends the phones' access to a project. **Stop online sync…** stops it on this PC only.
+
 ## WinUI 3 preview
 
 ARTO Admin, ARTO and COBIT are the same application in three editions. Company setup is in [ARTO Admin](#arto-admin); sign-in and roles are under [Sign-in](#sign-in).

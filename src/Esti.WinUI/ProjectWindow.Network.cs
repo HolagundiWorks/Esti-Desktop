@@ -104,6 +104,28 @@ public sealed partial class ProjectWindow
 
     private sealed record AccessRow(string Name, string Id, string[]? Users);
 
+    /// <summary>The company's projects with the users given for each. One that cannot be read is named in the section instead.</summary>
+    private List<AccessRow> ReadProjectAccess(StackPanel section, IReadOnlyDictionary<string, string[]> users)
+    {
+        var rows = new List<AccessRow>();
+        foreach (var path in company.Projects().Where(File.Exists))
+        {
+            var name = Path.GetFileNameWithoutExtension(path);
+            try
+            {
+                var id = workbook.OpenReadOnly(path).Project.Id;
+                rows.Add(new(name, id, users.GetValueOrDefault(id)));
+            }
+            catch (Exception error) when (error is System.Data.Common.DbException or IOException or InvalidDataException or JsonException
+                or InvalidOperationException or UnauthorizedAccessException)
+            {
+                App.Log.Error("project access", error);
+                section.Children.Add(Label($"{name} cannot be read, so its access cannot be set."));
+            }
+        }
+        return rows;
+    }
+
     /// <summary>Which users see each project through the office server.</summary>
     private void ShowProjectAccess(StackPanel page)
     {
@@ -113,22 +135,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(section);
         var access = new ProjectAccess(company.Folder);
         var limits = access.Read();
-        var rows = new List<AccessRow>();
-        foreach (var path in company.Projects().Where(File.Exists))
-        {
-            var name = Path.GetFileNameWithoutExtension(path);
-            try
-            {
-                var id = workbook.OpenReadOnly(path).Project.Id;
-                rows.Add(new(name, id, limits.GetValueOrDefault(id)));
-            }
-            catch (Exception error) when (error is System.Data.Common.DbException or IOException or InvalidDataException or JsonException
-                or InvalidOperationException or UnauthorizedAccessException)
-            {
-                App.Log.Error("project access", error);
-                section.Children.Add(Label($"{name} cannot be read, so its access cannot be set."));
-            }
-        }
+        var rows = ReadProjectAccess(section, limits);
         if (rows.Count == 0)
         {
             section.Children.Add(Label("The company has no projects yet."));

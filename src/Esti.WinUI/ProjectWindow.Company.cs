@@ -89,6 +89,7 @@ public sealed partial class ProjectWindow
         LoadCompany(folder);
         officeClient = null;
         ResumeSharing();
+        ResumeOnline();
         Directory.CreateDirectory(DataFolder());
         File.WriteAllText(LastCompanyFile, company.Folder);
         Status.Text = "Ready";

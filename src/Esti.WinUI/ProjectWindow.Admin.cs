@@ -161,6 +161,7 @@ public sealed partial class ProjectWindow
                 items.Add(Page("Database", "home"));
                 items.Add(Page("Users and sign-in", "users"));
                 items.Add(Page("Network sharing", "sharing"));
+                items.Add(Page("Online sync", "online"));
                 break;
         }
     }

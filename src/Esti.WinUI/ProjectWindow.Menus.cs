@@ -219,7 +219,7 @@ public sealed partial class ProjectWindow
             "home" or "projects" or "company-tenders" or "company-documents" or "company-schedule" or "Company settings" or "Clients" or "Contractors"
                 => "Company",
             "settings" => "File",
-            "users" or "sharing" => "Administration",
+            "users" or "sharing" or "online" => "Administration",
             "office-server" => "File",
             "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "market-rates" or "rate-card-unavailable" or "mapped-items" or "mapped-item-edit" => "Reference",
             "support" => "Help",

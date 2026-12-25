@@ -71,13 +71,16 @@ public sealed partial class ProjectWindow : Window
         AppWindow.Closing += GuardClose;
         Closed += (_, _) => sorReference?.Close();
         Closed += (_, _) => StopSharing();
+        Closed += (_, _) => onlineOffice?.Dispose();
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
         OpenStartingCompany();
         ShowHome();
         ResumeSharing();
+        ResumeOnline();
         RequireSignInAtStart();
         InitializeAppearance();
         WatchDailyBackup();
+        WatchOnline();
         WatchRecords();
     }
 
@@ -290,6 +293,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "settings") ShowAppearance();
             else if (section == "users") ShowUsers();
             else if (section == "sharing") ShowSharing();
+            else if (section == "online") ShowOnline();
             else if (section == "office-server") ShowOfficeServer();
             else if (section == "home") ShowHome();
             else if (section == "company-tenders") ShowCompanyTenders();

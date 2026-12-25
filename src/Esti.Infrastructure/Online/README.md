@@ -1,6 +1,6 @@
 # Online site sync
 
-`site-sync.sql` is the database side of the optional sync between ARTO on the phone and the office when they are apart ([ADR 0048](../../../docs/decisions/0048-online-site-sync.md)). Each office runs it in its own Supabase project. No ARTO application uses it yet, and it has run only on a local PostgreSQL 16, not on Supabase.
+`site-sync.sql` is the database side of the optional sync between ARTO on the phone and the office when they are apart ([ADR 0048](../../../docs/decisions/0048-online-site-sync.md)). Each office runs it in its own Supabase project. ARTO Admin uses it on its Online sync page; the phone app does not yet. It has run only on a local PostgreSQL 16, not on Supabase.
 
 ## Set up an office, from an empty account
 
@@ -9,7 +9,7 @@
 3. Paste `site-sync.sql` into the SQL editor and run it. Running a later version again keeps the records.
 4. Run this in the SQL editor with the office user's email: `select arto.make_office('office@example.com', 'Office');`
 5. To check it, paste and run `tests/SiteSync/check-site-sync.sql`. Every line should say ok. It takes back what it did.
-6. Copy the project's address and its publishable key. ARTO Admin will ask for these two. Never give anyone the secret key.
+6. Copy the project's address and its publishable key. In ARTO Admin, open **Administration, Online sync** and enter them with the office user's email and password. Then add the people and put projects online there. Never give anyone the secret key.
 
 A free project pauses after about a week with little use and has no automatic backups. Use a paid plan before relying on it for bills.
 
