@@ -75,11 +75,16 @@ public sealed class CompanyAccounts(string companyFolder)
         var users = Users().ToList();
         var user = Find(users, name) ?? throw new InvalidOperationException("That user no longer exists.");
         KeepAnAdministrator(users, user);
+        new ProjectAccess(companyFolder).Forget(user.Name);
         users.Remove(user);
         Write(users);
     }
 
-    public void TurnOff() => database.Write((db, transaction) => db.Execute("DELETE FROM user", transaction: transaction));
+    public void TurnOff()
+    {
+        new ProjectAccess(companyFolder).Forget();
+        database.Write((db, transaction) => db.Execute("DELETE FROM user", transaction: transaction));
+    }
 
     private static void KeepAnAdministrator(IEnumerable<CompanyUser> users, CompanyUser leaving)
     {

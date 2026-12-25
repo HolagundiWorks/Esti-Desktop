@@ -19,6 +19,10 @@ Esti Admin manages the company that ESTI and ESTI-Builder work on, on the same P
 3. **Take out and open** copies a project to this PC and reserves it for you. **Read only** opens a copy without reserving it.
 4. **Send back** returns your work. The server keeps the earlier copy in `server-backups`. **Release** gives up the reservation without sending; an administrator can release anyone's.
 
+**Project access**, on the same page in Esti Admin, sets who sees each project from other PCs. Every project is open to everyone who signs in until you choose **Change access…** and tick the users. Administrators always see all of them. If someone you leave out has the project out, ask them to send it back first. Removing a user also removes their access, so set it again if you add them back. It does not protect the files on the main PC.
+
+**Activity** lists who signed in, took out, read, sent back, released or added a project, and from which PC. It is kept in the company folder and its backup.
+
 The address, port and user are remembered; the password is not. Only projects are shared: the company profile, clients, contractors and rate lists stay on each PC.
 
 ## WinUI 3 preview

@@ -139,6 +139,73 @@ public sealed class OfficeNetworkTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.Projects());
     }
 
+    [Fact]
+    public async Task A_limited_project_is_hidden_from_other_users()
+    {
+        using var server = Start();
+        var access = new ProjectAccess(company.Folder);
+        var id = workbook.OpenReadOnly(projectFile).Project.Id;
+        var (admin, first, second) = (await Connect(server, "admin"), await Connect(server, "first"), await Connect(server, "second"));
+
+        access.Set(id, ["First"]);
+        Assert.Single(await admin.Projects());
+        Assert.Single(await first.Projects());
+        Assert.Empty(await second.Projects());
+        await first.TakeOut("Synthetic");
+        foreach (var refused in new Func<Task>[] { () => second.Read("Synthetic"), () => second.TakeOut("Synthetic"), () => second.Release("Synthetic") })
+            Assert.DoesNotContain("first", (await Assert.ThrowsAsync<InvalidOperationException>(refused)).Message);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => second.Add("Synthetic", File.ReadAllBytes(projectFile)));
+
+        access.Set(id, []);
+        Assert.Empty(await first.Projects());
+        Assert.Single(await admin.Projects());
+        access.Set(id, null);
+        Assert.Single(await second.Projects());
+
+        File.WriteAllText(Path.Combine(company.Folder, ProjectAccess.FileName), "{ damaged");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => second.Projects());
+    }
+
+    [Fact]
+    public void Removing_a_user_takes_away_their_project_access()
+    {
+        var access = new ProjectAccess(company.Folder);
+        access.Set("p", ["first", "second"]);
+        var accounts = new CompanyAccounts(company.Folder);
+        accounts.Remove("second");
+        Assert.Equal(["first"], access.Read()["p"]);
+        accounts.TurnOff();
+        Assert.Empty(access.Read()["p"]);
+    }
+
+    [Fact]
+    public async Task Activity_is_kept_after_the_server_stops_and_in_a_backup()
+    {
+        using (var server = Start())
+        {
+            var first = await Connect(server, "first");
+            var file = await first.TakeOut("Synthetic");
+            await first.Return("Synthetic", file);
+            await first.TakeOut("Synthetic");
+            await (await Connect(server, "admin")).Release("Synthetic");
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                OfficeClient.SignIn("127.0.0.1", server.Port, server.Fingerprint, "secret typed here", "wrong-password"));
+        }
+        var events = new OfficeLog(company.Folder).Latest(20);
+        Assert.Equal(["Failed sign-in", "Released for first", "Signed in", "Took out", "Sent back", "Took out", "Signed in"],
+            events.Select(item => item.Action));
+        Assert.Equal("", events[0].User);
+        Assert.Equal(("first", "Synthetic", "127.0.0.1"), (events[3].User, events[3].Project, events[3].From));
+
+        new ProjectAccess(company.Folder).Set("p", ["first"]);
+        var zip = Path.Combine(folder, "backup.zip");
+        CompanyBackup.Create(company, zip);
+        var restored = Path.Combine(folder, "restored");
+        CompanyBackup.Restore(zip, restored);
+        Assert.Equal(events.Count, new OfficeLog(restored).Latest(20).Count);
+        Assert.Equal(["first"], new ProjectAccess(restored).Read()["p"]);
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

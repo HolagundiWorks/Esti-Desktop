@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Network sharing**: limit a project to chosen users, and see who took out, read or sent back each project.
 - **Esti Admin**: a daily backup while it is open, and **Restore company…** into an empty folder.
 - ESTI-Builder: purchase orders export to Excel and PDF.
 - Rows drawn in Esti Takeoff show their sizes on the measurement sheet and in printed measurements. The agreement report shows agreed quantities.

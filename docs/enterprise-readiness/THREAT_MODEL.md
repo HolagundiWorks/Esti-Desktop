@@ -42,10 +42,10 @@ ESTI is an offline Windows desktop application with no online account, cloud ser
 
 ## Remaining network risks
 
-- Any signed-in user, including a viewer, can read every shared project. There are no per-project permissions.
-- Connections that send nothing are held for up to five minutes, so a device on the network can occupy all 16 and stop others connecting.
-- A signed-in user can send files up to 512 MB, which are held in memory.
-- There is no lasting record of who took out or sent back a project; only the current reservations are stored.
+- Every signed-in user can read a project until an administrator limits it under **Network sharing, Project access**. New projects, and copies saved as a new project, start open to everyone. The limit applies on the office server only.
+- A connection has 20 seconds to sign in and one address may hold four, but five or more devices acting together could still fill the 16 places and keep others out.
+- A signed-in user can send files up to 512 MB, held in memory. At most three move at once, so slow transfers can make others wait.
+- The activity log records sign-ins and what was done with each project, but it is an ordinary file: someone who can change the company folder can change it. It is kept without a limit. If an entry cannot be written, the action still goes ahead and the diagnostic log says so.
 - Server and signing keys are protected for one Windows user. Another program run by that user can still open them.
 - A signature can be removed to pass a changed file as unsigned; the receiver is warned but may accept it. A sender is only as certain as the fingerprint check made with them.
 - A bid is encrypted only when the tender file was signed; a bidder who is sent an unsigned or forged tender and accepts it can reveal rates. The bidder name and signature stay readable. The bid and the tender's rates are not encrypted inside either company's project files.

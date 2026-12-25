@@ -31,6 +31,9 @@ managed in one place, on the office's own computers, with no cloud service.
   memory on both sides; removing a user or changing a password ends it.
 - A returned project must be the same project, and replaces the server's copy only if that copy is unchanged since it was
   taken out. The earlier copy is kept.
+- Project access is a list of user names for each project identity, kept in `project-access.json`. No entry means everyone who
+  signs in; administrators are never limited. A damaged file refuses everyone else rather than opening projects.
+- What users do is added to `office-log.sqlite`. A failed sign-in is recorded without the typed name, which may be a password.
 - The company backup leaves out the certificate, so a restored server is confirmed again by each client.
 
 ### Signed files between companies
