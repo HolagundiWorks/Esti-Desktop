@@ -7,7 +7,6 @@ using System;
 using System.Runtime.InteropServices;
 public static class EstiWorkspaceProbe {
     [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);
-    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool repaint);
 }
 "@
@@ -48,12 +47,10 @@ try {
     if ($handle -eq [IntPtr]::Zero) { throw 'ESTI did not create its main window.' }
     $window = $ae::FromHandle($handle)
     $dpi = [EstiWorkspaceProbe]::GetDpiForWindow($handle) / 96.0
-    # Settings is reached with its Ctrl+, shortcut because the sidebar is gone and menu flyouts are not exposed to UI Automation.
-    [void][EstiWorkspaceProbe]::SetForegroundWindow($handle)
-    Start-Sleep -Milliseconds 400
-    Add-Type -AssemblyName System.Windows.Forms
-    [System.Windows.Forms.SendKeys]::SendWait("^{,}")
-    Start-Sleep -Milliseconds 800
+    # Choose File, then Settings, through UI Automation. Typed shortcuts would go to whichever window has the foreground.
+    (Find-Control $window 'File' ListItem).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    $settings = Find-Control $window 'Settings' ListItem
+    $settings.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
     Invoke-Command $window 'Component gallery'
     foreach ($width in 550, 1400) {
         if (![EstiWorkspaceProbe]::MoveWindow($handle, 0, 0, [int]($width * $dpi), [int](900 * $dpi), $true)) {
