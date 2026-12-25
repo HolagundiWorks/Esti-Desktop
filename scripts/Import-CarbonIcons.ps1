@@ -41,13 +41,37 @@ function ConvertTo-XamlPath([string]$data) {
     $out.ToString().Trim()
 }
 
+# WinUI measures a relative move after a closed shape from the last point drawn, not from the start of that shape as SVG
+# does. The move is written as an absolute one, so both read it the same way.
+function ConvertTo-AbsoluteMove([string]$path) {
+    $c = [cultureinfo]::InvariantCulture
+    $x = 0.0; $y = 0.0; $startX = 0.0; $startY = 0.0; $closed = $false
+    $parts = foreach ($part in [regex]::Matches($path, '([MmLlHhVvCcSsQqTtAaZz])([^MmLlHhVvCcSsQqTtAaZz]*)')) {
+        $letter = $part.Groups[1].Value; $text = $part.Value.Trim()
+        [double[]]$v = @($part.Groups[2].Value -split '[\s,]+' | Where-Object { $_ } | ForEach-Object { [double]::Parse($_, $c) })
+        $relative = [char]::IsLower($letter[0]); $baseX = $relative ? $x : 0.0; $baseY = $relative ? $y : 0.0
+        switch ($letter.ToUpperInvariant()) {
+            'Z' { $x = $startX; $y = $startY }
+            'H' { $x = $baseX + $v[-1] }
+            'V' { $y = $baseY + $v[-1] }
+            default { $x = $baseX + $v[-2]; $y = $baseY + $v[-1] }
+        }
+        if ($letter -eq 'M') {
+            if ($relative -and $closed) { $text = 'M {0} {1}' -f [math]::Round($x, 4).ToString($c), [math]::Round($y, 4).ToString($c) }
+            $startX = $x; $startY = $y
+        }
+        $closed = $letter -eq 'Z'
+        $text
+    }
+    $parts -join ' '
+}
 function Get-Shape($node) {
     foreach ($child in $node.ChildNodes) {
         if ($child.NodeType -ne 'Element' -or $child.GetAttribute('fill') -eq 'none' -or $child.LocalName -in 'title', 'defs', 'style') { continue }
         $n = { param($name) [double]::Parse($(if ($child.GetAttribute($name)) { $child.GetAttribute($name) } else { '0' }), [cultureinfo]::InvariantCulture) }
         switch ($child.LocalName) {
             'g' { Get-Shape $child }
-            'path' { ConvertTo-XamlPath $child.GetAttribute('d') }
+            'path' { ConvertTo-AbsoluteMove (ConvertTo-XamlPath $child.GetAttribute('d')) }
             'rect' { $x = & $n x; $y = & $n y; $w = & $n width; $h = & $n height; "M $x $y h $w v $h h $(-$w) Z" }
             'circle' { $r = & $n r; $x = & $n cx; $y = & $n cy; "M $($x - $r) $y a $r $r 0 1 0 $(2 * $r) 0 a $r $r 0 1 0 $(-2 * $r) 0 Z" }
             'polygon' { "M $(($child.GetAttribute('points').Trim() -split '[\s,]+') -join ' ') Z" }

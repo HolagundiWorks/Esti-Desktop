@@ -155,6 +155,8 @@ public sealed partial class ProjectWindow
         ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["From site"] = "list--checked", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
         ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Items and warehouses"] = "catalog",
         ["My rate lists"] = "money", ["COBIT guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
+        ["Quantity mapper"] = "link", ["Mapped items"] = "category", ["Materials"] = "box", ["Work items"] = "list", ["Notes"] = "document",
+        ["Labour"] = "user--multiple", ["Hire charges"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",

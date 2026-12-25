@@ -4,7 +4,7 @@ using Windows.Foundation;
 
 namespace Esti.WinUI;
 
-/// <summary>A Carbon button group: 16 epx apart and, apart from ghost buttons, as wide as the longest label.</summary>
+/// <summary>A Carbon button group: 16 epx apart and, apart from ghost and icon buttons, as wide as the longest label.</summary>
 internal sealed class ActionRow : Panel
 {
     private const double Gap = CarbonDesktop.CommandGap;
@@ -18,10 +18,13 @@ internal sealed class ActionRow : Panel
         foreach (var button in Children.OfType<Button>()) button.HorizontalAlignment = HorizontalAlignment.Stretch;
         foreach (var child in Children)
             child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
-        var peers = Children.OfType<Button>().Where(button => button.Visibility == Visibility.Visible && !CarbonButtons.IsGhost(button)).ToArray();
+        var peers = Children.OfType<Button>().Where(button => button.Visibility == Visibility.Visible && SharesWidth(button)).ToArray();
         shared = peers.Length is > 1 and <= LargestEqualGroup ? peers.Max(button => button.DesiredSize.Width) : 0;
         return Layout(availableSize.Width, arrange: false);
     }
+
+    // An icon alone keeps its compact width beside labelled buttons.
+    private static bool SharesWidth(Button button) => !CarbonButtons.IsGhost(button) && button.Content is not Viewbox;
 
     protected override Size ArrangeOverride(Size finalSize)
     {
@@ -39,7 +42,7 @@ internal sealed class ActionRow : Panel
         {
             if (child.Visibility == Visibility.Collapsed) continue;
             var size = child.DesiredSize;
-            var wanted = child is Button button && !CarbonButtons.IsGhost(button) ? Math.Max(size.Width, shared) : size.Width;
+            var wanted = child is Button button && SharesWidth(button) ? Math.Max(size.Width, shared) : size.Width;
             var buttonWidth = Math.Min(wanted, width);
             if (x > 0 && x + buttonWidth > width)
             {
