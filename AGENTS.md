@@ -23,7 +23,7 @@
 
 ## Data and drawing rules
 
-These apply to new work in every application, including COBIT and ARTO Admin.
+These apply to new work in every application, including COBIT.
 
 - Store only data entered or generated in an ARTO application. Do not attach or store outside documents, PDFs or site photos. The company logo is the one image kept.
 - Bring outside data in from CSV only, validated and written into the database. Do not keep the CSV as a record. Files that ARTO applications produce for each other are app data.
@@ -35,7 +35,7 @@ These apply to new work in every application, including COBIT and ARTO Admin.
 
 ## UI and UX
 
-These rules are fixed by the owner and apply to every app: ARTO, COBIT, ARTO Admin, ARTO Takeoff, BYLO Calc, the ARTO CAD Kit, the ARTO and COBIT phone apps and the PC pages they serve. The [UI and UX guidelines](docs/design/ui-ux-guidelines.md) give the detail. Read them before any UI work.
+These rules are fixed by the owner and apply to every app: ARTO, COBIT, BYLO Calc, the ARTO CAD Kit, the ARTO and COBIT phone apps and the PC pages they serve. The [UI and UX guidelines](docs/design/ui-ux-guidelines.md) give the detail. Read them before any UI work.
 
 - **Light theme only.** Do not add a dark theme, a theme setting or a check of the system theme. Keep Windows contrast themes working.
 - **Same UX in every app.** Steps, order, names, icons and results of a task match the other apps. Only the UI and its components differ by platform. Before you build a screen, look at how the other apps do the same task.

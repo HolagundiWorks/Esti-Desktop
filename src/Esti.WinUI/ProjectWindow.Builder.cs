@@ -17,13 +17,12 @@ public sealed partial class ProjectWindow
     internal static bool IsBuilder { get; } = Environment.GetCommandLineArgs().Skip(1).Contains("--builder")
         || File.Exists(Path.Combine(AppContext.BaseDirectory, "builder.mode"));
 
-    private static string ProductName => IsAdmin ? "ARTO Admin" : IsBuilder ? "COBIT" : "ARTO";
+    private static string ProductName => IsBuilder ? "COBIT" : "ARTO";
 
     private static Style BrandImageStyle =>
         (Style)CarbonDesktop.Resources[IsBuilder ? "WorkspaceCobitBrandImage" : "WorkspaceBrandImage"];
 
     // Folder names stay as they were before the rename to ARTO and COBIT, so installed copies keep their data.
-    // ARTO Admin works on the same company folders as ARTO.
     private static string DataName => IsBuilder ? "ESTI-Builder" : "ESTI";
 
     private BidRegisterStore BidRegister => new(Path.Combine(company.Folder, "bid-register.json"));

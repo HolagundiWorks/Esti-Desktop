@@ -5,8 +5,10 @@ One name for one thing, in both apps, their reports and the guides. Menu items, 
 | Use | Not | Meaning |
 | --- | --- | --- |
 | Company | Office, firm | The folder of work ARTO opens, and the firm it belongs to. |
-| ARTO Admin | Connector, server app | The application that manages a company and shares its projects. |
-| Office server | Database, cloud | What ARTO and COBIT connect to: ARTO Admin with sharing on. |
+| Administration | ARTO Admin, connector | The tab that manages a company, its users and backups, and shares its projects. |
+| Main PC | Server | The PC that holds the company and shares it. |
+| Drawing takeoff | ARTO Takeoff | The window that measures DXF drawings into the open project. |
+| Office server | Database, cloud | What ARTO and COBIT connect to: the main PC with sharing on. |
 | From site | Site inbox, sync | The records and running bills that ARTO, the phone app, sent for a project. |
 | Take out, send back | Check out, sync | Reserving a server project to edit it, and returning it. |
 | Company profile | Company settings | The firm's name, registrations, logo and engineers. |

@@ -13,21 +13,23 @@ using Microsoft.UI.Xaml.Media;
 using Windows.Storage.Pickers;
 using Windows.System;
 
-namespace Esti.Takeoff;
+namespace Esti.WinUI;
 
 /// <summary>
-/// The CAD-style shell. It opens an ESTI project, shows a DXF drawing as an external reference and saves each line, area
-/// or set of points drawn over it as a measurement row of the chosen estimate item.
+/// The CAD-style window that measures drawings for the open project. It shows a DXF drawing as an external reference and
+/// saves each line, area or set of points drawn over it as a measurement row of the chosen estimate item.
 /// </summary>
-internal sealed class MainWindow : Window
+internal sealed class TakeoffWindow : Window
 {
     private const long MaxDxfBytes = 64 * 1024 * 1024;
-    private static readonly string Recent = Path.Combine(
+    private static string Recent => Path.Combine(ProjectWindow.DataFolder(), "takeoff-references.json");
+    // Where the separate takeoff app kept them.
+    private static string EarlierRecent => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Esti Takeoff Data", "references.json");
 
     private readonly IProjectWorkbook workbook = new SqliteProjectWorkbook();
     private readonly Grid shell = new();
-    private readonly DrawingCanvas canvas = new();
+    private readonly TakeoffCanvas canvas = new();
     private readonly StackPanel layers = new() { Spacing = 0 };
     private readonly StackPanel properties = new() { Spacing = 8, Padding = new Thickness(12) };
     private readonly ListView schedule = new() { SelectionMode = ListViewSelectionMode.Single };
@@ -37,7 +39,7 @@ internal sealed class MainWindow : Window
     private readonly TextBlock drawingName = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly ComboBox estimates = new() { PlaceholderText = "Estimate", Width = 220, DisplayMemberPath = nameof(EstimateChoice.Label) };
     private readonly ComboBox items = new() { PlaceholderText = "Estimate item", Width = 360, DisplayMemberPath = nameof(ItemChoice.Label) };
-    // Set in ESTI's project details; metres unless changed there.
+    // Set in the project details; metres unless changed there.
     private string unit = "m";
     private readonly ToggleButton snap = new() { Content = "SNAP", IsChecked = true, MinWidth = 0 };
     private readonly ToggleButton ortho = new() { Content = "ORTHO", MinWidth = 0 };
@@ -58,16 +60,23 @@ internal sealed class MainWindow : Window
     private string? copying;
     private TextBox? nos, description, picking;
     private CheckBox? deduct;
-    private string? projectPath, projectId, drawing, drawingHash, selected;
+    private readonly string projectPath;
+    private readonly Action<string> saved;
+    private string? projectId, drawing, drawingHash, selected;
     private DraftEstimate? draft;
     private bool distance, drawingShape, listing, dialogOpen;
 
     private sealed record EstimateChoice(string Id, string Label);
     private sealed record ItemChoice(string Id, string Label);
 
-    public MainWindow()
+    /// <param name="projectPath">The project open in the main window, which closes this window when it changes project.</param>
+    /// <param name="estimateId">The estimate to start with, or null for the first.</param>
+    /// <param name="saved">Told the estimate each time its measurements change here.</param>
+    public TakeoffWindow(string projectPath, string? estimateId, Action<string> saved)
     {
-        Title = "ARTO Takeoff";
+        (this.projectPath, this.saved) = (projectPath, saved);
+        Title = "Takeoff";
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", ProjectWindow.IsBuilder ? "cobit.ico" : "arto.ico"));
         SystemBackdrop = null;
         Build();
         Content = shell;
@@ -76,8 +85,7 @@ internal sealed class MainWindow : Window
         contrast.Changed += (_, _) => DispatcherQueue.TryEnqueue(ApplyTheme);
         shell.Loaded += (_, _) => ApplyTheme();
         ApplyTheme();
-        var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "esti.ico");
-        if (File.Exists(icon)) AppWindow.SetIcon(icon);
+
         AppWindow.Resize(new(1400, 900));
         canvas.CursorMoved += point => coordinates.Text = FormattableString.Invariant($"X {point.X:0.###}   Y {point.Y:0.###}");
         canvas.PointPicked += Pick;
@@ -96,17 +104,24 @@ internal sealed class MainWindow : Window
         defaults.Click += async (_, _) => await Guard(() => { FillHeights(); return Task.CompletedTask; });
         Activated += async (_, args) => await Guard(async () =>
         {
-            if (args.WindowActivationState == WindowActivationState.Deactivated || dialogOpen || projectPath is not { } file) return;
-            unit = (await Task.Run(() => workbook.Open(file))).Details.Profile.DrawingUnit;
+            if (args.WindowActivationState == WindowActivationState.Deactivated || dialogOpen || projectId is null) return;
+            var project = await Task.Run(() => workbook.OpenReadOnly(projectPath).Project);
+            unit = project.Details.Profile.DrawingUnit;
             ShowReference();
+            // The estimate may have been changed in the main window. A shape being picked is left to finish.
+            if (!canvas.Picked.Any() && outline is null && copying is null && Changed()) Reload();
         });
         ShowItem();
-        Say("Open an ARTO project to start (Ctrl+O).");
+        var loaded = false;
+        shell.Loaded += async (_, _) =>
+        {
+            if (loaded) return;
+            loaded = true;
+            await Guard(() => OpenProject(estimateId));
+        };
     }
 
-    public void OpenWhenReady(string file) => shell.Loaded += async (_, _) => await Guard(() => OpenProject(file));
-
-    public void Report(string message) => Say(message);
+    public string ProjectPath => projectPath;
 
     // Shared by the shell and recoloured together: the light tokens, or the Windows contrast theme.
     private readonly SolidColorBrush layerBrush = new(), lineBrush = new(), mutedBrush = new(), bandBrush = new();
@@ -135,7 +150,7 @@ internal sealed class MainWindow : Window
     {
         var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         line.Children.Add(new Border { Width = 12, Height = 12, Background = new SolidColorBrush(color),
-            BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x8D, 0x8D, 0x8D)), BorderThickness = new Thickness(1),
+            BorderBrush = new SolidColorBrush((Windows.UI.Color)Microsoft.UI.Xaml.Application.Current.Resources["CarbonGray70"]), BorderThickness = new Thickness(1),
             VerticalAlignment = VerticalAlignment.Center });
         line.Children.Add(new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis });
         return line;
@@ -144,6 +159,8 @@ internal sealed class MainWindow : Window
     private void Build()
     {
         shell.Background = layerBrush;
+        // Denser lists than the main window, as in CAD.
+        schedule.Resources["ListViewItemMinHeight"] = 24d;
         foreach (var host in new Control[] { command, estimates, levels, items, defaults, snap, ortho, schedule })
             host.FontFamily = (FontFamily)Microsoft.UI.Xaml.Application.Current.Resources["EstiFont"];
         foreach (var height in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), new GridLength(200), GridLength.Auto, GridLength.Auto })
@@ -238,10 +255,9 @@ internal sealed class MainWindow : Window
             top.Items.Add(item);
         }
         var file = Top("File");
-        Item(file, "Open project…", async () => await Guard(PickProject), VirtualKey.O);
         Item(file, "Reference drawing…", async () => await Guard(PickDrawing), VirtualKey.R);
         Item(file, "Reload from project", Reload, VirtualKey.F5, VirtualKeyModifiers.None);
-        Item(file, "Exit", Close);
+        Item(file, "Close", Close, VirtualKey.W);
         var draw = Top("Draw");
         Item(draw, "Line (L)", () => Draw(XrefShape.Line));
         Item(draw, "Area (A)", () => Draw(XrefShape.Area));
@@ -263,7 +279,6 @@ internal sealed class MainWindow : Window
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Padding = new Thickness(8, 2, 8, 6) };
         AutomationProperties.SetName(estimates, "Estimate");
         AutomationProperties.SetName(items, "Estimate item");
-        bar.Children.Add(Icon("folder--open", "Open project (Ctrl+O)", async () => await Guard(PickProject)));
         AutomationProperties.SetName(levels, "Level");
         bar.Children.Add(estimates);
         bar.Children.Add(levels);
@@ -282,7 +297,7 @@ internal sealed class MainWindow : Window
     private Button Icon(string icon, string text, Action action)
     {
         var button = Command(text, action);
-        var (size, data) = Esti.WinUI.CarbonIcons.Icons[icon];
+        var (size, data) = CarbonIcons.Icons[icon];
         var glyph = (PathIcon)Microsoft.UI.Xaml.Markup.XamlReader.Load(
             $"<PathIcon xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Data=\"{data}\" />");
         glyph.Data.Transform = new ScaleTransform { ScaleX = 16d / size, ScaleY = 16d / size };
@@ -380,41 +395,46 @@ internal sealed class MainWindow : Window
         finally { dialogOpen = false; }
     }
 
-    private async Task PickProject()
+    private async Task OpenProject(string? estimateId)
     {
-        if (await PickOpen(".esti") is { } file) await OpenProject(file);
-    }
-
-    private async Task OpenProject(string file)
-    {
-        var project = await Task.Run(() => workbook.Open(file));
-        Cancel();
-        (projectPath, projectId, selected, draft) = (file, project.Id, null, null);
+        var project = await Task.Run(() => workbook.OpenReadOnly(projectPath).Project);
+        projectId = project.Id;
         unit = project.Details.Profile.DrawingUnit;
-        Title = $"{project.Details.Name} - ARTO Takeoff";
-        drawing = drawingHash = null;
-        drawingName.Text = "No reference drawing";
-        canvas.Load([]);
-        ListLayers();
+        Title = $"{project.Details.Name} - Takeoff";
         listing = true;
-        var choices = workbook.ListEstimates(file, project.Id).Select(item => new EstimateChoice(item.Id, item.Details.Name)).ToArray();
-        estimates.ItemsSource = choices;
-        estimates.SelectedIndex = choices.Length > 0 ? 0 : -1;
         projectLevels = TakeoffLevel.Of(project.Details.Profile.BuildingSetup);
         levels.ItemsSource = projectLevels;
         levels.SelectedIndex = projectLevels.Count > 0 ? 0 : -1;
         levels.PlaceholderText = projectLevels.Count > 0 ? "Level" : "No levels in project";
-        hiddenItems.Clear();
         listing = false;
+        ListEstimates(estimateId);
         LoadDraft();
-        Say(choices.Length == 0 ? "This project has no estimate. Create one with its items in ARTO."
+        Say(estimates.SelectedItem is null ? "This project has no estimate. Create one with its items under Estimates."
             : $"Opened {project.Details.Name}. Choose an item, then attach a reference drawing.");
-        if (References().TryGetValue(file, out var reference) && File.Exists(reference)) await OpenDrawing(reference);
+        if (References().TryGetValue(projectPath, out var reference) && File.Exists(reference)) await OpenDrawing(reference);
+    }
+
+    private void ListEstimates(string? chosen)
+    {
+        listing = true;
+        var choices = workbook.ListEstimates(projectPath, projectId!).Select(item => new EstimateChoice(item.Id, item.Details.Name)).ToArray();
+        estimates.ItemsSource = choices;
+        estimates.SelectedItem = choices.FirstOrDefault(choice => choice.Id == chosen) ?? choices.FirstOrDefault();
+        listing = false;
+    }
+
+    /// <summary>Whether the estimates or the chosen one's measurements differ from what is shown.</summary>
+    private bool Changed()
+    {
+        var held = estimates.ItemsSource as EstimateChoice[] ?? [];
+        if (!workbook.ListEstimates(projectPath, projectId!).Select(item => new EstimateChoice(item.Id, item.Details.Name)).SequenceEqual(held)) return true;
+        return estimates.SelectedItem is EstimateChoice estimate
+            && workbook.ReadDraft(projectPath, projectId!, estimate.Id).Version != draft?.Version;
     }
 
     private async Task PickDrawing()
     {
-        if (projectPath is null) throw new InvalidOperationException("Open an ARTO project first.");
+        if (projectId is null) return;
         if (await PickOpen(".dxf") is { } file) await OpenDrawing(file);
     }
 
@@ -438,10 +458,10 @@ internal sealed class MainWindow : Window
         Say($"{Path.GetFileName(file)}: {read.Paths.Count} shapes" + (read.Skipped > 0 ? $", {read.Skipped} unsupported entities left out" : "")
             + (changed > 0 ? $". {changed} measurements were taken before the drawing changed; check them." : "."));
         if (read.UnitHint != "Unspecified" && read.UnitHint != unit)
-            Say($"The drawing says it is in {read.UnitHint} but the project uses {unit}. If that is wrong, change Drawing units in ARTO's project details.");
+            Say($"The drawing says it is in {read.UnitHint} but the project uses {unit}. If that is wrong, change Drawing units in the project details.");
         // Only this computer remembers where the reference is.
         var held = References();
-        held[projectPath!] = file;
+        held[projectPath] = file;
         Directory.CreateDirectory(Path.GetDirectoryName(Recent)!);
         File.WriteAllText(Recent, JsonSerializer.Serialize(held));
     }
@@ -450,7 +470,8 @@ internal sealed class MainWindow : Window
     {
         try
         {
-            if (File.Exists(Recent) && JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Recent)) is { } held)
+            var stored = File.Exists(Recent) ? Recent : EarlierRecent;
+            if (File.Exists(stored) && JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(stored)) is { } held)
                 return new(held, StringComparer.OrdinalIgnoreCase);
         }
         catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException) { App.Log.Error("references", error); }
@@ -459,6 +480,8 @@ internal sealed class MainWindow : Window
 
     private void Reload()
     {
+        if (projectId is null) return;
+        ListEstimates((estimates.SelectedItem as EstimateChoice)?.Id);
         LoadDraft();
         Arm();
         Say("Read the estimate again.");
@@ -467,7 +490,7 @@ internal sealed class MainWindow : Window
     private void LoadDraft()
     {
         var keep = (items.SelectedItem as ItemChoice)?.Id;
-        draft = projectPath is not null && estimates.SelectedItem is EstimateChoice estimate
+        draft = projectId is not null && estimates.SelectedItem is EstimateChoice estimate
             ? workbook.ReadDraft(projectPath, projectId!, estimate.Id) : null;
         listing = true;
         var choices = draft?.Items.Where(item => XrefMeasure.Options(item).Count > 0)
@@ -502,7 +525,7 @@ internal sealed class MainWindow : Window
             var name = group.Key;
             var color = canvas.ColorOf(name);
             var visible = new CheckBox { IsChecked = true, MinWidth = 0, MinHeight = 24, Margin = new Thickness(12, 0, 8, 0),
-                Content = LayerLabel(name, Windows.UI.Color.FromArgb(255, color.Red, color.Green, color.Blue)) };
+                Content = LayerLabel(name, TakeoffCanvas.Shown(color)) };
             AutomationProperties.SetName(visible, $"Show {name}");
             visible.Click += (_, _) =>
             {
@@ -523,7 +546,7 @@ internal sealed class MainWindow : Window
             {
                 IsChecked = !hiddenItems.Contains(item.Id), MinWidth = 0, MinHeight = 24, Margin = new Thickness(12, 0, 8, 0),
                 Content = LayerLabel($"{style.Layer}  {style.Weight.ToString("0.00", CultureInfo.InvariantCulture)} mm{(style.Dashed ? " dashed" : "")}\n{item.Description}",
-                    Windows.UI.Color.FromArgb(255, (byte)(style.Rgb >> 16), (byte)(style.Rgb >> 8), (byte)style.Rgb))
+                    TakeoffCanvas.Shown(new((byte)(style.Rgb >> 16), (byte)(style.Rgb >> 8), (byte)style.Rgb)))
             };
             ToolTipService.SetToolTip(visible, item.Description);
             AutomationProperties.SetName(visible, $"Show {style.Layer} {item.Description}");
@@ -552,7 +575,7 @@ internal sealed class MainWindow : Window
             {
                 var quantity = sheet.Rows.TryGetValue(held.Id, out var result) && result.Quantity is { } value
                     ? value.ToString("0.00", CultureInfo.InvariantCulture) : "";
-                var source = held.Evidence?.Xref is null ? "Entered in ARTO" : held.Notes
+                var source = held.Evidence?.Xref is null ? "Typed in the estimate" : held.Notes
                     + (drawing is not null && held.Evidence.Hash != drawingHash
                         && string.Equals(held.Evidence.DrawingId, Path.GetFileName(drawing), StringComparison.OrdinalIgnoreCase)
                             ? " · drawing changed" : "");
@@ -612,10 +635,10 @@ internal sealed class MainWindow : Window
         if (item is null)
         {
             pickBar.Children.Add(new TextBlock { Text = "Choose an estimate item to get its pick tools.", Margin = new Thickness(4) });
-            Note(projectPath is null ? "Open an ARTO project." : "Add items to the estimate in ARTO, then reload (F5).");
+            Note("Add items to the estimate in the main window. They show here when you come back.");
             return;
         }
-        if (draft!.Approved) Note("This revision is approved. Start the next revision in ARTO to measure.");
+        if (draft!.Approved) Note("This revision is approved. Start the next revision under Pricing and issue to measure.");
         var options = XrefMeasure.Options(item);
         properties.Children.Add(new TextBlock { Text = $"{item.Description} · {Unit(item)}", TextWrapping = TextWrapping.Wrap,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
@@ -707,16 +730,19 @@ internal sealed class MainWindow : Window
 
     // ───── Saving into the project
 
-    /// <summary>Changes the estimate as it is on disk now, so work saved from ESTI in the meantime is kept.</summary>
+    /// <summary>Changes the estimate as it is on disk now, so work saved from the main window in the meantime is kept.</summary>
     private void Save(Func<DraftEstimate, DraftEstimate> change)
     {
-        if (projectPath is null || estimates.SelectedItem is not EstimateChoice estimate)
-            throw new InvalidOperationException("Open an ARTO project and choose an estimate.");
+        if (projectId is null || estimates.SelectedItem is not EstimateChoice estimate)
+            throw new InvalidOperationException("Choose an estimate.");
         var latest = workbook.ReadDraft(projectPath, projectId!, estimate.Id);
-        if (latest.Approved) throw new InvalidOperationException("This revision is approved. Start the next revision in ARTO.");
-        draft = workbook.SaveDraft(projectPath, projectId!, estimate.Id, change(latest));
+        if (latest.Approved) throw new InvalidOperationException(ApprovedMessage);
+        workbook.SaveDraft(projectPath, projectId!, estimate.Id, change(latest));
         draft = workbook.ReadDraft(projectPath, projectId!, estimate.Id);
+        saved(estimate.Id);
     }
+
+    private const string ApprovedMessage = "This revision is approved. Start the next revision under Pricing and issue.";
 
     private static decimal Number(TextBox box, string name) =>
         decimal.TryParse(box.Text.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value) && value > 0
@@ -754,7 +780,7 @@ internal sealed class MainWindow : Window
         var item = Item;
         if (item is null || selected is not { } key || item.Rows.All(row => row.Id != key || row.Evidence?.Xref is null))
             throw new InvalidOperationException("Select a measurement first: press Esc, then click its shape or row.");
-        if (draft!.Approved) throw new InvalidOperationException("This revision is approved. Start the next revision in ARTO.");
+        if (draft!.Approved) throw new InvalidOperationException(ApprovedMessage);
         Stop();
         copying = key;
         canvas.Picking = true;
@@ -790,7 +816,6 @@ internal sealed class MainWindow : Window
         Say($"> {typed}");
         switch (typed)
         {
-            case "OPEN": return PickProject();
             case "XR" or "XREF": return PickDrawing();
             case "L" or "LINE" or "PL": Draw(XrefShape.Line); break;
             case "A" or "AREA" or "AA": Draw(XrefShape.Area); break;
@@ -805,7 +830,7 @@ internal sealed class MainWindow : Window
         return Task.CompletedTask;
     }
 
-    private void Help() => Say("L line · A area · C count points · Enter saves the shape · CO copy · E delete · DIST distance · ZE zoom extents · XR reference drawing · OPEN project");
+    private void Help() => Say("L line · A area · C count points · Enter saves the shape · CO copy · E delete · DIST distance · ZE zoom extents · XR reference drawing");
 
     private decimal Scale() => MeasurementCalculator.ConvertQuantity(1, unit, "m");
 
@@ -832,7 +857,7 @@ internal sealed class MainWindow : Window
     {
         var item = Item ?? throw new InvalidOperationException("Choose an estimate item first.");
         if (drawing is null) throw new InvalidOperationException("Attach a reference drawing first (Ctrl+R).");
-        if (draft!.Approved) throw new InvalidOperationException("This revision is approved. Start the next revision in ARTO.");
+        if (draft!.Approved) throw new InvalidOperationException(ApprovedMessage);
         _ = Scale();
         if (selected is not null) Select(null);
         Stop();
@@ -926,7 +951,7 @@ internal sealed class MainWindow : Window
             return;
         }
         // Store the reference relative to the project, or by name alone: never a path through someone's folders.
-        var relative = Path.GetRelativePath(Path.GetDirectoryName(projectPath!)!, drawing!);
+        var relative = Path.GetRelativePath(Path.GetDirectoryName(projectPath)!, drawing!);
         var reference = relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? Path.GetFileName(drawing!) : relative;
         // A refused row leaves the picked points in place, so the sizes can be corrected and Enter pressed again.
         var row = XrefMeasure.Row(item, chosen, Sizes(), Number(nos!, "Nos"), deduct!.IsChecked == true, description!.Text, points,

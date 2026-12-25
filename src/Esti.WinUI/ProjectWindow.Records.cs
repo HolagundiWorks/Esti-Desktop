@@ -102,12 +102,15 @@ public sealed partial class ProjectWindow
         return section;
     }
 
+    /// <summary>The company profile, clients and contractors are changed by a manager or above.</summary>
+    private bool CanEditRecords => LocalRole >= UserRole.Manager;
+
     /// <summary>Refuses a change to records that the next update from the server would undo.</summary>
     private void RequireOwnRecords()
     {
         RequireRole(UserRole.Manager, "change company records");
         if (OfficeRecords.Link(company.Folder) is { } link)
-            throw new InvalidOperationException($"These records come from the office server {link.Server}. Change them in ARTO Admin on that PC.");
+            throw new InvalidOperationException($"These records come from the office server {link.Server}. Change them on that PC.");
     }
 
     /// <summary>The server to publish rates on, or null when this company keeps its own.</summary>

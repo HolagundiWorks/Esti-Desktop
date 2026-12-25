@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = "Installer")][string]$MakeNsis,
     [Parameter(Mandatory = $true, ParameterSetName = "Portable")][switch]$Portable,
     [switch]$WinUIPreview,
-    [ValidateSet('Esti', 'Builder', 'Admin', 'Takeoff', 'Zoning', 'HospetZoning', 'HampiZoning', 'BbmpZoning', 'BelagaviZoning', 'HubballiZoning', 'KarnatakaZoning')][string]$Product = 'Esti',
+    [ValidateSet('Esti', 'Builder', 'Zoning', 'HospetZoning', 'HampiZoning', 'BbmpZoning', 'BelagaviZoning', 'HubballiZoning', 'KarnatakaZoning')][string]$Product = 'Esti',
     [Parameter(Mandatory = $true)][string]$Output,
     [string]$Dotnet = "dotnet",
     [ValidatePattern('^\d{1,4}\.\d{1,4}\.\d{1,4}(-[A-Za-z0-9]+(\.[A-Za-z0-9]+)*)?$')][string]$Version,
@@ -19,6 +19,8 @@ if (!$Version) {
     $Version = $settings.Project.PropertyGroup.Version.'#text'
 }
 $scratch = [IO.Directory]::CreateTempSubdirectory("esti-installer-").FullName
+# Everything below runs in this try so the scratch folder (up to about 0.8 GB) is removed even when the build fails.
+try {
 $publish = Join-Path $scratch "publish"
 $build = Join-Path $scratch "build"
 $companion = $Product -ne "Esti"
@@ -27,7 +29,7 @@ if ($companion -and ($Portable -or $CadKitBundle.Count -gt 0)) {
 }
 # COBIT is a companion installer that still needs the rate card for its own rate lists.
 $catalogueOmitted = $OmitCatalogue.IsPresent -or ($companion -and $Product -ne "Builder")
-$desktop = if ($Product -eq "Takeoff") { "Esti.Takeoff" } elseif ($WinUIPreview -or $companion) { "Esti.WinUI" } else { "Esti.Desktop" }
+$desktop = if ($WinUIPreview -or $companion) { "Esti.WinUI" } else { "Esti.Desktop" }
 $project = Join-Path $repo "src/$desktop/$desktop.csproj"
 $cadComponents = @()
 $cadHosts = @{}
@@ -61,8 +63,7 @@ if ($cadComponents.Count -gt 0) {
     Copy-Item -LiteralPath (Join-Path $repo "docs/cad-kit-takeoff-plan.md") -Destination (Join-Path $publish "CAD-KIT/README.md")
 }
 if ($WinUIPreview -or $companion) {
-    $compiled = if ($Product -eq "Takeoff") { "Esti.Takeoff.pri", "App.xbf" } else { "Esti.WinUI.pri", "App.xbf", "ProjectWindow.xbf" }
-    foreach ($file in $compiled) {
+    foreach ($file in "Esti.WinUI.pri", "App.xbf", "ProjectWindow.xbf") {
         if (!(Test-Path -LiteralPath (Join-Path $publish $file))) { throw "WinUI publish is missing $file." }
     }
 }
@@ -71,10 +72,9 @@ foreach ($notice in "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md") {
     Copy-Item -LiteralPath (Join-Path $repo $notice) -Destination $publish
 }
 Copy-Item -LiteralPath (Join-Path $repo "src/Esti.UI.Carbon/Fonts/OFL.txt") -Destination (Join-Path $publish "Noto-Sans-OFL.txt")
-if ($companion -and $Product -ne "Takeoff") {
+if ($companion) {
     $mode = switch ($Product) {
         "Builder" { "builder.mode" }
-        "Admin" { "admin.mode" }
         "Zoning" { "zoning.mode" }
         "HospetZoning" { "hospet-zoning.mode" }
         "HampiZoning" { "hampi-zoning.mode" }
@@ -160,8 +160,6 @@ Set-Content -LiteralPath $uninstall -Value $commands -Encoding utf8
 $fileVersion = ($Version -split "-", 2)[0] + ".0"
 $nsisArguments = @("/DPAYLOAD=$publish", "/DSETUP=$setup", "/DFILES=$uninstall", "/DAPPVERSION=$Version", "/DFILEVERSION=$fileVersion")
 if ($Product -eq "Builder") { $nsisArguments += "/DBUILDER=1" }
-elseif ($Product -eq "Admin") { $nsisArguments += "/DADMIN=1" }
-elseif ($Product -eq "Takeoff") { $nsisArguments += "/DTAKEOFF=1" }
 elseif ($Product -eq "HospetZoning") { $nsisArguments += "/DHOSPETZONING=1" }
 elseif ($Product -eq "HampiZoning") { $nsisArguments += "/DHAMPIZONING=1" }
 elseif ($Product -eq "BbmpZoning") { $nsisArguments += "/DBBMPZONING=1" }
@@ -175,3 +173,8 @@ $nsisArguments += Join-Path $PSScriptRoot "Esti.nsi"
 if ($LASTEXITCODE -ne 0) { throw "NSIS compilation failed." }
 Write-ReleaseChecksum
 Write-Output $setup
+} finally {
+    # A locked file must not fail a finished build, so only warn.
+    try { Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction Stop }
+    catch { Write-Warning "Could not remove the build folder ${scratch}: $($_.Exception.Message)" }
+}

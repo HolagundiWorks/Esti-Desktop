@@ -292,7 +292,7 @@ public sealed class OfficeServer : IDisposable
                 Done("Answered a site record");
                 return (new(), JsonSerializer.SerializeToUtf8Bytes(saved));
             default:
-                throw new InvalidOperationException("The server does not know that request. Update ARTO Admin.");
+                throw new InvalidOperationException("The server does not know that request. Update the app on the main PC.");
         }
     }
 

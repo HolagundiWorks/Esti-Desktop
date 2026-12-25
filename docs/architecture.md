@@ -16,7 +16,7 @@ Desktop invokes application contracts. Infrastructure implements those contracts
 
 ## Editions and the office network
 
-One WinUI executable runs as ARTO, COBIT or ARTO Admin, chosen by a mode file beside it or a command-line switch. All three work on company folders. ARTO Admin can serve a company over TLS ([ADR 0040](decisions/0040-connector-app-and-storage-modes.md)): `OfficeServer` and `OfficeClient` in Infrastructure exchange whole project files, so a client edits a local copy with the same workbook code and no screen talks to the network directly. No third-party server or HTTP framework is used. The ARTO phone app uses the same server for site records ([ADR 0045](decisions/0045-site-records-from-arto.md)): `SiteRecords` keeps them in `site.sqlite` in the company folder, apart from the project files.
+One WinUI executable runs as ARTO or COBIT, chosen by a mode file beside it or a command-line switch. Both work on company folders and hold the administration pages and the drawing takeoff window ([ADR 0048](decisions/0048-one-arto-app.md)). Either can serve its company over TLS while it is open ([ADR 0040](decisions/0040-connector-app-and-storage-modes.md)): `OfficeServer` and `OfficeClient` in Infrastructure exchange whole project files, so a client edits a local copy with the same workbook code and no screen talks to the network directly. No third-party server or HTTP framework is used. The ARTO phone app uses the same server for site records ([ADR 0045](decisions/0045-site-records-from-arto.md)): `SiteRecords` keeps them in `site.sqlite` in the company folder, apart from the project files.
 
 ## Commands and state
 

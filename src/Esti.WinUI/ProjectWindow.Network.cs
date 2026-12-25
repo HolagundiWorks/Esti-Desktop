@@ -6,8 +6,8 @@ using Microsoft.UI.Xaml.Controls;
 namespace Esti.WinUI;
 
 /// <summary>
-/// Office network: Esti Admin serves the company's projects, and ESTI and ESTI-Builder connect to it, take a project out
-/// to edit and send it back.
+/// Office network: one PC serves the company's projects while it has the company open. The others connect to it, take a
+/// project out to edit and send it back.
 /// </summary>
 public sealed partial class ProjectWindow
 {
@@ -38,11 +38,10 @@ public sealed partial class ProjectWindow
         officeServer = null;
     }
 
-    /// <summary>Sharing that was on for this company is turned on again when Esti Admin opens it.</summary>
+    /// <summary>Sharing that was on for this company is turned on again when the company is opened.</summary>
     private void ResumeSharing()
     {
         StopSharing();
-        if (!IsAdmin) return;
         try
         {
             if (ReadSharing() is { On: true } sharing) StartSharing(sharing.Port);
@@ -62,13 +61,13 @@ public sealed partial class ProjectWindow
         if (officeServer is { } server)
         {
             var addresses = OfficeCertificate.LocalAddresses();
-            status.Children.Add(Label("Other PCs on this network open ARTO, choose File, Office server, and enter these. "
-                + "Sharing works while ARTO Admin is open."));
+            status.Children.Add(Label($"Other PCs on this network open {ProductName}, choose File, Office server, and enter these. "
+                + $"Sharing works while {ProductName} is open on this PC."));
             status.Children.Add(SummaryRow("Address", addresses.Count == 0 ? "No network connection" : string.Join(" or ", addresses)));
             status.Children.Add(SummaryRow("Port", server.Port.ToString()));
             status.Children.Add(SummaryRow("Computer name", Environment.MachineName));
             status.Children.Add(SummaryRow("Fingerprint", server.Fingerprint));
-            status.Children.Add(Label("If Windows Firewall asks, allow ARTO Admin on private networks."));
+            status.Children.Add(Label($"If Windows Firewall asks, allow {ProductName} on private networks."));
             status.Children.Add(Actions(Action("Stop sharing", () =>
             {
                 StopSharing();
@@ -80,6 +79,8 @@ public sealed partial class ProjectWindow
         else
         {
             var needsUsers = !new CompanyAccounts(company.Folder).Required;
+            // It was left on, so it could not start: usually another window already shares the company.
+            if (sharing.On) status.Children.Add(Label($"Sharing was on but did not start here. Another {ProductName} window may be sharing on this port."));
             status.Children.Add(Label(needsUsers
                 ? "Turn sign-in on first, under Users and sign-in. Other PCs sign in with a company user."
                 : "Projects stay on this PC. Users take them out to edit and send them back, over an encrypted connection."));
@@ -164,7 +165,7 @@ public sealed partial class ProjectWindow
                 }) != ContentDialogResult.Primary) return;
             access.Set(row.Id, everyone.IsChecked == true ? null
                 : [.. people.Where(person => person.IsChecked == true).Select(person => (string)person.Tag)]);
-            new OfficeLog(company.Folder).Add(signedInUser?.Name ?? "", "Changed access", row.Name, "ARTO Admin");
+            new OfficeLog(company.Folder).Add(signedInUser?.Name ?? "", "Changed access", row.Name, "This PC");
             ShowSharing();
             ReportStatus($"Access to {row.Name} saved.");
         })));
@@ -211,8 +212,8 @@ public sealed partial class ProjectWindow
     {
         var known = File.Exists(KnownServerFile)
             ? JsonSerializer.Deserialize<KnownServer>(File.ReadAllText(KnownServerFile))! : new("", OfficeServer.DefaultPort, "", "");
-        var section = WorkspaceSection("Connect to ARTO Admin");
-        section.Children.Add(Label("The address and port are shown in ARTO Admin under Network sharing. "
+        var section = WorkspaceSection("Connect to the office server");
+        section.Children.Add(Label("The address and port are shown on the main PC under Administration, Network sharing. "
             + "Sign in with your company user."));
         var fields = FormFields(section);
         var host = AddText(fields, "Address or computer name", known.Host);
@@ -229,7 +230,7 @@ public sealed partial class ProjectWindow
             if (!(same && fingerprint == known.Fingerprint) && await ShowDialogAsync(new ContentDialog
                 {
                     Title = same && known.Fingerprint.Length > 0 ? "The server's fingerprint has changed" : "Is this your server?",
-                    Content = Label("Compare this with the fingerprint in ARTO Admin under Network sharing. "
+                    Content = Label("Compare this with the fingerprint on the main PC, under Administration, Network sharing. "
                         + "Continue only if they are the same.\n\n" + fingerprint),
                     PrimaryButtonText = "They match", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close
                 }) != ContentDialogResult.Primary) return;
@@ -374,6 +375,7 @@ public sealed partial class ProjectWindow
         if (projectPath is null || !Path.GetFullPath(projectPath).Equals(Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase))
             return true;
         if (!await CanLeave()) return false;
+        takeoff?.Close();
         hasPendingEdit = null;
         project = null;
         projectPath = null;

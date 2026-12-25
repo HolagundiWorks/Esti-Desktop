@@ -13,6 +13,9 @@ each side still has to connect. Decided by the owner on 25 December 2026.
 | Esti Takeoff | ARTO Takeoff | Desktop app that measures DXF drawings |
 | Esti CAD Kit | ARTO CAD Kit | AutoCAD, BricsCAD and ZWCAD plug-in |
 
+ARTO Admin and ARTO Takeoff have since become part of ARTO ([ADR 0048](decisions/0048-one-arto-app.md)). The table keeps their names for
+readers of earlier versions.
+
 The phone apps ARTO (`local.arto`) and COBIT (`local.cobit`) keep their names, so each name now covers a desktop app and a
 phone app. Write "on the desktop" or "on the phone" where it matters. The owner named ESTI and ESTI-Builder; the other three
 rows follow from that.
@@ -51,7 +54,7 @@ The names, the phone link and the light Noto Sans design are merged on `main`. O
 
 ## Phone worker
 
-1. **Change the wording that users see** in ARTO: "Esti Admin" becomes "ARTO Admin", and "Esti" becomes "ARTO on the
+1. **Change the wording that users see** in ARTO: "Esti Admin" becomes "ARTO on the main PC", and "Esti" becomes "ARTO on the
    desktop" or "the office". It is in `EstiPage.java`, `EstiLink.java` and `Esti.java`; check the other screens that link to
    them. Class names and stored keys stay.
 2. **Connect COBIT on the phone to COBIT on the desktop.** COBIT has no office connection today. ARTO's `EstiLink.java`
@@ -65,8 +68,8 @@ These are proposals, not decisions.
 
 | Question | Proposal |
 | --- | --- |
-| Which server does COBIT on the phone sign in to? | ARTO Admin, serving the contractor's company (**Manage the COBIT company**). |
-| What if one PC holds an office company and a contractor's company? | ARTO Admin shares the company it has open. Two at once need two ports, so the phone must let the user enter the port, as ARTO's does. |
+| Which server does COBIT on the phone sign in to? | COBIT on the desktop, serving the contractor's company (**Administration, Network sharing**). |
+| What if one PC holds an office company and a contractor's company? | ARTO shares the office's company and COBIT the contractor's. Two at once need two ports, so the phone must let the user enter the port, as ARTO's does. |
 | What goes from phone to desktop? | Measured bills and site measurements, in the way ARTO sends a `BILL` record: item references and measured rows, never rates. |
 | What goes from desktop to phone? | Agreements with their items and rates, and whether a bill was accepted. |
 | Which side wins? | The desktop for rates, agreements and accepted bills. The phone for measurements until the desktop accepts them. |

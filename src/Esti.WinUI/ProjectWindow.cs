@@ -44,7 +44,7 @@ public sealed partial class ProjectWindow : Window
     {
         InitializeComponent();
         BuildMenus();
-        if (IsBuilder || IsAdmin)
+        if (IsBuilder)
         {
             ShellTitleBar.Title = BrandLabel.Text = ProductName;
             AutomationProperties.SetName(BrandLabel, ProductName);
@@ -52,8 +52,8 @@ public sealed partial class ProjectWindow : Window
             AutomationProperties.SetName(BrandImage, ProductName);
         }
         Activated += CheckCadPush;
-        Title = IsBuilder || IsAdmin ? ProductName : "ARTO · WinUI 3 preview";
-        if (IsAdmin) ReferenceTool.Visibility = Visibility.Collapsed;
+        Activated += ShowMeasured;
+        Title = IsBuilder ? ProductName : "ARTO · WinUI 3 preview";
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
                 DoNotRoundWindow, sizeof(int));
@@ -69,7 +69,7 @@ public sealed partial class ProjectWindow : Window
         history = new SqliteProjectHistory(Path.Combine(data, "preferences.sqlite"));
         recovery = new ProjectRecovery(workbook, Path.Combine(data, "Recovery"));
         AppWindow.Closing += GuardClose;
-        Closed += (_, _) => sorReference?.Close();
+        Closed += (_, _) => { sorReference?.Close(); takeoff?.Close(); };
         Closed += (_, _) => StopSharing();
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
         OpenStartingCompany();
@@ -84,10 +84,17 @@ public sealed partial class ProjectWindow : Window
     private async void GuardClose(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
     {
         if (busy) { args.Cancel = true; return; }
-        if (hasPendingEdit?.Invoke() != true) return;
+        if (hasPendingEdit?.Invoke() != true && officeServer is null) return;
         args.Cancel = true;
-        if (!await CanLeave()) return;
+        await CloseWhenReady();
+    }
+
+    /// <summary>Asks about unsaved changes and sharing, then closes. Close() alone asks nothing.</summary>
+    private async Task CloseWhenReady()
+    {
+        if (busy || !await CanLeave() || !await CanStopSharing($"close {ProductName}")) return;
         hasPendingEdit = null;
+        StopSharing();
         Close();
     }
 
@@ -193,6 +200,7 @@ public sealed partial class ProjectWindow : Window
         bool showProjectTabs = true, Estimate? estimateTabContext = null)
     {
         activeSection = section;
+        CloseTakeoffOfOtherProject();
         tabEstimate = estimateTabContext;
         TimeFirstFrame(section);
         // A new page starts with a clear status, so messages from the previous page do not linger.
@@ -288,8 +296,13 @@ public sealed partial class ProjectWindow : Window
             else if (section == "market-rates") ShowMarketRates();
             else if (section == "mapped-items") ShowMappedItems();
             else if (section == "settings") ShowAppearance();
-            else if (section == "users") ShowUsers();
-            else if (section == "sharing") ShowSharing();
+            else if (section is "database" or "users" or "sharing")
+            {
+                RequireAdministrator();
+                if (section == "database") ShowDatabase();
+                else if (section == "users") ShowUsers();
+                else ShowSharing();
+            }
             else if (section == "office-server") ShowOfficeServer();
             else if (section == "home") ShowHome();
             else if (section == "company-tenders") ShowCompanyTenders();
@@ -499,7 +512,7 @@ public sealed partial class ProjectWindow : Window
         // Engineers come from Company settings. Their designation, discipline, registration and credentials are copied in.
         var engineer = AddChoice(preparerFields, "Prepared by", details.Profile.Engineer, profile.Engineers);
         var checker = AddChoice(checkerFields, "Checked by", details.Profile.CheckedBy, profile.Engineers);
-        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers to the company profile in ARTO Admin to choose them here."));
+        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers under Company, Company profile to choose them here."));
         ProjectPerson? Person(ComboBox box, string previousName, ProjectPerson? previous)
         {
             var chosen = (string?)box.SelectedItem ?? "";

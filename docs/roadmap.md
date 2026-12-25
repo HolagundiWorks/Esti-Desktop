@@ -6,15 +6,15 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 
 Updated 2026-12-25. This is the single list of what is left; the sections below hold the detail. Order within a group is the suggested order.
 
-### Office network and ARTO Admin
+### Office network and administration
 
 | Item | Work | Done when |
 | --- | --- | --- |
 | N1 Two-PC check | Run sharing between two real PCs, including Windows Firewall. | Take out and send back succeed from the second PC. |
 | N2 Hardening | Built: a time limit before sign-in, project access for each user, a lasting activity log and a cap on files held in memory. Open: the owner accepts the risks that remain. | The [remaining network risks](enterprise-readiness/THREAT_MODEL.md#remaining-network-risks) are closed or accepted. |
-| N3 Shared company records | Built: connected PCs receive the company profile, clients, contractors and rate lists. Open: the check from a second PC, with N1. Specification templates, mapped items and saved mapper groups still stay on each PC. | A change in ARTO Admin appears on a connected PC. |
-| N4 Windows service | Serve, and make the daily backup, while ARTO Admin is closed. | Sharing survives sign-out and restart of the main PC. |
-| N5 Scheduled backup and restore | Built: a daily backup while ARTO Admin is open, and **Restore company…**. Open: the restore on screen through the file dialogs. | A backup restores to a working company from the app. |
+| N3 Shared company records | Built: connected PCs receive the company profile, clients, contractors and rate lists. Open: the check from a second PC, with N1. Specification templates, mapped items and saved mapper groups still stay on each PC. | A change on the main PC appears on a connected PC. |
+| N4 Windows service | Serve, and make the daily backup, while ARTO is closed. | Sharing survives sign-out and restart of the main PC. |
+| N5 Scheduled backup and restore | Built: a daily backup while ARTO is open, and **Restore company…**. Open: the restore on screen through the file dialogs. | A backup restores to a working company from the app. |
 | A2 Signed file checks | On-screen check of signed additional work files between two companies; decide whether to keep received bills. | The signed exchange is checked from both sides. |
 | N6 ARTO on site | Built: site records and running bills both ways on the office network ([ADR 0045](decisions/0045-site-records-from-arto.md)). Open: a check over real office Wi-Fi with Windows Firewall, a fix in ARTO for a snag closed offline that opens again when the office replied meanwhile, and the optional Supabase route for use away from the office. | A record made away from the office reaches ARTO without the office network. |
 | A3 Server version | The same service on a hosted server. | Later. |
@@ -27,7 +27,7 @@ Updated 2026-12-25. This is the single list of what is left; the sections below 
 | Linked quantities | Saved chain templates, floor and ceiling links, and on-screen checks of editing, removing and undoing links |
 | S4 Site and stores | Working-day calendars, baselines, supplier records, material requirements from estimates and stock valuation. |
 | CAD Kit | Live AutoCAD check of a real kit export and push; BricsCAD and ZWCAD builds. |
-| ARTO Takeoff | Separate app measuring into the project ([ADR 0043](decisions/0043-takeoff-measures-into-the-project.md)). On-screen checks of the file dialogs, wheel zoom and pan, ortho, a changed drawing and High Contrast. Default slab thickness and footing depth need a project setting first. |
+| Drawing takeoff | A window of ARTO that measures into the open project ([ADR 0043](decisions/0043-takeoff-measures-into-the-project.md), [ADR 0048](decisions/0048-one-arto-app.md)). On-screen checks of the file dialogs, wheel zoom and pan, ortho, a changed drawing and High Contrast. Default slab thickness and footing depth need a project setting first. |
 | Legacy WPF | Remove its PDF drawing import, which the [data and drawing rules](../AGENTS.md#data-and-drawing-rules) do not allow, or retire the WPF app at cutover. |
 | Zoning side names | `SiteSides` names Front 1, Rear, Left and Right from the roads, and is tested but not shown on any zoning form. Hospet and Hampi let the user choose the primary front, so the two rules must be reconciled first. |
 | WinUI cutover | Full workflow parity and the gates under [WinUI 3 migration](#winui-3-migration). |
@@ -38,7 +38,7 @@ Proposed rules stay proposals until approved: D-12 bar spacing count, D-13 IS de
 
 ### Release
 
-Publisher approval, code signing, redistribution rights and the support matrix remain ([checklist](release/product-readiness-checklist.md)). The installer lifecycle test (repair, upgrade, rollback, uninstall) has not been run on the current build or on the COBIT and ARTO Admin installers. The Narrator and keyboard-only walkthroughs, 200% scaling and High Contrast checks are postponed by the owner's choice and remain open.
+Publisher approval, code signing, redistribution rights and the support matrix remain ([checklist](release/product-readiness-checklist.md)). The installer lifecycle test (repair, upgrade, rollback, uninstall) has not been run on the current build or on the COBIT installer. The Narrator and keyboard-only walkthroughs, 200% scaling and High Contrast checks are postponed by the owner's choice and remain open.
 
 ## Zoning regulations
 
@@ -97,7 +97,7 @@ Karnataka General Zoning is a separate WinUI companion for standard rectangular 
 | Phases 3 and 4 | Verified locally as one milestone | Pinned and analyzed rates, local approved issues and calibrated drawing-linked quantities. See [ADR 0006](decisions/0006-pricing-issues-and-drawings.md). |
 | Phases 5 and 6 | Verified locally in the release milestone | Parametric assemblies, approved issue review, tender reconciliation and exchange packages. |
 | Phase 7 | Local Windows x64 release candidate | Public platform coverage, redistribution review and release sign-off remain open. |
-| ARTO Admin and office network | In progress | A separate administration application, with project sharing over TLS. See [ARTO Admin](#arto-admin). |
+| Administration and office network | In progress | Administration pages inside ARTO and COBIT, with project sharing over TLS. See [Administration](#administration). |
 | Full-system qualification | Local 1.0.0 candidate | [Numerical references, package verification and outstanding acceptance checks](testing/FINAL_RELEASE_QUALIFICATION.md). |
 
 ## Phase 0 · Engineering baseline
@@ -271,13 +271,13 @@ COBIT only.
 
 Decisions: [ADR 0032](decisions/0032-schedule-and-stores.md).
 
-## ARTO Admin
+## Administration
 
-In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storage-modes.md); what is left is listed under [Pending work](#office-network-and-arto-admin).
+In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storage-modes.md) and [ADR 0048](decisions/0048-one-arto-app.md); what is left is listed under [Pending work](#office-network-and-administration).
 
 | Item | Status | Work |
 | --- | --- | --- |
-| A1 ARTO Admin | In progress: app, profile, users, clients, contractors, backup (manual and daily), restore and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
+| A1 Administration | In progress: pages inside ARTO and COBIT, profile, users, clients, contractors, backup (manual and daily), restore and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
 | A2 Signed files | In progress: signatures, sender trust, `.estibill` and encrypted bids work; additional work files are not yet checked on screen | Company signatures on tender, bid, additional work and running bill files; bids encrypted for the issuing office. |
 | A3 Server version | Later | The same service on a hosted server. |
 
@@ -289,6 +289,7 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-25 | One ARTO app | ARTO Admin and ARTO Takeoff became the Administration tab and the takeoff window. In a test copy with a synthetic company: an administrator saw Administration, a manager could edit company records but not see it, and a viewer could do neither. The takeoff window opened on the open estimate with its drawing, and a row deleted there was gone from the estimate page on return. It was refused with unsaved edits and closed on lock. Closing ARTO with sharing on asked first, a second window reported that it could not share, sharing resumed on reopening, and COBIT showed the same tab. Rows were seeded, not picked with the mouse. Sharing was tested on one PC, on the loopback address. Not run: removal of the two old apps by the ARTO installer. |
 | 2026-12-25 | ARTO and COBIT names, Noto Sans and light theme | The rename, the phone link and the shared design were merged. 919 desktop and 676 CAD kit tests passed, with the token, documentation and secret checks. On a PC with Windows in dark mode, ARTO, ARTO Admin, COBIT and ARTO Takeoff opened light, with Noto Sans and Carbon Blue. COBIT was checked at its sign-in only. Not checked: High Contrast, display scaling and the CAD kit dialogs inside a CAD program. |
 | 2026-12-25 | N3 Shared company records | On screen with a synthetic company: ESTI connected to a server, took its records, showed a client added on the server within a minute without a refresh, and published a contractor rate that was stored on the server and returned. Esti Admin on the connected copy refused to add a client and named the server. Tests cover logos, rate versions that differ, stale rate lists, roles, damaged records and the copy kept of earlier records. Server and client ran on one PC. |
 | 2026-12-25 | N2 Network hardening | A project can be limited to chosen users; others do not see it and are refused by name. Sign-ins, take-outs, reads, returns, releases and additions are logged and included in the company backup. Tests cover hidden projects, a damaged access file, removed users, and the log after a restart and a restore. On screen in Esti Admin with a synthetic company: access was limited through the dialog, the second user's client then no longer listed the project, and the change appeared under Activity. The server and clients ran on one PC; N1 still needs two. |

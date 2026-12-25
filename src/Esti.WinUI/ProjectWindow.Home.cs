@@ -32,11 +32,7 @@ public sealed partial class ProjectWindow
 
     private void ShowHome()
     {
-        if (IsAdmin)
-        {
-            ShowAdminHome();
-            return;
-        }
+
         var page = CompanyPage("home", "Dashboard");
         page.Children.Add(IsBuilder
             ? Actions(Action("Open tender…", OpenTender, true), Action("New project", CreateProject))
@@ -45,7 +41,9 @@ public sealed partial class ProjectWindow
         if (OwnCompanyName().Length == 0)
         {
             var setup = WorkspaceSection("Set up your company");
-            setup.Children.Add(Label("Add your company's name and details in ARTO Admin. They appear on tenders, bids and reports."));
+            setup.Children.Add(Label("Add your company's name and details. They appear on tenders, bids and reports."));
+            if (CanEditRecords)
+                setup.Children.Add(Action("Edit company profile", () => { ShowOffice(CompanySection); return Task.CompletedTask; }));
             page.Children.Add(setup);
         }
         var projects = CompanyProjects(page);

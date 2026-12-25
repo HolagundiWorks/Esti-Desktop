@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Esti.Infrastructure;
 
 /// <summary>
-/// A company's daily backup, kept while Esti Admin is open: one zip a day in a folder chosen outside the company folder.
+/// A company's daily backup, kept while the company is open: one zip a day in a folder chosen outside the company folder.
 /// The setting names a folder on this PC, so backups leave it out.
 /// </summary>
 public sealed class BackupSchedule(CompanyWorkspace company)

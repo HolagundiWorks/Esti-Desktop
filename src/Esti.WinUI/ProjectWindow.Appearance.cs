@@ -51,7 +51,6 @@ public sealed partial class ProjectWindow
         CarbonActionIcons.SetLabel(LockButton, "Lock");
         CarbonActionIcons.SetLabel(OpenExportButton, "Open export");
         carbonDesktop.StyleButton(LockButton);
-        StatusBand.Visibility = IsAdmin ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void ShowAppearance()

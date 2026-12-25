@@ -43,6 +43,10 @@
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../assets/brand/splash/bylo-calc.png" Link="Assets/bylo-splash.png"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../assets/brand/icons/arto.ico" Link="Assets/arto.ico"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../assets/brand/icons/cobit.ico" Link="Assets/cobit.ico"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../assets/brand/icons/bylo-calc.ico" Link="Assets/bylo-calc.ico"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../src/Esti.UI.Carbon/Fonts/NotoSans-SemiBold.ttf" Link="Assets/NotoSans-SemiBold.ttf"

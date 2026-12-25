@@ -1,6 +1,6 @@
 # Threat model
 
-ARTO is an offline Windows desktop application with no online account, cloud service or telemetry. Threats come from files the user opens or imports, from the local machine and, when an administrator turns on sharing in ARTO Admin, from other devices on the office network.
+ARTO is an offline Windows desktop application with no online account, cloud service or telemetry. Threats come from files the user opens or imports, from the local machine and, when an administrator turns on sharing, from other devices on the office network.
 
 ## Assets
 

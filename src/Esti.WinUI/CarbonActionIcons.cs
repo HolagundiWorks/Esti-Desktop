@@ -38,7 +38,7 @@ internal static class CarbonActionIcons
         "Building and levels" => "building",
         "Licences" => "license",
         "Report a problem" => "help",
-        "Enter measurements" => "ruler",
+        "Enter measurements" or "Drawing takeoff" => "ruler",
         "Call for tender…" or "Call for tender" => "partnership",
         _ => text.Split(' ', 2)[0].TrimEnd('…') switch
         {

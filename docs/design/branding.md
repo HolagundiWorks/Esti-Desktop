@@ -1,6 +1,6 @@
 # ARTO branding
 
-The [brand kit](../../assets/brand/README.md) is the asset catalogue. ARTO, ARTO Admin and ARTO Takeoff use the ARTO wordmark and black icon. COBIT uses the COBIT wordmark and blue icon. Both are the marks of the phone apps of the same names. Use the wordmark in the sidebar and About, and the icon for Windows executables, shortcuts and project metadata. Keep original proportions and contrast variants. Use the shared Noto Sans fonts and semantic tokens described in [Desktop UX](../desktop-ux.md).
+The [brand kit](../../assets/brand/README.md) is the asset catalogue. ARTO uses the ARTO wordmark and black icon. COBIT uses the COBIT wordmark and blue icon. Both are the marks of the phone apps of the same names. Use the wordmark in the sidebar and About, and the icon for Windows executables, shortcuts and project metadata. Keep original proportions and contrast variants. Use the shared Noto Sans fonts and semantic tokens described in [Desktop UX](../desktop-ux.md).
 
 Reports use the office branding stored in their project snapshots where the report supports it. Keep the ARTO mark for software identity. See the [trademark policy](../../TRADEMARK_POLICY.md) for the separate treatment of names and marks.
 

@@ -4,7 +4,7 @@ The repository includes the five `2026-Q1` RateCard CSVs in `Esti_SOR_CSV` for l
 
 ARTO is a Windows-native, offline-first application for construction estimation and quantity takeoff. The WPF release baseline supports workbook management, resource libraries, measurements, pricing, approved estimates, drawing takeoff, assemblies and tender review. The WinUI 3 preview provides the new desktop shell and the workflows listed in the [migration roadmap](docs/roadmap.md#winui-3-migration).
 
-The WinUI application ships in three editions: **ARTO** for the engineer's office, **COBIT** for the contractor, and **ARTO Admin**, which manages the company and shares its projects on the office network. No online account or cloud service is involved.
+The WinUI application ships in two editions: **ARTO** for the engineer's office and **COBIT** for the contractor. Both manage their company and can share its projects on the office network. ARTO also measures DXF drawings. No online account or cloud service is involved.
 
 ## Documentation
 
@@ -34,7 +34,7 @@ Run the WinUI preview with `dotnet run --project src/Esti.WinUI -c Release --no-
 ## Code layout
 
 - `Esti.Desktop` is the WPF shell and dependency injection composition root.
-- `Esti.WinUI` is the native WinUI 3 preview shell and its composition root, built as ARTO, COBIT or ARTO Admin.
+- `Esti.WinUI` is the native WinUI 3 preview shell and its composition root, built as ARTO or COBIT.
 - `Esti.UI.Carbon` provides shared WPF colors, spacing conventions and typography.
 - `Esti.Application` defines the workbook persistence contract.
 - `Esti.Domain` defines project data and validation.

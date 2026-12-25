@@ -15,9 +15,8 @@ public sealed partial class ProjectWindow
 
     private void BuildMenus()
     {
-        foreach (var title in IsAdmin ? new[] { "File", "Company", "Administration", "Help" }
-            : IsBuilder ? ["File", "Company", "Project", "Stores", "Rates", "Help"]
-            : ["File", "Company", "Project", "Reference", "Help"])
+        foreach (var title in IsBuilder ? new[] { "File", "Company", "Project", "Stores", "Rates", "Administration", "Help" }
+            : ["File", "Company", "Project", "Reference", "Administration", "Help"])
             ShellMenu.Items.Add(new SelectorBarItem { Text = title, Tag = title });
 
         var settingsKey = new KeyboardAccelerator { Key = (Windows.System.VirtualKey)188, Modifiers = Windows.System.VirtualKeyModifiers.Control };
@@ -33,12 +32,12 @@ public sealed partial class ProjectWindow
         menuCommands.Clear();
         var items = Sidebar.MenuItems;
         if (menu == "Help") { AddHelpItems(items); return; }
-        if (IsAdmin) { BuildAdminMenu(menu, items); return; }
         switch (menu)
         {
             case "File": AddFileItems(items); break;
             case "Company": AddCompanyItems(items); break;
             case "Project": AddProjectItems(items); break;
+            case "Administration": AddAdministrationItems(items); break;
             case "Stores":
                 foreach (var (title, section) in new[] { ("Purchase orders", "stores-orders"), ("Stock", "stores-stock"),
                     ("Items and warehouses", "stores-items") }) items.Add(Page(title, section));
@@ -77,7 +76,7 @@ public sealed partial class ProjectWindow
         items.Add(Page("Office server", "office-server"));
         Separate(items);
         items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
-        items.Add(Command("Exit", "Alt+F4", Close));
+        items.Add(Command("Exit", "Alt+F4", async () => await CloseWhenReady()));
     }
 
     /// <summary>What runs across all projects, then the registers.</summary>
@@ -89,6 +88,7 @@ public sealed partial class ProjectWindow
         items.Add(Page("Transmittals", "company-documents"));
         if (IsBuilder) items.Add(Page("Schedule", "company-schedule"));
         Separate(items);
+        items.Add(Page("Company profile", CompanySection));
         items.Add(Page("Clients", "Clients"));
         if (!IsBuilder) items.Add(Page("Contractors", "Contractors"));
     }
@@ -98,8 +98,10 @@ public sealed partial class ProjectWindow
     {
         items.Add(Page("Project dashboard", "dashboard", () => HasWorkbook));
         items.Add(Submenu("Setup", true, ("Project details", "details"), ("Project zoning", "project-zoning"), ("Building and levels", "levels")));
-        items.Add(Submenu("Quantities", false, ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
-            ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes")));
+        var quantities = Submenu("Quantities", false, ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
+            ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"));
+        quantities.MenuItems.Add(Command("Drawing takeoff", null, async () => await Run(OpenTakeoff), () => HasWorkbook && !readOnly));
+        items.Add(quantities);
         items.Add(Submenu("Estimating", false, ("Quantity mapper", "mapper"), ("Estimates", "estimates"), ("Tenders and bids", "tenders"),
             ("Agreement schedule", "agreement")));
         items.Add(Submenu("Execution", false, IsBuilder
@@ -129,10 +131,10 @@ public sealed partial class ProjectWindow
     private void AddHelpItems(IList<object> items)
     {
         if (IsBuilder) items.Add(Topic("COBIT guide", "COBIT guide", "F1"));
-        else if (!IsAdmin) items.Add(Topic("Quick start", "Quick start", "F1"));
+        else items.Add(Topic("Quick start", "Quick start", "F1"));
         if (!IsBuilder)
         {
-            items.Add(Topic("User manual", "User manual", IsAdmin ? "F1" : null));
+            items.Add(Topic("User manual", "User manual"));
             items.Add(Topic("Keyboard shortcuts", "Keyboard shortcuts"));
         }
         Separate(items);
@@ -159,7 +161,7 @@ public sealed partial class ProjectWindow
         ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
         ["More help topics"] = "information", ["Back up company…"] = "save", ["Restore company…"] = "upload", ["Network sharing"] = "partnership", ["Office server"] = "enterprise", ["Setup"] = "information", ["Quantities"] = "ruler",
-        ["Estimating"] = "calculator", ["Execution"] = "receipt", ["Catalogues"] = "catalog", ["Regulations"] = "book", ["Database"] = "catalog", ["Support and about"] = "information"
+        ["Estimating"] = "calculator", ["Execution"] = "receipt", ["Catalogues"] = "catalog", ["Regulations"] = "book", ["Database"] = "catalog", ["Drawing takeoff"] = "ruler", ["Support and about"] = "information"
     };
 
     private static NavigationViewItem Group(string text) => new()
@@ -206,7 +208,7 @@ public sealed partial class ProjectWindow
         // File is a list of commands, so choosing it opens no page.
         var first = menu switch
         {
-            "File" => null, "Administration" => "home", "Company" => IsAdmin ? CompanySection : "home", "Project" => HasWorkbook ? "dashboard" : "projects", "Stores" => "stores-orders", "Rates" => "my-rates",
+            "File" => null, "Administration" => "database", "Company" => "home", "Project" => HasWorkbook ? "dashboard" : "projects", "Stores" => "stores-orders", "Rates" => "my-rates",
             "Reference" => "zoning", _ => "support"
         };
         if (first is not null) await NavigateToSection(first);
@@ -219,14 +221,13 @@ public sealed partial class ProjectWindow
             "home" or "projects" or "company-tenders" or "company-documents" or "company-schedule" or "Company settings" or "Clients" or "Contractors"
                 => "Company",
             "settings" => "File",
-            "users" or "sharing" => "Administration",
+            "database" or "users" or "sharing" => "Administration",
             "office-server" => "File",
             "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "market-rates" or "rate-card-unavailable" or "mapped-items" or "mapped-item-edit" => "Reference",
             "support" => "Help",
             _ when section.StartsWith("stores-", StringComparison.Ordinal) => "Stores",
             _ => HasWorkbook && ProjectTab(section) is not null ? "Project" : "Company"
         };
-        if (IsAdmin && section == "home") menu = "Administration";
         if (IsBuilder && (section == "my-rates" || menu == "Reference" && section != "zoning")) menu = "Rates";
         var tag = section switch
         {

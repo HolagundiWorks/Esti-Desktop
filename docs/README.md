@@ -32,7 +32,7 @@
 | [Full-system qualification](testing/FINAL_RELEASE_QUALIFICATION.md) | Beta.9 AutoCAD comparisons, release evidence and remaining acceptance checks |
 | [BIM estimating workflow case study](testing/bim-estimating-workflow-case-study.md) | Research basis and synthetic tests for scope, mapping and measurement readiness |
 | [Decision register](decisions/README.md) | Accepted baselines and open choices with their required evidence |
-| [Using the current app](user/manual.md) | Workflows available in the current build, including ARTO Admin and network sharing |
+| [Using the current app](user/manual.md) | Workflows available in the current build, including administration and network sharing |
 | [COBIT guide](user/builder.md) | The contractor's edition |
 | [Threat model](enterprise-readiness/THREAT_MODEL.md) | What is protected, entry points, the office network and remaining risks |
 | [Quick start](user/quick-start.md) | Start a project and produce an estimate |

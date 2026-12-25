@@ -6,17 +6,18 @@ ARTO builds self-contained Windows x64 packages. The per-user installer rejects 
 
 Use the **ARTO WinUI Beta** or **Hospet Zoning Regulations** Windows x64 setup for the product you want. Each has its own installation directory, Start menu entry and uninstall entry. ARTO owns the .esti file association and includes **Zoning regulations** in its navigation. The standalone tools can be installed alongside ARTO. Selected ARTO releases include offline help, the catalogue CSVs and the hcwCAD-KIT archive under `CAD-KIT`. See the [qualification record](../testing/FINAL_RELEASE_QUALIFICATION.md) for package checks and remaining release gates.
 
-### The three office applications
+### The two office applications
 
 | Setup | Installs | Data |
 | --- | --- | --- |
-| ARTO | Estimating, tendering and billing checks | `%LOCALAPPDATA%\ESTI` |
-| COBIT | The contractor's edition | `%LOCALAPPDATA%\ESTI-Builder` |
-| ARTO Admin | Company profile, users, clients, contractors, backup and network sharing | Works on the two folders above |
+| ARTO | Estimating, drawing takeoff, tendering, billing checks and administration | `%LOCALAPPDATA%\ESTI` |
+| COBIT | The contractor's edition, with its own administration | `%LOCALAPPDATA%\ESTI-Builder` |
 
 ARTO was called ESTI, and COBIT was called ESTI-Builder. The data folders keep those names. Installing over an earlier version keeps your data and replaces its Start menu entry.
 
-Install ARTO Admin on the PC that holds the company. To share projects, start sharing there ([how](manual.md#sharing-projects-on-the-office-network)) and allow it in Windows Firewall on private networks. It uses TCP port 47510 unless you change it. Do not forward that port to the internet.
+ARTO Admin and ARTO Takeoff are now part of ARTO. Close them before you install ARTO: its installer removes both and keeps all company data. If you only use COBIT, uninstall ARTO Admin yourself under Windows Installed apps.
+
+To share projects, start sharing on the PC that holds the company ([how](manual.md#sharing-projects-on-the-office-network)) and allow it in Windows Firewall on private networks. It uses TCP port 47510 unless you change it. Do not forward that port to the internet.
 
 - Run the installer to install per user. It creates a Start menu shortcut and an **Open with** option for `.esti` files. The WinUI candidate uses a separate entry, so you can select either installed host without changing the default.
 - For silent installation run `ESTI-WinUI-1.0.2-beta.8-Setup-x64.exe /S`. To specify a folder, place `/D=absolute-path` last, with no quotes. Wait for the process and check its exit code.

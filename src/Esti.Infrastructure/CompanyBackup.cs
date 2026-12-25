@@ -56,7 +56,7 @@ public static class CompanyBackup
             catch (InvalidDataException error) { throw new InvalidDataException("That file is not a complete company backup.", error); }
             var records = Path.Combine(scratch, "company");
             var projects = Path.Combine(scratch, "projects");
-            if (!CompanyWorkspace.IsCompany(records)) throw new InvalidDataException("That zip is not a company backup made in ARTO Admin.");
+            if (!CompanyWorkspace.IsCompany(records)) throw new InvalidDataException("That zip is not a company backup.");
             var files = Directory.Exists(projects) ? Directory.GetFiles(projects) : [];
             // The list named files where the backup was made; the restored projects are found in the Projects folder.
             File.Delete(Path.Combine(records, CompanyWorkspace.ListFile));
