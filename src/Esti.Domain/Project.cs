@@ -79,6 +79,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public string ScheduleStart { get; init; } = "";
     /// <summary>Working days and holidays for the schedule, or null when every day is worked.</summary>
     public WorkCalendar? WorkCalendar { get; init; }
+    /// <summary>Copies of the programme kept to measure later changes against.</summary>
+    public IReadOnlyList<ScheduleBaseline>? Baselines { get; init; }
     /// <summary>A builder's own code for the project, beside the shared project code, for their filing order.</summary>
     public string BuilderCode { get; init; } = "";
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
@@ -118,6 +120,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             AdditionalWorks = AdditionalWork.Validate(AdditionalWorks),
             ScheduleStart = string.IsNullOrWhiteSpace(ScheduleStart) ? "" : Schedule.Date(ScheduleStart.Trim()).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             WorkCalendar = WorkCalendar.Validate(WorkCalendar),
+            Baselines = ScheduleBaseline.Validate(Baselines),
             BuilderCode = BuilderCode?.Trim() ?? "",
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),

@@ -312,6 +312,8 @@ public sealed partial class ProjectWindow : Window
             else if (section == "stores-orders") ShowOrders();
             else if (section == "stores-stock") ShowStock();
             else if (section == "stores-items") ShowStoreLists();
+            else if (section == "stores-suppliers") ShowSuppliers();
+            else if (section == "material-needs" && project is not null) ShowMaterialNeeds();
             else if (section == "my-rates") ShowMyRates();
             else if (section == "transmittals" && project is not null) ShowTransmittals();
             else if (section == "zoning")

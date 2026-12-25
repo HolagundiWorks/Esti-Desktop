@@ -16,6 +16,9 @@ public sealed partial class ProjectWindow
     private static IReadOnlyList<ScheduledTask> Scheduled(IReadOnlyList<ProjectTask> tasks, string start, WorkCalendar? calendar) =>
         Schedule.Calculate(tasks, Schedule.Date(start.Length > 0 ? start : Today), calendar);
 
+    /// <summary>The baseline the schedule is compared with, or empty for the latest.</summary>
+    private string scheduleBaseline = "";
+
     private void ShowSchedule()
     {
         if (project is null || projectPath is null) return;
@@ -55,16 +58,31 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             })));
         }
+        var baselines = profile.Baselines ?? [];
+        var baseline = baselines.FirstOrDefault(item => item.Id == scheduleBaseline) ?? baselines.LastOrDefault();
+        if (baseline is not null)
+        {
+            var slip = finish.DayNumber - baseline.Finish.DayNumber;
+            summary.Children.Add(SummaryRow($"Finish in {baseline.Name}", $"{Day(baseline.Finish)}, {SlipText(slip)}"));
+        }
         page.Children.Add(summary);
+        if (!readOnly || baseline is not null) page.Children.Add(BaselineSection(path, owner, rows, baselines, baseline));
 
+        var compared = (baseline?.Compare(rows) ?? []).ToDictionary(item => item.Task.Task.Id);
         var list = new ListView { ItemsSource = rows.ToArray(), MaxHeight = 420, SelectedIndex = 0 };
         AutomationProperties.SetName(list, "Project tasks");
-        AsTable(list, Column<ScheduledTask>("Task", 3, row => row.Task.Name), Column<ScheduledTask>("Responsible", 1.6, row => row.Task.Owner),
+        TableColumn[] baselineColumns = baseline is null ? [] :
+        [
+            Column<ScheduledTask>("Baseline finish", 1.3, row => compared[row.Task.Id].BaselineFinish),
+            Column<ScheduledTask>("Slip (days)", 0.9, row => compared[row.Task.Id].Slip is int days ? Number(days) : "New", true)
+        ];
+        AsTable(list, [Column<ScheduledTask>("Task", 3, row => row.Task.Name), Column<ScheduledTask>("Responsible", 1.6, row => row.Task.Owner),
             Column<ScheduledTask>("Start", 1.2, row => Day(row.Start)), Column<ScheduledTask>("Finish", 1.2, row => Day(row.Finish)),
+            .. baselineColumns,
             Column<ScheduledTask>("Days", 0.7, row => Number(row.Task.Days), true),
             Column<ScheduledTask>("Float", 0.7, row => Number(row.Float), true),
             Column<ScheduledTask>("Progress", 0.9, row => $"{row.Task.Progress}%", true),
-            Column<ScheduledTask>("Status", 1.4, row => row.Critical && row.Task.Progress < 100 ? $"{row.Status(today)}, critical" : row.Status(today)));
+            Column<ScheduledTask>("Status", 1.4, row => row.Critical && row.Task.Progress < 100 ? $"{row.Status(today)}, critical" : row.Status(today))]);
         page.Children.Add(list);
         if (!readOnly) page.Children.Add(Actions(Action("Edit task", () =>
         {
@@ -72,6 +90,60 @@ public sealed partial class ProjectWindow
             return Task.CompletedTask;
         })));
         page.Children.Add(Timeline(rows));
+    }
+
+    private static string SlipText(int days) => days == 0 ? "no change" : $"{Math.Abs(days)} day{(Math.Abs(days) == 1 ? "" : "s")} {(days > 0 ? "later" : "earlier")} now";
+
+    /// <summary>Saves the programme as it stands, and chooses which saved one to compare with.</summary>
+    private StackPanel BaselineSection(string path, Project owner, IReadOnlyList<ScheduledTask> rows,
+        IReadOnlyList<ScheduleBaseline> baselines, ScheduleBaseline? shown)
+    {
+        var profile = owner.Details.Profile;
+        var section = WorkspaceSection("Baseline");
+        var fields = FormFields(section);
+        if (shown is not null)
+        {
+            var compare = Pick(fields, "Compare with", baselines.Select(item => new Choice(item.Id, $"{item.Name}, saved {item.Saved}")), shown.Id);
+            compare.SelectionChanged += (_, _) =>
+            {
+                if (compare.SelectedItem is not Choice choice || choice.Id == shown.Id) return;
+                scheduleBaseline = choice.Id;
+                ShowSchedule();
+            };
+            var removed = shown.Removed(rows);
+            if (removed.Count > 0) section.Children.Add(Label($"No longer in the programme: {string.Join(", ", removed.Take(10).Select(task => task.Name))}{(removed.Count > 10 ? $" and {removed.Count - 10} more" : "")}."));
+        }
+        if (readOnly) return section;
+
+        var name = AddText(fields, "New baseline name", baselines.Count == 0 ? "Baseline 1" : "");
+        var buttons = new List<Button> { Action("Save baseline", () =>
+        {
+            var added = ScheduleBaseline.Create(name.Text, DateOnly.FromDateTime(DateTime.Today), rows);
+            SaveProfile(path, owner, profile with
+            {
+                Baselines = [.. baselines, added],
+                ScheduleStart = profile.ScheduleStart.Length > 0 ? profile.ScheduleStart : Today
+            });
+            scheduleBaseline = added.Id;
+            ShowSchedule();
+            ReportStatus($"{added.Name} saved. Later changes are measured against it.");
+            return Task.CompletedTask;
+        }) };
+        if (shown is not null) buttons.Add(Action("Delete baseline", async () =>
+        {
+            var dialog = new ContentDialog
+            {
+                Title = $"Delete {shown.Name}?", Content = "The dates it holds cannot be brought back. The tasks do not change.",
+                PrimaryButtonText = "Delete", CloseButtonText = "Keep baseline", DefaultButton = ContentDialogButton.Close
+            };
+            if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+            SaveProfile(path, owner, profile with { Baselines = baselines.Where(item => item.Id != shown.Id).ToArray() });
+            scheduleBaseline = "";
+            ShowSchedule();
+            ReportStatus($"{shown.Name} deleted.");
+        }));
+        section.Children.Add(Actions([.. buttons]));
+        return section;
     }
 
     /// <summary>A bar for each task, placed and sized in proportion to the whole programme. Critical work is filled; other work is outlined.</summary>

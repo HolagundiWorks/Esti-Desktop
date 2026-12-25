@@ -93,7 +93,69 @@ public sealed partial class ProjectWindow
         page.Children.Add(warehouseSection);
     }
 
-    private sealed record StockRow(string Code, string Item, string Unit, string Warehouse, decimal Quantity, string Note);
+    private void ShowSuppliers()
+    {
+        var page = CompanyPage("stores-suppliers", "Suppliers");
+        page.Children.Add(Action("New supplier", () => { EditSupplier(null); return Task.CompletedTask; }, true));
+        var suppliers = Stores.Suppliers().ToArray();
+        if (suppliers.Length == 0)
+        {
+            page.Children.Add(EmptyState("folder", "No suppliers yet. A supplier named on a purchase order is added here."));
+            return;
+        }
+        var ordered = Stores.Orders().Where(order => order.Status is "Ordered" or "Part received" or "Received").ToLookup(order => order.SupplierId);
+        var list = new ListView { ItemsSource = suppliers, MaxHeight = 460, SelectedIndex = 0 };
+        AutomationProperties.SetName(list, "Suppliers");
+        AsTable(list, Column<Supplier>("Supplier", 2.4, item => item.Name), Column<Supplier>("Contact", 1.6, item => item.Contact),
+            Column<Supplier>("Phone", 1.3, item => item.Phone), Column<Supplier>("Email", 1.8, item => item.Email),
+            Column<Supplier>("Orders", 0.7, item => Number(ordered[item.Id].Count()), true),
+            Column<Supplier>("Ordered (₹)", 1.3, item => MeasurementBook.Money(ordered[item.Id].Sum(order => order.Total)), true));
+        page.Children.Add(list);
+        page.Children.Add(Actions(Action("Edit supplier", () =>
+        {
+            EditSupplier(list.SelectedItem as Supplier ?? throw new ArgumentException("Select a supplier."));
+            return Task.CompletedTask;
+        })));
+    }
+
+    private void EditSupplier(Supplier? existing)
+    {
+        var page = Show("stores-supplier", existing is null ? "New supplier" : "Edit supplier", [new("Suppliers", ShowSuppliers)], showProjectTabs: false);
+        var section = WorkspaceSection("Supplier");
+        var fields = FormFields(section);
+        var name = AddText(fields, "Supplier name", existing?.Name ?? "");
+        var contact = AddText(fields, "Contact person", existing?.Contact ?? "");
+        var phone = AddText(fields, "Phone", existing?.Phone ?? "");
+        var email = AddText(fields, "Email", existing?.Email ?? "");
+        var gstin = AddText(fields, "GSTIN", existing?.Gstin ?? "");
+        var address = AddText(fields, "Address", existing?.Address ?? "");
+        address.AcceptsReturn = true;
+        address.TextWrapping = TextWrapping.Wrap;
+        page.Children.Add(section);
+        var dirty = false;
+        foreach (var box in new[] { name, contact, phone, email, gstin, address })
+            box.TextChanged += (_, _) => dirty |= box.FocusState != FocusState.Unfocused;
+
+        Task Save()
+        {
+            RequireRole(UserRole.Estimator, "change stores records");
+            var value = new Supplier(existing?.Id ?? "", name.Text, contact.Text, phone.Text, email.Text, address.Text, gstin.Text);
+            if (existing is null) Stores.AddSupplier(value);
+            else Stores.UpdateSupplier(existing, value);
+            hasPendingEdit = null;
+            ShowSuppliers();
+            ReportStatus("Supplier saved.");
+            return Task.CompletedTask;
+        }
+        hasPendingEdit = () => dirty;
+        SaveEditor = Save;
+        SetFormActions(Action("Cancel", async () => { if (await CanLeave()) ShowSuppliers(); }), Action("Save", Save, true));
+    }
+
+    private sealed record StockRow(string Code, string Item, string Unit, string Warehouse, decimal Quantity, string Note, decimal? Rate)
+    {
+        public decimal? Value => Rate is decimal rate ? MoneyRounding.Round(Quantity * rate) : null;
+    }
 
     private void ShowStock()
     {
@@ -111,13 +173,14 @@ public sealed partial class ProjectWindow
             Action("Adjust…", () => { MoveStock("Adjustment"); return Task.CompletedTask; })));
 
         var stock = Stores.Stock();
+        var rates = Stores.AverageRates();
         var totals = stock.GroupBy(pair => pair.Key.Item).ToDictionary(group => group.Key, group => group.Sum(pair => pair.Value));
         bool Low(StockItem item) => item.ReorderLevel > 0 && totals.GetValueOrDefault(item.Id) <= item.ReorderLevel;
         var rows = stock.Where(pair => pair.Value != 0).Select(pair => new StockRow(items[pair.Key.Item].Code, items[pair.Key.Item].Name,
-                items[pair.Key.Item].Unit, warehouses[pair.Key.Warehouse].Name, pair.Value, Low(items[pair.Key.Item]) ? "Reorder" : ""))
+                items[pair.Key.Item].Unit, warehouses[pair.Key.Warehouse].Name, pair.Value, Low(items[pair.Key.Item]) ? "Reorder" : "", rates[pair.Key.Item]))
             // An item with nothing left anywhere still has to be seen if it is to be reordered.
             .Concat(items.Values.Where(item => Low(item) && totals.GetValueOrDefault(item.Id) == 0)
-                .Select(item => new StockRow(item.Code, item.Name, item.Unit, "", 0, "Reorder")))
+                .Select(item => new StockRow(item.Code, item.Name, item.Unit, "", 0, "Reorder", null)))
             .OrderBy(row => row.Code, StringComparer.OrdinalIgnoreCase).ThenBy(row => row.Warehouse, StringComparer.OrdinalIgnoreCase).ToArray();
 
         page.Children.Add(SectionHeading("In stock"));
@@ -128,8 +191,14 @@ public sealed partial class ProjectWindow
             AutomationProperties.SetName(list, "Stock");
             AsTable(list, Column<StockRow>("Code", 1, row => row.Code), Column<StockRow>("Item", 2.6, row => row.Item),
                 Column<StockRow>("Warehouse", 1.8, row => row.Warehouse), Column<StockRow>("Quantity", 1, row => Quantity(row.Quantity), true),
-                Column<StockRow>("Unit", 0.7, row => row.Unit), Column<StockRow>("Attention", 1, row => row.Note));
+                Column<StockRow>("Unit", 0.7, row => row.Unit),
+                Column<StockRow>("Average rate (₹)", 1.3, row => row.Rate is decimal rate ? MeasurementBook.Money(rate) : "", true),
+                Column<StockRow>("Value (₹)", 1.2, row => row.Value is decimal value ? MeasurementBook.Money(value) : row.Quantity > 0 ? "No rate" : "", true),
+                Column<StockRow>("Attention", 1, row => row.Note));
             page.Children.Add(list);
+            var unvalued = rows.Count(row => row.Quantity > 0 && row.Value is null);
+            page.Children.Add(Label($"Stock value ₹ {MeasurementBook.Money(rows.Sum(row => row.Value ?? 0))}, at the weighted average of the rates received."
+                + (unvalued > 0 ? $" {unvalued} line{(unvalued == 1 ? " has" : "s have")} no rate and {(unvalued == 1 ? "is" : "are")} not in it." : "")));
         }
 
         var movements = Stores.Movements().ToArray();
@@ -156,6 +225,7 @@ public sealed partial class ProjectWindow
         var to = kind == "Transfer" ? Pick(fields, "To warehouse", WarehouseChoices(warehouses)) : null;
         var item = Pick(fields, "Item", ItemChoices(Stores.Items()));
         var quantity = AddText(fields, kind == "Adjustment" ? "Quantity counted" : "Quantity", "");
+        var rate = kind == "Adjustment" ? AddText(fields, "Rate of added stock (₹, optional)", "") : null;
         var date = AddText(fields, "Date (year-month-day)", Today);
         var target = kind == "Issue" ? Pick(fields, "Project code", ProjectChoices(page, ""), "") : null;
         var note = AddText(fields, kind == "Adjustment" ? "Reason" : "Note", "");
@@ -163,6 +233,7 @@ public sealed partial class ProjectWindow
 
         var dirty = false;
         foreach (var box in new[] { quantity, date, note }) box.TextChanged += (_, _) => dirty |= box.FocusState != FocusState.Unfocused;
+        if (rate is not null) rate.TextChanged += (_, _) => dirty |= rate.FocusState != FocusState.Unfocused;
         item.SelectionChanged += (_, _) => dirty = true;
 
         Task Save()
@@ -173,7 +244,8 @@ public sealed partial class ProjectWindow
             RequireRole(UserRole.Estimator, "change stores records");
             if (to is not null) Stores.Transfer(warehouse, Chosen(to, "the warehouse to move to"), stockItem, amount, date.Text.Trim(), note.Text);
             else if (target is not null) Stores.Issue(warehouse, stockItem, amount, date.Text.Trim(), (target.SelectedItem as Choice)?.Id ?? "", note.Text);
-            else Stores.Adjust(warehouse, stockItem, amount, date.Text.Trim(), note.Text);
+            else Stores.Adjust(warehouse, stockItem, amount, date.Text.Trim(), note.Text,
+                string.IsNullOrWhiteSpace(rate?.Text) ? null : ParseNumber(rate.Text, "the rate"));
             hasPendingEdit = null;
             ShowStock();
             ReportStatus("Stock updated.");
@@ -238,8 +310,10 @@ public sealed partial class ProjectWindow
     private static LineRow[] LineRows(IEnumerable<OrderLine> lines, IReadOnlyDictionary<string, StockItem> items) =>
         lines.Select(line => new LineRow(line, items[line.ItemId].Name, items[line.ItemId].Unit)).ToArray();
 
-    private void EditOrder(PurchaseOrder? existing)
+    /// <param name="wanted">Items to start a new order with, for <paramref name="projectCode"/>.</param>
+    private void EditOrder(PurchaseOrder? existing, string projectCode = "", IReadOnlyList<OrderLine>? wanted = null)
     {
+        projectCode = existing?.ProjectCode ?? projectCode;
         var page = Show("stores-order", existing is null ? "New order" : $"Order {existing.Reference}",
             [new("Purchase orders", ShowOrders)], showProjectTabs: false);
         var items = Stores.Items().ToDictionary(item => item.Id);
@@ -247,11 +321,16 @@ public sealed partial class ProjectWindow
         var main = WorkspaceSection("Order");
         var fields = FormFields(main);
         var date = AddText(fields, "Date (year-month-day)", existing?.Date ?? Today);
-        var supplier = AddText(fields, "Supplier", existing?.Supplier ?? "");
-        var target = Pick(fields, "Project code", ProjectChoices(page, existing?.ProjectCode ?? ""), existing?.ProjectCode ?? "");
+        // A new name may be typed; it joins the suppliers when the order is saved.
+        var names = Stores.Suppliers().Select(value => value.Name).ToList();
+        if (existing is not null && !names.Contains(existing.Supplier)) names.Insert(0, existing.Supplier);
+        var supplier = new ComboBox { Header = "Supplier", ItemsSource = names, IsEditable = true, SelectedItem = existing?.Supplier,
+            HorizontalAlignment = HorizontalAlignment.Stretch };
+        fields.Children.Add(supplier);
+        var target = Pick(fields, "Project code", ProjectChoices(page, projectCode), projectCode);
         page.Children.Add(main);
 
-        var lines = (existing?.Lines ?? []).ToList();
+        var lines = (existing?.Lines ?? wanted ?? []).ToList();
         var section = WorkspaceSection("Items");
         var list = new ListView { MaxHeight = 280 };
         OrderTable(this, list, false);
@@ -262,7 +341,7 @@ public sealed partial class ProjectWindow
         var item = Pick(entry, "Item", ItemChoices(items.Values.OrderBy(value => value.Code, StringComparer.OrdinalIgnoreCase)));
         var quantity = AddText(entry, "Quantity", "");
         var rate = AddText(entry, "Rate (₹)", "");
-        var dirty = false;
+        var dirty = wanted is not null;
         void Refresh()
         {
             list.ItemsSource = LineRows(lines, items);
@@ -296,13 +375,15 @@ public sealed partial class ProjectWindow
         })));
         page.Children.Add(section);
 
-        foreach (var box in new[] { date, supplier }) box.TextChanged += (_, _) => dirty |= box.FocusState != FocusState.Unfocused;
+        date.TextChanged += (_, _) => dirty |= date.FocusState != FocusState.Unfocused;
+        supplier.SelectionChanged += (_, _) => dirty = true;
+        supplier.TextSubmitted += (_, _) => dirty = true;
         target.SelectionChanged += (_, _) => dirty = true;
 
         PurchaseOrder Store()
         {
             RequireRole(UserRole.Estimator, "change stores records");
-            var saved = Stores.SaveDraft(new(existing?.Id ?? "", existing?.Number ?? 0, date.Text.Trim(), supplier.Text,
+            var saved = Stores.SaveDraft(new(existing?.Id ?? "", existing?.Number ?? 0, date.Text.Trim(), supplier.Text ?? "",
                 (target.SelectedItem as Choice)?.Id ?? "", "Draft", existing?.Version ?? 0, lines.ToArray()));
             hasPendingEdit = null;
             return saved;
@@ -366,7 +447,8 @@ public sealed partial class ProjectWindow
         page.Children.Add(SectionHeading("Items"));
         page.Children.Add(list);
         page.Children.Add(Actions(ReportButtons(
-            () => Esti.Infrastructure.Reports.ProjectReports.Order(order, items, OwnCompanyName()), () => order.Reference)));
+            () => Esti.Infrastructure.Reports.ProjectReports.Order(order, items, OwnCompanyName(),
+                Stores.Suppliers().FirstOrDefault(value => value.Id == order.SupplierId)), () => order.Reference)));
 
         if (order.Status is "Ordered" or "Part received")
         {

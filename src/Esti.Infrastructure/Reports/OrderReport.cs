@@ -5,7 +5,8 @@ namespace Esti.Infrastructure.Reports;
 public static partial class ProjectReports
 {
     /// <summary>A purchase order to send to the supplier. No taxes or payment terms: those are agreed outside ARTO.</summary>
-    public static ReportDocument Order(PurchaseOrder order, IReadOnlyDictionary<string, StockItem> items, string buyer)
+    public static ReportDocument Order(PurchaseOrder order, IReadOnlyDictionary<string, StockItem> items, string buyer,
+        Supplier? supplier = null)
     {
         var rows = order.Lines.Select((line, index) => new ReportRow(
         [
@@ -15,7 +16,10 @@ public static partial class ProjectReports
         rows.Add(new ReportRow(["", "", "Total (₹)", "", "", "", ReportCell.Money(order.Total)], ReportRowKind.Total));
         var cover = new List<(string, string)>
         {
-            ("Order", order.Reference), ("Date", order.Date), ("Supplier", order.Supplier), ("Ordered by", buyer),
+            ("Order", order.Reference), ("Date", order.Date), ("Supplier", order.Supplier),
+            ("Supplier address", supplier?.Address ?? ""), ("Supplier GSTIN", supplier?.Gstin ?? ""),
+            ("Supplier contact", string.Join(", ", new[] { supplier?.Contact, supplier?.Phone, supplier?.Email }.Where(text => !string.IsNullOrEmpty(text)))),
+            ("Ordered by", buyer),
             ("Project code", order.ProjectCode), ("Status", order.Status)
         }.Where(field => field.Item2.Length > 0).ToList();
         return new ReportDocument($"Purchase order {order.Reference}", order.Status, cover,

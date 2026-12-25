@@ -39,7 +39,7 @@ public sealed partial class ProjectWindow
             case "Project": AddProjectItems(items); break;
             case "Administration": AddAdministrationItems(items); break;
             case "Stores":
-                foreach (var (title, section) in new[] { ("Purchase orders", "stores-orders"), ("Stock", "stores-stock"),
+                foreach (var (title, section) in new[] { ("Purchase orders", "stores-orders"), ("Stock", "stores-stock"), ("Suppliers", "stores-suppliers"),
                     ("Items and warehouses", "stores-items") }) items.Add(Page(title, section));
                 break;
             default: AddReferenceItems(items); break;
@@ -105,7 +105,7 @@ public sealed partial class ProjectWindow
         items.Add(Submenu("Estimating", false, ("Quantity mapper", "mapper"), ("Estimates", "estimates"), ("Tenders and bids", "tenders"),
             ("Agreement schedule", "agreement")));
         items.Add(Submenu("Execution", false, IsBuilder
-            ? [("Schedule", "schedule"), ("From site", "site"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]
+            ? [("Schedule", "schedule"), ("Material requirements", "material-needs"), ("From site", "site"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]
             : [("From site", "site"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]));
     }
 
@@ -155,7 +155,7 @@ public sealed partial class ProjectWindow
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
         ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["From site"] = "list--checked", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
-        ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Items and warehouses"] = "catalog",
+        ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Suppliers"] = "partnership", ["Material requirements"] = "box", ["Items and warehouses"] = "catalog",
         ["My rate lists"] = "money", ["COBIT guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
@@ -242,6 +242,7 @@ public sealed partial class ProjectWindow
             "task-edit" or "work-calendar" => "schedule",
             "stores-order" => "stores-orders",
             "stores-move" => "stores-stock",
+            "stores-supplier" => "stores-suppliers",
             "rates" => $"rates:{rateCategory}",
             "support" => helpTopic is null ? "support" : "help:" + helpTopic,
             _ => section
