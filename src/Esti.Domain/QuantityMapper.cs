@@ -331,6 +331,38 @@ public static class QuantityMapper
         };
     }
 
+    /// <summary>
+    /// Adds an item's assembly as named nodes. It is a copy and fills no item: the assembly still gives the item its quantity,
+    /// so an output node for the same item would count it twice.
+    /// </summary>
+    public static MapperGraph OpenAssembly(MapperGraph graph, AssemblyGraph assembly, double x, double y)
+    {
+        AssemblyCalculator.Evaluate(assembly);
+        if (graph.Nodes.Count + assembly.Nodes.Count > MaximumNodes) throw new ArgumentException("The mapper is full.");
+        if (assembly.Nodes.FirstOrDefault(node => node.Operation == "Input" && node.Value < 0) is { } negative)
+            throw new ArgumentException($"{negative.Name} is negative. Mapper numbers cannot be.");
+        var from = assembly.Nodes.ToDictionary(node => node.Id);
+        var ids = assembly.Nodes.ToDictionary(node => node.Id, _ => Guid.NewGuid().ToString("N"));
+        var columns = new Dictionary<string, int>();
+        int Column(string id) => columns.TryGetValue(id, out var known) ? known : columns[id] =
+            from[id].Operation == "Input" ? 0 : 1 + Math.Max(Column(from[id].Left!), Column(from[id].Right!));
+        var rows = new Dictionary<int, int>();
+        var nodes = assembly.Nodes.Select(node =>
+        {
+            var column = Column(node.Id);
+            var row = rows[column] = rows.GetValueOrDefault(column, -1) + 1;
+            var input = node.Operation == "Input";
+            return new MapperNode(ids[node.Id], input ? MapperKind.Number : Enum.Parse<MapperKind>(node.Operation), x + column * 290, y + row * 180,
+                input && node.Unit != "scalar" ? node.Unit : "", input ? node.Value : 0, Label: node.Name);
+        }).ToArray();
+        var wires = assembly.Nodes.Where(node => node.Operation != "Input").SelectMany(node => new MapperWire[]
+        {
+            new(ids[node.Left!], ids[node.Id], 0),
+            new(ids[node.Right!], ids[node.Id], node.Operation is "Subtract" or "Divide" ? 1 : 0)
+        });
+        return graph with { Nodes = [.. graph.Nodes, .. nodes], Wires = [.. graph.Wires, .. wires] };
+    }
+
     /// <summary>Shows the existing links as boxes: each followed item, wired to what follows it.</summary>
     public static MapperGraph ShowLinks(MapperGraph graph, IReadOnlyList<DraftItem> items, double x, double y)
     {

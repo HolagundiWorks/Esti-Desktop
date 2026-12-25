@@ -23,5 +23,5 @@ Estimators want to wire sizes to items the way node tools such as Grasshopper an
 
 ## Consequences
 
-Reports and pricing need no change. Projects saved by this version cannot be opened by earlier ones. Assemblies do
-not open as nodes, and groups cannot be renamed or deleted in the app.
+Reports and pricing need no change. Projects saved by this version cannot be opened by earlier ones. An item's
+assembly opens as a copy of its nodes that fills no item, because the assembly still gives that item its quantity.

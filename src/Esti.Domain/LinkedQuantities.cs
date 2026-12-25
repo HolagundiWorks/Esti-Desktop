@@ -22,7 +22,8 @@ public sealed record ItemLink(string SourceItemId, int Faces = 1, LinkOpenings O
 /// <summary>
 /// Linked quantities: a wall measured once gives its plaster, and the plaster gives its paint. An item linked to a wall
 /// takes length × height of each wall row; an item linked to another linked item takes the same rows. Rows entered by
-/// hand in a linked item are kept beside the linked ones.
+/// hand in a linked item are kept beside the linked ones. An item linked to a slab takes its plan area, for the floor
+/// finish above it or the ceiling below, and its cut-outs are deducted in full (proposed rule D-18).
 /// </summary>
 public static class LinkedQuantities
 {
@@ -30,6 +31,8 @@ public static class LinkedQuantities
     public const decimal SmallOpening = 0.5m, LargeOpening = 3m;
 
     public static bool CanSupply(DraftItem item) => MeasurementTemplate.Find(item.Template).Unit is "m²" or "m³";
+    /// <summary>True when the item is measured on plan, so what follows it is a floor or a ceiling and not a wall face.</summary>
+    public static bool OnPlan(DraftItem item) => item.Template is "slab" or "floor";
     public static bool CanFollow(DraftItem item) => MeasurementTemplate.Find(item.Template).Unit == "m²";
 
     /// <summary>Rebuilds every linked row. A link whose source item is gone is dropped and its rows stay as typed rows.</summary>
@@ -86,6 +89,7 @@ public static class LinkedQuantities
             return null;
         // A linked source already holds face areas; a wall measurement has to give one.
         var fromWall = source.Link is null;
+        var slab = source.Template == "slab";
         DrawingEvidence? evidence = null;
         string a = "", b = "";
         if (row.Evidence is { } held)
@@ -94,6 +98,8 @@ public static class LinkedQuantities
             evidence = held.Unit switch
             {
                 "m²" => held,
+                "m³" when slab && held.Mode is "Length" or "Area" && PlanFactors(template, held) is { } plan => held with { Unit = "m²", Factors = plan },
+                "m³" when slab => throw Refuse("a drawing row in it has no plan area"),
                 // Wall: length × thickness × height keeps the height. Opening by count: width × height × thickness.
                 "m³" when held.Mode == "Length" && factors.Count == 2 => held with { Unit = "m²", Factors = [factors[1]] },
                 "m³" when held.Mode == "Count" && factors.Count == 3 => held with { Unit = "m²", Factors = [factors[0], factors[1]] },
@@ -104,7 +110,8 @@ public static class LinkedQuantities
         {
             if (!string.IsNullOrWhiteSpace(row.Formula)) throw Refuse("a row uses a formula");
             var fields = template.Fields.Length;
-            if (template.Unit == "m³")
+            if (slab) (a, b) = (row.A, row.B);
+            else if (template.Unit == "m³")
             {
                 if (fields != 3 || template.Fields[2].Label is not ("Height" or "Depth")) throw Refuse("it is not measured as length × thickness × height");
                 (a, b) = (row.A, row.C);
@@ -115,7 +122,7 @@ public static class LinkedQuantities
         }
 
         var factor = (decimal)link.Faces;
-        if (fromWall && row.Deduct && link.Openings != LinkOpenings.Full)
+        if (fromWall && row.Deduct && link.Openings != LinkOpenings.Full && !slab)
         {
             if (One(evidence, template, a, b) is not { } opening) return null;
             factor = OpeningFactor(opening, link.Faces, link.Openings);
@@ -129,6 +136,16 @@ public static class LinkedQuantities
         var fieldsOut = MeasurementTemplate.Find(target.Template).Fields.Length;
         if (fieldsOut >= 2) return made with { A = a, B = b };
         return One(null, template, a, b) is { } area ? made with { A = area.ToString(CultureInfo.InvariantCulture) } : null;
+    }
+
+    // What is left of the typed sizes once the thickness is taken out. An outline has only that size; a line also has one across.
+    private static decimal[]? PlanFactors(MeasurementTemplate template, DrawingEvidence held)
+    {
+        var typed = held.Mode == "Area" ? [template.Fields[2].Label]
+            : template.Fields.Select(field => field.Label).Where(label => label != held.Parameter).ToArray();
+        var factors = held.Factors ?? [];
+        return typed.Length != factors.Count || !typed.Contains("Thickness") ? null
+            : factors.Where((_, index) => typed[index] != "Thickness").ToArray();
     }
 
     // The area of one of a row, without its count.

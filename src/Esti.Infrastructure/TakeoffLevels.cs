@@ -22,4 +22,13 @@ public sealed record TakeoffLevel(string Name, decimal? Height, decimal? Lintel)
         }
         return levels;
     }
+
+    /// <summary>The project's usual size for a field of an item, or null when it has none. An excavation is not as deep as a footing.</summary>
+    public static decimal? UsualSize(BuildingSetup? setup, DraftItem item, string field) => (item.Template, field) switch
+    {
+        ("slab", "Thickness") => setup?.DefaultSlabThickness,
+        ("excavation", "Depth") when !new[] { "excavat", "earth work", "earthwork", "trench" }
+            .Any(word => item.Description.Contains(word, StringComparison.OrdinalIgnoreCase)) => setup?.DefaultFootingDepth,
+        _ => null
+    };
 }

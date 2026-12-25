@@ -22,7 +22,7 @@ public sealed partial class ProjectWindow
 
     private sealed record MapperPort(string Id, int Port, bool Output);
 
-    private MapperGroupStore MapperGroups => new(System.IO.Path.Combine(company.Folder, "mapper-groups.json"));
+    private MapperGroupStore MapperGroups => new(System.IO.Path.Combine(company.Folder, OfficeRecords.MapperGroupsFile));
 
     private static string MapperTitle(MapperKind kind) => kind switch
     {
@@ -191,6 +191,28 @@ public sealed partial class ProjectWindow
                     if (next.Nodes.Count == graph.Nodes.Count) ReportStatus("The links are already on the canvas.");
                     else { Change(next); ReportStatus("The linked items were added below."); }
                 }));
+            if (items.Where(item => item.Assembly is not null).ToArray() is { Length: > 0 } assembled)
+            {
+                var assemblies = new DropDownButton { Content = "Open assembly" };
+                var assemblyMenu = new MenuFlyout();
+                foreach (var item in assembled)
+                {
+                    var entry = new MenuFlyoutItem { Text = item.Description.ReplaceLineEndings(" ") is { Length: > 60 } text ? text[..60] + "…" : item.Description };
+                    entry.Click += (_, _) =>
+                    {
+                        try
+                        {
+                            Change(QuantityMapper.OpenAssembly(graph, item.Assembly!, 16,
+                                graph.Nodes.Select(node => node.Y + MapperNodeHeight(node.Kind) + 24).DefaultIfEmpty(16).Max()));
+                            ReportStatus("The assembly was copied below. It still fills its own item. To fill that item from here, remove its assembly first.");
+                        }
+                        catch (ArgumentException problem) { ReportStatus(problem.Message); }
+                    };
+                    assemblyMenu.Items.Add(entry);
+                }
+                assemblies.Flyout = assemblyMenu;
+                bar.Children.Add(assemblies);
+            }
             bar.Children.Add(Plain("Move node", () =>
             {
                 if (selected is null) { ReportStatus("Select a node first."); return; }
@@ -211,6 +233,7 @@ public sealed partial class ProjectWindow
             hasPendingEdit = () => JsonSerializer.Serialize(graph) != stored || nameBox!.Text != definition!.Name;
             SaveEditor = () =>
             {
+                RequireOwnLibraries();
                 MappedItems.Save(definition! with { Name = nameBox!.Text, Graph = graph });
                 hasPendingEdit = null;
                 ShowMappedItems(definition.Id);
@@ -304,6 +327,7 @@ public sealed partial class ProjectWindow
                 CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary
             };
             if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+            RequireOwnLibraries();
             MapperGroups.Rename(group, name.Text);
             ReportStatus($"Renamed the group to {name.Text.Trim()}.");
             if (groupsMenu is not null) ListGroups(groupsMenu);
@@ -318,6 +342,7 @@ public sealed partial class ProjectWindow
                 PrimaryButtonText = "Delete", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close
             };
             if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+            RequireOwnLibraries();
             MapperGroups.Delete(group);
             ReportStatus($"Deleted the group {group}.");
             if (groupsMenu is not null) ListGroups(groupsMenu);
@@ -333,6 +358,7 @@ public sealed partial class ProjectWindow
                 CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary
             };
             if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+            RequireOwnLibraries();
             MapperGroups.Save(QuantityMapper.Group(graph, selected, name.Text, items));
             ReportStatus($"Saved the group {name.Text.Trim()}. A group of the same name is replaced.");
             if (groupsMenu is not null) ListGroups(groupsMenu);
@@ -397,6 +423,7 @@ public sealed partial class ProjectWindow
         string NodeName(MapperNode node)
         {
             var same = graph.Nodes.Where(other => other.Kind == node.Kind).Select(other => other.Id).ToList();
+            if (node.Label.Length > 0 && node.Kind is not (MapperKind.Input or MapperKind.Output)) return $"{MapperTitle(node.Kind)} {node.Label}";
             return same.Count > 1 ? $"{MapperTitle(node.Kind)} {same.IndexOf(node.Id) + 1}" : MapperTitle(node.Kind);
         }
 
@@ -469,7 +496,8 @@ public sealed partial class ProjectWindow
         {
             var heading = new TextBlock
             {
-                Text = MapperTitle(node.Kind), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0),
+                Text = node.Label.Length > 0 && node.Kind is not (MapperKind.Input or MapperKind.Output) ? $"{MapperTitle(node.Kind)}: {node.Label}" : MapperTitle(node.Kind),
+                TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0),
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
             };
             var header = new ContentControl

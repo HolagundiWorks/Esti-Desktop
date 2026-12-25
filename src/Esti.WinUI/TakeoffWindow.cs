@@ -55,6 +55,7 @@ internal sealed class TakeoffWindow : Window
     private readonly CheckBox defaults = new() { Content = "Default heights", IsChecked = true, MinWidth = 0, Margin = new Thickness(8, 0, 0, 0) };
     private readonly HashSet<string> hiddenItems = [];
     private IReadOnlyList<TakeoffLevel> projectLevels = [];
+    private BuildingSetup? setup;
     // An outline waiting for its height, and the row being copied.
     private List<DrawingPoint>? outline;
     private string? copying;
@@ -402,7 +403,8 @@ internal sealed class TakeoffWindow : Window
         unit = project.Details.Profile.DrawingUnit;
         Title = $"{project.Details.Name} - Takeoff";
         listing = true;
-        projectLevels = TakeoffLevel.Of(project.Details.Profile.BuildingSetup);
+        setup = project.Details.Profile.BuildingSetup;
+        projectLevels = TakeoffLevel.Of(setup);
         levels.ItemsSource = projectLevels;
         levels.SelectedIndex = projectLevels.Count > 0 ? 0 : -1;
         levels.PlaceholderText = projectLevels.Count > 0 ? "Level" : "No levels in project";
@@ -697,7 +699,8 @@ internal sealed class TakeoffWindow : Window
             var name = choice.Sizes[i];
             var box = new TextBox { Header = $"{name} (m)", Tag = name,
                 Text = evidence?.Factors is { } factors && i < factors.Count ? factors[i].ToString(CultureInfo.InvariantCulture)
-                    : previous.GetValueOrDefault(name) ?? typed.GetValueOrDefault(item.Id)?.GetValueOrDefault(name) ?? "" };
+                    : previous.GetValueOrDefault(name) ?? typed.GetValueOrDefault(item.Id)?.GetValueOrDefault(name)
+                        ?? TakeoffLevel.UsualSize(setup, item, name)?.ToString("0.####", CultureInfo.InvariantCulture) ?? "" };
             sizes.Add(box);
             fields.Children.Add(box);
             var pick = Command($"Pick {name.ToLowerInvariant()}", () => PickSize(box));

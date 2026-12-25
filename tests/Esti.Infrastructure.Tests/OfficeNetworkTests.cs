@@ -225,6 +225,11 @@ public sealed class OfficeNetworkTests : IDisposable
         var other = Directory.CreateDirectory(Path.Combine(folder, "other-pc")).FullName;
         var there = new OfficeDirectory(Path.Combine(other, "office.json"));
         there.Save(new(new("Before"), [], [], []));
+        static MapperGroup Group(string name) => new(name, [], []);
+        new MapperGroupStore(Path.Combine(company.Folder, OfficeRecords.MapperGroupsFile)).Save(Group("Office group"));
+        new LinkChainStore(Path.Combine(company.Folder, OfficeRecords.LinkChainsFile)).Save(new("Finishes", false, [new("Plaster", "wall", -1, 1, LinkOpenings.ThisFace)]));
+        var groups = new MapperGroupStore(Path.Combine(other, OfficeRecords.MapperGroupsFile));
+        groups.Save(Group("Own group"));
         using var server = Start();
         var client = await Connect(server, "first");
 
@@ -235,7 +240,11 @@ public sealed class OfficeNetworkTests : IDisposable
         var rates = new ContractorRateStore(Path.Combine(other, "contractor-rates.json"));
         Assert.Equal(100.25m, Assert.Single(Assert.Single(rates.Versions("k1")).Lines).Rate);
         Assert.True(File.Exists(Path.Combine(other, "RateCards", "2026-Q2.json")));
-        Assert.Contains("Before", File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(other, OfficeRecords.KeptFolder), "*", SearchOption.AllDirectories))));
+        string[] Kept(string name) => Directory.GetFiles(Path.Combine(other, OfficeRecords.KeptFolder), name, SearchOption.AllDirectories);
+        Assert.Contains("Before", File.ReadAllText(Assert.Single(Kept("office.json"))));
+        Assert.Equal("Office group", Assert.Single(groups.Read()).Name);
+        Assert.Contains("Own group", File.ReadAllText(Assert.Single(Kept(OfficeRecords.MapperGroupsFile))));
+        Assert.Equal("Finishes", Assert.Single(new LinkChainStore(Path.Combine(other, OfficeRecords.LinkChainsFile)).Read()).Name);
 
         // Nothing is sent while nothing changed; a change in ARTO Administration then arrives, and no second copy is set aside.
         var held = OfficeRecords.Link(other)!.Version;
@@ -250,6 +259,25 @@ public sealed class OfficeNetworkTests : IDisposable
         OfficeRecords.Unlink(other);
         Assert.Null(OfficeRecords.Link(other));
         Assert.Equal(2, there.Read().Clients.Length);
+    }
+
+    [Fact]
+    public void A_server_without_libraries_leaves_them_and_the_first_with_them_sets_them_aside()
+    {
+        var other = Directory.CreateDirectory(Path.Combine(folder, "other-pc")).FullName;
+        var groups = new MapperGroupStore(Path.Combine(other, OfficeRecords.MapperGroupsFile));
+        groups.Save(new("Own group", [], []));
+        var records = new OfficeRecords(OfficeProfile.Empty with { Company = new("Synthetic Office") }, [], [], []);
+        static byte[] Bytes(OfficeRecords value) => System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(value);
+        OfficeRecords.Apply(other, Bytes(records), "F", "server");
+        Assert.False(OfficeRecords.Link(other)!.Libraries);
+        Assert.Equal("Own group", Assert.Single(groups.Read()).Name);
+
+        OfficeRecords.Apply(other, Bytes(records with { MappedItems = [], MapperGroups = [], LinkChains = [] }), "F", "server");
+        Assert.True(OfficeRecords.Link(other)!.Libraries);
+        Assert.Empty(groups.Read());
+        Assert.Contains("Own group", File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(other, OfficeRecords.KeptFolder), "*", SearchOption.AllDirectories))));
+        Assert.Throws<InvalidDataException>(() => OfficeRecords.Apply(other, Bytes(records with { LinkChains = [new("", false, [])] }), "F", "server"));
     }
 
     [Fact]

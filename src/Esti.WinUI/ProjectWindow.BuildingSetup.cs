@@ -41,6 +41,8 @@ public sealed partial class ProjectWindow
                 datumPanel.Children.Add(LevelLine($"Project datum · {setup.Datum:0.00} m surveyed", 0, isDatum: true));
             if (setup.DefaultLintelHeight is { } defaultHeight)
                 datumPanel.Children.Add(Label($"Default lintel · {defaultHeight:0.00} m above finished floor"));
+            if (setup.DefaultSlabThickness is { } slabThickness) datumPanel.Children.Add(Label($"Default slab thickness · {slabThickness:0.00##} m"));
+            if (setup.DefaultFootingDepth is { } footingDepth) datumPanel.Children.Add(Label($"Default footing depth · {footingDepth:0.00##} m"));
             foreach (var building in setup.Buildings)
             {
                 var heights = building.Resolve(setup.Datum);
@@ -71,6 +73,8 @@ public sealed partial class ProjectWindow
         datumChoice.HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch;
         referenceFields.Children.Add(datumChoice);
         var lintel = Field(referenceFields, "Default lintel height above finished floor (m)", Format(setup.DefaultLintelHeight));
+        var slab = Field(referenceFields, "Default slab thickness for takeoff (m)", Format(setup.DefaultSlabThickness));
+        var footing = Field(referenceFields, "Default footing depth for takeoff (m)", Format(setup.DefaultFootingDepth));
         var origin = setup.Datum;
         var priorReference = (datumChoice.SelectedItem as DatumChoice)?.Reference;
         var offsetFields = FormFields(datumPanel, WorkspaceComposition.Collection);
@@ -126,7 +130,8 @@ public sealed partial class ProjectWindow
                 ? new ProjectDatumLevels(reference, origin + Metres(offsets[ProjectDatumReference.NaturalGround].Text),
                     origin + Metres(offsets[ProjectDatumReference.Road].Text), origin + Metres(offsets[ProjectDatumReference.Plinth].Text)) : null;
             var value = new BuildingSetup(references?.Datum ?? Metres(legacy!.Text), readBuildings.Select(read => read()).ToArray())
-                { DatumLevels = references, DefaultLintelHeight = OptionalMetres(lintel.Text) };
+                { DatumLevels = references, DefaultLintelHeight = OptionalMetres(lintel.Text),
+                    DefaultSlabThickness = OptionalMetres(slab.Text), DefaultFootingDepth = OptionalMetres(footing.Text) };
             value.Validated();
             project = workbook.Save(path, owner with { Details = owner.Details with
                 { Profile = owner.Details.Profile with { BuildingSetup = value } } });

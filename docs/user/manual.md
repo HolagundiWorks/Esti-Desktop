@@ -26,7 +26,7 @@ The **Company profile**, **Clients** and **Contractors** are under **Company**. 
 
 The address, port and user are remembered; the password is not.
 
-**Company records** can come from the server too. On the **Office server** page of the other PC, choose **Use the server's records**. The company profile, clients, contractors, contractor rate lists and PWD rate versions are then taken from the main PC, and changes arrive within about two minutes while you are connected. What that PC had before is copied to `records-before-server` in its company folder.
+**Company records** can come from the server too. On the **Office server** page of the other PC, choose **Use the server's records**. The company profile, clients, contractors, contractor rate lists, PWD rate versions, mapped items, saved mapper groups and saved chains are then taken from the main PC, and changes arrive within about two minutes while you are connected. What that PC had before is copied to `records-before-server` in its company folder.
 
 - Change these records on the main PC. The other PC shows them but does not change them.
 - Contractor rate lists can still be published from the other PC while it is connected. They are saved on the server.
@@ -77,7 +77,7 @@ Use **Add node** for a **Number** (with its unit), a **Measured item**, **Add**,
 
 For building work, **Wall** takes length, height and thickness and gives the face area and the volume; **Slab** and **Column** give their areas and volumes. Wire **Opening** nodes (width, height and number) into a wall to take them out of its volume in full, and into **Deduct openings** to take them off a plaster area by the IS 1200 (Part 12) choices described under Linked quantities.
 
-**Groups** saves the selected node and everything wired to it under a name, for any estimate of the company. An added group picks items with the same descriptions; check them. Rename or delete a saved group from the same menu. **Show links** adds your linked items as boxes, which you can wire onward.
+**Groups** saves the selected node and everything wired to it under a name, for any estimate of the company. An added group picks items with the same descriptions; check them. Rename or delete a saved group from the same menu. **Open assembly** copies an item's assembly onto the canvas as named nodes. The copy fills no item, because the assembly still does; to fill the same item from the mapper, remove its assembly first. **Show links** adds your linked items as boxes, which you can wire onward.
 
 Units travel with the values: metres × metres gives m², and an item refuses a quantity in the wrong unit. **Save mapper** writes one **Quantity mapper** row into each wired item. That row cannot be retyped; change the mapper instead. Rows you add by hand stay. Linked plaster and paint can follow a mapped area, but not a mapped volume.
 
@@ -107,6 +107,10 @@ Measure a wall once and let its finishes follow it. On an estimate's **Measureme
 
 A link from a wall takes length × height of every wall row, including drawing takeoff rows. Choose **One face** or **Both faces, same finish**, and how openings are deducted. The IS 1200 (Part 12) 1976 choices follow clause 3.8: openings up to 0.5 m² are not deducted, openings from 0.5 to 3 m² are deducted on one face only, and larger ones on each face. Measure jambs, soffits and sills of openings above 3 m² as typed rows. ARTO does not compare reveal widths: pick this face, the other face, half, or full deduction yourself. Paint takes the same area as its plaster.
 
+**Floors and ceilings:** start from a slab or floor item to link its flooring or ceiling finish. The link takes length × width, for one surface or for two with the same finish. Cut-outs are deducted in full, which is a proposed rule to check against your method of measurement.
+
+**Saved chains:** when an item has its links, name them under **Saved chains** and choose **Save chain**. Select another wall, floor or slab and choose **Add chain** to give it the same linked items. They are new items, so choose their rates.
+
 **Remove link** removes the linked rows. If the source item itself is deleted, the linked rows stay as ordinary rows. A wall row entered with a formula or as an assembly cannot supply a link. Give a new item its rate under **Pricing and issue**.
 
 ### Drawing takeoff (DXF)
@@ -117,7 +121,7 @@ DXF drawings are measured in their own window, straight into the open project. C
 2. **Reference drawing** (Ctrl+R) shows a DXF saved as text underneath. It is not copied into the project. Points are read in the project's **Drawing units** (Project details), metres unless changed there.
 3. The pick bar follows the item: walls and running lengths in metres or square metres give a **Line**; floors and everything in cubic metres an **Area**; numbered items **Count** points. Switch with the other buttons on the bar.
 4. Type a description, click the points and press Enter. The row is saved to the item at once, with the level in front of its description.
-5. For an area in cubic metres the height, depth or thickness comes next: draw a line for it (two points), or type it and press Enter. With **Default heights** ticked, a height is the level's floor-to-floor height (the lintel height for a deduction), and the row is saved at once.
+5. For an area in cubic metres the height, depth or thickness comes next: draw a line for it (two points), or type it and press Enter. With **Default heights** ticked, a height is the level's floor-to-floor height (the lintel height for a deduction), and the row is saved at once. A slab's thickness and a footing's depth start from the sizes set in **Building and levels → Project datum**; type over them where they differ.
 6. To place the same shape again, press Esc, click it and choose **Copy to another place** (`CO`). Each click adds one to Nos.
 7. To change or delete a measurement, press Esc and click its shape or its row. Tick **Deduction** before drawing an opening or cut-out.
 
@@ -543,7 +547,7 @@ Select a transmittal to export its covering note as PDF or Excel.
 
 This section describes the legacy WPF host. To measure a DXF now, use [Drawing takeoff](#drawing-takeoff-dxf) or the [ARTO CAD Kit](#arto-cad-kit-takeoff).
 
-1. Open **Measurements**, select an item and choose **Drawings and takeoff**. Enter a drawing number and title and import a PDF or ASCII DXF. Importing the same number creates a new embedded version.
+1. Open **Measurements**, select an item and choose **Drawings and takeoff**. Enter a drawing number and title and import an ASCII DXF. Importing the same number creates a new embedded version.
 2. For DXF, confirm the unit and select a layer or vector entity. For PDF, select a page, enter a known distance in metres, choose **Calibrate 2 points** and click both ends of that distance. Select an extracted vector path or trace along the page image.
 3. Choose **Length**, **Area** or **Count**, then **Preview** and **Link to item**. Use a matching measurement template. Select a linked row and reopen the drawing window to review its stored evidence. To update a superseded link, measure the new version and confirm replacement.
 
@@ -551,7 +555,7 @@ This section describes the legacy WPF host. To measure a DXF now, use [Drawing t
 
 In **Measurements**, under an area or volume item choose **Add assembly** or **Edit assembly**. The wall template provides a starting graph. Edit the input values and dependencies, select an output node and preview the result. Name each node's inputs by node ID; **Preview** lists every calculated value. **Apply assembly** produces one measurement row and keeps its ID when the graph changes. Use **Export template** and **Import template** to share a versioned assembly.
 
-**Drawings and takeoff (WPF only).** On **Measurements** choose **Drawings and takeoff**. Open **Import a drawing**, enter a number and title, and import a PDF or DXF; importing an existing number creates its next revision. For a PDF page, enter a known length in metres, choose **Calibrate page** and click its two ends. For a DXF, confirm the drawing units. Choose Length, Area or Count, then click points or select a vector path, use **Preview quantity**, pick a work item measured in the same unit, and choose **Link to work item** to add a measurement row that keeps the drawing evidence.
+**Drawings and takeoff (WPF only).** On **Measurements** choose **Drawings and takeoff**. Open **Import a drawing**, enter a number and title, and import a DXF; importing an existing number creates its next revision. New PDF drawings cannot be added; those already in a project still open. For a PDF page, enter a known length in metres, choose **Calibrate page** and click its two ends. For a DXF, confirm the drawing units. Choose Length, Area or Count, then click points or select a vector path, use **Preview quantity**, pick a work item measured in the same unit, and choose **Link to work item** to add a measurement row that keeps the drawing evidence.
 
 ## Review issues and exchange projects
 

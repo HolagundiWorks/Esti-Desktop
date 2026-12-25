@@ -10,6 +10,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0027 linked CAD drawing and push](0027-linked-cad-drawing-push.md) links a drawing to a project and applies pushed takeoff after review.
 - [ADR 0047 One light Carbon design](0047-one-light-carbon-design.md) sets one light theme, Noto Sans, ultra compact sizes and shared tokens for all apps.
 - [ADR 0049 Work calendar](0049-work-calendar.md) counts schedule durations in working days.
+- [ADR 0050 Baselines, suppliers, stock value and material requirements](0050-site-planning.md) adds site planning to COBIT and stores schema 2.
 - [ADR 0048 One ARTO app](0048-one-arto-app.md) brings administration and drawing takeoff into ARTO.
 - [ADR 0043 Takeoff measures into the project](0043-takeoff-measures-into-the-project.md) over a referenced drawing.
 - [ADR 0042 Esti Takeoff](0042-esti-takeoff-app.md) moved DXF viewing and measuring into a separate app. Replaced by ADR 0048.
@@ -73,6 +74,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 | D-15 | Floor outline measurement rule | Before floor outline quantities are used under a contract | Concrete is net outline area × thickness, soffit formwork is net area and edge formwork is outline plus cut-out edges × thickness. No beam, column or wall deduction and no small-opening rule is applied. Confirm against the governing method of measurement. Implemented as a proposal. |
 | D-16 | Tender evaluation rule | Before a ranking is used to award work | Price scored on tender quantities, lowest complete bid gets the full price weight and others pro rata; unpriced bids unranked; criteria marked out of 100. Confirm against the procurement rules that apply. Implemented as a proposal ([ADR 0028](0028-offline-tendering.md)). |
 | D-17 | Opening deduction for linked plaster and paint | Before linked quantities are used under a contract | Choices follow IS 1200 (Part 12) 1976 clause 3.8; confirm the edition in force and the rule for painting (Part 13). |
+| D-18 | Cut-outs in linked floors and ceilings | Before linked floor and ceiling quantities are used under a contract | Plan area is length × width of the slab and every cut-out is deducted in full, with no small-opening rule and no addition or deduction at walls and beams. Confirm against the governing method of measurement. Implemented as a proposal. |
 | D-07 | Extended UnderReview state, override authority and audit requirements | P6.1 | Confirm role semantics, transition behavior and audit content. Local approval is covered in ADR 0006. |
 | D-09 | Candidate dependencies and versions | Before each adoption | Test interoperable output, build reproducibility, maintenance, platform support and transitive/native redistribution. |
 | D-11 | Public support matrix and performance thresholds | Public release | Repeat local checks on the supported Windows configurations and validate workload and accessibility limits. |
