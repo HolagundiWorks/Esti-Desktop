@@ -98,7 +98,7 @@ public static class MeasurementCalculator
                 {
                     if (evidence.Unit != template.Unit)
                         throw new FormatException("Drawing quantity does not match the template unit.");
-                    if (count.Value != 1 && row.LinkedFrom is null || !string.IsNullOrWhiteSpace(row.Formula))
+                    if (count.Value != 1 && row.LinkedFrom is null && evidence.Xref is null || !string.IsNullOrWhiteSpace(row.Formula))
                         throw new FormatException("Use the drawing viewer to replace this linked quantity.");
                     result = new(evidence.Quantity() * count.Value, expected);
                 }

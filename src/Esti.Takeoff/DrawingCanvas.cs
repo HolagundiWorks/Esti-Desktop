@@ -12,9 +12,12 @@ using Windows.Foundation;
 
 namespace Esti.Takeoff;
 
+/// <summary>A shape measured over the reference, drawn on top of it.</summary>
+internal sealed record Measure(string Key, DrawingPath Path, bool Current, bool Deduct);
+
 /// <summary>
-/// The model view: wheel zooms about the pointer, middle or right drag pans, double middle click fits, left click picks
-/// and left drag selects by window (left to right) or crossing (right to left). Drawn with Skia at screen resolution.
+/// The model view. The reference drawing lies underneath, dimmed and not editable; measured shapes lie on top. The wheel
+/// zooms about the pointer, middle or right drag pans, double click fits and a click picks a point or a measured shape.
 /// </summary>
 internal sealed class DrawingCanvas : UserControl
 {
@@ -29,14 +32,15 @@ internal sealed class DrawingCanvas : UserControl
     private readonly Grid root = new() { Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x16, 0x16, 0x16)) };
     private readonly Dictionary<string, SKColor> colors = new(StringComparer.OrdinalIgnoreCase);
     private WriteableBitmap? bitmap;
-    private Point? panFrom, boxFrom;
+    private Point? panFrom;
     private Point pointer;
     private bool queued, fitPending;
 
     public DrawingView View { get; private set; } = new(1, 0, 0);
     public List<DrawingPath> Paths { get; } = [];
     public HashSet<string> Hidden { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public HashSet<DrawingPath> Selected { get; } = [];
+    public List<Measure> Measures { get; } = [];
+    public string? Selected { get; set; }
     /// <summary>Points of the outline being picked.</summary>
     public List<DrawingPoint> Picked { get; } = [];
     public bool Picking { get; set; }
@@ -46,7 +50,7 @@ internal sealed class DrawingCanvas : UserControl
 
     public event Action<DrawingPoint>? CursorMoved;
     public event Action<DrawingPoint>? PointPicked;
-    public event Action? SelectionChanged;
+    public event Action<string?>? MeasurePicked;
 
     public IEnumerable<DrawingPath> Visible => Paths.Where(path => !Hidden.Contains(path.Layer));
 
@@ -67,7 +71,7 @@ internal sealed class DrawingCanvas : UserControl
         root.PointerPressed += Press;
         root.PointerMoved += Move;
         root.PointerReleased += Release;
-        root.DoubleTapped += (_, _) => { if (!Picking && Selected.Count == 0) Fit(); };
+        root.DoubleTapped += (_, _) => { if (!Picking) Fit(); };
     }
 
     public void Load(IReadOnlyList<DrawingPath> paths)
@@ -75,11 +79,9 @@ internal sealed class DrawingCanvas : UserControl
         Paths.Clear();
         Paths.AddRange(paths);
         Hidden.Clear();
-        Selected.Clear();
         Picked.Clear();
         colors.Clear();
         Fit();
-        SelectionChanged?.Invoke();
     }
 
     public SKColor ColorOf(string layer)
@@ -92,37 +94,13 @@ internal sealed class DrawingCanvas : UserControl
     {
         fitPending = ActualWidth < 1;
         if (fitPending) return;
-        View = DrawingView.Fit(Visible, ActualWidth, ActualHeight);
+        View = DrawingView.Fit(Visible.Concat(Measures.Select(measure => measure.Path)), ActualWidth, ActualHeight);
         Invalidate();
     }
 
     public void Zoom(double factor)
     {
         View = View.ZoomAt(new(ActualWidth / 2, ActualHeight / 2), factor);
-        Invalidate();
-    }
-
-    public void SelectAll()
-    {
-        foreach (var path in Visible) Selected.Add(path);
-        SelectionChanged?.Invoke();
-        Invalidate();
-    }
-
-    public void SelectLayer(string layer)
-    {
-        Hidden.Remove(layer);
-        foreach (var path in Paths.Where(path => path.Layer == layer)) Selected.Add(path);
-        ClearSelectionNotice();
-        Invalidate();
-    }
-
-    public void ClearSelectionNotice() => SelectionChanged?.Invoke();
-
-    public void ClearSelection()
-    {
-        Selected.Clear();
-        SelectionChanged?.Invoke();
         Invalidate();
     }
 
@@ -136,7 +114,7 @@ internal sealed class DrawingCanvas : UserControl
     {
         var point = View.ToDrawing(new(position.X, position.Y));
         if (!Picking) return point;
-        if (Snap && DrawingView.Snap(Visible, point, 10 / View.Scale) is { } snapped) return snapped;
+        if (Snap && DrawingView.Snap(Visible.Concat(Measures.Select(measure => measure.Path)), point, 10 / View.Scale) is { } snapped) return snapped;
         return Ortho && Picked.Count > 0 ? DrawingView.Ortho(Picked[^1], point) : point;
     }
 
@@ -152,7 +130,12 @@ internal sealed class DrawingCanvas : UserControl
             PointPicked?.Invoke(point);
             Invalidate();
         }
-        else boxFrom = at.Position;
+        else
+        {
+            var point = View.ToDrawing(new(at.Position.X, at.Position.Y));
+            var hit = DrawingView.Hit(Measures.Select(measure => measure.Path), point, 8 / View.Scale);
+            MeasurePicked?.Invoke(hit?.Id);
+        }
         args.Handled = true;
     }
 
@@ -167,37 +150,13 @@ internal sealed class DrawingCanvas : UserControl
         pointer = position;
         cursor = Cursor(position);
         CursorMoved?.Invoke(cursor);
-        if (panFrom is not null || boxFrom is not null || Picking) Invalidate();
+        if (panFrom is not null || Picking) Invalidate();
     }
 
     private void Release(object sender, PointerRoutedEventArgs args)
     {
         root.ReleasePointerCapture(args.Pointer);
         panFrom = null;
-        if (boxFrom is not { } from) return;
-        boxFrom = null;
-        var to = args.GetCurrentPoint(root).Position;
-        if (Math.Abs(to.X - from.X) < 4 && Math.Abs(to.Y - from.Y) < 4)
-        {
-            // A click toggles the shape under the pointer; a click on nothing clears.
-            var point = View.ToDrawing(new(to.X, to.Y));
-            if (DrawingView.Hit(Visible, point, 6 / View.Scale) is { } hit)
-            {
-                if (!Selected.Remove(hit)) Selected.Add(hit);
-            }
-            else Selected.Clear();
-        }
-        else
-        {
-            var a = View.ToDrawing(new(Math.Min(from.X, to.X), Math.Max(from.Y, to.Y)));
-            var b = View.ToDrawing(new(Math.Max(from.X, to.X), Math.Min(from.Y, to.Y)));
-            bool Inside(DrawingPoint p) => p.X >= a.X && p.X <= b.X && p.Y >= a.Y && p.Y <= b.Y;
-            var window = to.X > from.X;
-            foreach (var path in Visible.Where(path => window ? path.Points.All(Inside) : path.Points.Any(Inside)))
-                Selected.Add(path);
-        }
-        SelectionChanged?.Invoke();
-        Invalidate();
     }
 
     private void Render()
@@ -214,7 +173,7 @@ internal sealed class DrawingCanvas : UserControl
             canvas.Clear(Canvas);
             canvas.Scale((float)scale);
             using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
-            using var chosen = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, Color = new(0x45, 0x89, 0xFF) };
+            using var measured = new SKPaint { IsAntialias = true };
             SKPoint Screen(DrawingPoint point)
             {
                 var p = View.ToScreen(point);
@@ -231,8 +190,33 @@ internal sealed class DrawingCanvas : UserControl
             }
             foreach (var path in Visible)
             {
-                paint.Color = ColorOf(path.Layer);
-                Draw(path.Points, Selected.Contains(path) ? chosen : paint);
+                paint.Color = ColorOf(path.Layer).WithAlpha(0x88);
+                Draw(path.Points, paint);
+            }
+            // The current item's shapes are bright, other items' are quiet and deductions are red.
+            foreach (var measure in Measures)
+            {
+                var color = measure.Deduct ? new SKColor(0xFA, 0x4D, 0x56) : measure.Current ? new(0x45, 0x89, 0xFF) : new(0x8D, 0x8D, 0x8D);
+                var chosen = measure.Key == Selected;
+                var closed = measure.Path.Closed;
+                if (closed)
+                {
+                    using var builder = new SKPathBuilder();
+                    builder.MoveTo(Screen(measure.Path.Points[0]));
+                    foreach (var point in measure.Path.Points.Skip(1)) builder.LineTo(Screen(point));
+                    builder.Close();
+                    using var region = builder.Detach();
+                    measured.Style = SKPaintStyle.Fill;
+                    measured.Color = color.WithAlpha((byte)(chosen ? 0x66 : 0x33));
+                    canvas.DrawPath(region, measured);
+                }
+                measured.Style = SKPaintStyle.Stroke;
+                measured.StrokeWidth = chosen ? 5 : 2.5f;
+                measured.Color = color;
+                Draw(measure.Path.Points, measured);
+                if (measure.Path.Points.Count > 1) continue;
+                measured.Style = SKPaintStyle.Fill;
+                canvas.DrawCircle(Screen(measure.Path.Points[0]), chosen ? 6 : 4, measured);
             }
             paint.Color = new(0xF1, 0xC2, 0x1B);
             if (Picking)
@@ -242,15 +226,6 @@ internal sealed class DrawingCanvas : UserControl
                 canvas.DrawRect(mark.X - 5, mark.Y - 5, 10, 10, paint);
                 canvas.DrawLine((float)pointer.X - 16, (float)pointer.Y, (float)pointer.X + 16, (float)pointer.Y, paint);
                 canvas.DrawLine((float)pointer.X, (float)pointer.Y - 16, (float)pointer.X, (float)pointer.Y + 16, paint);
-            }
-            else if (boxFrom is { } from)
-            {
-                // Solid blue window, dashed green crossing, as in CAD.
-                paint.Color = pointer.X > from.X ? new(0x45, 0x89, 0xFF) : new(0x42, 0xBE, 0x65);
-                if (pointer.X <= from.X) paint.PathEffect = SKPathEffect.CreateDash([5, 4], 0);
-                canvas.DrawRect(new SKRect((float)Math.Min(from.X, pointer.X), (float)Math.Min(from.Y, pointer.Y),
-                    (float)Math.Max(from.X, pointer.X), (float)Math.Max(from.Y, pointer.Y)), paint);
-                paint.PathEffect = null;
             }
         }
         var pixels = surface.Bytes;

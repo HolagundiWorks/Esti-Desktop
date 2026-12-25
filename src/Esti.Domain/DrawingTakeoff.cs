@@ -11,6 +11,13 @@ public sealed record DrawingEvidence(string DrawingId, string Hash, int Page, st
     public int ViewHeight { get; init; }
     /// <summary>Sizes in metres that multiply the measured length, area or count: a wall's thickness and height, a slab's depth.</summary>
     public IReadOnlyList<decimal>? Factors { get; init; }
+    /// <summary>
+    /// Set when the shape was drawn over an external reference: the path of that drawing, which is not stored in the
+    /// workbook. <see cref="DrawingId"/> is then its file name and <see cref="Hash"/> the file as it was measured.
+    /// </summary>
+    public string? Xref { get; init; }
+    /// <summary>The measurement parameter the drawn shape supplies, such as Length or Area.</summary>
+    public string Parameter { get; init; } = "";
     public decimal Quantity()
     {
         if (Points.Count == 0 || Points.Count > 10000 || Points.Any(p => !double.IsFinite(p.X) || !double.IsFinite(p.Y)))

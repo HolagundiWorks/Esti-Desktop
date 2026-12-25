@@ -152,7 +152,8 @@ public sealed partial class SqliteProjectWorkbook
 
     private static void ValidateEvidence(SqliteConnection db, SqliteTransaction tx, IEnumerable<DrawingEvidence> evidence, bool requireCurrent = false)
     {
-        foreach (var group in evidence.GroupBy(entry => entry.DrawingId))
+        // Shapes drawn over an external reference carry their own points; no drawing is stored to check them against.
+        foreach (var group in evidence.Where(entry => entry.Xref is null).GroupBy(entry => entry.DrawingId))
         {
             var entry = db.QuerySingleOrDefault<DrawingEntry>("""
                 SELECT id,number,label,fileName,sourcePath,hash,revision,importedUtc FROM drawing WHERE id=@id

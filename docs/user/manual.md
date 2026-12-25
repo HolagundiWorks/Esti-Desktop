@@ -87,15 +87,16 @@ A link from a wall takes length × height of every wall row, including drawing t
 
 ### Esti Takeoff (DXF drawings)
 
-DXF drawings are measured in **Esti Takeoff**, a separate app with its own installer. ESTI itself does not open drawings.
+DXF drawings are measured in **Esti Takeoff**, a separate app with its own installer. It measures straight into an ESTI project; ESTI itself does not open drawings. Create the estimate and its items in ESTI first.
 
-1. **File → Open drawing** (Ctrl+O). Only DXF saved as text (ASCII) is read. Choose the **Units** at the left of the tool bar.
-2. Select shapes: click to add or remove one, drag left to right for a window or right to left for a crossing, or use **Select** beside a layer. The wheel zooms, a middle or right drag pans and Ctrl+0 shows the whole drawing.
-3. Choose a tool from the menus, the tool bar or the command line, enter its sizes and choose **Add to schedule**. For an opening, also choose the wall row it comes off; the schedule keeps net quantities.
-4. **Inquiry → Distance** (`DIST`) measures between two points. **Outline** (`PL`) picks corners on the drawing; press Enter to close them into a shape any tool can measure. F3 turns snap to ends and middles on or off, F8 holds lines level or plumb.
-5. **File → Save schedule** (Ctrl+S) writes the takeoff CSV. In ESTI, on **Estimates**, choose **Import takeoff…** and review it. The rows become a new unpriced estimate.
+1. **Open project** (Ctrl+O), then choose the estimate and the item.
+2. **Reference drawing** (Ctrl+R) shows a DXF saved as text underneath. It is not copied into the project. Choose the drawing **Units**.
+3. The pick bar follows the item: walls and running work give a **Line**, floors, slabs and footings an **Area**, numbered items **Count** points. Switch with the other buttons on the bar.
+4. Type the other sizes in metres, or use **Pick thickness**, **Pick height** and so on and click two points.
+5. Click the points and press Enter. The row is saved to the item at once and picking continues. F3 turns snap on or off, F8 holds lines level or plumb.
+6. To change or delete a measurement, press Esc and click its shape or its row. Tick **Deduction** before drawing an opening or cut-out.
 
-Type `HELP` in the command line for the command codes. The tools and their quantity rules are those of the Esti CAD Kit. Beam, column and slab junctions are not deducted, and an opening is not checked against the length of its wall. PDF drawings are not supported.
+ESTI shows these rows with their quantities. Their dimensions are changed in Esti Takeoff. If the drawing file has changed since a row was measured, the row is marked **drawing changed**. Lump-sum, weight, steel and assembly items are not offered. PDF drawings are not supported.
 
 ### WinUI menus, files and support
 
