@@ -9,13 +9,16 @@
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
-                    <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-light.png" />
+                    <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/arto-light.png" />
+                    <BitmapImage x:Key="CobitBrandImage" UriSource="ms-appx:///Assets/cobit-light.png" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Default">
-                    <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-dark.png" />
+                    <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/arto-dark.png" />
+                    <BitmapImage x:Key="CobitBrandImage" UriSource="ms-appx:///Assets/cobit-dark.png" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
-                    <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/esti-dark.png" />
+                    <BitmapImage x:Key="EstiBrandImage" UriSource="ms-appx:///Assets/arto-dark.png" />
+                    <BitmapImage x:Key="CobitBrandImage" UriSource="ms-appx:///Assets/cobit-dark.png" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             <x:Double x:Key="ControlContentThemeFontSize">13</x:Double>
@@ -64,6 +67,9 @@
             </Style>
             <Style x:Key="WorkspaceBrandImage" TargetType="Image">
                 <Setter Property="Source" Value="{ThemeResource EstiBrandImage}" />
+            </Style>
+            <Style x:Key="WorkspaceCobitBrandImage" TargetType="Image">
+                <Setter Property="Source" Value="{ThemeResource CobitBrandImage}" />
             </Style>
             <Style x:Key="ToolWindowSurface" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource EstiBackground}" />

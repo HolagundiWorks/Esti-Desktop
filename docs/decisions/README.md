@@ -4,6 +4,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 
 ## Baseline in use
 
+- [ADR 0046 ARTO and COBIT](0046-arto-and-cobit.md) renames ESTI and ESTI-Builder and lists what keeps its earlier name. Earlier records use the earlier names.
 - [ADR 0022 BYLO project files](0022-bylo-project-files.md) records the standalone project format and export lifecycle.
 - [ADR 0023 Rupee-only pricing](0023-rupee-only-pricing.md) fixes the currency at INR and shows the rupee symbol.
 - [ADR 0027 linked CAD drawing and push](0027-linked-cad-drawing-push.md) links a drawing to a project and applies pushed takeoff after review.

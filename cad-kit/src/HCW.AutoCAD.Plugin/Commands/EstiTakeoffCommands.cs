@@ -38,7 +38,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             }
             try
             {
-                string action = Choice("ESTI takeoff", "Grid Wall Beam Column Opening Room Floor Concrete Steel Schedule Export Push Remove");
+                string action = Choice("ARTO takeoff", "Grid Wall Beam Column Opening Room Floor Concrete Steel Schedule Export Push Remove");
                 if (action == "Schedule")
                 {
                     using (var tr = Db.TransactionManager.StartTransaction())
@@ -50,12 +50,12 @@ namespace HCW.AutoCAD.Plugin.Commands
                 }
                 Run(action);
             }
-            catch (ArgumentException ex) { Ed.WriteMessage("\nESTI takeoff: " + ex.Message); }
-            catch (FormatException ex) { Ed.WriteMessage("\nESTI takeoff: " + ex.Message); }
-            catch (IOException ex) { Ed.WriteMessage("\nESTI takeoff: " + ex.Message); }
-            catch (UnauthorizedAccessException ex) { Ed.WriteMessage("\nESTI takeoff: " + ex.Message); }
-            catch (OverflowException) { Ed.WriteMessage("\nESTI takeoff: a measurement or quantity is outside the supported range."); }
-            catch (Autodesk.AutoCAD.Runtime.Exception ex) { Ed.WriteMessage("\nESTI takeoff: " + ex.Message); }
+            catch (ArgumentException ex) { Ed.WriteMessage("\nARTO takeoff: " + ex.Message); }
+            catch (FormatException ex) { Ed.WriteMessage("\nARTO takeoff: " + ex.Message); }
+            catch (IOException ex) { Ed.WriteMessage("\nARTO takeoff: " + ex.Message); }
+            catch (UnauthorizedAccessException ex) { Ed.WriteMessage("\nARTO takeoff: " + ex.Message); }
+            catch (OverflowException) { Ed.WriteMessage("\nARTO takeoff: a measurement or quantity is outside the supported range."); }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex) { Ed.WriteMessage("\nARTO takeoff: " + ex.Message); }
         }
 
         /// <summary>Sends the takeoff to the ESTI project linked to this drawing.</summary>
@@ -63,11 +63,11 @@ namespace HCW.AutoCAD.Plugin.Commands
         public void Push()
         {
             try { Run("Push"); }
-            catch (ArgumentException ex) { Ed.WriteMessage("\nESTI push: " + ex.Message); }
-            catch (FormatException ex) { Ed.WriteMessage("\nESTI push: " + ex.Message); }
-            catch (IOException ex) { Ed.WriteMessage("\nESTI push: " + ex.Message); }
-            catch (UnauthorizedAccessException ex) { Ed.WriteMessage("\nESTI push: " + ex.Message); }
-            catch (Autodesk.AutoCAD.Runtime.Exception ex) { Ed.WriteMessage("\nESTI push: " + ex.Message); }
+            catch (ArgumentException ex) { Ed.WriteMessage("\nARTO push: " + ex.Message); }
+            catch (FormatException ex) { Ed.WriteMessage("\nARTO push: " + ex.Message); }
+            catch (IOException ex) { Ed.WriteMessage("\nARTO push: " + ex.Message); }
+            catch (UnauthorizedAccessException ex) { Ed.WriteMessage("\nARTO push: " + ex.Message); }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex) { Ed.WriteMessage("\nARTO push: " + ex.Message); }
         }
 
         private static void Run(string action)
@@ -219,7 +219,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             var axis = Pick<Line>(tr, beam ? "Pick a beam grid line" : "Pick a full- or half-brick grid line");
             if (axis == null) return null;
             int i = Array.FindIndex(GridLayers, x => string.Equals(x, axis.Layer, StringComparison.OrdinalIgnoreCase));
-            if (i < 0 || beam != (i == 2)) throw new ArgumentException("Select the corresponding ESTI grid set.");
+            if (i < 0 || beam != (i == 2)) throw new ArgumentException("Select the corresponding ARTO grid set.");
             var first = Point("Member start on grid");
             if (!first.HasValue) return null;
             var last = Point("Member end on grid", first);
@@ -599,7 +599,7 @@ namespace HCW.AutoCAD.Plugin.Commands
         private static TakeoffEntry RequireSource(Entity source, List<TakeoffEntry> all, Func<TakeoffEntry, bool> predicate)
         {
             var entry = all.FirstOrDefault(x => !x.Retired && x.Source == source.Handle.ToString() && predicate(x));
-            if (entry == null) throw new ArgumentException("This entity has no matching active ESTI takeoff record.");
+            if (entry == null) throw new ArgumentException("This entity has no matching active ARTO takeoff record.");
             if (Geometry(source) != entry.Geometry) throw new ArgumentException("Geometry changed for " + entry.Mark + ". Remove and measure it again.");
             return entry;
         }
@@ -656,7 +656,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             if (push) path = Path.ChangeExtension(Db.Filename, null) + ".esti-push.csv";
             else
             {
-                var options = new PromptSaveFileOptions("Save ESTI draft BOQ") { Filter = "BOQ CSV (*.csv)|*.csv" };
+                var options = new PromptSaveFileOptions("Save ARTO draft BOQ") { Filter = "BOQ CSV (*.csv)|*.csv" };
                 var result = Ed.GetFileNameForSave(options);
                 if (result.Status != PromptStatus.OK) return;
                 path = Path.GetFullPath(result.StringResult);
@@ -671,7 +671,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                 if (File.Exists(path)) File.Replace(temp, path, null); else File.Move(temp, path);
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }
-            Ed.WriteMessage(push ? "\nPushed " + active.Count + " takeoff marks to ESTI. Save the drawing, then review the changes in ESTI."
+            Ed.WriteMessage(push ? "\nPushed " + active.Count + " takeoff marks to ARTO. Save the drawing, then review the changes in ARTO."
                 : "\nDraft BOQ saved to " + path + ". Review project measurement rules before issue.");
         }
     }

@@ -19,7 +19,7 @@ namespace HCW.AutoCAD.Plugin.UI
 
         public LayoutRenumberForm(IList<string> layoutNames, string prefix, string suffix, int start, int digits)
         {
-            Text = "Esti CAD Kit — Renumber layouts";
+            Text = "ARTO CAD Kit — Renumber layouts";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
             MaximizeBox = false;

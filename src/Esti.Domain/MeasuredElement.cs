@@ -119,9 +119,9 @@ public static class MeasuredElementQuantities
             countEvidence.Quantity() != element.Count))
             throw new ArgumentException("The element count must match its calibrated drawing count.");
         if (element.CadLength is { } cadLength && (element.LengthEvidence is not null || cadLength.Validated(CadRowEvidence.LengthUnit).Quantity != element.Length))
-            throw new ArgumentException("The measured length must match its Esti CAD Kit row and cannot also carry a drawing link.");
+            throw new ArgumentException("The measured length must match its ARTO CAD Kit row and cannot also carry a drawing link.");
         if (element.CadCount is { } cadCount && (element.CountEvidence is not null || cadCount.Validated(CadRowEvidence.CountUnit).Quantity != element.Count))
-            throw new ArgumentException("The element count must match its Esti CAD Kit row and cannot also carry a drawing link.");
+            throw new ArgumentException("The element count must match its ARTO CAD Kit row and cannot also carry a drawing link.");
         if (element.CadArea is { } cadArea)
         {
             if (!MeasuredElement.SupportsAreaPlane(element.Kind) || element.CadLength is not null || element.LengthEvidence is not null)

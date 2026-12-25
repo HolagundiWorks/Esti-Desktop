@@ -297,7 +297,7 @@ public sealed partial class ProjectWindow
             var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Submit this bid?", Content = content,
                 PrimaryButtonText = "Submit", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
             if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
-            var target = await PickSave(TenderFiles.BidExtension, "ESTI tender bid", DocumentReference.For(tender.ProjectCode,
+            var target = await PickSave(TenderFiles.BidExtension, "ARTO tender bid", DocumentReference.For(tender.ProjectCode,
                 $"BID-V{value.Version}", tender.ProjectCode.Length == 0 ? tender.ProjectName : "", value.Bidder));
             if (target is null) return;
             TenderFiles.WriteBid(target, tender, value, SigningKey());

@@ -70,7 +70,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             var ed = Util.Ed;
             var db = Util.Db;
             var opt = new PromptEntityOptions("\nSelect the title block to edit: ");
-            opt.SetRejectMessage("\nSelect the Esti CAD Kit title block.");
+            opt.SetRejectMessage("\nSelect the ARTO CAD Kit title block.");
             opt.AddAllowedClass(typeof(BlockReference), true);
             var per = ed.GetEntity(opt);
             if (per.Status != PromptStatus.OK) return;
@@ -81,7 +81,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                 var br = tr.GetObject(per.ObjectId, OpenMode.ForRead) as BlockReference;
                 if (br == null || !IsKind(br, "TITLE"))
                 {
-                    ed.WriteMessage("\nThat is not an Esti CAD Kit title block.");
+                    ed.WriteMessage("\nThat is not an ARTO CAD Kit title block.");
                     return;
                 }
                 fields = ReadFields(tr, br);
@@ -140,7 +140,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             var ed = Util.Ed;
             var db = Util.Db;
             var opt = new PromptEntityOptions("\nSelect the notes block to save: ");
-            opt.SetRejectMessage("\nSelect an Esti CAD Kit notes block.");
+            opt.SetRejectMessage("\nSelect an ARTO CAD Kit notes block.");
             opt.AddAllowedClass(typeof(BlockReference), true);
             var per = ed.GetEntity(opt);
             if (per.Status != PromptStatus.OK) return;
@@ -151,7 +151,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                 var br = tr.GetObject(per.ObjectId, OpenMode.ForRead) as BlockReference;
                 if (br == null || !IsKind(br, "NOTES"))
                 {
-                    ed.WriteMessage("\nThat is not an Esti CAD Kit notes block.");
+                    ed.WriteMessage("\nThat is not an ARTO CAD Kit notes block.");
                     return;
                 }
                 existing = KindValue(br, 2);
@@ -195,7 +195,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             var ed = Util.Ed;
             var db = Util.Db;
             var opt = new PromptEntityOptions("\nSelect the fields block to edit: ");
-            opt.SetRejectMessage("\nSelect an Esti CAD Kit fields block.");
+            opt.SetRejectMessage("\nSelect an ARTO CAD Kit fields block.");
             opt.AddAllowedClass(typeof(BlockReference), true);
             var per = ed.GetEntity(opt);
             if (per.Status != PromptStatus.OK) return;
@@ -206,7 +206,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                 var br = tr.GetObject(per.ObjectId, OpenMode.ForRead) as BlockReference;
                 if (br == null || !IsKind(br, "FIELDS"))
                 {
-                    ed.WriteMessage("\nThat is not an Esti CAD Kit fields block.");
+                    ed.WriteMessage("\nThat is not an ARTO CAD Kit fields block.");
                     return;
                 }
                 current = ParseFieldLines(ReadNoteBody(tr, br));
@@ -226,7 +226,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                     var br = tr.GetObject(per.ObjectId, OpenMode.ForRead) as BlockReference;
                     if (br == null || !IsKind(br, "FIELDS"))
                     {
-                        ed.WriteMessage("\nThat is not an Esti CAD Kit fields block.");
+                        ed.WriteMessage("\nThat is not an ARTO CAD Kit fields block.");
                         return;
                     }
                     Point3d at = br.Position;
@@ -262,7 +262,7 @@ namespace HCW.AutoCAD.Plugin.Commands
         private static void UpdatePickedFields(Editor ed, Database db, List<KeyValuePair<string, string>> fields)
         {
             var opt = new PromptEntityOptions("\nSelect the fields block to rewrite: ");
-            opt.SetRejectMessage("\nSelect an Esti CAD Kit fields block.");
+            opt.SetRejectMessage("\nSelect an ARTO CAD Kit fields block.");
             opt.AddAllowedClass(typeof(BlockReference), true);
             var per = ed.GetEntity(opt);
             if (per.Status != PromptStatus.OK) return;
@@ -272,7 +272,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                 var br = tr.GetObject(per.ObjectId, OpenMode.ForRead) as BlockReference;
                 if (br == null || !IsKind(br, "FIELDS"))
                 {
-                    ed.WriteMessage("\nThat is not an Esti CAD Kit fields block.");
+                    ed.WriteMessage("\nThat is not an ARTO CAD Kit fields block.");
                     return;
                 }
                 Point3d at = br.Position;
@@ -353,7 +353,7 @@ namespace HCW.AutoCAD.Plugin.Commands
         private static void UpdatePickedNotes(Editor ed, Database db, string name, string body)
         {
             var opt = new PromptEntityOptions("\nSelect the notes block to rewrite: ");
-            opt.SetRejectMessage("\nSelect an Esti CAD Kit notes block.");
+            opt.SetRejectMessage("\nSelect an ARTO CAD Kit notes block.");
             opt.AddAllowedClass(typeof(BlockReference), true);
             var per = ed.GetEntity(opt);
             if (per.Status != PromptStatus.OK) return;
@@ -363,7 +363,7 @@ namespace HCW.AutoCAD.Plugin.Commands
                 var br = tr.GetObject(per.ObjectId, OpenMode.ForRead) as BlockReference;
                 if (br == null || !IsKind(br, "NOTES"))
                 {
-                    ed.WriteMessage("\nThat is not an Esti CAD Kit notes block.");
+                    ed.WriteMessage("\nThat is not an ARTO CAD Kit notes block.");
                     return;
                 }
                 WriteNoteBody(tr, br, name, body);

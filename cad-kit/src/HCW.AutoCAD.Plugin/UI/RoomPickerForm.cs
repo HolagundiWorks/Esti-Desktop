@@ -17,7 +17,7 @@ namespace HCW.AutoCAD.Plugin.UI
 
         public RoomPickerForm(string[] roomTypes)
         {
-            Text = "Esti CAD Kit — Room Type";
+            Text = "ARTO CAD Kit — Room Type";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
             MinimizeBox = false; MaximizeBox = false;

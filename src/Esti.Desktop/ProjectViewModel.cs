@@ -97,8 +97,8 @@ public sealed partial class ProjectViewModel : ObservableObject
         }
         OpenWorkbook(candidate, entry);
     }
-    private const string WorkbookFilter = "ESTI projects (*.esti)|*.esti";
-    private const string BackupFilter = "ESTI backups (*.estibak)|*.estibak";
+    private const string WorkbookFilter = "ARTO projects (*.esti)|*.esti";
+    private const string BackupFilter = "ARTO backups (*.estibak)|*.estibak";
     private static readonly ProjectDetails EmptyDetails = new("", "", "", "");
     private Project? project;
     private string? path;
@@ -387,7 +387,7 @@ public sealed partial class ProjectViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(ProjectSaved))]
     private void ExportProjectPackage()
     {
-        var destination = ChooseDestination("ESTI project package (*.estipkg)|*.estipkg", ".estipkg",
+        var destination = ChooseDestination("ARTO project package (*.estipkg)|*.estipkg", ".estipkg",
             Path.GetFileNameWithoutExtension(path));
         if (destination is null) return;
         TryWorkbookAction(() =>
@@ -400,7 +400,7 @@ public sealed partial class ProjectViewModel : ObservableObject
     [RelayCommand]
     private void RestoreProjectPackage()
     {
-        var dialog = new OpenFileDialog { Filter = "ESTI project package (*.estipkg)|*.estipkg", CheckFileExists = true };
+        var dialog = new OpenFileDialog { Filter = "ARTO project package (*.estipkg)|*.estipkg", CheckFileExists = true };
         if (dialog.ShowDialog(System.Windows.Application.Current.MainWindow) != true) return;
         var destination = ChooseDestination(WorkbookFilter,".esti","Imported project");
         if (destination is null) return;
@@ -411,7 +411,7 @@ public sealed partial class ProjectViewModel : ObservableObject
         });
     }
 
-    private const string ResourcePackageFilter = "ESTI resource package (*.estires)|*.estires";
+    private const string ResourcePackageFilter = "ARTO resource package (*.estires)|*.estires";
 
     [RelayCommand(CanExecute = nameof(ProjectSaved))]
     private void ExportResourcePackage()
@@ -523,7 +523,7 @@ public sealed partial class ProjectViewModel : ObservableObject
             return true;
 
         return MessageBox.Show(System.Windows.Application.Current.MainWindow, "Discard unsaved project changes?",
-            "ESTI", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+            "ARTO", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
     }
 
     private void Load(Project? value, string? filePath, IReadOnlyList<Estimate> estimates, string action,
@@ -585,11 +585,11 @@ public sealed partial class ProjectViewModel : ObservableObject
                     "Another operation has locked this workbook. Finish that operation and retry.",
                 Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 8 } =>
                     "Write access is unavailable. Reopen the workbook with Open as read-only, or restore a backup to a writable folder.",
-                DbException => "ESTI could not read or write the project database. If the workbook is damaged, restore a backup to a new file.",
+                DbException => "ARTO could not read or write the project database. If the workbook is damaged, restore a backup to a new file.",
                 _ => error.Message
             };
             MessageBox.Show(owner ?? System.Windows.Application.Current.MainWindow, message,
-                "ESTI", MessageBoxButton.OK, MessageBoxImage.Error);
+                "ARTO", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
         }
     }

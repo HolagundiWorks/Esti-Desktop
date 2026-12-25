@@ -25,7 +25,7 @@
             <KeyboardAccelerator Modifiers="Control,Shift" Key="S" Invoked="DuplicateProjectShortcut" />
             <KeyboardAccelerator Modifiers="Control" Key="W" Invoked="CloseProjectShortcut" />
         </Grid.KeyboardAccelerators>
-        <TitleBar x:Name="ShellTitleBar" Title="ESTI" Visibility="Collapsed"
+        <TitleBar x:Name="ShellTitleBar" Title="ARTO" Visibility="Collapsed"
                   IsPaneToggleButtonVisible="False" />
         <SelectorBar x:Name="ShellMenu" Grid.Row="1" Margin="8,0" SelectionChanged="SelectMenu"
                      AutomationProperties.Name="Application menu" />
@@ -73,9 +73,9 @@
                         <Button x:Name="OpenExportButton" Click="OpenLastExport" Content="Open export"
                                 Visibility="Collapsed" Padding="8,4" Margin="8,0" />
                         <Grid Margin="8,4,8,0">
-                            <Image x:Name="BrandImage" Source="{ThemeResource EstiBrandImage}" Height="28" HorizontalAlignment="Left"
-                                   AutomationProperties.Name="ESTI" />
-                            <TextBlock x:Name="BrandLabel" Text="ESTI" FontWeight="SemiBold" Visibility="Collapsed"
+                            <Image x:Name="BrandImage" Style="{StaticResource WorkspaceBrandImage}" Height="28" HorizontalAlignment="Left"
+                                   AutomationProperties.Name="ARTO" />
+                            <TextBlock x:Name="BrandLabel" Text="ARTO" FontWeight="SemiBold" Visibility="Collapsed"
                                        Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
                         </Grid>
                     </StackPanel>

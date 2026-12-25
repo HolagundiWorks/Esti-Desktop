@@ -53,6 +53,6 @@ public sealed partial class ProjectWindow
         var target = await PickSave(".csv", "Worksheet CSV", "measurement-worksheet");
         if (target is null) return;
         await File.WriteAllTextAsync(target, ElementWorksheet.Template());
-        ReportStatus("Saved a blank worksheet with the columns ESTI reads.");
+        ReportStatus("Saved a blank worksheet with the columns ARTO reads.");
     }
 }

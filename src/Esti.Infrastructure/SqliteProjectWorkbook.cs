@@ -89,13 +89,13 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
     private static Project ReadProject(SqliteConnection connection, SqliteTransaction transaction)
     {
         if (connection.ExecuteScalar<string>("PRAGMA quick_check;", transaction: transaction) != "ok")
-            throw new InvalidDataException("The ESTI project failed its integrity check.");
+            throw new InvalidDataException("The ARTO project failed its integrity check.");
 
         var row = connection.QuerySingleOrDefault<ProjectRow>("""
             SELECT id, number, name, location, client, version FROM project WHERE singleton = 1;
             """, transaction: transaction);
         if (row is null)
-            throw new InvalidDataException("The ESTI file has no project record.");
+            throw new InvalidDataException("The ARTO file has no project record.");
 
         var profile = ReadSchemaVersion(connection, transaction) < 7 ? null :
             connection.ExecuteScalar<string>("SELECT payload FROM project_profile WHERE singleton=1",transaction: transaction);
@@ -533,11 +533,11 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
     private static int ReadSchemaVersion(SqliteConnection connection, SqliteTransaction transaction)
     {
         if (connection.ExecuteScalar<int>("PRAGMA application_id;", transaction: transaction) != ApplicationId)
-            throw new InvalidDataException("The selected file is not an ESTI project.");
+            throw new InvalidDataException("The selected file is not an ARTO project.");
 
         var version = connection.ExecuteScalar<int>("PRAGMA user_version;", transaction: transaction);
         if (version is < 1 or > SchemaVersion)
-            throw new InvalidDataException($"This version of ESTI cannot open project schema {version}.");
+            throw new InvalidDataException($"This version of ARTO cannot open project schema {version}.");
 
         return version;
     }
@@ -545,7 +545,7 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
     private static void RequireCurrentSchema(SqliteConnection connection, SqliteTransaction transaction)
     {
         if (ReadSchemaVersion(connection, transaction) != SchemaVersion)
-            throw new InvalidDataException("Open the project in ESTI before making changes to upgrade its schema.");
+            throw new InvalidDataException("Open the project in ARTO before making changes to upgrade its schema.");
     }
 
     private static object Parameters(Project project) => new

@@ -34,7 +34,7 @@ namespace HCW.AutoCAD.Plugin.UI
 
         public MeasureScheduleForm(MeasureBook book, IList<KeyValuePair<string, int>> deductionLabels, string heightUnit, IList<BlockFound> blocks = null)
         {
-            Text = "Esti CAD Kit — Take-off schedule";
+            Text = "ARTO CAD Kit — Take-off schedule";
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterScreen;
             MinimizeBox = false;
