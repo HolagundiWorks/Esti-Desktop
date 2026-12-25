@@ -19,6 +19,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0034 Additional work approval](0034-additional-work-approval.md) records how extra items and quantities are requested, checked and approved.
 - [ADR 0035 Company sign-in](0035-company-sign-in.md) records the optional users and passwords of a company, now managed in Esti Admin.
 - [ADR 0039 Connector](0039-connector.md) is withdrawn; its Supabase connection was removed. It had superseded ADR 0036, 0037 and 0038.
+- [ADR 0045 Site records from ARTO](0045-site-records-from-arto.md) connects the ARTO phone app to the office server and brings back a site app, which ADR 0040 had dropped.
 - [ADR 0040 Esti Admin](0040-connector-app-and-storage-modes.md) is accepted and partly built: the Esti Admin application, office network sharing, daily backup, restore and signed files are in place; the Windows service is not.
 - [ADR 0026 Esti CAD Kit drawing input](0026-esti-cad-kit-drawing-input.md) makes the Esti CAD Kit the only drawing input and removes PDF and DXF import from WinUI.
 - [ADR 0024 Tagged PDF output](0024-tagged-pdf-output.md) records the choice to keep untagged PDF reports and use Excel and CSV as the accessible exports.

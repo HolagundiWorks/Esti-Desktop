@@ -17,7 +17,7 @@ public sealed partial class ProjectWindow
         var path = projectPath;
         var owner = project;
         var page = Show("billing", "RA bills", ProjectBreadcrumbs());
-        page.Children.Add(Actions(Action("Open bill file…", OpenBillFile)));
+        page.Children.Add(Actions(Action("From site", () => ShowSite(SiteKinds[SiteProjects.BillKind])), Action("Open bill file…", OpenBillFile)));
         var agreements = workbook.ReadAgreements(path, owner.Id).Where(item => item.FrozenVersions().Any()).ToArray();
         if (agreements.Length == 0)
         {

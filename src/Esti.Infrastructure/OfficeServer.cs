@@ -4,6 +4,7 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Text.Json;
 using Esti.Application;
 using Microsoft.Data.Sqlite;
@@ -273,6 +274,23 @@ public sealed class OfficeServer : IDisposable
                 company.Add(added);
                 Done("Added");
                 return (new(), null);
+            case "site-projects":
+                Estimator();
+                return (new(), JsonSerializer.SerializeToUtf8Bytes(SiteProjectList(projects.Values)));
+            case "site-sync":
+                Estimator();
+                if (sent is null) throw new InvalidDataException("No site records arrived.");
+                var exchange = SiteJson.Read<SiteExchange>(Encoding.UTF8.GetString(sent), "message from the site");
+                var exchanged = new SiteRecords(company.Folder).Exchange(exchange, user.Name, ProjectIds(projects.Values));
+                if (exchange.Records.Length > 0) Done(exchange.Records.Length == 1 ? "Sent a site record" : $"Sent {exchange.Records.Length} site records");
+                return (new(), JsonSerializer.SerializeToUtf8Bytes(exchanged));
+            case "site-save":
+                Estimator();
+                if (sent is null) throw new InvalidDataException("No site record arrived.");
+                var record = SiteJson.Read<SiteRecord>(Encoding.UTF8.GetString(sent), "site record");
+                var saved = new SiteRecords(company.Folder).Save(record, user.Name, ProjectIds(projects.Values));
+                Done("Answered a site record");
+                return (new(), JsonSerializer.SerializeToUtf8Bytes(saved));
             default:
                 throw new InvalidOperationException("The server does not know that request. Update ARTO Admin.");
         }
@@ -313,6 +331,27 @@ public sealed class OfficeServer : IDisposable
             .Publish(request.Name, rates.Note ?? "", rates.Lines, rates.Seen);
         Record(user.Name, $"Published rates v{published.Number} for {whose}", "", from);
         return new(Version: published.Number.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    // One project that cannot be read does not keep the others from the site.
+    private SiteProject[] SiteProjectList(IEnumerable<string> paths) => Each(paths, path => SiteProjects.Read(workbook, path)).ToArray();
+
+    private HashSet<string> ProjectIds(IEnumerable<string> paths) => Each(paths, path => workbook.OpenReadOnly(path).Project.Id).ToHashSet();
+
+    private IEnumerable<T> Each<T>(IEnumerable<string> paths, Func<string, T> read)
+    {
+        foreach (var path in paths)
+        {
+            T found;
+            try { found = read(path); }
+            catch (Exception error) when (error is SqliteException or InvalidDataException or JsonException or InvalidOperationException
+                or ArgumentException or IOException)
+            {
+                log?.Invoke("site projects", error);
+                continue;
+            }
+            yield return found;
+        }
     }
 
     // Project files by name; two with the same name are told apart by a number.

@@ -1,4 +1,4 @@
-# ESTI development roadmap
+# ARTO development roadmap
 
 This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project and resource infrastructure, Phase 2 makes measurements usable, and Phase 3 delivers the traditional estimating workflow before drawing takeoff. Existing estimate records are part of the foundation. Each phase closes with an observable result. Dates and performance thresholds depend on implementation evidence.
 
@@ -6,16 +6,17 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 
 Updated 2026-12-25. This is the single list of what is left; the sections below hold the detail. Order within a group is the suggested order.
 
-### Office network and Esti Admin
+### Office network and ARTO Admin
 
 | Item | Work | Done when |
 | --- | --- | --- |
 | N1 Two-PC check | Run sharing between two real PCs, including Windows Firewall. | Take out and send back succeed from the second PC. |
 | N2 Hardening | Built: a time limit before sign-in, project access for each user, a lasting activity log and a cap on files held in memory. Open: the owner accepts the risks that remain. | The [remaining network risks](enterprise-readiness/THREAT_MODEL.md#remaining-network-risks) are closed or accepted. |
-| N3 Shared company records | Built: connected PCs receive the company profile, clients, contractors and rate lists. Open: the check from a second PC, with N1. Specification templates, mapped items and saved mapper groups still stay on each PC. | A change in Esti Admin appears on a connected PC. |
-| N4 Windows service | Serve, and make the daily backup, while Esti Admin is closed. | Sharing survives sign-out and restart of the main PC. |
-| N5 Scheduled backup and restore | Built: a daily backup while Esti Admin is open, and **Restore company…**. Open: the restore on screen through the file dialogs. | A backup restores to a working company from the app. |
+| N3 Shared company records | Built: connected PCs receive the company profile, clients, contractors and rate lists. Open: the check from a second PC, with N1. Specification templates, mapped items and saved mapper groups still stay on each PC. | A change in ARTO Admin appears on a connected PC. |
+| N4 Windows service | Serve, and make the daily backup, while ARTO Admin is closed. | Sharing survives sign-out and restart of the main PC. |
+| N5 Scheduled backup and restore | Built: a daily backup while ARTO Admin is open, and **Restore company…**. Open: the restore on screen through the file dialogs. | A backup restores to a working company from the app. |
 | A2 Signed file checks | On-screen check of signed additional work files between two companies; decide whether to keep received bills. | The signed exchange is checked from both sides. |
+| N6 ARTO on site | Built: site records and running bills both ways on the office network ([ADR 0045](decisions/0045-site-records-from-arto.md)). Open: a check over real office Wi-Fi with Windows Firewall, a fix in ARTO for a snag closed offline that opens again when the office replied meanwhile, and the optional Supabase route for use away from the office. | A record made away from the office reaches ARTO without the office network. |
 | A3 Server version | The same service on a hosted server. | Later. |
 
 ### Product
@@ -26,7 +27,7 @@ Updated 2026-12-25. This is the single list of what is left; the sections below 
 | Linked quantities | Saved chain templates, floor and ceiling links, and on-screen checks of editing, removing and undoing links |
 | S4 Site and stores | Working-day calendars, baselines, supplier records, material requirements from estimates and stock valuation. |
 | CAD Kit | Live AutoCAD check of a real kit export and push; BricsCAD and ZWCAD builds. |
-| Esti Takeoff | Separate app measuring into the project ([ADR 0043](decisions/0043-takeoff-measures-into-the-project.md)). On-screen checks of the file dialogs, wheel zoom and pan, ortho, a changed drawing and High Contrast. Default slab thickness and footing depth need a project setting first. |
+| ARTO Takeoff | Separate app measuring into the project ([ADR 0043](decisions/0043-takeoff-measures-into-the-project.md)). On-screen checks of the file dialogs, wheel zoom and pan, ortho, a changed drawing and High Contrast. Default slab thickness and footing depth need a project setting first. |
 | Legacy WPF | Remove its PDF drawing import, which the [data and drawing rules](../AGENTS.md#data-and-drawing-rules) do not allow, or retire the WPF app at cutover. |
 | Zoning side names | `SiteSides` names Front 1, Rear, Left and Right from the roads, and is tested but not shown on any zoning form. Hospet and Hampi let the user choose the primary front, so the two rules must be reconciled first. |
 | WinUI cutover | Full workflow parity and the gates under [WinUI 3 migration](#winui-3-migration). |
@@ -37,7 +38,7 @@ Proposed rules stay proposals until approved: D-12 bar spacing count, D-13 IS de
 
 ### Release
 
-Publisher approval, code signing, redistribution rights and the support matrix remain ([checklist](release/product-readiness-checklist.md)). The installer lifecycle test (repair, upgrade, rollback, uninstall) has not been run on the current build or on the ESTI-Builder and Esti Admin installers. The Narrator and keyboard-only walkthroughs, 200% scaling and High Contrast checks are postponed by the owner's choice and remain open.
+Publisher approval, code signing, redistribution rights and the support matrix remain ([checklist](release/product-readiness-checklist.md)). The installer lifecycle test (repair, upgrade, rollback, uninstall) has not been run on the current build or on the COBIT and ARTO Admin installers. The Narrator and keyboard-only walkthroughs, 200% scaling and High Contrast checks are postponed by the owner's choice and remain open.
 
 ## Zoning regulations
 
@@ -67,7 +68,7 @@ The standalone **Zoning Calculators** beta.13 installer combines all six profile
 
 Beta.14 groups authority results and PDFs using Hospet's layout as the reference. It adds corridor reporting for BBMP, Belagavi and Hubballi–Dharwad and records each profile's limits in the manual. Verified all six forms, BBMP and regional corridor results, Karnataka building-line results, BBMP and Karnataka PDF exports, installer repair and uninstall, and 49 zoning regression tests.
 
-Hospet is available in **Project zoning**, under **Reference → Zoning** for miscellaneous sites, and as a standalone app. ESTI saves survey data, road inputs and zoning settings in each project workbook. The WinUI preview was verified by saving and reopening a test project, recalculating with its surveyed area and opening the independent calculator. All 64 targeted workbook and zoning tests passed. See [Project property and zoning](user/manual.md#project-property-and-zoning).
+Hospet is available in **Project zoning**, under **Reference → Zoning** for miscellaneous sites, and as a standalone app. ARTO saves survey data, road inputs and zoning settings in each project workbook. The WinUI preview was verified by saving and reopening a test project, recalculating with its surveyed area and opening the independent calculator. All 64 targeted workbook and zoning tests passed. See [Project property and zoning](user/manual.md#project-property-and-zoning).
 
 Hampi adds a standalone and in-app preliminary screening workflow for mapped parcels, with village selection, use filtering, worked development limits and PDF export. See [Hampi Zoning Calculator](user/manual.md#hampi-zoning-calculator).
 
@@ -96,7 +97,7 @@ Karnataka General Zoning is a separate WinUI companion for standard rectangular 
 | Phases 3 and 4 | Verified locally as one milestone | Pinned and analyzed rates, local approved issues and calibrated drawing-linked quantities. See [ADR 0006](decisions/0006-pricing-issues-and-drawings.md). |
 | Phases 5 and 6 | Verified locally in the release milestone | Parametric assemblies, approved issue review, tender reconciliation and exchange packages. |
 | Phase 7 | Local Windows x64 release candidate | Public platform coverage, redistribution review and release sign-off remain open. |
-| Esti Admin and office network | In progress | A separate administration application, with project sharing over TLS. See [Esti Admin](#esti-admin). |
+| ARTO Admin and office network | In progress | A separate administration application, with project sharing over TLS. See [ARTO Admin](#arto-admin). |
 | Full-system qualification | Local 1.0.0 candidate | [Numerical references, package verification and outstanding acceptance checks](testing/FINAL_RELEASE_QUALIFICATION.md). |
 
 ## Phase 0 · Engineering baseline
@@ -195,15 +196,15 @@ Project profiles and estimate reporting retain saved client and preparer details
 
 ## Carbon and WinUI design system rollout
 
-Use ESTI as the reference implementation. See the [desktop design rules](desktop-ux.md#carbon-and-winui-foundation). Keep the release gates below in effect while these phases progress.
+Use ARTO as the reference implementation. See the [desktop design rules](desktop-ux.md#carbon-and-winui-foundation). Keep the release gates below in effect while these phases progress.
 
 | Phase | Status | Deliverables and exit checks |
 | --- | --- | --- |
-| 1. Foundation and tokens | Verified locally | Shared Carbon palette primitives, semantic WinUI brushes, spacing and IBM Plex typography. System, Gray 10 and Gray 100 switched in the running app. Windows High Contrast activated ESTI's text branding, and Calculator remained usable. |
+| 1. Foundation and tokens | Verified locally | Shared Carbon palette primitives, semantic WinUI brushes, spacing and IBM Plex typography. System, Gray 10 and Gray 100 switched in the running app. Windows High Contrast activated ARTO's text branding, and Calculator remained usable. |
 | 2. Native components | Verified locally | Settings opens the Component gallery. Of the gallery controls, commands, text input, combo boxes, checkboxes and switches passed the live pointer, keyboard and disabled interaction matrix in Gray 10, Gray 100 and Windows High Contrast at 100% and 125%. Shared resources map command and selection states, text-field focus and InfoBar severity to Carbon colors. High Contrast and disabled states retain their native WinUI resources. The WinUI executable declares Per-Monitor V2 DPI awareness. |
 | 3. Layout and composition | Verified locally | The shared page container provides a level-one heading, divider and scrolling. The 4/8/16-column grid supports structured forms, the Projects overview, measured-element and directory list-detail layouts, and editor-inspector layouts. Live checks exercised the scope grid, project overview, measured-element selection and editor, and company settings at narrow, medium and wide widths. |
 | 4. Shell and visualization | Verified locally | Shared command creation and shell bands, native modal shortcut isolation and adaptive dialog sizing. LiveCharts2 renders an accessible billing chart using shared Carbon styles and Productive motion. The chart also appears in the component gallery and respects Windows animation and contrast settings. |
-| 5. Migration and enforcement | Implemented across the available sources, release gates open | AORMS-UI is published and both Works workflows pin its exact revision. Form and CAD Kit consume generated adapters for their native interfaces. ESTI passed local package and cross-host workbook checks. The Form Windows build, interactive CAD host coverage, and ESTI production promotion remain open. |
+| 5. Migration and enforcement | Implemented across the available sources, release gates open | AORMS-UI is published and both Works workflows pin its exact revision. Form and CAD Kit consume generated adapters for their native interfaces. ARTO passed local package and cross-host workbook checks. The Form Windows build, interactive CAD host coverage, and ARTO production promotion remain open. |
 
 Phase 1 local evidence (2026-12-11). The WinUI publish contains the compiled shared Carbon dictionary. The live check restored the original Windows contrast setting after exercising the app. Verification covered theme switching and observed app behavior. Full visual contrast, display scaling and keyboard coverage for every screen remain part of the component and application migration gates.
 
@@ -213,14 +214,14 @@ Phase 3 local evidence (2026-12-11). The scope grid displayed one, two and four 
 
 Phase 4 local evidence (2026-12-11). The discard guard, Keep editing and Discard passed from the Projects breadcrumb. Pixel checks confirmed the gallery chart rendered with standard appearance, disabled Windows animations and High Contrast. The RA register showed its recent final bill chart after finalising RA 2 in a disposable Maple Court copy. Normal and installer locked restore passed, all 178 tests passed, and the NuGet advisory scan found no vulnerable dependencies from its configured source. [Chart library decision](decisions/0021-winui-charts.md)
 
-Phase 5 local evidence (2026-12-11). The ESTI Dashboard showed saved measurement, estimating and billing status on a Maple Court copy, and both register shortcuts opened. The gallery regression verified stacked and paired layouts at 550 and 1400 DIP, accessible names, keyboard focus, validation focus and disabled state. The palette gate verified configured contrast pairs and Windows High Contrast delegation. All 178 ESTI tests and 16 AORMS-UI token tests passed. AORMS-Works built and opened its native shell with the shared UI library. CAD engine workflows and hosted CI remain unverified.
+Phase 5 local evidence (2026-12-11). The ARTO Dashboard showed saved measurement, estimating and billing status on a Maple Court copy, and both register shortcuts opened. The gallery regression verified stacked and paired layouts at 550 and 1400 DIP, accessible names, keyboard focus, validation focus and disabled state. The palette gate verified configured contrast pairs and Windows High Contrast delegation. All 178 ARTO tests and 16 AORMS-UI token tests passed. AORMS-Works built and opened its native shell with the shared UI library. CAD engine workflows and hosted CI remain unverified.
 
 Phase 5 qualification follow-up (2026-12-11).
 
 - **AORMS-UI and Works.** AORMS-UI published the shared Carbon revision and its hosted checks passed. Works removed the copied UI library and pinned that revision in both Windows workflows. The Works app built and started locally. [AORMS-UI revision](https://github.com/HolagundiWorks/AORMS-UI/commit/eb82b5e48f6f59b8cac20d728ad3708b3d7d140f) · [Works revision](https://github.com/HolagundiWorks/AORMS-Works/commit/8724a948d7f50a99e377283c03929f4adc24784e) · [Hosted Works CI](https://github.com/HolagundiWorks/AORMS-Works/actions/runs/48714501956)
 - **Form.** The native app template consumes generated Carbon palette roles and IBM Plex Sans, reads Windows appearance when there is no document override, and gives High Contrast precedence. Four isolated adapter tests and Python compilation passed on local commit 631b8a0. A packaged Form application and the Windows C++ build toolchain were unavailable for a native launch.
 - **CAD Kit.** The shared WinForms adapter keeps native controls, uses Carbon surfaces and selection colors, and defers to system colors in High Contrast. AutoCAD 2022 build and CAD-free compile passed, 674 logic tests passed, 14 core-console scripts passed, and the native schedule grid accepted the light and dark palette in an STA test. Interactive AutoCAD coverage and the BricsCAD and ZWCAD builds remain open.
-- **ESTI.** The beta.5 WinUI installer passed with the rebuilt AutoCAD bundle, and the relocated portable package passed its smoke test. Both desktop hosts opened the same approved workbook read-only and retained its hash. WinUI reproduced INR 301.53. WinUI now accepts a direct workbook path and the installer registers it separately under Open with. A launch with spaces in the workbook path passed and preserved the file hash. Full workflow parity, WCAG 2.2 AA acceptance, distribution approvals and signing remain open. [Qualification details](testing/FINAL_RELEASE_QUALIFICATION.md)
+- **ARTO.** The beta.5 WinUI installer passed with the rebuilt AutoCAD bundle, and the relocated portable package passed its smoke test. Both desktop hosts opened the same approved workbook read-only and retained its hash. WinUI reproduced INR 301.53. WinUI now accepts a direct workbook path and the installer registers it separately under Open with. A launch with spaces in the workbook path passed and preserved the file hash. Full workflow parity, WCAG 2.2 AA acceptance, distribution approvals and signing remain open. [Qualification details](testing/FINAL_RELEASE_QUALIFICATION.md)
 
 ## WinUI 3 migration
 
@@ -240,7 +241,7 @@ The WinUI family checklist pins the starter catalogue version and records applic
 | 5 | Independently reviewed automatic contractual deductions. Layered room finishes and opening reveals (proposed rule D-14) are in place. |
 | 6 | Complex panels and multi-component fabrication assemblies. |
 | 7 | Automatic composite-rule selection, revision-wide reconciliation and additional reports. |
-| 8 | Other drawing dimensions (lengths, counts and the area of panel and area elements link to Esti CAD Kit rows) and automatic revision reconciliation. CSV worksheet import of measured elements is in place (2026-12-21). Saved calibrated drawing lengths can be linked to elements, and newer drawing revisions block draft creation until relinking. |
+| 8 | Other drawing dimensions (lengths, counts and the area of panel and area elements link to ARTO CAD Kit rows) and automatic revision reconciliation. CSV worksheet import of measured elements is in place (2026-12-21). Saved calibrated drawing lengths can be linked to elements, and newer drawing revisions block draft creation until relinking. |
 | 9 | Published compatibility and accessibility acceptance, signed release, native cutover and independent verification of rule packs. |
 
 | Slice | Release gate |
@@ -259,7 +260,7 @@ See [ADR 0009](decisions/0009-winui-desktop.md) for the scope and migration cons
 
 ## Site management and materials
 
-ESTI-Builder only.
+COBIT only.
 
 | Item | Status | Work |
 | --- | --- | --- |
@@ -270,13 +271,13 @@ ESTI-Builder only.
 
 Decisions: [ADR 0032](decisions/0032-schedule-and-stores.md).
 
-## Esti Admin
+## ARTO Admin
 
 In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storage-modes.md); what is left is listed under [Pending work](#office-network-and-esti-admin).
 
 | Item | Status | Work |
 | --- | --- | --- |
-| A1 Esti Admin | In progress: app, profile, users, clients, contractors, backup (manual and daily), restore and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
+| A1 ARTO Admin | In progress: app, profile, users, clients, contractors, backup (manual and daily), restore and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
 | A2 Signed files | In progress: signatures, sender trust, `.estibill` and encrypted bids work; additional work files are not yet checked on screen | Company signatures on tender, bid, additional work and running bill files; bids encrypted for the issuing office. |
 | A3 Server version | Later | The same service on a hosted server. |
 
@@ -290,6 +291,7 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 | --- | --- | --- |
 | 2026-12-25 | N3 Shared company records | On screen with a synthetic company: ESTI connected to a server, took its records, showed a client added on the server within a minute without a refresh, and published a contractor rate that was stored on the server and returned. Esti Admin on the connected copy refused to add a client and named the server. Tests cover logos, rate versions that differ, stale rate lists, roles, damaged records and the copy kept of earlier records. Server and client ran on one PC. |
 | 2026-12-25 | N2 Network hardening | A project can be limited to chosen users; others do not see it and are refused by name. Sign-ins, take-outs, reads, returns, releases and additions are logged and included in the company backup. Tests cover hidden projects, a damaged access file, removed users, and the log after a restart and a restore. On screen in Esti Admin with a synthetic company: access was limited through the dialog, the second user's client then no longer listed the project, and the change appeared under Activity. The server and clients ran on one PC; N1 still needs two. |
+| 2026-12-25 | Site records from ARTO | All tests passed, including hidden projects and stale and locked records and bills taken once. A phone, connected to a synthetic company through a USB forward, sent a snag and two running bills; the first became RA bill 1 at ₹1,05,218.91 and was finalised, and the second showed its previous quantities, was taken, returned with a note and sent again. A reply and a closed status reached the phone. Not checked: real Wi-Fi with Windows Firewall. |
 | 2026-12-25 | Audit for missing implementation | Every public library member was matched against the screens that call it, and every button label against its icon. Connected or added: sizes of drawn rows on the measurement sheet and in printed measurements, agreed quantities in the agreement report, printed purchase orders, company restore and daily backup, hooked and cranked bar lengths, renaming and deleting mapper groups, the recent projects setting, all Hospet road width bands and a light theme for Esti Takeoff. Wrong icons on **Back up company…** and **Cancel order…** were corrected. 896 tests passed. On screen: drawn sizes, settings, a daily backup made at the start of Esti Admin, and the light Takeoff shell. Restore, printed orders, bar lengths and group commands are covered by tests or builds only, not on screen. |
 | 2026-12-25 | Esti Takeoff into the project | In the running app over a synthetic drawing: a 19.61 m² outline at the level's 3.2 m default height gave 62.76 m³, a column with a picked height was copied twice to Nos 3, two points counted 2 each, a deduction reduced the total, a row was deleted, a takeoff layer was hidden and another level showed none of the first level's shapes. Drawing units came from the project. |
 | 2026-12-23 | Encrypted bids | 882 tests passed, including round trip, other recipients, changed and cut-off content, re-signing by another company, lost keys and a key put into an unsigned tender. In running portable copies with synthetic companies, ESTI exported a signed tender, ESTI-Builder opened it after confirming the sender, named the recipient and submitted a bid with no readable text, and ESTI imported it. An unsigned earlier bid was flagged and marked not encrypted, and with the office key removed the bid was refused with its explanation. Bidder confirmation of a changed key was not exercised on screen. |

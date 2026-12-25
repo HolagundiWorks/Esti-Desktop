@@ -32,6 +32,18 @@ The address, port and user are remembered; the password is not.
 - A PWD rate version already on the PC is kept, and ARTO says so if it differs from the server's. A PWD rate version you create on the other PC stays there.
 - **Keep own records** stops the updates. The records received stay and can be changed on that PC again.
 
+### Site records and bills from ARTO on the phone
+
+ARTO also has a phone app for site work. It signs in to the same office server.
+
+1. Start sharing in ARTO Admin. The phone's user needs the Estimator role or higher.
+2. On the phone, open **Settings, Esti at the office**, enter the address, port and user, and compare the fingerprint. Choose the projects to join.
+3. While the phone is on Wi-Fi and the app is open, it syncs every minute. Away from the office, records wait on the phone.
+4. On the desktop, open **Execution, From site**. Choose a record to read it, set its status and write **Reply to site**. The phone shows both after its next sync.
+5. For a running bill, choose **Take into RA bills**. It becomes a draft RA bill at the frozen agreement; check and finalise it as usual. **Return to site** sends it back with your note, so that it can be corrected and sent again.
+
+The amount on site is a guide: the phone rounds quantities to two decimals, so the desktop's amount can differ by a few paise. A bill already taken cannot be changed from the phone. Photos and fees are not sent.
+
 ## WinUI 3 preview
 
 ARTO Admin, ARTO and COBIT are the same application in three editions. Company setup is in [ARTO Admin](#arto-admin); sign-in and roles are under [Sign-in](#sign-in).

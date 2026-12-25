@@ -19,7 +19,7 @@ managed in one place, on the office's own computers, with no cloud service.
 - One person edits a project at a time; others open it read-only. A project can be taken out to work away from the office.
 - The service backs up daily to a second drive.
 - The company profile, users, clients and contractors are changed only in Esti Admin; contractor rate lists stay in ESTI. ESTI works without it, but those cannot be entered there.
-- Supabase and every other cloud service are dropped.
+- Supabase and every other cloud service are dropped. ([ADR 0045](0045-site-records-from-arto.md) reopens Supabase as an optional second route for site records.)
 
 ### The network protocol
 
@@ -76,4 +76,5 @@ that hosting does not change the applications.
 ## Consequences
 
 The sign-in pages leave ESTI and ESTI-Builder when Esti Admin replaces them. The Connector pages and Supabase code are
-already removed. The Android site app is dropped.
+already removed. The Android site app is dropped; [ADR 0045](0045-site-records-from-arto.md) replaces that
+point with the separate ARTO app.
