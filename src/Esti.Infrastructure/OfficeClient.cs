@@ -1,6 +1,7 @@
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
+using System.Text;
 using System.Text.Json;
 
 namespace Esti.Infrastructure;
@@ -70,6 +71,21 @@ public sealed class OfficeClient
     public async Task<int> PublishRates(string contractorId, RatePublication rates, CancellationToken cancel = default) =>
         int.Parse((await Send(new("publish-rates", Name: contractorId), JsonSerializer.SerializeToUtf8Bytes(rates), cancel)).Reply.Version,
             System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>A project's site records as the server has them.</summary>
+    public async Task<IReadOnlyList<SiteRecord>> SiteRecords(string project, CancellationToken cancel = default) =>
+        (await ExchangeSite(new(0, []), cancel)).Records.Where(record => record.Project == project && !record.Deleted)
+            .OrderByDescending(record => record.Changed).ToArray();
+
+    public async Task<SiteExchange> ExchangeSite(SiteExchange sent, CancellationToken cancel = default) =>
+        SiteJson.Read<SiteExchange>(Encoding.UTF8.GetString((await Send(new("site-sync"),
+            JsonSerializer.SerializeToUtf8Bytes(sent), cancel)).File), "reply of the office server");
+
+    public async Task<SiteRecord> SaveSite(SiteRecord record, CancellationToken cancel = default) =>
+        SiteJson.Read<SiteRecord>(Encoding.UTF8.GetString((await Send(new("site-save"),
+            JsonSerializer.SerializeToUtf8Bytes(record), cancel)).File), "reply of the office server");
+
+    public async Task<SiteProject[]> SiteProjects(CancellationToken cancel = default) =>
+        SiteJson.Read<SiteProject[]>(Encoding.UTF8.GetString((await Send(new("site-projects"), null, cancel)).File), "reply of the office server");
 
     private async Task<(OfficeReply Reply, byte[] File)> Send(OfficeRequest request, byte[]? file, CancellationToken cancel)
     {

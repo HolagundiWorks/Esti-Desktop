@@ -4,6 +4,7 @@
 
 - **Network sharing**: connected PCs can take the company profile, clients, contractors and rate lists from the main PC.
 - **Network sharing**: limit a project to chosen users, and see who took out, read or sent back each project.
+- **ARTO on site**: a phone with ARTO connects to Esti Admin's office server on the office Wi-Fi. Its snags, queries, daily logs, other site records and running bills appear under **Execution, From site**. A running bill from site becomes a draft RA bill at the agreed rates; replies, statuses and bill states go back to the phone.
 - **Esti Admin**: a daily backup while it is open, and **Restore company…** into an empty folder.
 - ESTI-Builder: purchase orders export to Excel and PDF.
 - Rows drawn in Esti Takeoff show their sizes on the measurement sheet and in printed measurements. The agreement report shows agreed quantities.

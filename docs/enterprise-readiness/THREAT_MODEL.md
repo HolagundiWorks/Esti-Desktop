@@ -23,6 +23,7 @@ ESTI is an offline Windows desktop application with no online account, cloud ser
 | Drawings (PDF, DXF) | Shared file | 32 MiB, PDF signature check, DXF group and geometry limits |
 | Company and contractor logos | Local image | PNG or JPEG extension, 2 MiB, copied under a generated name; stored names validated against traversal |
 | Office server (TCP 47510) | Devices on the network | Off until started; needs company users; TLS; one request per connection; a file is read only after sign-in; message and file size limits; 16 connections; slower after five failed sign-ins from one address |
+| Site records from ARTO | Signed-in estimator | Same server, sign-in and TLS; at most 5,000 records and 1 MiB each; a record is changed only from the revision the phone last saw; a bill already taken is locked; nothing enters a project file until someone in the office takes it |
 | Returned project | Signed-in estimator | Must open as the same project; replaces the server copy only if unchanged since take-out; earlier copy kept; new names checked against path traversal |
 | Office server reply | The server a client confirmed | Certificate fingerprint pinned before the password is sent; project names checked before use as file names |
 | Exports | Written by ESTI | Temporary file then atomic move; spreadsheet text stored as text (no formulas); CSV cells prefixed against formula injection |
@@ -47,6 +48,7 @@ ESTI is an offline Windows desktop application with no online account, cloud ser
 - A connection has 20 seconds to sign in and one address may hold four, but five or more devices acting together could still fill the 16 places and keep others out.
 - A signed-in user can send files up to 512 MB, held in memory. At most three move at once, so slow transfers can make others wait.
 - The activity log records sign-ins and what was done with each project, but it is an ordinary file: someone who can change the company folder can change it. It is kept without a limit. If an entry cannot be written, the action still goes ahead and the diagnostic log says so.
+- An estimator's phone can read the agreed rates of every project its user may reach and send records to it. Remove or change the user if a phone is lost.
 - Server and signing keys are protected for one Windows user. Another program run by that user can still open them.
 - A signature can be removed to pass a changed file as unsigned; the receiver is warned but may accept it. A sender is only as certain as the fingerprint check made with them.
 - A bid is encrypted only when the tender file was signed; a bidder who is sent an unsigned or forged tender and accepts it can reveal rates. The bidder name and signature stay readable. The bid and the tender's rates are not encrypted inside either company's project files.
