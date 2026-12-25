@@ -11,7 +11,7 @@ namespace Esti.WinUI;
 
 internal sealed class HospetZoningWindow : Window
 {
-    private static FontFamily WindowFont => (FontFamily)CarbonDesktop.Resources["EstiCondensedFont"];
+    private static FontFamily WindowFont => CarbonDesktop.Font;
     private const string SourceText = "Hospet Master Plan (Revision 1) · Tables 1–3, 11, 12, 14 and 18. Confirm applicable amendments and site-specific rules with HUDA.";
     private sealed record Readout((string Label, string Value)[] Rows, string Note, bool HighlightFirst = false);
     private static readonly string[] RequiredDocuments =
@@ -106,7 +106,7 @@ internal sealed class HospetZoningWindow : Window
         tie.Visibility = Visibility.Collapsed;
         var surveyedDistances = new StackPanel { Spacing = WorkspaceSpacing.Related };
         var site = new StackPanel { Spacing = WorkspaceSpacing.Related,
-            Children = { Regular(ToolWindows.Heading("Site inputs")), Pair(use, height), property is null ? Pair(northSouth, eastWest) : Regular(ToolWindows.Body(ProjectGeometry())),
+            Children = { Regular(ToolWindows.Heading("Site inputs")), Columns([use, height], [new GridLength(1.6, GridUnitType.Star), new GridLength(1, GridUnitType.Star)]), property is null ? Pair(northSouth, eastWest) : Regular(ToolWindows.Body(ProjectGeometry())),
                 ToolWindows.Divider(), Regular(ToolWindows.Heading("Road frontages")),
                 RoadRow(Regular(ToolWindows.Caption("Side")), Regular(ToolWindows.Caption("Road width")),
                     Regular(ToolWindows.Caption("Road classification"))) } };
@@ -589,7 +589,7 @@ internal sealed class HospetZoningWindow : Window
     {
         side.VerticalAlignment = VerticalAlignment.Center;
         return Columns([side, width, classification],
-            [new GridLength(48), new GridLength(88), new GridLength(1, GridUnitType.Star)]);
+            [new GridLength(48), new GridLength(104), new GridLength(1, GridUnitType.Star)]);
     }
 
     private static Grid Columns(FrameworkElement[] fields, GridLength[] widths)
@@ -615,7 +615,7 @@ internal sealed class HospetZoningWindow : Window
 
     private static TextBox Field(string name)
     {
-        var input = new TextBox { Header = name };
+        var input = new TextBox { Header = name, VerticalAlignment = VerticalAlignment.Bottom };
         StyleControl(input);
         AutomationProperties.SetName(input, name);
         return input;
