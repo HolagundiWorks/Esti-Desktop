@@ -1,6 +1,6 @@
 # Using ARTO
 
-The [WinUI 3 preview](#winui-3-preview) and [WPF release baseline](#wpf-release-baseline) use the same workbook format. The [migration roadmap](../roadmap.md#winui-3-migration) tracks features still being ported.
+[ARTO, COBIT and ARTO Admin](#arto-cobit-and-arto-admin) and the [earlier ARTO desktop app](#earlier-arto-desktop-app) use the same project files.
 
 ## ARTO Admin
 
@@ -44,7 +44,7 @@ ARTO also has a phone app for site work. It signs in to the same office server.
 
 The amount on site is a guide: the phone rounds quantities to two decimals, so the desktop's amount can differ by a few paise. A bill already taken cannot be changed from the phone. Photos and fees are not sent.
 
-## WinUI 3 preview
+## ARTO, COBIT and ARTO Admin
 
 ARTO Admin, ARTO and COBIT are the same application in three editions. Company setup is in [ARTO Admin](#arto-admin); sign-in and roles are under [Sign-in](#sign-in).
 
@@ -124,7 +124,7 @@ Each item is drawn on its own layer under **Takeoff layers**, with a colour from
 
 ARTO and its printed measurements show these rows with their sizes and quantities; an outline shows its area under the first dimension. Change them in ARTO Takeoff. If the drawing file has changed since a row was measured, the row is marked **drawing changed**. Lump-sum, weight, steel and assembly items are not offered. PDF drawings are not supported.
 
-### WinUI menus, files and support
+### Menus, files and support
 
 The main menus are the tabs along the top. The side panel lists the items of the selected tab.
 
@@ -140,7 +140,7 @@ The main menus are the tabs along the top. The side panel lists the items of the
 
 WinUI assigns new master records a number on save. Projects use `PRJ-YYYY-NNNN` (for example, `PRJ-2026-0001`), clients use `CLT-NNNNN`, and contractors use `CTR-NNNNN`. Project sequences restart each calendar year. Client and contractor sequences continue across years. Existing references remain as recorded.
 
-## WPF release baseline
+## Earlier ARTO desktop app
 
 ARTO opens editors and workspaces inside its main window. Choose **Back** or press Alt+Left to return to the previous workspace. Windows still provides file pickers and confirmation prompts.
 
