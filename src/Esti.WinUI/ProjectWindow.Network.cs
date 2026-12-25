@@ -25,8 +25,12 @@ public sealed partial class ProjectWindow
 
     private void WriteSharing(Sharing sharing) => File.WriteAllText(SharingFile, JsonSerializer.Serialize(sharing));
 
-    private void StartSharing(int port) =>
+    private void StartSharing(int port)
+    {
+        if (OfficeRecords.Link(company.Folder) is { } link)
+            throw new InvalidOperationException($"This company takes its records from {link.Server}, so it cannot be shared from here too.");
         officeServer = new OfficeServer(company, workbook, IPAddress.Any, port, (area, error) => App.Log.Error(area, error));
+    }
 
     private void StopSharing()
     {
@@ -273,7 +277,8 @@ public sealed partial class ProjectWindow
             ShowOfficeServer();
             throw;
         }
-        if (activeSection != "office-server") return;
+        await RefreshRecords();
+        if (activeSection != "office-server" || officeClient != client) return;
         var page = Show("office-server", "Office server");
         var section = WorkspaceSection($"{client.Address} · signed in as {client.User}, {client.Role}");
         var list = new ListView { ItemsSource = projects, MaxHeight = 320 };
@@ -361,6 +366,7 @@ public sealed partial class ProjectWindow
             return Task.CompletedTask;
         }));
         page.Children.Add(Actions([.. other]));
+        page.Children.Add(RecordsSection(client));
     }
 
     private async Task<bool> CloseIfOpen(string file)

@@ -170,6 +170,7 @@ public sealed partial class ProjectWindow
 
     private void EditOffice(string section, OfficeProfile snapshot, OfficeContact? record)
     {
+        RequireOwnRecords();
         var kind = KindOf(section);
         var company = kind == OfficeKind.Company;
         var singular = kind == OfficeKind.Client ? "client" : "contractor";
@@ -221,7 +222,7 @@ public sealed partial class ProjectWindow
             if (!CheckRequiredName(nameBox!, "Enter a name.")) return Task.CompletedTask;
             var updated = Read().Validated();
             var entity = kind == OfficeKind.Client ? NumberedEntity.Client : NumberedEntity.Contractor;
-            RequireRole(UserRole.Manager, "change company records");
+            RequireOwnRecords();
             office.Update(current =>
             {
                 if (company)
@@ -288,7 +289,7 @@ public sealed partial class ProjectWindow
             var current = office.Read();
             if (!current.EngineerDetails().SequenceEqual(engineers))
                 throw new InvalidOperationException("The engineer list changed. Reopen the company profile.");
-            RequireRole(UserRole.Manager, "change company records");
+            RequireOwnRecords();
             office.Save(current.WithEngineers(engineers.Where(item => item != engineer)));
             ShowOffice(CompanySection);
             Status.Text = $"Removed {engineer.Name}.";
@@ -318,6 +319,7 @@ public sealed partial class ProjectWindow
 
     private void EditEngineer(OfficeProfile snapshot, OfficeEngineer? record)
     {
+        RequireOwnRecords();
         var page = Show(CompanySection, record is null ? "New engineer" : "Edit engineer",
             [new(CompanySection, () => ShowOffice(CompanySection))]);
         var existing = record ?? new OfficeEngineer("");
@@ -345,7 +347,7 @@ public sealed partial class ProjectWindow
             var index = record is null ? -1 : list.IndexOf(record);
             if (index < 0) list.Add(updated);
             else list[index] = updated;
-            RequireRole(UserRole.Manager, "change company records");
+            RequireOwnRecords();
             office.Save(current.WithEngineers(list));
             ShowOffice(CompanySection);
             Status.Text = $"Saved {updated.Name}.";

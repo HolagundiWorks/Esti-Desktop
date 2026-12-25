@@ -34,6 +34,9 @@ managed in one place, on the office's own computers, with no cloud service.
 - Project access is a list of user names for each project identity, kept in `project-access.json`. No entry means everyone who
   signs in; administrators are never limited. A damaged file refuses everyone else rather than opening projects.
 - What users do is added to `office-log.sqlite`. A failed sign-in is recorded without the typed name, which may be a password.
+- Company records go one way, from the server to PCs that choose to follow it. A PC asks with the hash of what it holds and
+  receives all of them when they differ. It then refuses local changes, so there is nothing to merge. Contractor rate lists are
+  the exception: ESTI publishes them, so a following PC sends a new version to the server, which refuses it if another came first.
 - The company backup leaves out the certificate, so a restored server is confirmed again by each client.
 
 ### Signed files between companies

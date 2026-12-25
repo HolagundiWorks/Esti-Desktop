@@ -1,6 +1,7 @@
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
+using System.Text.Json;
 
 namespace Esti.Infrastructure;
 
@@ -57,6 +58,18 @@ public sealed class OfficeClient
     public Task Release(string name, CancellationToken cancel = default) => Send(new("release", Name: name), null, cancel);
 
     public Task Add(string name, byte[] file, CancellationToken cancel = default) => Send(new("add", Name: name), file, cancel);
+
+    /// <summary>The server's company records, or null when they are still the version held here.</summary>
+    public async Task<byte[]?> Records(string held, CancellationToken cancel = default)
+    {
+        var (reply, file) = await Send(new("records", Version: held), null, cancel);
+        return reply.Version == held ? null : file;
+    }
+
+    /// <summary>Publishes a contractor's next rate list version on the server and returns its number.</summary>
+    public async Task<int> PublishRates(string contractorId, RatePublication rates, CancellationToken cancel = default) =>
+        int.Parse((await Send(new("publish-rates", Name: contractorId), JsonSerializer.SerializeToUtf8Bytes(rates), cancel)).Reply.Version,
+            System.Globalization.CultureInfo.InvariantCulture);
 
     private async Task<(OfficeReply Reply, byte[] File)> Send(OfficeRequest request, byte[]? file, CancellationToken cancel)
     {

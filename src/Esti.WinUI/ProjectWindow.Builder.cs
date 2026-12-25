@@ -12,7 +12,7 @@ namespace Esti.WinUI;
 /// </summary>
 public sealed partial class ProjectWindow
 {
-    private const string OwnRatesId = "self";
+    private const string OwnRatesId = ContractorRateStore.OwnRates;
 
     internal static bool IsBuilder { get; } = Environment.GetCommandLineArgs().Skip(1).Contains("--builder")
         || File.Exists(Path.Combine(AppContext.BaseDirectory, "builder.mode"));

@@ -117,7 +117,7 @@ public sealed class OfficeServer : IDisposable
                     var user = User(request.Token);
                     // Only now is there time for a large file.
                     limit.CancelAfter(TimeSpan.FromMinutes(5));
-                    if (length > 0 || request.Command is "read" or "takeout")
+                    if (length > 0 || request.Command is "read" or "takeout" or "records")
                     {
                         await transfers.WaitAsync(limit.Token);
                         moving = true;
@@ -131,7 +131,8 @@ public sealed class OfficeServer : IDisposable
             }
             catch (Exception error) when (error is InvalidOperationException or InvalidDataException or ArgumentException)
             {
-                reply = new(error.Message);
+                // A message may name a file; where the company is kept stays on this PC.
+                reply = new(error.Message.Replace(company.Folder + Path.DirectorySeparatorChar, "", StringComparison.OrdinalIgnoreCase));
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or SqliteException or JsonException)
             {
@@ -193,6 +194,15 @@ public sealed class OfficeServer : IDisposable
 
     private (OfficeReply, byte[]?) Handle(CompanyUser user, OfficeRequest request, byte[]? sent, string from)
     {
+        if (request.Command == "records")
+        {
+            var records = OfficeRecords.Read(company.Folder);
+            var version = OfficeRecords.VersionOf(records);
+            if (version == request.Version) return (new(Version: version), null);
+            Record(user.Name, "Received company records", "", from);
+            return (new(Version: version), records);
+        }
+        if (request.Command == "publish-rates") return (PublishRates(user, request, sent, from), null);
         var taken = ReadTaken();
         var every = Projects();
         var projects = Allowed(user, every);
@@ -285,6 +295,24 @@ public sealed class OfficeServer : IDisposable
                 return false;
             }
         }), StringComparer.OrdinalIgnoreCase);
+    }
+
+    private OfficeReply PublishRates(CompanyUser user, OfficeRequest request, byte[]? sent, string from)
+    {
+        if (user.Role < UserRole.Estimator) throw new InvalidOperationException("A viewer cannot publish rates.");
+        RatePublication? rates;
+        try { rates = sent is null ? null : JsonSerializer.Deserialize<RatePublication>(sent); }
+        catch (JsonException error) { throw new InvalidDataException("The rate list sent is not valid.", error); }
+        if (rates?.Lines is null || rates.Lines.Any(line => line is null)) throw new InvalidDataException("The rate list sent is not valid.");
+        // The company's own list, used by ESTI-Builder, belongs to no contractor record.
+        var whose = request.Name == ContractorRateStore.OwnRates ? "the company"
+            : new OfficeDirectory(Path.Combine(company.Folder, "office.json")).Read().Contractors
+                .FirstOrDefault(item => item.Id.Length > 0 && item.Id == request.Name)?.Name
+                ?? throw new InvalidOperationException("That contractor is no longer on the server.");
+        var published = new ContractorRateStore(Path.Combine(company.Folder, "contractor-rates.json"))
+            .Publish(request.Name, rates.Note ?? "", rates.Lines, rates.Seen);
+        Record(user.Name, $"Published rates v{published.Number} for {whose}", "", from);
+        return new(Version: published.Number.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     // Project files by name; two with the same name are told apart by a number.

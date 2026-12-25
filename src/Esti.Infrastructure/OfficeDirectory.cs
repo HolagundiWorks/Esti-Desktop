@@ -117,12 +117,17 @@ public sealed class OfficeDirectory(string? path = null)
         if (path is null || !File.Exists(path)) return OfficeProfile.Empty;
         OfficeProfile? profile = JsonData.Read<OfficeProfile>(path, "office directory");
         if (profile is not null && profile.EngineerProfiles is null) profile = profile with { EngineerProfiles = [] };
-        if (profile?.Company?.Name is null ||
+        Check(profile);
+        return profile!;
+    }
+
+    internal static void Check(OfficeProfile? profile)
+    {
+        if (profile?.Company?.Name is null || profile.EngineerProfiles is null ||
             profile.Engineers is null || profile.Engineers.Any(string.IsNullOrWhiteSpace) ||
             profile.EngineerProfiles.Any(item => string.IsNullOrWhiteSpace(item?.Name)) ||
             !ValidContacts(profile.Clients) || !ValidContacts(profile.Contractors))
             throw new InvalidDataException("The office directory contains invalid or missing records.");
-        return profile;
     }
 
     private static bool ValidContacts(OfficeContact[]? contacts) =>

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Network sharing**: connected PCs can take the company profile, clients, contractors and rate lists from the main PC.
 - **Network sharing**: limit a project to chosen users, and see who took out, read or sent back each project.
 - **Esti Admin**: a daily backup while it is open, and **Restore company…** into an empty folder.
 - ESTI-Builder: purchase orders export to Excel and PDF.

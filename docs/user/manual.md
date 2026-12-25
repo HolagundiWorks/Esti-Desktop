@@ -23,7 +23,14 @@ Esti Admin manages the company that ESTI and ESTI-Builder work on, on the same P
 
 **Activity** lists who signed in, took out, read, sent back, released or added a project, and from which PC. It is kept in the company folder and its backup.
 
-The address, port and user are remembered; the password is not. Only projects are shared: the company profile, clients, contractors and rate lists stay on each PC.
+The address, port and user are remembered; the password is not.
+
+**Company records** can come from the server too. On the **Office server** page of the other PC, choose **Use the server's records**. The company profile, clients, contractors, contractor rate lists and PWD rate versions are then taken from the main PC, and changes arrive within about two minutes while you are connected. What that PC had before is copied to `records-before-server` in its company folder.
+
+- Change these records in Esti Admin on the main PC. Esti Admin on the other PC shows them but does not change them.
+- Contractor rate lists can still be published from the other PC while it is connected. They are saved on the server.
+- A PWD rate version already on the PC is kept, and ESTI says so if it differs from the server's. A PWD rate version you create on the other PC stays there.
+- **Keep own records** stops the updates. The records received stay and can be changed on that PC again.
 
 ## WinUI 3 preview
 

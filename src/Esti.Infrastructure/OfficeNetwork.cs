@@ -10,10 +10,11 @@ using System.Text.Json;
 namespace Esti.Infrastructure;
 
 /// <summary>What a PC asks of the office server. A new connection carries one request.</summary>
-public sealed record OfficeRequest(string Command, string User = "", string Password = "", string Token = "", string Name = "");
+public sealed record OfficeRequest(string Command, string User = "", string Password = "", string Token = "", string Name = "",
+    string Version = "");
 
 public sealed record OfficeReply(string Error = "", string Token = "", string User = "", string Role = "",
-    OfficeProject[]? Projects = null);
+    OfficeProject[]? Projects = null, string Version = "");
 
 /// <summary>A project held by the office server, and who has taken it out to edit.</summary>
 public sealed record OfficeProject(string Name, long Size, DateTime Changed, string TakenBy);

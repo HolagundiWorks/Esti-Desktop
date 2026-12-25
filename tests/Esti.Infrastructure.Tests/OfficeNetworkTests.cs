@@ -206,6 +206,85 @@ public sealed class OfficeNetworkTests : IDisposable
         Assert.Equal(["first"], new ProjectAccess(restored).Read()["p"]);
     }
 
+    private static OfficeContact Contact(string id, string name, string logo = "") => new(name) { Id = id, Number = "N-" + id, Logo = logo };
+
+    [Fact]
+    public async Task Company_records_reach_a_connected_pc_and_follow_changes()
+    {
+        var main = new OfficeDirectory(Path.Combine(company.Folder, "office.json"));
+        var image = Path.Combine(folder, "logo.png");
+        File.WriteAllBytes(image, [1, 2, 3]);
+        var logo = main.ImportLogo(image);
+        main.Save(new(new("Synthetic Office") { Logo = logo }, ["Engineer"], [Contact("c1", "Client one")], [Contact("k1", "Builder one")]));
+        var line = new ContractorRateLine("1.1", "Work", "m3", 100.25m);
+        new ContractorRateStore(Path.Combine(company.Folder, "contractor-rates.json")).Publish("k1", "", [line], 0);
+        Directory.CreateDirectory(Path.Combine(company.Folder, "RateCards"));
+        File.WriteAllText(Path.Combine(company.Folder, "RateCards", "2026-Q2.json"),
+            System.Text.Json.JsonSerializer.Serialize(new RateCardReview("2026-Q2", "2026-Q1", 0, [])));
+
+        var other = Directory.CreateDirectory(Path.Combine(folder, "other-pc")).FullName;
+        var there = new OfficeDirectory(Path.Combine(other, "office.json"));
+        there.Save(new(new("Before"), [], [], []));
+        using var server = Start();
+        var client = await Connect(server, "first");
+
+        var content = await client.Records("");
+        Assert.Empty(OfficeRecords.Apply(other, content!, client.Fingerprint, client.Address));
+        Assert.Equal("Client one", Assert.Single(there.Read().Clients).Name);
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(there.LogoPath(there.Read().Company.Logo)!));
+        var rates = new ContractorRateStore(Path.Combine(other, "contractor-rates.json"));
+        Assert.Equal(100.25m, Assert.Single(Assert.Single(rates.Versions("k1")).Lines).Rate);
+        Assert.True(File.Exists(Path.Combine(other, "RateCards", "2026-Q2.json")));
+        Assert.Contains("Before", File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(other, OfficeRecords.KeptFolder), "*", SearchOption.AllDirectories))));
+
+        // Nothing is sent while nothing changed; a change in Esti Admin then arrives, and no second copy is set aside.
+        var held = OfficeRecords.Link(other)!.Version;
+        Assert.Null(await client.Records(held));
+        main.Update(profile => profile with { Clients = [.. profile.Clients, Contact("c2", "Client two")] });
+        File.WriteAllText(Path.Combine(other, "RateCards", "2026-Q2.json"),
+            System.Text.Json.JsonSerializer.Serialize(new RateCardReview("2026-Q2", "2026-Q1", 5, [])));
+        Assert.Equal(["2026-Q2"], OfficeRecords.Apply(other, (await client.Records(held))!, client.Fingerprint, client.Address));
+        Assert.Equal(2, there.Read().Clients.Length);
+        Assert.Single(Directory.GetDirectories(Path.Combine(other, OfficeRecords.KeptFolder)));
+
+        OfficeRecords.Unlink(other);
+        Assert.Null(OfficeRecords.Link(other));
+        Assert.Equal(2, there.Read().Clients.Length);
+    }
+
+    [Fact]
+    public async Task Rates_are_published_on_the_server_without_overwriting_newer_ones()
+    {
+        new OfficeDirectory(Path.Combine(company.Folder, "office.json")).Save(new(new("Synthetic Office"), [], [], [Contact("k1", "Builder one")]));
+        using var server = Start();
+        var first = await Connect(server, "first");
+        ContractorRateLine[] lines = [new("1.1", "Work", "m3", 90m)];
+        Assert.Equal(1, await first.PublishRates("k1", new("agreed", lines, 0)));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => first.PublishRates("k1", new("", lines, 0)));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => first.PublishRates("unknown", new("", lines, 0)));
+        var viewer = await Connect(server, "viewer");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => viewer.PublishRates("k1", new("", lines, 1)));
+        Assert.Single(new ContractorRateStore(Path.Combine(company.Folder, "contractor-rates.json")).Versions("k1"));
+        Assert.Contains(new OfficeLog(company.Folder).Latest(9), item => item.Action == "Published rates v1 for Builder one");
+    }
+
+    [Fact]
+    public void Records_that_are_damaged_or_for_the_main_pc_change_nothing()
+    {
+        var other = Directory.CreateDirectory(Path.Combine(folder, "other-pc")).FullName;
+        var there = new OfficeDirectory(Path.Combine(other, "office.json"));
+        there.Save(new(new("Before"), [], [], []));
+        byte[] Records(Dictionary<string, byte[]> logos, OfficeProfile? profile = null) => System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
+            new OfficeRecords(profile ?? OfficeProfile.Empty, [], [], logos));
+        foreach (var bad in new[] { "{}"u8.ToArray(), "x"u8.ToArray(), Records(new() { ["../escape.png"] = [1] }),
+                     Records([], OfficeProfile.Empty with { Clients = [new("")] }) })
+            Assert.Throws<InvalidDataException>(() => OfficeRecords.Apply(other, bad, "F", "server"));
+        File.WriteAllText(Path.Combine(other, OfficeCertificate.FileName), "");
+        Assert.Throws<InvalidOperationException>(() => OfficeRecords.Apply(other, Records([]), "F", "server"));
+        Assert.Equal("Before", there.Read().Company.Name);
+        Assert.Null(OfficeRecords.Link(other));
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

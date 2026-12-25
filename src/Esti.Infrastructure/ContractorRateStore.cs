@@ -9,10 +9,15 @@ namespace Esti.Infrastructure;
 /// <summary>Office-wide contractor rate lists, kept beside the office directory and keyed by the contractor record id.</summary>
 public sealed class ContractorRateStore(string path)
 {
+    /// <summary>The id of the company's own rate list, which ESTI-Builder prices bids from.</summary>
+    public const string OwnRates = "self";
     private static readonly string[] Header = ["Code", "Description", "Unit", "RateINR", "ItemId"];
 
     private Dictionary<string, ContractorRateVersion[]> Load() => !File.Exists(path) ? []
         : JsonData.Read<Dictionary<string, ContractorRateVersion[]>>(path, "contractor rate");
+
+    /// <summary>Every contractor's versions by record id.</summary>
+    public Dictionary<string, ContractorRateVersion[]> All() => Load();
 
     /// <summary>The contractor's versions, oldest first.</summary>
     public IReadOnlyList<ContractorRateVersion> Versions(string contractorId) =>
