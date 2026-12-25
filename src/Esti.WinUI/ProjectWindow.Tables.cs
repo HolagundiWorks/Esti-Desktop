@@ -36,16 +36,29 @@ public sealed partial class ProjectWindow
         list.Header = header;
 
         // WinUI insets and rounds its own selection, which does not meet the ruled cells, so the row draws it instead.
-        var clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        foreach (var state in new[] { "", "PointerOver", "Pressed" }) list.Resources["ListViewItemBackgroundSelected" + state] = clear;
-        list.Resources["ListViewItemSelectionIndicatorVisualEnabled"] = false;
+        ClearNativeSelection(list);
         var watched = new HashSet<SelectorItem>();
+        // Below this width the columns would break words, so the table keeps it and scrolls sideways.
+        var least = columns.Sum(LeastWidth);
+        var narrow = false;
+        list.SizeChanged += (_, args) =>
+        {
+            var next = args.NewSize.Width < least;
+            if (next == narrow) return;
+            narrow = next;
+            ScrollViewer.SetHorizontalScrollMode(list, narrow ? ScrollMode.Enabled : ScrollMode.Disabled);
+            ScrollViewer.SetHorizontalScrollBarVisibility(list, narrow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
+            headings.Width = RowWidth();
+            foreach (var row in watched.Select(item => item.ContentTemplateRoot).OfType<Grid>()) row.Width = RowWidth();
+        };
+        double RowWidth() => narrow ? least : double.NaN;
 
         list.ContainerContentChanging += (_, args) =>
         {
             if (args.ItemContainer.ContentTemplateRoot is not Grid cells) return;
             var item = args.Item;
             Fill(cells, columns, column => column.Value(item));
+            cells.Width = RowWidth();
             MarkSelected(cells, args.ItemContainer.IsSelected);
             if (watched.Add(args.ItemContainer))
                 args.ItemContainer.RegisterPropertyChangedCallback(SelectorItem.IsSelectedProperty, (sender, _) =>
@@ -61,6 +74,15 @@ public sealed partial class ProjectWindow
         };
         if (list.SelectionMode == ListViewSelectionMode.Single) Paginate(list);
         return list;
+    }
+
+    private static double LeastWidth(TableColumn column) => column.Numeric ? 96 : Math.Clamp(column.Weight * 72, 72, 200);
+
+    private static void ClearNativeSelection(ListView list)
+    {
+        var clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        foreach (var state in new[] { "", "PointerOver", "Pressed" }) list.Resources["ListViewItemBackgroundSelected" + state] = clear;
+        list.Resources["ListViewItemSelectionIndicatorVisualEnabled"] = false;
     }
 
     private static void MarkSelected(Grid row, bool selected)
@@ -99,6 +121,7 @@ public sealed partial class ProjectWindow
         Array all = Array.Empty<object>();
         var page = 0;
         var setting = false;
+        object? chosen = null;
         var range = Label("");
         range.VerticalAlignment = VerticalAlignment.Center;
         var previous = CreateCommandButton("Previous");
@@ -114,7 +137,8 @@ public sealed partial class ProjectWindow
             var count = Math.Min(TablePageSize, all.Length - page * TablePageSize);
             var slice = Array.CreateInstance(all.GetType().GetElementType()!, count);
             Array.Copy(all, page * TablePageSize, slice, 0, count);
-            var selected = list.SelectedItem;
+            // A record chosen on another page is still chosen when its page comes back.
+            var selected = chosen = list.SelectedItem ?? chosen;
             setting = true;
             list.ItemsSource = slice;
             if (selected is not null && Array.IndexOf(slice, selected) >= 0) list.SelectedItem = selected;
@@ -133,6 +157,7 @@ public sealed partial class ProjectWindow
                 return;
             }
             all = source;
+            chosen = null;
             page = list.SelectedItem is { } item ? Math.Max(0, Array.IndexOf(all, item)) / TablePageSize : 0;
             // The page is the scroll limit, so the pager stays under the last row.
             list.MaxHeight = double.PositiveInfinity;

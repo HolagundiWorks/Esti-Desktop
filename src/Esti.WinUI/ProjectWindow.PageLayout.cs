@@ -10,6 +10,7 @@ namespace Esti.WinUI;
 public sealed partial class ProjectWindow
 {
     private const string CardTag = "card";
+    private const double NarrowTitle = 160;
 
     private static StackPanel Card() => new()
     {
@@ -107,6 +108,7 @@ public sealed partial class ProjectWindow
         var line = new Grid
         {
             ColumnSpacing = WorkspaceSpacing.Padding,
+            RowDefinitions = { new() { Height = GridLength.Auto }, new() { Height = GridLength.Auto } },
             ColumnDefinitions = { new() { Width = new GridLength(1, GridUnitType.Star) }, new() { Width = GridLength.Auto } }
         };
         title.VerticalAlignment = VerticalAlignment.Center;
@@ -114,5 +116,18 @@ public sealed partial class ProjectWindow
         line.Children.Add(title);
         line.Children.Add(bar);
         header.Children.Insert(0, line);
+
+        // A narrow page keeps the title readable and puts the actions under it.
+        var natural = 0d;
+        line.SizeChanged += (_, args) =>
+        {
+            if (Grid.GetRow(bar) == 0) natural = bar.DesiredSize.Width;
+            var below = args.NewSize.Width < natural + NarrowTitle;
+            if (below == (Grid.GetRow(bar) == 1)) return;
+            Grid.SetRow(bar, below ? 1 : 0);
+            Grid.SetColumn(bar, below ? 0 : 1);
+            Grid.SetColumnSpan(bar, below ? 2 : 1);
+            line.RowSpacing = below ? WorkspaceSpacing.Related : 0;
+        };
     }
 }
