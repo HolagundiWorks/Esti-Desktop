@@ -1,6 +1,6 @@
 # 0042 Esti Takeoff is a separate app
 
-Date 2026-12-23. Owner ESTI project maintainers. Accepted. Supersedes the two ADR 0041 records (DXF takeoff in the app, and the CAD Kit tools on it).
+Date 2026-12-23. Owner ESTI project maintainers. Accepted; its CSV contract and tools are replaced by [ADR 0043](0043-takeoff-measures-into-the-project.md). Supersedes the two ADR 0041 records (DXF takeoff in the app, and the CAD Kit tools on it).
 
 DXF viewing and measuring move out of ESTI into **Esti Takeoff** (`src/Esti.Takeoff`), a native WinUI 3 desktop app with a CAD layout: menu bar, tool bar, layers, model view, tool properties, takeoff schedule, command line and status bar. The layout follows the drafting page of AORMS-Works; no AORMS source code is copied.
 

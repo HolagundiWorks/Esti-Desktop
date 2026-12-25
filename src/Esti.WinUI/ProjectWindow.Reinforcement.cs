@@ -100,6 +100,9 @@ public sealed partial class ProjectWindow
         var width = AddText(inputs, "Member width (mm)", (element.BreadthOrThickness * 1000m).ToString("0.##", CultureInfo.CurrentCulture));
         var depth = AddText(inputs, "Member depth (mm)", element.FootingThickness is { } value ? (value * 1000m).ToString("0.##", CultureInfo.CurrentCulture) : "");
         var cover = AddText(inputs, "Clear cover (mm)", "25");
+        var straight = AddText(inputs, "Straight bar length (mm)", "");
+        var crank = AddText(inputs, "Crank height (mm)", "");
+        var cranks = AddText(inputs, "Cranks (1 to 4)", "2");
         var result = Label("");
         page.Children.Add(result);
         SteelGrade Grade() => (SteelGrade)steel.SelectedItem;
@@ -110,6 +113,18 @@ public sealed partial class ProjectWindow
                 !decimal.TryParse(depth.Text, NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out var d) ||
                 !decimal.TryParse(cover.Text, NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out var c)) return null;
             return IsReinforcementDetailing.StirrupCuttingLength(w, d, c, Diameter());
+        }
+        static decimal? Millimetres(TextBox box) =>
+            decimal.TryParse(box.Text, NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out var value) ? value : null;
+        decimal? Hooked() => Millimetres(straight) is { } length ? IsReinforcementDetailing.HookedBarCuttingLength(length, Diameter()) : null;
+        decimal? Cranked() => Millimetres(straight) is { } length && Millimetres(crank) is { } height
+            && int.TryParse(cranks.Text, NumberStyles.None, CultureInfo.CurrentCulture, out var number)
+                ? IsReinforcementDetailing.CrankedCuttingLength(length, height, number) : null;
+        Task UseBar(string shape, decimal length)
+        {
+            EditReinforcementBar(element, null, new ReinforcementBar("", "", Grade().Name, Diameter(), shape,
+                Math.Round(length / 1000m, 3), 1, Math.Round(IsReinforcementDetailing.UnitMass(Diameter()), 3)));
+            return Task.CompletedTask;
         }
         void Refresh()
         {
@@ -128,24 +143,27 @@ public sealed partial class ProjectWindow
                     $"Standard 180° hook: {IsReinforcementDetailing.StandardHook(dia):0} mm · stirrup hook extension: {IsReinforcementDetailing.StirrupHookExtension(dia):0} mm"
                 };
                 if (Stirrup() is { } stirrup) lines.Add($"Closed stirrup cutting length: {stirrup:0} mm");
+                if (Hooked() is { } hooked) lines.Add($"Bar with a 180° hook at both ends: {hooked:0} mm");
+                if (Cranked() is { } bent) lines.Add($"Cranked bar at 45°: {bent:0} mm");
                 result.Text = string.Join("\n", lines);
             }
             catch (ArgumentException error) { result.Text = error.Message; }
         }
-        foreach (var box in new[] { width, depth, cover }) box.TextChanged += (_, _) => Refresh();
+        foreach (var box in new[] { width, depth, cover, straight, crank, cranks }) box.TextChanged += (_, _) => Refresh();
         diameter.SelectionChanged += (_, _) => Refresh();
         steel.SelectionChanged += (_, _) => Refresh();
         concrete.SelectionChanged += (_, _) => Refresh();
         Refresh();
         page.Children.Add(Actions(
             Action("Back", () => { ShowReinforcement(element); return Task.CompletedTask; }),
+            Action("Use as hooked bar mark", () => UseBar("Straight, 180° hooks at both ends (IS 2502)",
+                Hooked() ?? throw new ArgumentException("Enter the straight bar length in millimetres."))),
+            Action("Use as cranked bar mark", () => UseBar($"Cranked at 45°, {cranks.Text.Trim()} cranks (IS 2502)",
+                Cranked() ?? throw new ArgumentException("Enter the straight bar length, crank height and number of cranks."))),
             Action("Use as stirrup bar mark", () =>
             {
                 var length = Stirrup() ?? throw new ArgumentException("Enter the member width, depth and clear cover in millimetres.");
-                var template = new ReinforcementBar("", "", Grade().Name, Diameter(), "Closed stirrup, 135° hooks (IS 2502)",
-                    Math.Round(length / 1000m, 3), 1, Math.Round(IsReinforcementDetailing.UnitMass(Diameter()), 3));
-                EditReinforcementBar(element, null, template);
-                return Task.CompletedTask;
+                return UseBar("Closed stirrup, 135° hooks (IS 2502)", length);
             }, true)));
     }
 

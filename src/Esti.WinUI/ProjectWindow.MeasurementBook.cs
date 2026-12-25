@@ -1,5 +1,6 @@
 using System.Globalization;
 using Esti.Domain;
+using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -503,7 +504,9 @@ public sealed partial class ProjectWindow
                     original = row;
                     seed = row ?? new MeasurementRow(Guid.NewGuid().ToString("N"), "", false, "1", "", "", "", "", "");
                     Editable = owner.book.editable && row?.Evidence is null && row?.AssemblyOutput != true && row?.LinkedFrom is null && row?.MappedFrom is null;
-                    var values = new[] { seed.A, seed.B, seed.C };
+                    // A row drawn in Esti Takeoff shows the sizes it was measured with; they are not typed values.
+                    var values = seed.Evidence is { Xref: not null }
+                        ? [.. XrefMeasure.Sizes(owner.Item, seed), "", "", ""] : new[] { seed.A, seed.B, seed.C };
                     description = Input(seed.Description, "Location or description", column: 0, left: true);
                     deduct = new CheckBox { IsChecked = seed.Deduct, MinWidth = 0, IsEnabled = Editable, HorizontalAlignment = HorizontalAlignment.Center };
                     AutomationProperties.SetName(deduct, "Deduct");
@@ -623,7 +626,7 @@ public sealed partial class ProjectWindow
                 public MeasurementRow? Read()
                 {
                     var values = new[] { seed.A, seed.B, seed.C };
-                    for (var field = 0; field < owner.slots.Length && field < 3; field++)
+                    for (var field = 0; field < owner.slots.Length && field < 3 && seed.Evidence is not { Xref: not null }; field++)
                         values[field] = dimensions[owner.slots[field]].Text.Trim();
                     var row = seed with
                     {

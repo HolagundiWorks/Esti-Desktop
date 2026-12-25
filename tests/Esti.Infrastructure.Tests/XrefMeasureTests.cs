@@ -102,6 +102,20 @@ public sealed class XrefMeasureTests : IDisposable
     }
 
     [Fact]
+    public void ADrawnRowShowsItsSizesUnderTheItemsFields()
+    {
+        var wall = Item("masonry");
+        var line = XrefMeasure.Row(wall, Option(wall, XrefShape.Line, "Length"), [0.23m, 3m], 1, false, "", [new(0, 0), new(8000, 0)],
+            0.001m, "plan.dxf", "ABC");
+        var column = Item("column");
+        var area = XrefMeasure.Row(column, Option(column, XrefShape.Area, "Area"), [3m], 1, false, "", Square, 0.001m, "plan.dxf", "ABC");
+
+        Assert.Equal(["8", "0.23", "3"], XrefMeasure.Sizes(wall, line));
+        Assert.Equal(["16 m²", "", "3"], XrefMeasure.Sizes(column, area));
+        Assert.Equal("", area.A);
+    }
+
+    [Fact]
     public void ADrawnRowIsSavedInTheWorkbookWithoutStoringTheDrawing()
     {
         var store = new SqliteProjectWorkbook();

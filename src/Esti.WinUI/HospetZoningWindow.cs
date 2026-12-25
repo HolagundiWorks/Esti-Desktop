@@ -54,7 +54,7 @@ internal sealed class HospetZoningWindow : Window
         new("Industrial", null, HospetParkingUse.Industrial, HospetCorridorUse.Other, "Carpet area (m²)"),
         new("Storage", null, HospetParkingUse.Storage, HospetCorridorUse.Other, "Area (m²)")
     ];
-    private static readonly decimal[] RoadWidths = [0, 3, 4.5m, 6, 7.5m, 9, 10, 12, 15, 18, 20, 24, 30, 40, 45, 60];
+    private static readonly decimal[] RoadWidths = [0, .. RoadWidthCatalogue.For("hospet")];
     private static readonly string[] RoadLines =
     [
         "Width-based road", "NH 13 / 63 · row 1 (21 m)", "NH 13 / 63 · row 4 (40 m)",

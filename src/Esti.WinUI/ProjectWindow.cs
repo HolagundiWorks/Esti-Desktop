@@ -75,6 +75,7 @@ public sealed partial class ProjectWindow : Window
         ResumeSharing();
         RequireSignInAtStart();
         InitializeAppearance();
+        WatchDailyBackup();
     }
 
     private async void GuardClose(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)

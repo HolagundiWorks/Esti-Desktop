@@ -280,6 +280,47 @@ public sealed partial class ProjectWindow
                 };
                 menu.Items.Add(entry);
             }
+            if (saved.Count == 0) return;
+            menu.Items.Add(new MenuFlyoutSeparator());
+            foreach (var (text, act) in new (string, Func<string, Task>)[] { ("Rename a group", RenameGroup), ("Delete a group", DeleteGroup) })
+            {
+                var sub = new MenuFlyoutSubItem { Text = text };
+                foreach (var group in saved)
+                {
+                    var choice = new MenuFlyoutItem { Text = group.Name };
+                    choice.Click += async (_, _) => await Run(() => act(group.Name));
+                    sub.Items.Add(choice);
+                }
+                menu.Items.Add(sub);
+            }
+        }
+
+        async Task RenameGroup(string group)
+        {
+            var name = new TextBox { Header = "Group name", Text = group };
+            var dialog = new ContentDialog
+            {
+                XamlRoot = ShellRoot.XamlRoot, Title = "Rename group", Content = name, PrimaryButtonText = "Rename",
+                CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary
+            };
+            if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+            MapperGroups.Rename(group, name.Text);
+            ReportStatus($"Renamed the group to {name.Text.Trim()}.");
+            if (groupsMenu is not null) ListGroups(groupsMenu);
+        }
+
+        async Task DeleteGroup(string group)
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = ShellRoot.XamlRoot, Title = $"Delete {group}?",
+                Content = "The saved group is removed for the whole company. Mappers it was added to keep their nodes.",
+                PrimaryButtonText = "Delete", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close
+            };
+            if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+            MapperGroups.Delete(group);
+            ReportStatus($"Deleted the group {group}.");
+            if (groupsMenu is not null) ListGroups(groupsMenu);
         }
 
         async Task SaveGroup()

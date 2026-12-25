@@ -41,7 +41,7 @@ internal sealed class OfficeWorkspace : WorkspaceView
             var values = ContactValues(profile.Company);
             foreach (var index in new[] { 0, 2, 3, 4 }) AddField(ContactFields[index], values[index], readOnly: true);
             AddField("Preparing engineers", string.Join(Environment.NewLine, profile.Engineers), readOnly: true, multiline: true);
-            AddButton("Edit company settings", () => ShowEditor(profile, -1), primary: true);
+            AddButton("Edit company profile", () => ShowEditor(profile, -1), primary: true);
             return;
         }
 

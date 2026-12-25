@@ -56,7 +56,7 @@ In a project, **Project → Schedule** holds the tasks. **New task** takes a nam
 The **Stores** tab holds the company's materials, shared by its projects.
 
 1. **Items and warehouses** — add each stock item with its code, unit and reorder level, and each warehouse.
-2. **Purchase orders** — **New order** takes the supplier, an optional project code and the items with quantities and rates. **Save draft**, then **Place order**. Open a placed order to **Receive** all or part of it into a warehouse. An order can be cancelled until something is received.
+2. **Purchase orders** — **New order** takes the supplier, an optional project code and the items with quantities and rates. **Save draft**, then **Place order**. Open a placed order to **Receive** all or part of it into a warehouse. An order can be cancelled until something is received. Export an opened order to Excel or PDF to send it to the supplier.
 3. **Stock** — shows what each warehouse holds and every movement. **Issue…** sends material to work, **Transfer…** moves it between warehouses and **Adjust…** records a counted quantity with its reason. Items at or below their reorder level are marked **Reorder**.
 
 Movements are never edited or deleted; correct a mistake with an adjustment. Stores are kept in `stores.sqlite` in the company folder; include that folder in your backups.

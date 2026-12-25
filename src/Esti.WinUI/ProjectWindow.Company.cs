@@ -93,6 +93,7 @@ public sealed partial class ProjectWindow
         File.WriteAllText(LastCompanyFile, company.Folder);
         Status.Text = "Ready";
         ShowHome();
+        await RunDailyBackup();
     }
 
     /// <summary>Reads every project of the company. One that is missing or damaged is counted and left out.</summary>

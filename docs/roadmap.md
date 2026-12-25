@@ -4,7 +4,7 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 
 ## Pending work
 
-Updated 2026-12-22. This is the single list of what is left; the sections below hold the detail. Order within a group is the suggested order.
+Updated 2026-12-25. This is the single list of what is left; the sections below hold the detail. Order within a group is the suggested order.
 
 ### Office network and Esti Admin
 
@@ -13,8 +13,8 @@ Updated 2026-12-22. This is the single list of what is left; the sections below 
 | N1 Two-PC check | Run sharing between two real PCs, including Windows Firewall. | Take out and send back succeed from the second PC. |
 | N2 Hardening | Short time limit before sign-in, a lasting log of take-out and send-back, per-project access. | The [remaining network risks](enterprise-readiness/THREAT_MODEL.md#remaining-network-risks) are closed or accepted. |
 | N3 Shared company records | Give connected PCs the company profile, clients, contractors and rate lists. | A change in Esti Admin appears on a connected PC. |
-| N4 Windows service | Serve while Esti Admin is closed. | Sharing survives sign-out and restart of the main PC. |
-| N5 Scheduled backup and restore | Daily backup to a second drive and a restore command. | A backup restores to a working company from the app. |
+| N4 Windows service | Serve, and make the daily backup, while Esti Admin is closed. | Sharing survives sign-out and restart of the main PC. |
+| N5 Scheduled backup and restore | Built: a daily backup while Esti Admin is open, and **Restore company…**. Open: the restore on screen through the file dialogs. | A backup restores to a working company from the app. |
 | A2 Signed file checks | On-screen check of signed additional work files between two companies; decide whether to keep received bills. | The signed exchange is checked from both sides. |
 | A3 Server version | The same service on a hosted server. | Later. |
 
@@ -22,13 +22,13 @@ Updated 2026-12-22. This is the single list of what is left; the sections below 
 
 | Item | Work |
 | --- | --- |
-| Quantity mapper | Using a mapped item with PWD work all the way to pricing and a frozen issue on screen. Deleting or renaming saved groups, opening assemblies as nodes, and on-screen checks of the slab, column, add, subtract, divide, waste and measured item nodes, canvas zoom and arrow-key moves. |
+| Quantity mapper | Using a mapped item with PWD work all the way to pricing and a frozen issue on screen. Opening assemblies as nodes, and on-screen checks of renaming and deleting groups, the slab, column, add, subtract, divide, waste and measured item nodes, canvas zoom and arrow-key moves. |
 | Linked quantities | Saved chain templates, floor and ceiling links, and on-screen checks of editing, removing and undoing links |
-| S4 Site and stores | Working-day calendars, baselines, supplier records, material requirements from estimates, stock valuation and printed orders. |
+| S4 Site and stores | Working-day calendars, baselines, supplier records, material requirements from estimates and stock valuation. |
 | CAD Kit | Live AutoCAD check of a real kit export and push; BricsCAD and ZWCAD builds. |
-| Esti Takeoff | Separate app measuring into the project ([ADR 0043](decisions/0043-takeoff-measures-into-the-project.md)). On-screen checks of count, deduction, delete, the file dialogs, wheel zoom and pan, ortho, a changed drawing and High Contrast. Light theme and dimensions shown on ESTI's measurement sheet are not built. |
+| Esti Takeoff | Separate app measuring into the project ([ADR 0043](decisions/0043-takeoff-measures-into-the-project.md)). On-screen checks of the file dialogs, wheel zoom and pan, ortho, a changed drawing and High Contrast. Default slab thickness and footing depth need a project setting first. |
 | Legacy WPF | Remove its PDF drawing import, which the [data and drawing rules](../AGENTS.md#data-and-drawing-rules) do not allow, or retire the WPF app at cutover. |
-| Names | The company profile page still has an **Edit company settings** button; the agreed name is company profile. |
+| Zoning side names | `SiteSides` names Front 1, Rear, Left and Right from the roads, and is tested but not shown on any zoning form. Hospet and Hampi let the user choose the primary front, so the two rules must be reconciled first. |
 | WinUI cutover | Full workflow parity and the gates under [WinUI 3 migration](#winui-3-migration). |
 
 ### Decisions needed
@@ -266,7 +266,7 @@ ESTI-Builder only.
 | S1 Tasks and schedule | Done | Tasks, dependencies, critical path, progress and late work, per project and across the company. |
 | S2 Warehouses and stock | Done | Warehouses, stock items, issues, transfers, adjustments and reorder levels. |
 | S3 Purchase orders | Done | Orders from draft to received, with receipts into a warehouse. |
-| S4 Later | Not started | Working-day calendars, baselines, supplier records, material requirements from estimates, stock valuation and printed orders. |
+| S4 Later | Started | Printed orders are done. Working-day calendars, baselines, supplier records, material requirements from estimates and stock valuation are not started. |
 
 Decisions: [ADR 0032](decisions/0032-schedule-and-stores.md).
 
@@ -276,7 +276,7 @@ In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storag
 
 | Item | Status | Work |
 | --- | --- | --- |
-| A1 Esti Admin | In progress: app, profile, users, clients, contractors, manual backup and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
+| A1 Esti Admin | In progress: app, profile, users, clients, contractors, backup (manual and daily), restore and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
 | A2 Signed files | In progress: signatures, sender trust, `.estibill` and encrypted bids work; additional work files are not yet checked on screen | Company signatures on tender, bid, additional work and running bill files; bids encrypted for the issuing office. |
 | A3 Server version | Later | The same service on a hosted server. |
 
@@ -288,6 +288,8 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-25 | Audit for missing implementation | Every public library member was matched against the screens that call it, and every button label against its icon. Connected or added: sizes of drawn rows on the measurement sheet and in printed measurements, agreed quantities in the agreement report, printed purchase orders, company restore and daily backup, hooked and cranked bar lengths, renaming and deleting mapper groups, the recent projects setting, all Hospet road width bands and a light theme for Esti Takeoff. Wrong icons on **Back up company…** and **Cancel order…** were corrected. 896 tests passed. On screen: drawn sizes, settings, a daily backup made at the start of Esti Admin, and the light Takeoff shell. Restore, printed orders, bar lengths and group commands are covered by tests or builds only, not on screen. |
+| 2026-12-25 | Esti Takeoff into the project | In the running app over a synthetic drawing: a 19.61 m² outline at the level's 3.2 m default height gave 62.76 m³, a column with a picked height was copied twice to Nos 3, two points counted 2 each, a deduction reduced the total, a row was deleted, a takeoff layer was hidden and another level showed none of the first level's shapes. Drawing units came from the project. |
 | 2026-12-23 | Encrypted bids | 882 tests passed, including round trip, other recipients, changed and cut-off content, re-signing by another company, lost keys and a key put into an unsigned tender. In running portable copies with synthetic companies, ESTI exported a signed tender, ESTI-Builder opened it after confirming the sender, named the recipient and submitted a bid with no readable text, and ESTI imported it. An unsigned earlier bid was flagged and marked not encrypted, and with the office key removed the bid was refused with its explanation. Bidder confirmation of a changed key was not exercised on screen. |
 | 2026-12-23 | Signed files | 866 tests passed, including changed, unknown and unsigned files and the protected office certificate. In the running app a test company exported a signed bill, a tampered copy was refused, the genuine one asked for the sender once and showed its abstract and measurements, and an unsigned bid was flagged and stayed marked. The unknown sender was made by replacing the test company's key on the same PC; signed tender, bid and additional work files were not exchanged on screen. |
 | 2026-12-23 | Sign-in security | 852 tests passed, including refusal of a sixth sign-in attempt. In the running app, with the idle wait set to one minute for the test, the window locked, showed only the sign-in and returned to the same page. The server connection limits were not exercised by a test. |

@@ -365,6 +365,8 @@ public sealed partial class ProjectWindow
         list.ItemsSource = LineRows(order.Lines, items);
         page.Children.Add(SectionHeading("Items"));
         page.Children.Add(list);
+        page.Children.Add(Actions(ReportButtons(
+            () => Esti.Infrastructure.Reports.ProjectReports.Order(order, items, OwnCompanyName()), () => order.Reference)));
 
         if (order.Status is "Ordered" or "Part received")
         {

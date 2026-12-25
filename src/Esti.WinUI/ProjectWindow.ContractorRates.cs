@@ -10,9 +10,6 @@ public sealed partial class ProjectWindow
 {
     private ContractorRateStore contractorRates = null!;
 
-    private static string RateText(ContractorRateLine line) =>
-        $"{line.Code} · {line.Unit} · ₹{MeasurementBook.Money(line.Rate)} · {line.Description}";
-
     private static (string, string, string, decimal?, string) CsvRow(ContractorRateLine line) =>
         (line.Code, line.Description, line.Unit, line.Rate, line.ItemId);
 

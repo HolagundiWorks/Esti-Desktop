@@ -10,6 +10,21 @@ public sealed class ScheduleTests
     private static readonly DateOnly Start = new(2027, 1, 1);
 
     [Fact]
+    public void AnOrderPrintsItsItemsAndTotal()
+    {
+        var order = new PurchaseOrder("o", 7, "2026-01-02", "Synthetic Supplier", "", "Ordered", 1,
+            [new("c", 10m, 400.5m), new("s", 2m, 100m)]);
+        var items = new Dictionary<string, StockItem> { ["c"] = new("c", "CEM", "Cement", "bag", 0), ["s"] = new("s", "SND", "Sand", "m³", 0) };
+
+        var report = Reports.ProjectReports.Order(order, items, "Synthetic Builders");
+
+        Assert.Equal("Purchase order PO-0007", report.Title);
+        Assert.Equal(3, report.Tables[0].Rows.Count);
+        Assert.Equal(4205m, report.Tables[0].Rows[^1].Cells[^1].Number);
+        Assert.DoesNotContain(report.Cover, field => field.Label == "Project code");
+    }
+
+    [Fact]
     public void DatesFollowPredecessorsAndTheLongestChainIsCritical()
     {
         var scheduled = Schedule.Calculate([Task("excavate", 5), Task("survey", 2), Task("foundation", 10, "excavate", "survey"),

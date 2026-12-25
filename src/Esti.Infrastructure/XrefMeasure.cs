@@ -80,6 +80,27 @@ public static class XrefMeasure
         return row;
     }
 
+    /// <summary>
+    /// What a drawn row shows under each of the item's measurement fields: the drawn value, the sizes typed with it,
+    /// and nothing under a field an outline already covers. Display only; the row keeps no typed dimensions.
+    /// </summary>
+    public static IReadOnlyList<string> Sizes(DraftItem item, MeasurementRow row)
+    {
+        var fields = MeasurementTemplate.Find(item.Template).Fields.Select(field => field.Label).ToArray();
+        var shown = Enumerable.Repeat("", fields.Length).ToArray();
+        if (row.Evidence is not { Xref: not null } evidence || evidence.Mode == "Count") return shown;
+        var option = Options(item).FirstOrDefault(other => other.Field == evidence.Parameter);
+        var factors = evidence.Factors ?? [];
+        if (option is null || factors.Count != option.Sizes.Count) return shown;
+        for (var size = 0; size < factors.Count; size++)
+            if (Array.IndexOf(fields, option.Sizes[size]) is >= 0 and var at) shown[at] = Text(factors[size]);
+        var area = evidence.Mode == "Area";
+        var measured = (evidence with { Factors = null, Unit = area ? "m²" : "m" }).Quantity();
+        var under = area ? Array.FindIndex(fields, field => !option.Sizes.Contains(field)) : Array.IndexOf(fields, option.Field);
+        if (under >= 0) shown[under] = Text(Math.Round(measured, 3)) + (area ? " m²" : "");
+        return shown;
+    }
+
     private static string Described(string description, string level)
     {
         var text = description.Trim().Length == 0 ? "From drawing" : description.Trim();

@@ -127,5 +127,17 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             });
         };
+        page.Children.Add(SectionHeading("Recent projects"));
+        var remember = new CheckBox { Content = "Remember recent projects on this PC", IsChecked = history.RememberProjects };
+        page.Children.Add(remember);
+        page.Children.Add(Label("Turning this off also clears the list. Project files are not affected."));
+        remember.Click += async (_, _) => await Run(() =>
+        {
+            var on = remember.IsChecked == true;
+            try { history.SetRememberProjects(on); }
+            catch { remember.IsChecked = !on; throw; }
+            Status.Text = on ? "Recent projects are remembered." : "Recent projects are off and the list is cleared.";
+            return Task.CompletedTask;
+        });
     }
 }

@@ -206,11 +206,11 @@ public static partial class ProjectReports
         [
             (index + 1).ToString(CultureInfo.InvariantCulture), work.Code,
             Clean(string.Join(" ", work.ParentSpecifications.Append(work.Specification))), Unit(work.Unit),
-            ReportCell.Money(work.BaseRate), ReportCell.Money(work.Rate)
+            ReportCell.Quantity(work.Quantity), ReportCell.Money(work.BaseRate), ReportCell.Money(work.Rate)
         ])).ToList();
         return new ReportDocument($"{project.Name} · Agreement schedule",
             $"{(agreement.IsFrozen ? "FROZEN" : "DRAFT")} · {agreement.Contractor} · {agreement.FrozenVersion ?? agreement.BaseVersion}", cover,
-            [new ReportTable("Agreement schedule", [Sl, new("Code", 8), new("Specification", 62), new("Unit", 6),
+            [new ReportTable("Agreement schedule", [Sl, new("Code", 8), new("Specification", 52), new("Unit", 6), new("Agreed quantity", 10, ReportAlign.Right, Qty),
                 new("SOR rate", 11, ReportAlign.Right, Money), new("Agreed rate", 11, ReportAlign.Right, Money)], rows)])
         {
             Logo = Logo(project.Profile.CompanyDirectoryDetails)
@@ -231,7 +231,7 @@ public static partial class ProjectReports
             rows.Add(ReportRow.Group($"{(code.Length > 0 ? $"{code} · " : "")}{item.Description} ({template.Unit}{(dimensions.Length > 0 ? $"; {dimensions}" : "")})"));
             foreach (var (row, index) in item.Rows.Select((row, index) => (row, index + 1)))
             {
-                var values = new[] { row.A, row.B, row.C };
+                IReadOnlyList<string> values = row.Evidence is { Xref: not null } ? XrefMeasure.Sizes(item, row) : [row.A, row.B, row.C];
                 var slots = Slots(template);
                 var placed = new string[3];
                 for (var field = 0; field < slots.Length; field++) placed[slots[field]] = values[field];

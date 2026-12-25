@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Esti Admin**: a daily backup while it is open, and **Restore company…** into an empty folder.
+- ESTI-Builder: purchase orders export to Excel and PDF.
+- Rows drawn in Esti Takeoff show their sizes on the measurement sheet and in printed measurements. The agreement report shows agreed quantities.
+- Cutting lengths for hooked and cranked bars; renaming and deleting saved mapper groups; a setting for recent projects; more Hospet road widths.
+- Esti Takeoff follows the Windows light or dark theme and lists deductions as negative.
 - Command buttons in ESTI, ESTI-Builder, Esti Admin and the tool bar of Esti Takeoff show icons, with the command name as tooltip.
 - **Esti Takeoff** is a new, separate app for DXF drawings. It opens an ESTI project, shows the drawing as a reference and saves each line, area or count drawn over it as a measurement row of the chosen estimate item; the pick tool follows the item's unit. Items get their own CAD-style layers, volumes are picked as area then height (or the level's default), and a measured shape can be copied to count more of it. Drawings are read in the new **Drawing units** project setting (metres by default). ESTI no longer opens drawings.
 - Accessibility: schedule bars keep their contrast, the quantity mapper has a Move node command that needs no dragging, repeated fields and ports have distinct names, images are named and the sidebar no longer cuts off labels.

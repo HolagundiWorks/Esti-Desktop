@@ -117,6 +117,8 @@ public sealed class RaBillTests : IDisposable
 
         var billReport = Reports.ProjectReports.Bill(details, final, final.Lines, agreement);
         var agreementReport = Reports.ProjectReports.Agreement(details, agreement);
+        Assert.Contains(agreementReport.Tables[0].Columns, column => column.Header == "Agreed quantity");
+        Assert.All(agreementReport.Tables[0].Rows, row => Assert.Equal(agreementReport.Tables[0].Columns.Count, row.Cells.Count));
         foreach (var report in new[] { billReport, agreementReport })
         {
             var pdf = Path.Combine(directory, $"{report.Tables[0].Title}.pdf");
@@ -145,9 +147,9 @@ public sealed class RaBillTests : IDisposable
         using (var workbook = new ClosedXML.Excel.XLWorkbook(schedule))
         {
             var sheet = workbook.Worksheet("Agreement schedule");
-            Assert.Equal(186d, sheet.Cell(5, 5).GetDouble());
-            Assert.Equal(180d, sheet.Cell(5, 6).GetDouble());
-            Assert.Equal(218d, sheet.Cell(6, 6).GetDouble());                // blank override pays the SOR rate
+            Assert.Equal(186d, sheet.Cell(5, 6).GetDouble());
+            Assert.Equal(180d, sheet.Cell(5, 7).GetDouble());
+            Assert.Equal(218d, sheet.Cell(6, 7).GetDouble());                // blank override pays the SOR rate
         }
         Assert.Throws<ArgumentException>(() => Reports.ReportWriter.Write(Path.Combine(directory, "bill.docx"), billReport));
     }

@@ -69,12 +69,15 @@ internal sealed class MainWindow : Window
     {
         Title = "Esti Takeoff";
         SystemBackdrop = null;
-        shell.RequestedTheme = ElementTheme.Dark;
         Build();
         Content = shell;
+        // The shell follows Windows; the drawing keeps a dark model space, as CAD does, so layer colours read the same.
+        shell.ActualThemeChanged += (_, _) => ApplyTheme();
+        shell.Loaded += (_, _) => ApplyTheme();
+        ApplyTheme();
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "esti.ico");
         if (File.Exists(icon)) AppWindow.SetIcon(icon);
-        AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.Dark;
+        AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode;
         AppWindow.Resize(new(1400, 900));
         canvas.CursorMoved += point => coordinates.Text = FormattableString.Invariant($"X {point.X:0.###}   Y {point.Y:0.###}");
         canvas.PointPicked += Pick;
@@ -105,11 +108,41 @@ internal sealed class MainWindow : Window
 
     public void Report(string message) => Say(message);
 
-    private static SolidColorBrush Brush(byte shade) => new(Windows.UI.Color.FromArgb(255, shade, shade, shade));
+    // Shared by the shell and recoloured together when the Windows theme changes: Gray 10 and Gray 100, or the contrast theme.
+    private readonly SolidColorBrush layerBrush = new(), lineBrush = new(), mutedBrush = new(), bandBrush = new();
+    private readonly Windows.UI.ViewManagement.UISettings system = new();
+    private readonly Windows.UI.ViewManagement.AccessibilitySettings accessibility = new();
+
+    private void ApplyTheme()
+    {
+        static Windows.UI.Color Gray(byte shade) => Windows.UI.Color.FromArgb(255, shade, shade, shade);
+        if (accessibility.HighContrast)
+        {
+            layerBrush.Color = bandBrush.Color = system.GetColorValue(Windows.UI.ViewManagement.UIColorType.Background);
+            lineBrush.Color = mutedBrush.Color = system.GetColorValue(Windows.UI.ViewManagement.UIColorType.Foreground);
+            return;
+        }
+        var dark = shell.ActualTheme == ElementTheme.Dark;
+        layerBrush.Color = Gray(dark ? (byte)0x26 : (byte)0xF4);
+        lineBrush.Color = Gray(dark ? (byte)0x39 : (byte)0xC6);
+        mutedBrush.Color = Gray(dark ? (byte)0xC6 : (byte)0x52);
+        bandBrush.Color = Gray(dark ? (byte)0x16 : (byte)0xE0);
+    }
+
+    /// <summary>A layer's name beside its colour, so the name keeps the theme's contrast.</summary>
+    private static StackPanel LayerLabel(string text, Windows.UI.Color color)
+    {
+        var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        line.Children.Add(new Border { Width = 12, Height = 12, Background = new SolidColorBrush(color),
+            BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x8D, 0x8D, 0x8D)), BorderThickness = new Thickness(1),
+            VerticalAlignment = VerticalAlignment.Center });
+        line.Children.Add(new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis });
+        return line;
+    }
 
     private void Build()
     {
-        shell.Background = Brush(0x26);
+        shell.Background = layerBrush;
         foreach (var host in new Control[] { command, estimates, levels, items, defaults, snap, ortho, schedule })
             host.FontFamily = (FontFamily)Microsoft.UI.Xaml.Application.Current.Resources["EstiFont"];
         foreach (var height in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), new GridLength(200), GridLength.Auto, GridLength.Auto })
@@ -129,7 +162,7 @@ internal sealed class MainWindow : Window
         work.Children.Add(Panel("Measurement", new ScrollViewer { Content = properties }, 2));
         Row(work, 3);
 
-        var takeoff = new Grid { BorderBrush = Brush(0x39), BorderThickness = new Thickness(0, 1, 0, 0) };
+        var takeoff = new Grid { BorderBrush = lineBrush, BorderThickness = new Thickness(0, 1, 0, 0) };
         takeoff.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         takeoff.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         takeoff.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -151,8 +184,8 @@ internal sealed class MainWindow : Window
         takeoff.Children.Add(schedule);
         Row(takeoff, 4);
 
-        var line = new StackPanel { Padding = new Thickness(12, 4, 12, 4), Spacing = 4, BorderBrush = Brush(0x39), BorderThickness = new Thickness(0, 1, 0, 0) };
-        history.Foreground = Brush(0xC6);
+        var line = new StackPanel { Padding = new Thickness(12, 4, 12, 4), Spacing = 4, BorderBrush = lineBrush, BorderThickness = new Thickness(0, 1, 0, 0) };
+        history.Foreground = mutedBrush;
         line.Children.Add(history);
         AutomationProperties.SetName(command, "Command line");
         command.KeyDown += async (_, args) =>
@@ -165,7 +198,7 @@ internal sealed class MainWindow : Window
 
         var status = new StackPanel
         {
-            Orientation = Orientation.Horizontal, Spacing = 16, Padding = new Thickness(12, 2, 12, 2), Background = Brush(0x16)
+            Orientation = Orientation.Horizontal, Spacing = 16, Padding = new Thickness(12, 2, 12, 2), Background = bandBrush
         };
         status.Children.Add(coordinates);
         ToolTipService.SetToolTip(snap, "Snap to ends and middles while picking points (F3)");
@@ -280,9 +313,9 @@ internal sealed class MainWindow : Window
         return heading;
     }
 
-    private static Grid Panel(string title, FrameworkElement body, int column)
+    private Grid Panel(string title, FrameworkElement body, int column)
     {
-        var panel = new Grid { BorderBrush = Brush(0x39), BorderThickness = column == 0 ? new Thickness(0, 1, 1, 0) : new Thickness(1, 1, 0, 0) };
+        var panel = new Grid { BorderBrush = lineBrush, BorderThickness = column == 0 ? new Thickness(0, 1, 1, 0) : new Thickness(1, 1, 0, 0) };
         panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         var heading = Heading(title);
@@ -467,8 +500,9 @@ internal sealed class MainWindow : Window
         {
             var name = group.Key;
             var color = canvas.ColorOf(name);
-            var visible = new CheckBox { IsChecked = true, MinWidth = 0, MinHeight = 24, Content = name, Margin = new Thickness(12, 0, 8, 0) };
-            visible.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, color.Red, color.Green, color.Blue));
+            var visible = new CheckBox { IsChecked = true, MinWidth = 0, MinHeight = 24, Margin = new Thickness(12, 0, 8, 0),
+                Content = LayerLabel(name, Windows.UI.Color.FromArgb(255, color.Red, color.Green, color.Blue)) };
+            AutomationProperties.SetName(visible, $"Show {name}");
             visible.Click += (_, _) =>
             {
                 if (visible.IsChecked == true) canvas.Hidden.Remove(name);
@@ -487,9 +521,8 @@ internal sealed class MainWindow : Window
             var visible = new CheckBox
             {
                 IsChecked = !hiddenItems.Contains(item.Id), MinWidth = 0, MinHeight = 24, Margin = new Thickness(12, 0, 8, 0),
-                Content = new TextBlock { Text = $"{style.Layer}  {style.Weight.ToString("0.00", CultureInfo.InvariantCulture)} mm{(style.Dashed ? " dashed" : "")}\n{item.Description}",
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                    Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, (byte)(style.Rgb >> 16), (byte)(style.Rgb >> 8), (byte)style.Rgb)) }
+                Content = LayerLabel($"{style.Layer}  {style.Weight.ToString("0.00", CultureInfo.InvariantCulture)} mm{(style.Dashed ? " dashed" : "")}\n{item.Description}",
+                    Windows.UI.Color.FromArgb(255, (byte)(style.Rgb >> 16), (byte)(style.Rgb >> 8), (byte)style.Rgb))
             };
             ToolTipService.SetToolTip(visible, item.Description);
             AutomationProperties.SetName(visible, $"Show {style.Layer} {item.Description}");
@@ -517,14 +550,14 @@ internal sealed class MainWindow : Window
             foreach (var held in item.Rows)
             {
                 var quantity = sheet.Rows.TryGetValue(held.Id, out var result) && result.Quantity is { } value
-                    ? (held.Deduct ? -value : value).ToString("0.00", CultureInfo.InvariantCulture) : "";
+                    ? value.ToString("0.00", CultureInfo.InvariantCulture) : "";
                 var source = held.Evidence?.Xref is null ? "Entered in ESTI" : held.Notes
                     + (drawing is not null && held.Evidence.Hash != drawingHash
                         && string.Equals(held.Evidence.DrawingId, Path.GetFileName(drawing), StringComparison.OrdinalIgnoreCase)
                             ? " · drawing changed" : "");
                 var line = new ListViewItem
                 {
-                    Content = Cells(held.Description, source, held.Count, quantity, Unit(item)), Tag = held.Id,
+                    Content = Cells(held.Deduct ? $"Less: {held.Description}" : held.Description, source, held.Count, quantity, Unit(item)), Tag = held.Id,
                     HorizontalContentAlignment = HorizontalAlignment.Stretch
                 };
                 AutomationProperties.SetName(line, $"{held.Description} {quantity} {Unit(item)}");
@@ -600,7 +633,7 @@ internal sealed class MainWindow : Window
             tool.Click += async (_, _) => await Guard(() => { Stop(); Choose(item, choice, evidence); Arm(); return Task.CompletedTask; });
             pickBar.Children.Add(tool);
         }
-        pickBar.Children.Add(defaults);
+        if (XrefMeasure.Options(item).Any(choice => choice.Sizes.Contains("Height"))) pickBar.Children.Add(defaults);
         Choose(item, first, evidence);
         nos = new TextBox { Header = "Nos", Text = row?.Count ?? "1" };
         description = new TextBox { Header = "Description or location", Text = row is null ? "" : XrefMeasure.Typed(row) };

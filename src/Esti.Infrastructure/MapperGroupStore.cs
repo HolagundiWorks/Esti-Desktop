@@ -26,6 +26,25 @@ public sealed class MapperGroupStore(string path)
         var groups = Read().Where(item => !item.Name.Equals(group.Name, StringComparison.OrdinalIgnoreCase))
             .Append(group).OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ToArray();
         if (groups.Length > Maximum) throw new InvalidOperationException($"Up to {Maximum} groups can be saved.");
+        Write(groups);
+    }
+
+    public void Delete(string name) => Write(Read().Where(item => item.Name != name).ToArray());
+
+    /// <summary>Renames a group. A name another group has is refused.</summary>
+    public void Rename(string name, string to)
+    {
+        to = to.Trim();
+        if (to.Length == 0) throw new ArgumentException("Enter a group name.");
+        var groups = Read();
+        if (groups.Any(item => item.Name != name && item.Name.Equals(to, StringComparison.OrdinalIgnoreCase)))
+            throw new ArgumentException($"Another group is named {to}.");
+        Write(groups.Select(item => item.Name == name ? item with { Name = to } : item)
+            .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ToArray());
+    }
+
+    private void Write(MapperGroup[] groups)
+    {
         // Written beside and moved over, so a failed write leaves the earlier groups.
         var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
         try

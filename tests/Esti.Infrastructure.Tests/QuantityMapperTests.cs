@@ -159,6 +159,11 @@ public sealed class QuantityMapperBuildingTests
             store.Save(group);
             store.Save(group);
             Assert.Equal(LinkOpenings.ThisFace, Assert.Single(store.Read()).Nodes.Single(node => node.Kind == MapperKind.Deduct).Rule);
+            store.Save(group with { Name = "Second" });
+            Assert.Throws<ArgumentException>(() => store.Rename(group.Name, "second"));
+            store.Rename("Second", " Third ");
+            store.Delete(group.Name);
+            Assert.Equal("Third", Assert.Single(store.Read()).Name);
         }
         finally { Directory.Delete(folder, true); }
     }

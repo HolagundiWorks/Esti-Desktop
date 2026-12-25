@@ -62,7 +62,7 @@ public sealed partial class ProjectWindow
         var kind = KindOf(section);
         if (kind == OfficeKind.Company)
         {
-            page.Children.Add(Action(IsBuilder ? "Edit company profile" : "Edit company settings", () =>
+            page.Children.Add(Action("Edit company profile", () =>
             {
                 EditOffice(section, profile, profile.Company);
                 return Task.CompletedTask;
@@ -173,7 +173,7 @@ public sealed partial class ProjectWindow
         var kind = KindOf(section);
         var company = kind == OfficeKind.Company;
         var singular = kind == OfficeKind.Client ? "client" : "contractor";
-        var page = Show(section, company ? "Edit company settings" : record is null ? $"New {singular}" : $"Edit {singular}",
+        var page = Show(section, company ? "Edit company profile" : record is null ? $"New {singular}" : $"Edit {singular}",
             [new(section, () => ShowOffice(section, record))]);
         var existing = record ?? new OfficeContact("");
         var logo = existing.Logo;

@@ -127,4 +127,4 @@ A saved record that is edited in place opens read-only. Its Edit command is the 
 
 ## Icon buttons
 
-A command button with a known action shows its Carbon icon alone, with the command's name as tooltip and accessible name (`CarbonActionIcons.SetLabel`). Text stays where no icon stands for the action, in menus, dialogs and links, and on Esti Takeoff's pick bar, whose buttons differ only by the measurement they supply.
+A command button with a known action shows its Carbon icon alone, with the command's name as tooltip and accessible name (`CarbonActionIcons.SetLabel`). Text stays where no icon stands for the action, in menus, dialogs and links, and on Esti Takeoff's pick bar, whose buttons differ only by the measurement they supply. Two commands on one page never share an icon when one of them discards something. Esti Takeoff's shell follows the Windows theme; its drawing area stays dark, as in CAD, so layer colours read the same in both.
