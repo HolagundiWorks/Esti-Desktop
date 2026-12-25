@@ -17,7 +17,7 @@ internal sealed class HampiZoningWindow : Window
     public HampiZoningWindow()
     {
         ToolWindows.Prepare(this, CreateContent(AppWindow.Id), "Hampi Zoning Calculator", 1120, 760,
-            ElementTheme.Default, showPin: true, stripTitle: "Hampi Zoning");
+            showPin: true, stripTitle: "Hampi Zoning");
     }
 
     internal static FrameworkElement CreateContent(Microsoft.UI.WindowId owner,

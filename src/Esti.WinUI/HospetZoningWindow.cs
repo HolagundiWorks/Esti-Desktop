@@ -65,7 +65,7 @@ internal sealed class HospetZoningWindow : Window
     public HospetZoningWindow()
     {
         var layout = CreateContent(AppWindow.Id);
-        ToolWindows.Prepare(this, layout, "Hospet Zoning Regulation Calculator", 1160, 800, ElementTheme.Default,
+        ToolWindows.Prepare(this, layout, "Hospet Zoning Regulation Calculator", 1160, 800,
             showPin: true, stripTitle: "Hospet Zoning", stripFont: WindowFont);
         layout.Loaded += (_, _) =>
         {

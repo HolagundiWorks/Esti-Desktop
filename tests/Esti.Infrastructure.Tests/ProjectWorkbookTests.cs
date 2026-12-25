@@ -72,31 +72,19 @@ public sealed class ProjectWorkbookTests : IDisposable
     }
 
     [Fact]
-    public void AppearanceDefaultsToSystemAndPersistsIndependentlyOfRecentProjects()
+    public void DensityDefaultsToCompactAndPersistsIndependentlyOfRecentProjects()
     {
         var path = Path.Combine(directory, "preferences.sqlite");
         var preferences = new SqliteProjectHistory(path);
-        Assert.Equal(SqliteProjectHistory.Appearance.System, preferences.ReadAppearance());
-        preferences.SetAppearance(SqliteProjectHistory.Appearance.Dark);
+        Assert.Equal(SqliteProjectHistory.Density.Compact, preferences.ReadDensity());
         preferences.SetRememberProjects(false);
         var reopened = new SqliteProjectHistory(path);
-        Assert.Equal(SqliteProjectHistory.Appearance.Dark, reopened.ReadAppearance());
         Assert.False(reopened.RememberProjects);
-        reopened.SetAppearance(SqliteProjectHistory.Appearance.Light);
-        Assert.Equal(SqliteProjectHistory.Appearance.Light, preferences.ReadAppearance());
-        reopened.SetAppearance(SqliteProjectHistory.Appearance.System);
-        Assert.Equal(SqliteProjectHistory.Appearance.System, preferences.ReadAppearance());
-        Assert.Equal(SqliteProjectHistory.Density.Compact, preferences.ReadDensity());
-        reopened.SetDensity(SqliteProjectHistory.Density.Standard);
-        Assert.Equal(SqliteProjectHistory.Density.Standard, preferences.ReadDensity());
-        foreach (var theme in new[] { SqliteProjectHistory.Appearance.White, SqliteProjectHistory.Appearance.Gray90 })
+        foreach (var density in new[] { SqliteProjectHistory.Density.Standard, SqliteProjectHistory.Density.Comfortable })
         {
-            reopened.SetAppearance(theme);
-            Assert.Equal(theme, preferences.ReadAppearance());
+            reopened.SetDensity(density);
+            Assert.Equal(density, preferences.ReadDensity());
         }
-        reopened.SetDensity(SqliteProjectHistory.Density.Comfortable);
-        Assert.Equal(SqliteProjectHistory.Density.Comfortable, preferences.ReadDensity());
-        Assert.Equal(SqliteProjectHistory.Appearance.Gray90, preferences.ReadAppearance());
     }
 
     [Fact]

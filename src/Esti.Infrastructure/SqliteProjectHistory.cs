@@ -6,7 +6,6 @@ namespace Esti.Infrastructure;
 
 public sealed class SqliteProjectHistory(string databasePath) : IProjectHistory
 {
-    public enum Appearance { System, Light, Dark, White, Gray90 }
     public enum Density { Compact, Standard, Comfortable }
 
     private SqliteConnection Open()
@@ -34,39 +33,6 @@ public sealed class SqliteProjectHistory(string databasePath) : IProjectHistory
             return connection;
         }
         catch { connection.Dispose(); throw; }
-    }
-
-    public Appearance ReadAppearance()
-    {
-        using var connection = Open();
-        return connection.ExecuteScalar<string>("SELECT value FROM desktop_preferences WHERE key='theme'") switch
-        {
-            "White" => Appearance.White,
-            "Gray90" => Appearance.Gray90,
-            _ => connection.ExecuteScalar<string>("SELECT theme FROM appearance WHERE id=1") switch
-            {
-                "Light" => Appearance.Light,
-                "Dark" => Appearance.Dark,
-                _ => Appearance.System
-            }
-        };
-    }
-
-    public void SetAppearance(Appearance theme)
-    {
-        if (!Enum.IsDefined(theme)) throw new ArgumentOutOfRangeException(nameof(theme));
-        using var connection = Open();
-        using var transaction = connection.BeginTransaction();
-        var fallback = theme switch { Appearance.White => Appearance.Light, Appearance.Gray90 => Appearance.Dark, _ => theme };
-        connection.Execute("""
-            INSERT INTO appearance(id,theme) VALUES (1,@theme)
-            ON CONFLICT(id) DO UPDATE SET theme=excluded.theme
-            """, new { theme = fallback.ToString() }, transaction);
-        connection.Execute("""
-            INSERT INTO desktop_preferences(key,value) VALUES ('theme',@value)
-            ON CONFLICT(key) DO UPDATE SET value=excluded.value
-            """, new { value = theme.ToString() }, transaction);
-        transaction.Commit();
     }
 
     public Density ReadDensity()

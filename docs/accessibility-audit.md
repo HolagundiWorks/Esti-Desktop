@@ -8,10 +8,10 @@
 | 1.4.3, 1.4.11, 2.4.7 | Controls use native theme brushes and keyboard focus indicators. The sidebar uses a theme-specific logo and a text label in Windows contrast mode. |
 | 1.4.4, 1.4.10, 2.4.11 | The sidebar collapses at narrow widths. Action rows and workspace titles wrap. RateCard scrolls horizontally for additional columns and keeps headings visible when scrolling rows vertically. |
 | 2.1.1, 2.4.1, 2.4.3 | F6 enters the workspace and dismisses the sidebar overlay. Work-item, revision, and contractor selectors regain focus when rebuilt. Breadcrumb navigation respects unsaved edits. |
-| 2.5.8 | Shared workspace command buttons have a 32-DIP minimum height. Menu and navigation items use native sizing. |
+| 2.5.8 | Shared workspace command buttons have a 28-DIP minimum height. Menu and navigation items use native sizing. |
 | 3.3.1, 3.3.2, 3.3.3, 4.1.3 | Required names are marked in UI Automation. Invalid required-name submissions return focus to the field and display inline guidance. Measurement diagnostics and repeated command errors are announced through the status region. |
 
-**Appearance** Settings offers System, Light and Dark. System is the default. Windows contrast themes take priority. [Windows theme detection](https://learn.microsoft.com/windows/apps/desktop/modernize/ui/apply-windows-themes) · [Windows contrast themes](https://learn.microsoft.com/windows/apps/design/accessibility/high-contrast-themes)
+**Appearance** The app is light only since [ADR 0045](decisions/0045-one-light-carbon-design.md); findings below that name dark themes are history. Windows contrast themes take priority. [Windows theme detection](https://learn.microsoft.com/windows/apps/desktop/modernize/ui/apply-windows-themes) · [Windows contrast themes](https://learn.microsoft.com/windows/apps/design/accessibility/high-contrast-themes)
 
 ## Verification and open checks
 

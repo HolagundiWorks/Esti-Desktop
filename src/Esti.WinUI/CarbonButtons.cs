@@ -36,10 +36,10 @@ internal static class CarbonButtons
         button.HorizontalContentAlignment = icon ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
     }
 
-    /// <summary>Carbon small size for buttons built outside the shared command helpers.</summary>
+    /// <summary>Ultra compact size for buttons built outside the shared command helpers.</summary>
     public static void Size(params Button[] buttons)
     {
-        foreach (var button in buttons) (button.MinHeight, button.Padding) = (32, new Thickness(16, 0, 16, 0));
+        foreach (var button in buttons) (button.MinHeight, button.Padding) = (CarbonDesktop.CommandHeight, new Thickness(WorkspaceSpacing.Gutter, 0, WorkspaceSpacing.Gutter, 0));
     }
 
     /// <summary>Carbon ghost for actions inside a table row or measurement sheet.</summary>
