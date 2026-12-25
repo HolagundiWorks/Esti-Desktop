@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Esti.Infrastructure;
 
 /// <summary>
-/// A company as ESTI keeps it: one folder with the company's profile, rates and numbering, and the list of its projects.
+/// A company as ARTO keeps it: one folder with the company's profile, rates and numbering, and the list of its projects.
 /// Projects stay separate .esti files; those in the projects folder belong to the company, and others are listed by path.
 /// </summary>
 public sealed class CompanyWorkspace(string folder, string projectsFolder)

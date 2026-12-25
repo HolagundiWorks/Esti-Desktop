@@ -237,7 +237,7 @@ public sealed class OfficeNetworkTests : IDisposable
         Assert.True(File.Exists(Path.Combine(other, "RateCards", "2026-Q2.json")));
         Assert.Contains("Before", File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(other, OfficeRecords.KeptFolder), "*", SearchOption.AllDirectories))));
 
-        // Nothing is sent while nothing changed; a change in Esti Admin then arrives, and no second copy is set aside.
+        // Nothing is sent while nothing changed; a change in ARTO Administration then arrives, and no second copy is set aside.
         var held = OfficeRecords.Link(other)!.Version;
         Assert.Null(await client.Records(held));
         main.Update(profile => profile with { Clients = [.. profile.Clients, Contact("c2", "Client two")] });

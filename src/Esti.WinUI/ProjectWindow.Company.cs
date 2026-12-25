@@ -6,7 +6,7 @@ using Microsoft.Windows.Storage.Pickers;
 namespace Esti.WinUI;
 
 /// <summary>
-/// ESTI opens a company: a folder with its profile, rates, numbering and projects. The data folder ESTI has always used is
+/// ARTO opens a company: a folder with its profile, rates, numbering and projects. The data folder ARTO has always used is
 /// the first company, so nothing moves. The company opened last is opened again at the next start.
 /// </summary>
 public sealed partial class ProjectWindow

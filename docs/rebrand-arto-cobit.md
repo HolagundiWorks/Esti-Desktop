@@ -1,24 +1,19 @@
-# Rebrand handover: ESTI is now ARTO, ESTI-Builder is now COBIT
+# Names: ARTO and COBIT, and what is left to connect
 
-For whoever works on the desktop suite and on the phone apps. The desktop rebrand is done. This page says what changed, what must not change, and what
-each side still has to connect. Decided by the owner on 25 December 2026.
+For whoever works on the desktop suite and on the phone apps. The rename is done. This page lists the names in use, what must
+not be renamed, and what is still to connect. Decided by the owner on 25 December 2026.
 
-## New names
+## Names in use
 
-| Before | Now | What it is |
+| Name | What it is | Earlier name |
 | --- | --- | --- |
-| ESTI | ARTO | Desktop app for the architect's or engineer's office |
-| ESTI-Builder | COBIT | Desktop app for the contractor |
-| Esti Admin | ARTO Admin | Desktop app that manages a company and serves the office network |
-| Esti Takeoff | ARTO Takeoff | Desktop app that measures DXF drawings |
-| Esti CAD Kit | ARTO CAD Kit | AutoCAD, BricsCAD and ZWCAD plug-in |
+| ARTO | App for the architect's or engineer's office, with administration and drawing takeoff | ESTI, Esti Admin, Esti Takeoff |
+| COBIT | App for the contractor | ESTI-Builder |
+| ARTO CAD Kit | AutoCAD, BricsCAD and ZWCAD plug-in | Esti CAD Kit |
 
-ARTO Admin and ARTO Takeoff have since become part of ARTO ([ADR 0048](decisions/0048-one-arto-app.md)). The table keeps their names for
-readers of earlier versions.
-
-The phone apps ARTO (`local.arto`) and COBIT (`local.cobit`) keep their names, so each name now covers a desktop app and a
-phone app. Write "on the desktop" or "on the phone" where it matters. The owner named ESTI and ESTI-Builder; the other three
-rows follow from that.
+ARTO and COBIT each name a desktop app and a phone app (`local.arto`, `local.cobit`). Write "on the desktop" or "on the phone"
+where it matters. Administration and drawing takeoff are parts of ARTO, not apps ([ADR 0048](decisions/0048-one-arto-app.md)):
+write **Administration, Network sharing**, never "ARTO Admin".
 
 The desktop apps use the wordmarks and icons of the phone apps. They are in `assets/brand`.
 
@@ -43,24 +38,16 @@ Do not rename these. Installed copies, saved work or the sync depend on them.
 **The web version over IP stays as it is.** This is **Use on a PC** in the phone apps: HTTPS on the same Wi-Fi with a six-digit
 code, from port 8070 for ARTO and 8080 to 8089 for COBIT. Neither the pages nor the ports change.
 
-## Desktop
+## Left to connect
 
-The names, the phone link and the light Noto Sans design are merged on `main`. One thing is left:
-
-1. **Give COBIT the same connection.** Serve a contractor's company to COBIT on the phone through the existing office
-   server: same port, sign-in, fingerprint check and message format. Agree the records with the phone worker first (below).
+**Give COBIT on the phone the connection ARTO has.** Serve a contractor's company through the existing office server: same port,
+sign-in, fingerprint check and message format. ARTO's `EstiLink.java` already speaks the protocol and can be carried over. Agree
+the records first (below).
 
 **Do not reword the server's message `The sign-in has ended`.** ARTO on the phone signs in again when it sees it.
 
-## Phone worker
-
-1. **Change the wording that users see** in ARTO: "Esti Admin" becomes "ARTO on the main PC", and "Esti" becomes "ARTO on the
-   desktop" or "the office". It is in `EstiPage.java`, `EstiLink.java` and `Esti.java`; check the other screens that link to
-   them. Class names and stored keys stay.
-2. **Connect COBIT on the phone to COBIT on the desktop.** COBIT has no office connection today. ARTO's `EstiLink.java`
-   already speaks the protocol and can be carried over: fingerprint check, `signin`, then one request for each connection.
-3. **Leave the exchange between the two phone apps alone.** COBIT sends a rate list as a `"site": 2` file, and ARTO measures
-   against it and sends it back. That works without the desktop.
+**Leave the exchange between the two phone apps alone.** COBIT sends a rate list as a `"site": 2` file, and ARTO measures against
+it and sends it back. That works without the desktop.
 
 ## To agree before connecting COBIT
 

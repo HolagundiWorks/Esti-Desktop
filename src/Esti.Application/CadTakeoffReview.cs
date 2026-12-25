@@ -2,7 +2,7 @@ using Esti.Domain;
 
 namespace Esti.Application;
 
-/// <summary>What the project already knows about an Esti CAD Kit takeoff before it becomes an estimate draft.</summary>
+/// <summary>What the project already knows about an ARTO CAD Kit takeoff before it becomes an estimate draft.</summary>
 public sealed record CadTakeoffReview(int Rows, IReadOnlyList<string> MatchedFloors, IReadOnlyList<string> UnmatchedFloors,
     bool AlreadyImported, bool RevisesImportedDrawing)
 {

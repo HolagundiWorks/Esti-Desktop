@@ -49,21 +49,21 @@ The relocated package passed its 550 and 1400-DIP layout regression and UI Autom
 
 The WinUI estimate exported JSON, Excel and PDF. The PDF had selectable text and no structural tags, so reading order and report table semantics still need work. Whole-workflow keyboard-only and Narrator checks, independent 200% text and display scaling, and exported report accessibility remain required before claiming WCAG 2.2 AA conformance. [WCAG2ICT](https://www.w3.org/TR/wcag2ict/)
 
-## Audit of ESTI, ESTI-Builder and Esti Admin, 2026-12-23
+## Audit of ARTO, COBIT and ARTO Administration, 2026-12-23
 
 Version `3ebe90d`, against WCAG 2.2 AA as applied to non-web software. No application code was changed.
 
-**Method.** A read-only UI Automation scan at 1140 × 760, 100% scaling, dark theme: the pages of the menus other than File in ESTI (48) and ESTI-Builder (49), Esti Admin's three administration pages, and eight ESTI editors. Contrast was calculated from the shared tokens for White, Gray 10, Gray 90 and Gray 100. Selected controls were reviewed in the source.
+**Method.** A read-only UI Automation scan at 1140 × 760, 100% scaling, dark theme: the pages of the menus other than File in ARTO (48) and COBIT (49), ARTO Administration's three administration pages, and eight ARTO editors. Contrast was calculated from the shared tokens for White, Gray 10, Gray 90 and Gray 100. Selected controls were reviewed in the source.
 
 ### Findings
 
 | # | Criterion | Apps | Finding | Suggested change |
 | --- | --- | --- | --- | --- |
-| 1 | 1.4.11 | ESTI-Builder, ESTI | Schedule timeline: non-critical bars are the accent colour at 45% opacity, 1.9 to 2.5:1 against the page (3:1 needed). Critical and non-critical differ by strength only; the task table states "critical" in words. Calculated from source, not viewed. | Use a solid second token and an outline or pattern for non-critical bars. |
-| 2 | 2.5.7 | ESTI, ESTI-Builder | Quantity mapper and mapped item canvas: a node moves by dragging or arrow keys only. Wires already have a select-then-select route. From source. | Add move commands, or select a node and then click its new place. |
-| 3 | 2.4.6, 4.1.2 | ESTI, ESTI-Builder (ESTI scanned) | Measurement rows repeat the same names on every row: Location or description, Nos, Length, Height, Deduct, Remove row, Formula and notes. Mapped item nodes repeat Input name, Kind of input and the port names. | Include the row number or node name in each accessible name. |
-| 4 | 1.1.1 | ESTI, ESTI-Builder | The logo on the Help pages has no name and is exposed to screen readers. The DXF drawing image also has none; the shape list beside it is the text route. | Name the logo or hide it from assistive technology; name the drawing with its file and shape count. |
-| 5 | 1.4.10 | ESTI (seen), ESTI-Builder | At the default window size the sidebar cuts "Agreement schedule" to "Agreement schedu". | Widen the sidebar or wrap the label. |
+| 1 | 1.4.11 | COBIT, ARTO | Schedule timeline: non-critical bars are the accent colour at 45% opacity, 1.9 to 2.5:1 against the page (3:1 needed). Critical and non-critical differ by strength only; the task table states "critical" in words. Calculated from source, not viewed. | Use a solid second token and an outline or pattern for non-critical bars. |
+| 2 | 2.5.7 | ARTO, COBIT | Quantity mapper and mapped item canvas: a node moves by dragging or arrow keys only. Wires already have a select-then-select route. From source. | Add move commands, or select a node and then click its new place. |
+| 3 | 2.4.6, 4.1.2 | ARTO, COBIT (ARTO scanned) | Measurement rows repeat the same names on every row: Location or description, Nos, Length, Height, Deduct, Remove row, Formula and notes. Mapped item nodes repeat Input name, Kind of input and the port names. | Include the row number or node name in each accessible name. |
+| 4 | 1.1.1 | ARTO, COBIT | The logo on the Help pages has no name and is exposed to screen readers. The DXF drawing image also has none; the shape list beside it is the text route. | Name the logo or hide it from assistive technology; name the drawing with its file and shape count. |
+| 5 | 1.4.10 | ARTO (seen), COBIT | At the default window size the sidebar cuts "Agreement schedule" to "Agreement schedu". | Widen the sidebar or wrap the label. |
 | 6 | 2.2.1 | All, with sign-in on | The 15-minute idle lock gives no warning and cannot be adjusted. It keeps the page and unsaved entries. From source. | Warn before locking, or let the administrator set the period. |
 | 7 | 1.3.1 | All that export PDF | PDF reports are untagged. This is the recorded choice in [ADR 0024](decisions/0024-tagged-pdf-output.md). | Excel and CSV remain the accessible route. |
 
@@ -76,16 +76,16 @@ Version `3ebe90d`, against WCAG 2.2 AA as applied to non-web software. No applic
 
 ### Not checked
 
-Narrator and keyboard-only walkthroughs, 200% scaling and Windows contrast themes (skipped at the owner's request), light-theme screens, focus obscuring, dialogs, ESTI-Builder editors, Esti Admin's sign-in and its File, Company and Help pages, narrow windows, and the separate zoning calculators. This audit does not establish WCAG 2.2 AA conformance.
+Narrator and keyboard-only walkthroughs, 200% scaling and Windows contrast themes (skipped at the owner's request), light-theme screens, focus obscuring, dialogs, COBIT editors, ARTO Administration's sign-in and its File, Company and Help pages, narrow windows, and the separate zoning calculators. This audit does not establish WCAG 2.2 AA conformance.
 
 ### Fixes to findings 1 to 5, 2026-12-23
 
 | # | Change | Checked on screen |
 | --- | --- | --- |
-| 1 | Both kinds of bar use the full accent colour: critical bars are filled, bars with float are outlined, and each bar's name says when it is critical. | Yes, ESTI-Builder, dark theme |
-| 2 | The mapper toolbar has **Move node**: select a node, choose it, then click the new place. The canvas now fills the visible area. | Yes, ESTI quantity mapper. The mapped item canvas uses the same code and was not opened. |
+| 1 | Both kinds of bar use the full accent colour: critical bars are filled, bars with float are outlined, and each bar's name says when it is critical. | Yes, COBIT, dark theme |
+| 2 | The mapper toolbar has **Move node**: select a node, choose it, then click the new place. The canvas now fills the visible area. | Yes, ARTO quantity mapper. The mapped item canvas uses the same code and was not opened. |
 | 3 | Measurement row controls are named with their row and item; mapped item dimensions with their row and item name; mapper nodes of one kind are numbered. | Measurement rows yes. Mapped item dimensions and numbered nodes no. |
-| 4 | The Help page logo and the DXF drawing image are named. | Yes, ESTI |
-| 5 | The sidebar is 232 wide instead of 216. | Yes, ESTI-Builder |
+| 4 | The Help page logo and the DXF drawing image are named. | Yes, ARTO |
+| 5 | The sidebar is 232 wide instead of 216. | Yes, COBIT |
 
 Finding 6, the idle lock, is open. The checks listed under Not checked were not repeated.

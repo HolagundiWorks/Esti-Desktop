@@ -17,7 +17,7 @@ The WPF header, WinUI sidebar, and executable icons use the ARTO and COBIT marks
 - [Agent rules](AGENTS.md) and [development practices](docs/development-practices.md) for contributors.
 - [User guide](docs/user/manual.md) for the current app and [COBIT guide](docs/user/builder.md).
 - [Quick start](docs/user/quick-start.md), [installation](docs/user/installation.md), and [support](SUPPORT.md).
-- [Product readiness audit](docs/release/product-readiness-audit.md), [licence and compliance](docs/LICENSING_ARCHITECTURE.md), and [release engineering](docs/release/build-and-release.md).
+- [Product readiness checklist](docs/release/product-readiness-checklist.md), [licence and compliance](docs/LICENSING_ARCHITECTURE.md), and [release engineering](docs/release/build-and-release.md).
 
 ## Build and run
 

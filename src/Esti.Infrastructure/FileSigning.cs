@@ -57,7 +57,7 @@ public sealed class CompanyKey
 }
 
 /// <summary>
-/// The envelope of a signed ESTI file: the file's content, who signed it and the signature over both. A file without the
+/// The envelope of a signed ARTO file: the file's content, who signed it and the signature over both. A file without the
 /// envelope is an older, unsigned one.
 /// </summary>
 internal static class SignedFile

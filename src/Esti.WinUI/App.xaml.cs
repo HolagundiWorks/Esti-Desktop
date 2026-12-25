@@ -16,7 +16,7 @@ public partial class App : Microsoft.UI.Xaml.Application
     {
         InitializeComponent();
         // Record unexpected failures instead of closing without a trace. UI-thread failures are reported and
-        // ESTI keeps running, because workbook writes are transactional and the unsaved editor stays on screen.
+        // ARTO keeps running, because workbook writes are transactional and the unsaved editor stays on screen.
         UnhandledException += (_, args) =>
         {
             Log.Error("unhandled", args.Exception);

@@ -643,7 +643,7 @@ Floor to floor height, ceiling height, lintel bottom and slab thickness for each
 
 Walls & Openings; Structure (grid, columns, handrail, stairs, lift, escalator); Levels & Sections; Rooms & Areas (room labels, rooms from walls, poly area, area statement, room report); Take-off; Electrical; Symbols; Drawing & Text Tools; Notes. The Settings tab keeps layers, layer checks, BPLT, text checks and the plugin file.
 
-The ribbon is built when AutoCAD is idle and a ribbon exists; it keeps trying until one does, and a build failure is written to the command line (`[Esti CAD Kit] ribbon build error: ...`) instead of leaving half a tab. `HCWRIBBON` builds the tabs again, replacing any of ours already there. Every command also works typed, without the ribbon.
+The ribbon is built when AutoCAD is idle and a ribbon exists; it keeps trying until one does, and a build failure is written to the command line (`[ARTO CAD Kit] ribbon build error: ...`) instead of leaving half a tab. `HCWRIBBON` builds the tabs again, replacing any of ours already there. Every command also works typed, without the ribbon.
 
 ### Column table and quantities
 

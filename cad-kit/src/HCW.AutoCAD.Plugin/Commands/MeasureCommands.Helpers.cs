@@ -15,7 +15,7 @@ using HCW.AutoCAD.Plugin.Logic;
 namespace HCW.AutoCAD.Plugin.Commands
 {
     /// <summary>
-    /// Esti CAD Kit take-off. Units come from the drawing (INSUNITS).
+    /// ARTO CAD Kit take-off. Units come from the drawing (INSUNITS).
     /// TOSTART creates the layers. Each element has its own command.
     /// </summary>
     public partial class MeasureCommands

@@ -7,7 +7,7 @@ using System.Windows.Forms;
 namespace HCW.AutoCAD.Plugin.UI
 {
     /// <summary>
-    /// Room-type list for Esti CAD Kit, including a Custom entry.
+    /// Room-type list for ARTO CAD Kit, including a Custom entry.
     /// </summary>
     public class RoomPickerForm : CarbonForm
     {

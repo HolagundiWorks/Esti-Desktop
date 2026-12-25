@@ -59,7 +59,7 @@ public sealed partial class ProjectWindow
     private static bool IsReferencePage(string section) => section is "materials" or "branded-works" or "is-standards"
         || section.StartsWith("rates:", StringComparison.Ordinal);
 
-    /// <summary>Everything that opens, saves or closes, in the same order in ESTI and ESTI-Builder.</summary>
+    /// <summary>Everything that opens, saves or closes, in the same order in ARTO and COBIT.</summary>
     private void AddFileItems(IList<object> items)
     {
         items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));

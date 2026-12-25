@@ -52,6 +52,6 @@ Open decisions are owner questions 1 to 9 in work/QUEUE.md.
 - An audit of every command found overlaps; all are now merged behind one command each (see the README table), and the stair, lift, escalator and balustrade drawings share one drawer (`GDrawer`).
 - Move more pure logic (schedule maths, table layout) into `src/HCW.AutoCAD.Plugin/Logic` and cover it with tests.
 - Build the BricsCAD and ZWCAD projects in CI. They need the host API DLLs, which are not on public runners.
-## ESTI takeoff companion
+## ARTO takeoff companion
 
-The CAD-side pilot is available through `ESTITAKEOFF`. Its release gates are the synthetic host checklist, independently reconciled basement quantities, and ESTI package and import verification. The project-standard catalogue and authority-specific rules remain follow-up work.
+The CAD-side pilot is available through `ESTITAKEOFF`. Its release gates are the synthetic host checklist, independently reconciled basement quantities, and ARTO package and import verification. The project-standard catalogue and authority-specific rules remain follow-up work.

@@ -6,7 +6,7 @@ using System.Collections.Generic;
 namespace HCW.AutoCAD.Plugin
 {
     /// <summary>
-    /// Esti CAD Kit layer tables and the 29 room-type names.
+    /// ARTO CAD Kit layer tables and the 29 room-type names.
     /// </summary>
     public static class LayerData
     {

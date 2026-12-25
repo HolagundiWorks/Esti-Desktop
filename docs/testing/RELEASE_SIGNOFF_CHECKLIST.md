@@ -37,7 +37,7 @@ Complete each route without the mouse. Focus must stay visible, order must follo
 
 - [ ] 100%, 150%, 175% and **200%** scaling: no clipped text or controls, no horizontal scrolling on forms, tables scroll inside their own area.
 - [ ] Text size set to 150% in Windows accessibility settings.
-- [ ] Light, Dark and High Contrast (Aquatic, Desert, Dusk, Night sky): every screen listed in the [accessibility audit](../accessibility-audit.md).
+- [ ] Light, also with Windows in dark mode, and High Contrast (Aquatic, Desert, Dusk, Night sky): every screen listed in the [accessibility audit](../accessibility-audit.md).
 - [ ] Narrow window (about 800 px) uses the 4-column layout.
 - [ ] Rupee symbol (₹) renders in the UI and Excel summary. (PDF rendering of ₹ was checked on a rendered page.)
 

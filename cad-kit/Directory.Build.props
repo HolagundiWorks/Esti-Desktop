@@ -1,5 +1,5 @@
 <Project>
-  <!-- The CAD kit builds on its own: it targets host-specific frameworks and is not part of the ESTI solution. -->
+  <!-- The CAD kit builds on its own: it targets host-specific frameworks and is not part of the ARTO solution. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <RestoreLockedMode>false</RestoreLockedMode>

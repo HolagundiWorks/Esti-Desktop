@@ -6,7 +6,7 @@ namespace Esti.Application;
 public sealed record CadPushChanges(IReadOnlyList<DraftItem> Items, IReadOnlyList<string> Added,
     IReadOnlyList<string> Changed, IReadOnlyList<string> Removed)
 {
-    // Only rows the CAD kit created carry a geometry hash in their notes; rows typed in ESTI are never touched.
+    // Only rows the CAD kit created carry a geometry hash in their notes; rows typed in ARTO are never touched.
     private static bool FromDrawing(MeasurementRow row) => row.Notes.Contains(" · Geometry SHA-256 ", StringComparison.Ordinal);
 
     private static string Geometry(MeasurementRow row)

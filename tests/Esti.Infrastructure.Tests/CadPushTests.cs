@@ -39,7 +39,7 @@ public sealed class CadPushTests
             project = store.Open(path);
             Assert.Equal(first.ContentHash, project.Details.Profile.CadDrawing!.AppliedHash);
 
-            // A row typed in ESTI and the item's own wording of the work must survive the next push.
+            // A row typed in ARTO and the item's own wording of the work must survive the next push.
             var draft = store.ReadDraft(path, project.Id, estimate.Id);
             var typed = new MeasurementRow("typed", "Extra", false, "1", "2", "", "", "", "");
             store.SaveDraft(path, project.Id, estimate.Id, draft with

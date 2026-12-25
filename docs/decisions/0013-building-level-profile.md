@@ -1,6 +1,6 @@
 # ADR 0013 · Building and level setup
 
-Accepted for the first element-first slice. See the [architecture brief](../../ESTI_Developer_Architecture.md).
+Accepted for the first element-first slice. See the [architecture brief](../reference/ESTI-Developer-Architecture.md).
 
 Store project datum, buildings and named levels as an optional extension to the workbook's existing project profile. Use stable IDs and signed decimal metres. A level holds one offset and optionally references an earlier level in its building. This ordering blocks cycles and cross-building references. Changing the datum or an earlier level changes the resolved elevations without rewriting dependent offsets.
 

@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml.Media;
 namespace Esti.WinUI;
 
 /// <summary>
-/// Shared typography and native window setup for ESTI tools.
+/// Shared typography and native window setup for ARTO tools.
 /// </summary>
 internal static class ToolWindows
 {

@@ -11,7 +11,7 @@ public sealed partial class ProjectWindow
         public string Label => $"{Standard.Number} · {Standard.Title}";
     }
 
-    /// <summary>BIS standards that material specifications cite, with their grades and classes, and the detailing rules ESTI uses.</summary>
+    /// <summary>BIS standards that material specifications cite, with their grades and classes, and the detailing rules ARTO uses.</summary>
     private void ShowIsStandards()
     {
         var page = Show("is-standards", "IS standards");

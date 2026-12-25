@@ -98,7 +98,7 @@ public sealed partial class ProjectWindow : Window
         Close();
     }
 
-    /// <summary>App data: the portable Data folder beside ESTI when ESTI.portable exists, otherwise %LOCALAPPDATA%\ESTI.</summary>
+    /// <summary>App data: the portable Data folder beside ARTO when ESTI.portable exists, otherwise %LOCALAPPDATA%\ESTI.</summary>
     internal static string DataFolder()
     {
         var folder = AppContext.BaseDirectory;
@@ -119,7 +119,7 @@ public sealed partial class ProjectWindow : Window
         Microsoft.UI.Xaml.Media.CompositionTarget.Rendered += Rendered;
     }
 
-    /// <summary>Shows an unexpected failure without closing ESTI; the details are in the diagnostic log.</summary>
+    /// <summary>Shows an unexpected failure without closing ARTO; the details are in the diagnostic log.</summary>
     internal void ReportFailure(Exception error)
     {
         busy = false;

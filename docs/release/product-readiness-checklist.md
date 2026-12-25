@@ -1,6 +1,6 @@
 # Product readiness checklist
 
-Use this checklist with the [audit](product-readiness-audit.md) and [release engineering guide](build-and-release.md). Update evidence for each build.
+Use this checklist with the [release engineering guide](build-and-release.md). Update evidence for each build.
 
 ## 1.0.1 acceptance testing
 
@@ -26,4 +26,4 @@ Beta.5 remains a local acceptance candidate. The catalogue- and CAD-free package
 - [ ] Confirm the Windows support matrix, screen reader and keyboard coverage, DPI and high-contrast acceptance, and remote-system acceptance.
 - [ ] Verify authority-specific measurement rules and complete the WinUI parity and stable cutover checks in the [roadmap](../roadmap.md#winui-3-migration).
 
-The [audit evidence](product-readiness-audit.md#implementation-and-local-evidence) records the checks completed for each open gate.
+The [full-system qualification](../testing/FINAL_RELEASE_QUALIFICATION.md) records the checks completed for the open gates.

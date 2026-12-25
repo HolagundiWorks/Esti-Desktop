@@ -9,7 +9,7 @@ Nothing in the command layer has been run in a CAD program. This is the order to
 ## 1. Load and ribbon
 
 1. Build (see HANDOFF.md), close AutoCAD, open it, `NETLOAD` the DLL (or install the bundle).
-2. Run `HCWDIAG`. Expect: plugin path, CAD version, `ribbon: ... ours: Esti CAD Kit (9 panels), Esti CAD Kit Project (3 panels), Esti CAD Kit Settings (5 panels)`, and `commands registered in the assembly: 163` (the number grows as commands are added; it was 163 on 2026-10-07, not "above 250" as this file used to say).
+2. Run `HCWDIAG`. Expect: plugin path, CAD version, `ribbon: ... ours: ARTO CAD Kit (9 panels), ARTO CAD Kit Project (3 panels), ARTO CAD Kit Settings (5 panels)`, and `commands registered in the assembly: 163` (the number grows as commands are added; it was 163 on 2026-10-07, not "above 250" as this file used to say).
 3. No tabs? Run `HCWRIBBON` and send the line it prints.
 
 ## 2. Walls and openings (one new drawing, millimetres)

@@ -96,7 +96,7 @@ public static class CompanyBackup
             File.Copy(source, target);
             return;
         }
-        // A database may be open in ESTI, so it is copied through SQLite to get a consistent file.
+        // A database may be open in ARTO, so it is copied through SQLite to get a consistent file.
         using var from = new SqliteConnection(new SqliteConnectionStringBuilder
             { DataSource = source, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
         using var to = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = target, Pooling = false }.ToString());

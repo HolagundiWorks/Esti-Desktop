@@ -9,7 +9,7 @@ namespace Esti.Infrastructure;
 /// <summary>Office-wide contractor rate lists, kept beside the office directory and keyed by the contractor record id.</summary>
 public sealed class ContractorRateStore(string path)
 {
-    /// <summary>The id of the company's own rate list, which ESTI-Builder prices bids from.</summary>
+    /// <summary>The id of the company's own rate list, which COBIT prices bids from.</summary>
     public const string OwnRates = "self";
     private static readonly string[] Header = ["Code", "Description", "Unit", "RateINR", "ItemId"];
 

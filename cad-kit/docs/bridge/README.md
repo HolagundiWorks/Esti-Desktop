@@ -1,6 +1,6 @@
 # hcw-aqc-bridge, version 1
 
-The file Esti CAD Kit writes for AQC (and reads back, in the other direction). One JSON document per drawing: `<drawing>.aqcbridge.json`.
+The file ARTO CAD Kit writes for AQC (and reads back, in the other direction). One JSON document per drawing: `<drawing>.aqcbridge.json`.
 
 * The schema is [hcw-aqc-bridge.schema.json](hcw-aqc-bridge.schema.json); two sample files are in [fixtures](fixtures): `levels-only.json` (project details and floors) and `small-house.json` (every section).
 * **Millimetres on the wire** (`"units": "mm"`; areas in square metres). The plugin converts from the drawing's units; AQC's element rows are already millimetres.
@@ -12,7 +12,7 @@ The file Esti CAD Kit writes for AQC (and reads back, in the other direction). O
 * **Wall thickness:** 230 is a 230 mm brick wall; 114.3 (4.5 in) is read by AQC as its 110 mm wall (anything 120 mm or under).
 * A change to a field name, a required field or a unit is a new `version`.
 
-## How Esti CAD Kit fills it (`HCWBRIDGE`, written 2026-10-07)
+## How ARTO CAD Kit fills it (`HCWBRIDGE`, written 2026-10-07)
 
 | Section | From |
 |---|---|

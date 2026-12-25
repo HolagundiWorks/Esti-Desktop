@@ -8,7 +8,7 @@ The recoverable baseline is commit `f57f342`, tagged `v0.1.0-beta.1`. The branch
 | --- | --- | --- |
 | `src/` | Domain, application contracts, persistence, reports, desktop hosts and WPF design resources. MSBuild and both installers consume these projects. | Retain project boundaries and names. Update the WinUI help filename map with its bundled documents. |
 | `tests/`, `tools/`, `samples/` | xUnit unit and integration coverage, developer benchmarks and synthetic SOR import data. | Retain. Installer and UI smoke checks move with their packaging scripts. |
-| `cad-kit/` | Esti CAD Kit, the AutoCAD, BricsCAD and ZWCAD plug-in that is ESTI's only drawing input. Forked from TOQ-CAD-KIT (MIT). It has its own `Directory.Build.props`, builds separately from `Esti.slnx` and ships as a bundle through `-CadKitBundle`. | Retain. See [ADR 0026](decisions/0026-esti-cad-kit-drawing-input.md). |
+| `cad-kit/` | ARTO CAD Kit, the AutoCAD, BricsCAD and ZWCAD plug-in that is ARTO's only drawing input. Forked from TOQ-CAD-KIT (MIT). It has its own `Directory.Build.props`, builds separately from `Esti.slnx` and ships as a bundle through `-CadKitBundle`. | Retain. See [ADR 0026](decisions/0026-esti-cad-kit-drawing-input.md). |
 | `installer/` | NSIS, publish, SBOM, checksum and smoke tooling used by maintainers and CI. | `packaging/` |
 | `ESTi-brand-kit/` | Original, exported and reference brand resources used by the WPF and WinUI hosts, installer and browser mockup. | `assets/brand/` |
 | `Esti_SOR_CSV/` | Local RateCard input for both hosts, tests and browser mockup generation. | Retain input contract. Catalogue redistribution remains an explicit release gate. |

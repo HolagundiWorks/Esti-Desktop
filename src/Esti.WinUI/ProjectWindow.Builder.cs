@@ -7,8 +7,8 @@ using Microsoft.UI.Xaml.Controls;
 namespace Esti.WinUI;
 
 /// <summary>
-/// ESTI-Builder is the contractor's edition of the same application: company profile, the engineers' offices it bids to,
-/// a register of tenders, its own versioned rate lists and the bid workspace. It keeps its data apart from ESTI's.
+/// COBIT is the contractor's edition of the same application: company profile, the engineers' offices it bids to,
+/// a register of tenders, its own versioned rate lists and the bid workspace. It keeps its data apart from ARTO's.
 /// </summary>
 public sealed partial class ProjectWindow
 {

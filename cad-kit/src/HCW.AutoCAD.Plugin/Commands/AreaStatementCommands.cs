@@ -15,7 +15,7 @@ namespace HCW.AutoCAD.Plugin.Commands
     /// <summary>
     /// HCWAREASTMT builds the building permit area statement: you select the site boundary and, for each floor, its
     /// built-up outlines and the areas left out of the floor area ratio (shafts, ducts, lift). It works out net
-    /// area, total floor area ratio and ground cover, prints them, and fills the area fields of every Esti CAD Kit
+    /// area, total floor area ratio and ground cover, prints them, and fills the area fields of every ARTO CAD Kit
     /// title block in the drawing (site area, floor rows, totals, FAR and ground cover). An area table can also be drawn.
     /// Areas are in square metres whatever the drawing units. Run it from the Model tab.
     /// </summary>
@@ -352,7 +352,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             foreach (var w in s.Warnings) ed.WriteMessage("\n  WARNING: " + w);
         }
 
-        /// <summary>Every Esti CAD Kit title block in model space and in every layout.</summary>
+        /// <summary>Every ARTO CAD Kit title block in model space and in every layout.</summary>
         private static List<ObjectId> FindTitleBlocks(Database db)
         {
             var found = new List<ObjectId>();

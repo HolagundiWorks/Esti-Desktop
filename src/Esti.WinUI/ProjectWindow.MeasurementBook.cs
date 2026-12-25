@@ -504,7 +504,7 @@ public sealed partial class ProjectWindow
                     original = row;
                     seed = row ?? new MeasurementRow(Guid.NewGuid().ToString("N"), "", false, "1", "", "", "", "", "");
                     Editable = owner.book.editable && row?.Evidence is null && row?.AssemblyOutput != true && row?.LinkedFrom is null && row?.MappedFrom is null;
-                    // A row drawn in Esti Takeoff shows the sizes it was measured with; they are not typed values.
+                    // A row drawn in ARTO drawing takeoff shows the sizes it was measured with; they are not typed values.
                     var values = seed.Evidence is { Xref: not null }
                         ? [.. XrefMeasure.Sizes(owner.Item, seed), "", "", ""] : new[] { seed.A, seed.B, seed.C };
                     description = Input(seed.Description, "Location or description", column: 0, left: true);

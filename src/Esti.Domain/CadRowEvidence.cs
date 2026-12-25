@@ -1,7 +1,7 @@
 namespace Esti.Domain;
 
 /// <summary>
-/// The Esti CAD Kit takeoff row a measured element's length or count was taken from. It identifies the drawing, the instance mark
+/// The ARTO CAD Kit takeoff row a measured element's length or count was taken from. It identifies the drawing, the instance mark
 /// and the geometry hash the kit recorded, so a changed drawing can be told apart from the one that was measured.
 /// </summary>
 public sealed record CadRowEvidence(string DrawingId, string Mark, string Unit, decimal Quantity, string GeometryHash,

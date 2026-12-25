@@ -13,7 +13,7 @@ using Autodesk.AutoCAD.Runtime;
 namespace HCW.AutoCAD.Plugin.Commands
 {
     /// <summary>
-    /// Esti CAD Kit text tools: FIXTXT, FIXTXTH, TextIncrement, WinLabel,
+    /// ARTO CAD Kit text tools: FIXTXT, FIXTXTH, TextIncrement, WinLabel,
     /// TXTALIGN, TXTDUP, TXTAUDIT, TXTEXPORT and TXTSTYLE.
     /// </summary>
     public class TextToolCommands

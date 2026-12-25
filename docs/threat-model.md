@@ -15,7 +15,7 @@ ARTO is an offline Windows desktop application with no online account, cloud ser
 
 | Entry point | Source | Controls |
 | --- | --- | --- |
-| Open workbook | Any `.esti` file | Application ID and schema version checks, `quick_check`, parameterised SQL, checked JSON payloads (ER-08), backup before upgrade |
+| Open workbook | Any `.esti` file | Application ID and schema version checks, `quick_check`, parameterised SQL, checked JSON payloads, backup before upgrade |
 | Company files (`.estitender`, `.estibid`, `.estiwork`, `.estibill`) | Another company | Signature checked before the content is read; a changed file is refused; a new sender is confirmed by fingerprint; unsigned files need consent and are marked; 16 MiB limit. A bid is also encrypted for the office that exported the tender (AES-256-GCM, key agreed with ECDH) |
 | Project package (`.estipkg`) | Shared file | 512 MiB limit, exactly two fixed entries (no path traversal), manifest size cap, SHA-256 check, identity check |
 | Resource package (`.estires`) | Shared file | 16 MiB limit, envelope hash, at most 10,000 validated records |

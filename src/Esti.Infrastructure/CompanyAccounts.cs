@@ -12,7 +12,7 @@ public sealed record CompanyUser(string Name, UserRole Role, string Salt, string
 
 /// <summary>
 /// The sign-in of one company, kept in its database. A company with no users opens without sign-in. This controls who may
-/// use the company in ESTI; it does not encrypt the files.
+/// use the company in ARTO; it does not encrypt the files.
 /// </summary>
 public sealed class CompanyAccounts(string companyFolder)
 {

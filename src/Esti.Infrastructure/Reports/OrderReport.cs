@@ -4,7 +4,7 @@ namespace Esti.Infrastructure.Reports;
 
 public static partial class ProjectReports
 {
-    /// <summary>A purchase order to send to the supplier. No taxes or payment terms: those are agreed outside ESTI.</summary>
+    /// <summary>A purchase order to send to the supplier. No taxes or payment terms: those are agreed outside ARTO.</summary>
     public static ReportDocument Order(PurchaseOrder order, IReadOnlyDictionary<string, StockItem> items, string buyer)
     {
         var rows = order.Lines.Select((line, index) => new ReportRow(

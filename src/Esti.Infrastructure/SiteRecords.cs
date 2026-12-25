@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 namespace Esti.Infrastructure;
 
 /// <summary>One record kept on site in ARTO: a snag, a daily log, a query, a measured bill. The office reads its content and may answer it.</summary>
-/// <param name="Project">The ESTI project's identifier.</param>
+/// <param name="Project">The ARTO project's identifier.</param>
 /// <param name="Changed">When it was last changed, in milliseconds since 1970 (UTC), by the clock of the device that changed it.</param>
 /// <param name="Revision">The store's number for this state. A device sends back the one it started from.</param>
 public sealed record SiteRecord(string Id, string Project, string Kind, long Changed, string By, bool Deleted, long Revision, string Payload)

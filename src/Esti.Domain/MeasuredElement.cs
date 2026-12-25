@@ -12,9 +12,9 @@ public enum MeasuredElementKind
 public sealed record MeasuredElementType(string Id, string Name, MeasuredElementKind Kind, decimal Breadth,
     decimal? Depth, decimal? FootingLength)
 {
-    /// <summary>The Esti CAD Kit row that sets <see cref="Length"/>. The length must equal the row quantity in metres.</summary>
+    /// <summary>The ARTO CAD Kit row that sets <see cref="Length"/>. The length must equal the row quantity in metres.</summary>
     public CadRowEvidence? CadLength { get; init; }
-    /// <summary>The Esti CAD Kit row that sets <see cref="Count"/>. The count must equal the row quantity.</summary>
+    /// <summary>The ARTO CAD Kit row that sets <see cref="Count"/>. The count must equal the row quantity.</summary>
     public CadRowEvidence? CadCount { get; init; }
     public ElementSpecificationSelection? SpecificationOverride { get; init; }
 
@@ -47,12 +47,12 @@ public sealed record MeasuredElement(string Id, string Name, MeasuredElementKind
     public DrawingEvidence? LengthEvidence { get; init; }
     /// <summary>A calibrated drawing count that sets <see cref="Count"/>. The count must equal the evidence quantity.</summary>
     public DrawingEvidence? CountEvidence { get; init; }
-    /// <summary>The Esti CAD Kit row that sets <see cref="Length"/>. The length must equal the row quantity in metres.</summary>
+    /// <summary>The ARTO CAD Kit row that sets <see cref="Length"/>. The length must equal the row quantity in metres.</summary>
     public CadRowEvidence? CadLength { get; init; }
-    /// <summary>The Esti CAD Kit row that sets <see cref="Count"/>. The count must equal the row quantity.</summary>
+    /// <summary>The ARTO CAD Kit row that sets <see cref="Count"/>. The count must equal the row quantity.</summary>
     public CadRowEvidence? CadCount { get; init; }
     /// <summary>
-    /// The Esti CAD Kit area row (m²) that gives the area of one member of an area element. Length and breadth are then not used by the
+    /// The ARTO CAD Kit area row (m²) that gives the area of one member of an area element. Length and breadth are then not used by the
     /// calculation, so the row cannot be combined with a length link.
     /// </summary>
     public CadRowEvidence? CadArea { get; init; }

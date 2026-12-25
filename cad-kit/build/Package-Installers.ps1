@@ -1,4 +1,4 @@
-﻿# Builds Esti CAD Kit for AutoCAD, BricsCAD, and ZWCAD, then compiles
+﻿# Builds ARTO CAD Kit for AutoCAD, BricsCAD, and ZWCAD, then compiles
 # a separate per-user setup program for each host.
 param(
     [string]$Only = "",

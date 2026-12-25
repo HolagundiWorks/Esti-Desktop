@@ -12,7 +12,7 @@ using Autodesk.AutoCAD.Runtime;
 namespace HCW.AutoCAD.Plugin.Commands
 {
     /// <summary>
-    /// Esti CAD Kit layer standard v4.0 (36 layers, AN/A/I/E/P/S/PR groups).
+    /// ARTO CAD Kit layer standard v4.0 (36 layers, AN/A/I/E/P/S/PR groups).
     /// </summary>
     public class HcwLayerCommands
     {
@@ -318,7 +318,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             }
         }
 
-        // Room-label commands for the Esti CAD Kit ribbon. Each one uses
+        // Room-label commands for the ARTO CAD Kit ribbon. Each one uses
         // RoomUnitSelector.Current, which reads the drawing's INSUNITS.
         // Typed M-/F-/I- commands stay on their own engines.
 
