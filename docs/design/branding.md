@@ -8,4 +8,4 @@ Reports use the office branding stored in their project snapshots where the repo
 
 BYLO Calc (Building Bye-Laws Calculator) is the standalone multi-authority zoning companion. Use the supplied [BYLO logo](../../assets/brand/logos/bylo-calc.png) in the shared header, the [Windows icon](../../assets/brand/icons/bylo-calc.ico) for its executable and setup, and the supplied [splash artwork](../../assets/brand/splash/bylo-calc.png) on the authority-selection screen. Preserve the proportions of both PNGs.
 
-The current production inputs come from the BYLO brand kit's 512 px square PNG, 1,000 px rectangle PNG and supplied multi-size ICO. The app displays the transparent artwork on a Carbon White surface to keep its black lettering legible in every app theme.
+The current production inputs come from the BYLO brand kit's 512 px square PNG, 1,000 px rectangle PNG and supplied multi-size ICO. The app displays the transparent artwork on a Carbon White surface to keep its black lettering legible.

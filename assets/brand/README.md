@@ -1,25 +1,15 @@
 # ARTO and COBIT brand assets
 
-`logos/arto-*`, `logos/cobit-*`, `icons/arto.*` and `icons/cobit.*` are the marks in use, drawn from the shapes in the ARTO and COBIT phone apps. Use the dark files on dark surfaces and the light files on light ones. The `esti-*` files below are the earlier mark, kept for reference.
-
-## Earlier ESTi mark
-
-Construction estimation desktop application.
-
-## Logo
-The vector master is a manual geometric reconstruction of the supplied logo, not the original vector source. Preserve the tall proportions, blue connecting stroke and lowercase i. Brand blue #0530AD is sampled from the original raster. Use black or white lettering according to background. No gradients in the master. Maintain at least one stroke width of clear space; prefer 48 px or larger for the full mark. Inspect small icons before release.
-
-## Desktop implementation
-Use ICO for Windows executable and installer; SVG for scalable in-app branding; PNG where vector support is unavailable. Use Noto Sans and the [shared design tokens](../design-tokens/tokens.json) for functional UI; brand blue is not a universal action color. Keep estimate grids compact and aligned. Backgrounds are optional desktop/splash artwork.
-
-## Notes
-
-BYLO Calc uses the supplied [logo](logos/bylo-calc.png) and [launch artwork](splash/bylo-calc.png). The [Windows icon](icons/bylo-calc.ico) contains scaled copies of the supplied logo for app and installer surfaces.
-The concept board records the original direction. Use the master artwork and colors for production.
+`logos/arto-*`, `logos/cobit-*`, `icons/arto.*` and `icons/cobit.*` are the marks in use, drawn from the shapes in the ARTO and COBIT phone apps. The apps are light, so they show the light files. High Contrast and the WPF header use the dark ones.
 
 | Location | Format and use | Provenance |
 | --- | --- | --- |
-| `logos/` | SVG masters and PNG exports. WinUI ships the light and dark PNGs. WPF uses geometry derived from the dark master. | Supplied ESTI mark, covered by the [trademark policy](../../TRADEMARK_POLICY.md). |
-| `icons/` | ICO, SVG and PNG size variants. NSIS and the hosts use the blue ICO. WPF also uses the 64 px blue PNG. | Derived from the ESTI mark. |
-| `backgrounds/`, `reference/`, `tokens/` | Design graphics, original references and brand colors as CSS and JSON. | Supplied ESTI brand kit. |
+| `logos/` | SVG masters and PNG exports. WinUI ships the PNGs. WPF uses geometry derived from the dark master. | ARTO and COBIT marks, covered by the [trademark policy](../../TRADEMARK_POLICY.md). |
+| `icons/` | ICO for the Windows executables and installers, SVG masters and one 64 px PNG for WPF. | Derived from the same marks. |
+| `splash/` | BYLO Calc launch artwork. | Supplied BYLO brand kit. |
+| `reference/` | The original ESTi artwork and concept board, kept as source references only. | Supplied ESTI brand kit. |
 | [Noto Sans fonts](../../src/Esti.UI.Carbon/Fonts) | Desktop TTF assets. | Noto Sans under the bundled [OFL](../../src/Esti.UI.Carbon/Fonts/OFL.txt). |
+
+Colors, sizes and the font for functional UI come from the [shared design tokens](../design-tokens/tokens.json).
+
+BYLO Calc uses the supplied [logo](logos/bylo-calc.png) and [launch artwork](splash/bylo-calc.png). The [Windows icon](icons/bylo-calc.ico) contains scaled copies of the supplied logo for app and installer surfaces. The files of the earlier ESTi mark are in Git history before December 2026.

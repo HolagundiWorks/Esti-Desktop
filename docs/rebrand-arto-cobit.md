@@ -1,7 +1,6 @@
 # Rebrand handover: ESTI is now ARTO, ESTI-Builder is now COBIT
 
-For whoever works on the desktop suite and on the phone apps. The desktop rebrand is done on branch
-`claude/project-thread-bwir8q` of `HolagundiWorks/Esti-Desktop`. This page says what changed, what must not change, and what
+For whoever works on the desktop suite and on the phone apps. The desktop rebrand is done. This page says what changed, what must not change, and what
 each side still has to connect. Decided by the owner on 25 December 2026.
 
 ## New names
@@ -41,19 +40,14 @@ Do not rename these. Installed copies, saved work or the sync depend on them.
 **The web version over IP stays as it is.** This is **Use on a PC** in the phone apps: HTTPS on the same Wi-Fi with a six-digit
 code, from port 8070 for ARTO and 8080 to 8089 for COBIT. Neither the pages nor the ports change.
 
-## Desktop worker
+## Desktop
 
-1. **Commit your open work, then merge the rebrand branch into it.** The Esti folder had changes that are not on GitHub,
-   including `OfficeServer.cs`, `OfficeClient.cs`, `OfficeNetwork.cs`, `ProjectWindow.cs` and `ProjectWindow.Builder.cs`. The
-   rebrand changes only wording on most lines, so where both changed a line, keep your code and use the new name in the text.
-2. **Use the new names in text you have added** that is not on GitHub yet: `OfficeRecords.cs`, `ProjectAccess.cs`,
-   `OfficeLog.cs` and `ProjectWindow.Records.cs`.
-3. **Bring in the desktop half of the phone sync.** ARTO on the phone already sends `site-projects` and `site-sync`. No C# file
-   under `src` in the Esti folder contained either when checked on 25 December. A project note says that half is in a separate
-   working copy.
-4. **Give COBIT the same connection.** Serve a contractor's company to COBIT on the phone through the existing office
+The names, the phone link and the light Noto Sans design are merged on `main`. One thing is left:
+
+1. **Give COBIT the same connection.** Serve a contractor's company to COBIT on the phone through the existing office
    server: same port, sign-in, fingerprint check and message format. Agree the records with the phone worker first (below).
-5. **Do not reword the server's message `The sign-in has ended`.** ARTO on the phone signs in again when it sees it.
+
+**Do not reword the server's message `The sign-in has ended`.** ARTO on the phone signs in again when it sees it.
 
 ## Phone worker
 
@@ -77,8 +71,8 @@ These are proposals, not decisions.
 | What goes from desktop to phone? | Agreements with their items and rates, and whether a bill was accepted. |
 | Which side wins? | The desktop for rates, agreements and accepted bills. The phone for measurements until the desktop accepts them. |
 
-One suspected bug should be settled before COBIT copies the design: if a snag is closed on an offline phone and the office
-answers it meanwhile, the next sync may open it again on the phone. It was found by reading the code and has not been tested.
+One bug must be fixed on the phone before COBIT copies the design: a snag closed on an offline phone opens again if the office
+replies to it before the next sync. It was reproduced with ARTO's own snag code on 25 December 2026.
 
 ## How an update behaves
 
