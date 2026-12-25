@@ -124,6 +124,13 @@ public sealed class XrefMeasureTests : IDisposable
     }
 
     [Fact]
+    public void TheProjectsDrawingUnitDefaultsToMetresAndSurvivesTrimming()
+    {
+        Assert.Equal("m", new ProjectProfile().Trimmed().DrawingUnit);
+        Assert.Equal("mm", new ProjectProfile { DrawingUnit = "mm" }.Trimmed().DrawingUnit);
+    }
+
+    [Fact]
     public void ViewKeepsThePointUnderThePointerWhenZoomingAndSnapsToEnds()
     {
         var path = new DrawingPath("1", "0", [new(0, 0), new(100, 0)], false);

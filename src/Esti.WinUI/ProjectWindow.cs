@@ -463,6 +463,7 @@ public sealed partial class ProjectWindow : Window
         AutomationProperties.SetIsRequiredForForm(authority, true);
         authority.PlaceholderText = "Select an authority";
         var site = AddText(property.Sections[0], "Site address", details.Profile.SiteAddress);
+        var drawingUnit = AddChoice(identity, "Drawing units", details.Profile.DrawingUnit, ["m", "mm", "cm", "ft", "in"]);
         var scope = AddText(description, "Scope and exclusions", details.Profile.Scope);
         scope.AcceptsReturn = true;
         scope.TextWrapping = TextWrapping.Wrap;
@@ -513,6 +514,7 @@ public sealed partial class ProjectWindow : Window
                 Name = name.Text, Number = number.Text, Location = location.Text, Client = (string?)client.SelectedItem ?? "",
                 Profile = details.Profile with
                 {
+                    DrawingUnit = (string?)drawingUnit.SelectedItem ?? "m",
                     Contractor = (string?)contractor.SelectedItem ?? "", SiteAddress = site.Text, Scope = scope.Text,
                     BuilderCode = builderCode?.Text ?? details.Profile.BuilderCode,
                     ZoningAuthority = AuthorityIndex() is var authorityIndex && authorityIndex >= 0

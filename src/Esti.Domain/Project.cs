@@ -49,6 +49,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     string SanctionReference = "", string RateBasis = "")
 {
     public string Contractor { get; init; } = "";
+    /// <summary>The unit the project's CAD drawings are drawn in: mm, cm, m, in or ft.</summary>
+    public string DrawingUnit { get; init; } = "m";
     public ProjectProperty Property { get; init; } = new();
     public ProjectZoningSettings? Zoning { get; init; }
     public PlanningAuthority ZoningAuthority { get; init; }
@@ -89,6 +91,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
         Designation.Trim(), Registration.Trim(), CheckedBy.Trim(), SanctionReference.Trim(), RateBasis.Trim())
         {
             Contractor = Contractor.Trim(),
+            DrawingUnit = DrawingUnit,
             Property = Property.Validated(),
             Zoning = Zoning?.Validated(),
             ZoningAuthority = ZoningAuthority,

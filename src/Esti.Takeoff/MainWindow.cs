@@ -37,7 +37,8 @@ internal sealed class MainWindow : Window
     private readonly TextBlock drawingName = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly ComboBox estimates = new() { PlaceholderText = "Estimate", Width = 220, DisplayMemberPath = nameof(EstimateChoice.Label) };
     private readonly ComboBox items = new() { PlaceholderText = "Estimate item", Width = 360, DisplayMemberPath = nameof(ItemChoice.Label) };
-    private readonly ComboBox units = new() { ItemsSource = new[] { "mm", "cm", "m", "in", "ft" }, PlaceholderText = "Units", MinWidth = 96 };
+    // Set in ESTI's project details; metres unless changed there.
+    private string unit = "m";
     private readonly ToggleButton snap = new() { Content = "SNAP", IsChecked = true, MinWidth = 0 };
     private readonly ToggleButton ortho = new() { Content = "ORTHO", MinWidth = 0 };
     private readonly List<TextBox> sizes = [];
@@ -90,7 +91,12 @@ internal sealed class MainWindow : Window
             return Task.CompletedTask;
         });
         defaults.Click += async (_, _) => await Guard(() => { FillHeights(); return Task.CompletedTask; });
-        units.SelectionChanged += async (_, _) => await Guard(() => { Arm(); canvas.Invalidate(); return Task.CompletedTask; });
+        Activated += async (_, args) => await Guard(async () =>
+        {
+            if (args.WindowActivationState == WindowActivationState.Deactivated || dialogOpen || projectPath is not { } file) return;
+            unit = (await Task.Run(() => workbook.Open(file))).Details.Profile.DrawingUnit;
+            ShowReference();
+        });
         ShowItem();
         Say("Open an ESTI project to start (Ctrl+O).");
     }
@@ -104,7 +110,7 @@ internal sealed class MainWindow : Window
     private void Build()
     {
         shell.Background = Brush(0x26);
-        foreach (var host in new Control[] { command, estimates, levels, items, units, defaults, snap, ortho, schedule })
+        foreach (var host in new Control[] { command, estimates, levels, items, defaults, snap, ortho, schedule })
             host.FontFamily = (FontFamily)Microsoft.UI.Xaml.Application.Current.Resources["EstiFont"];
         foreach (var height in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), new GridLength(200), GridLength.Auto, GridLength.Auto })
             shell.RowDefinitions.Add(new RowDefinition { Height = height });
@@ -223,15 +229,12 @@ internal sealed class MainWindow : Window
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Padding = new Thickness(8, 2, 8, 6) };
         AutomationProperties.SetName(estimates, "Estimate");
         AutomationProperties.SetName(items, "Estimate item");
-        AutomationProperties.SetName(units, "Drawing units");
-        ToolTipService.SetToolTip(units, "Confirm the drawing units before measuring");
         bar.Children.Add(Icon("folder--open", "Open project (Ctrl+O)", async () => await Guard(PickProject)));
         AutomationProperties.SetName(levels, "Level");
         bar.Children.Add(estimates);
         bar.Children.Add(levels);
         bar.Children.Add(items);
         bar.Children.Add(Icon("document--add", "Reference drawing (Ctrl+R)", async () => await Guard(PickDrawing)));
-        bar.Children.Add(units);
         bar.Children.Add(Icon("ruler", "Distance", BeginDistance));
         bar.Children.Add(Icon("view", "Zoom extents (Ctrl+0)", canvas.Fit));
         return new ScrollViewer
@@ -353,6 +356,7 @@ internal sealed class MainWindow : Window
         var project = await Task.Run(() => workbook.Open(file));
         Cancel();
         (projectPath, projectId, selected, draft) = (file, project.Id, null, null);
+        unit = project.Details.Profile.DrawingUnit;
         Title = $"{project.Details.Name} - Esti Takeoff";
         drawing = drawingHash = null;
         drawingName.Text = "No reference drawing";
@@ -390,11 +394,7 @@ internal sealed class MainWindow : Window
         });
         Cancel();
         (drawing, drawingHash, selected) = (file, hash, null);
-        drawingName.Text = $"Reference: {Path.GetFileName(file)}";
-        // Measurements already taken from this drawing confirm its units.
-        var scale = Rows().Select(entry => entry.Row.Evidence!).FirstOrDefault()?.Scale;
-        units.SelectedItem = ((string[])units.ItemsSource).FirstOrDefault(unit => MeasurementCalculator.ConvertQuantity(1, unit, "m") == scale);
-        units.PlaceholderText = read.UnitHint == "Unspecified" ? "Units" : $"File: {read.UnitHint}";
+        ShowReference();
         canvas.Load(read.Paths);
         ListLayers();
         ShowItem();
@@ -403,6 +403,8 @@ internal sealed class MainWindow : Window
         var changed = Rows().Count(entry => entry.Row.Evidence!.Hash != hash);
         Say($"{Path.GetFileName(file)}: {read.Paths.Count} shapes" + (read.Skipped > 0 ? $", {read.Skipped} unsupported entities left out" : "")
             + (changed > 0 ? $". {changed} measurements were taken before the drawing changed; check them." : "."));
+        if (read.UnitHint != "Unspecified" && read.UnitHint != unit)
+            Say($"The drawing says it is in {read.UnitHint} but the project uses {unit}. If that is wrong, change Drawing units in ESTI's project details.");
         // Only this computer remembers where the reference is.
         var held = References();
         held[projectPath!] = file;
@@ -771,13 +773,17 @@ internal sealed class MainWindow : Window
 
     private void Help() => Say("L line · A area · C count points · Enter saves the shape · CO copy · E delete · DIST distance · ZE zoom extents · XR reference drawing · OPEN project");
 
-    private decimal Scale() => units.SelectedItem is string unit ? MeasurementCalculator.ConvertQuantity(1, unit, "m")
-        : throw new InvalidOperationException("Confirm the drawing units in the tool bar.");
+    private decimal Scale() => MeasurementCalculator.ConvertQuantity(1, unit, "m");
 
-    /// <summary>Picks with the chosen item's tool as soon as there is a drawing with known units.</summary>
+    private void ShowReference()
+    {
+        if (drawing is not null) drawingName.Text = $"Reference: {Path.GetFileName(drawing)} · drawn in {unit}";
+    }
+
+    /// <summary>Picks with the chosen item's tool as soon as there is a drawing .</summary>
     private void Arm()
     {
-        if (Item is null || option is null || selected is not null || drawing is null || draft!.Approved || units.SelectedItem is null) return;
+        if (Item is null || option is null || selected is not null || drawing is null || draft!.Approved) return;
         Start(false);
         Say(option.Shape switch
         {

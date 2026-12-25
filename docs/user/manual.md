@@ -90,7 +90,7 @@ A link from a wall takes length × height of every wall row, including drawing t
 DXF drawings are measured in **Esti Takeoff**, a separate app with its own installer. It measures straight into an ESTI project; ESTI itself does not open drawings. Create the estimate and its items in ESTI first.
 
 1. **Open project** (Ctrl+O), then choose the estimate, the level and the item. Levels come from **Building and levels**.
-2. **Reference drawing** (Ctrl+R) shows a DXF saved as text underneath. It is not copied into the project. Choose the drawing **Units**.
+2. **Reference drawing** (Ctrl+R) shows a DXF saved as text underneath. It is not copied into the project. Points are read in the project's **Drawing units** (ESTI, Project details), metres unless changed there.
 3. The pick bar follows the item: walls and running lengths in metres or square metres give a **Line**; floors and everything in cubic metres an **Area**; numbered items **Count** points. Switch with the other buttons on the bar.
 4. Type a description, click the points and press Enter. The row is saved to the item at once, with the level in front of its description.
 5. For an area in cubic metres the height, depth or thickness comes next: draw a line for it (two points), or type it and press Enter. With **Default heights** ticked, a height is the level's floor-to-floor height (the lintel height for a deduction), and the row is saved at once.
