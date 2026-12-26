@@ -33,12 +33,12 @@ internal sealed class TakeoffWindow : Window
     private readonly StackPanel layers = new() { Spacing = 0 };
     private readonly StackPanel properties = new() { Spacing = 8, Padding = new Thickness(12) };
     private readonly ListView schedule = new() { SelectionMode = ListViewSelectionMode.Single };
-    private readonly TextBlock history = new() { TextWrapping = TextWrapping.NoWrap, MaxLines = 3, Height = 54, IsTextSelectionEnabled = true };
+    private readonly TextBlock history = new() { TextWrapping = TextWrapping.NoWrap, MaxLines = 3, Height = 60, IsTextSelectionEnabled = true };
     private readonly TextBox command = new() { PlaceholderText = "Type a command (HELP lists them)" };
     private readonly TextBlock coordinates = new() { VerticalAlignment = VerticalAlignment.Center, MinWidth = 260 };
     private readonly TextBlock drawingName = new() { VerticalAlignment = VerticalAlignment.Center };
-    private readonly ComboBox estimates = new() { PlaceholderText = "Estimate", Width = 220, DisplayMemberPath = nameof(EstimateChoice.Label) };
-    private readonly ComboBox items = new() { PlaceholderText = "Estimate item", Width = 360, DisplayMemberPath = nameof(ItemChoice.Label) };
+    private readonly ComboBox estimates = new() { PlaceholderText = "Estimate", HorizontalAlignment = HorizontalAlignment.Stretch, DisplayMemberPath = nameof(EstimateChoice.Label) };
+    private readonly ComboBox items = new() { PlaceholderText = "Estimate item", HorizontalAlignment = HorizontalAlignment.Stretch, DisplayMemberPath = nameof(ItemChoice.Label) };
     // Set in the project details; metres unless changed there.
     private string unit = "m";
     private readonly ToggleButton snap = new() { Content = "Snap", IsChecked = true, MinWidth = 0 };
@@ -51,7 +51,7 @@ internal sealed class TakeoffWindow : Window
     private readonly StackPanel pickBar = new() { Orientation = Orientation.Horizontal, Spacing = 4, Padding = new Thickness(8, 0, 8, 6) };
     private readonly StackPanel fields = new() { Spacing = 8 };
     private XrefOption? option;
-    private readonly ComboBox levels = new() { PlaceholderText = "Level", Width = 180, DisplayMemberPath = nameof(TakeoffLevel.Name) };
+    private readonly ComboBox levels = new() { PlaceholderText = "Level", HorizontalAlignment = HorizontalAlignment.Stretch, DisplayMemberPath = nameof(TakeoffLevel.Name) };
     private readonly CheckBox defaults = new() { Content = "Default heights", IsChecked = true, MinWidth = 0, Margin = new Thickness(8, 0, 0, 0) };
     private readonly HashSet<string> hiddenItems = [];
     private IReadOnlyList<TakeoffLevel> projectLevels = [];
@@ -147,13 +147,18 @@ internal sealed class TakeoffWindow : Window
     }
 
     /// <summary>A layer's name beside its colour, so the name keeps the theme's contrast.</summary>
-    private static StackPanel LayerLabel(string text, Windows.UI.Color color)
+    private static Grid LayerLabel(string text, Windows.UI.Color color)
     {
-        var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var line = new Grid { ColumnSpacing = 8 };
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         line.Children.Add(new Border { Width = 12, Height = 12, Background = new SolidColorBrush(color),
             BorderBrush = new SolidColorBrush((Windows.UI.Color)Microsoft.UI.Xaml.Application.Current.Resources["CarbonGray70"]), BorderThickness = new Thickness(1),
             VerticalAlignment = VerticalAlignment.Center });
-        line.Children.Add(new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis });
+        // A long name wraps in the narrow panel; its tooltip has all of it.
+        var name = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, MaxLines = 6, TextTrimming = TextTrimming.CharacterEllipsis };
+        Grid.SetColumn(name, 1);
+        line.Children.Add(name);
         return line;
     }
 
@@ -277,21 +282,27 @@ internal sealed class TakeoffWindow : Window
 
     private FrameworkElement ToolBar()
     {
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Padding = new Thickness(8, 2, 8, 6) };
+        // The lists give up width in a narrow window, so the icon buttons are always in view.
+        var bar = new Grid { ColumnSpacing = 4, Padding = new Thickness(8, 2, 8, 6) };
+        foreach (var (share, most) in new[] { (22, 220), (18, 180), (36, 360) })
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(share, GridUnitType.Star), MaxWidth = most });
+        void Add(FrameworkElement element)
+        {
+            var column = bar.Children.Count;
+            if (column >= bar.ColumnDefinitions.Count) bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(element, column);
+            bar.Children.Add(element);
+        }
         AutomationProperties.SetName(estimates, "Estimate");
         AutomationProperties.SetName(items, "Estimate item");
         AutomationProperties.SetName(levels, "Level");
-        bar.Children.Add(estimates);
-        bar.Children.Add(levels);
-        bar.Children.Add(items);
-        bar.Children.Add(Icon("document--add", "Reference drawing (Ctrl+R)", async () => await Guard(PickDrawing)));
-        bar.Children.Add(Icon("ruler", "Distance", BeginDistance));
-        bar.Children.Add(Icon("view", "Zoom extents (Ctrl+0)", canvas.Fit));
-        return new ScrollViewer
-        {
-            Content = bar, HorizontalScrollMode = ScrollMode.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollMode = ScrollMode.Disabled
-        };
+        Add(estimates);
+        Add(levels);
+        Add(items);
+        Add(Icon("document--add", "Reference drawing (Ctrl+R)", async () => await Guard(PickDrawing)));
+        Add(Icon("ruler", "Distance", BeginDistance));
+        Add(Icon("view", "Zoom extents (Ctrl+0)", canvas.Fit));
+        return bar;
     }
 
     /// <summary>A Carbon icon button; the text is its tooltip and accessible name.</summary>
@@ -528,6 +539,7 @@ internal sealed class TakeoffWindow : Window
             var color = canvas.ColorOf(name);
             var visible = new CheckBox { IsChecked = true, MinWidth = 0, MinHeight = 24, Margin = new Thickness(12, 0, 8, 0),
                 Content = LayerLabel(name, TakeoffCanvas.Shown(color)) };
+            ToolTipService.SetToolTip(visible, name);
             AutomationProperties.SetName(visible, $"Show {name}");
             visible.Click += (_, _) =>
             {
@@ -644,6 +656,11 @@ internal sealed class TakeoffWindow : Window
         var options = XrefMeasure.Options(item);
         properties.Children.Add(new TextBlock { Text = $"{item.Description} · {Unit(item)}", TextWrapping = TextWrapping.Wrap,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        if (draft.Approved && row is null)
+        {
+            pickBar.Children.Add(new TextBlock { Text = "Approved revision: view only.", Margin = new Thickness(4) });
+            return;
+        }
         var evidence = row?.Evidence;
         properties.Children.Add(fields);
         var drawn = evidence is null ? null : options.FirstOrDefault(other => other.Field == evidence.Parameter
@@ -671,15 +688,20 @@ internal sealed class TakeoffWindow : Window
         deduct.Click += (_, _) => FillHeights();
         if (row is null) FillHeights();
         if (row is null) { Note("Pick on the drawing, then press Enter to save into this item. Esc stops picking."); return; }
+        if (draft.Approved)
+        {
+            foreach (var box in sizes.Append(nos).Append(description)) box.IsReadOnly = true;
+            deduct.IsEnabled = false;
+            pickBar.Children.Clear();
+            pickBar.Children.Add(new TextBlock { Text = "Approved revision: view only.", Margin = new Thickness(4) });
+            return;
+        }
         var main = Command("Apply changes", ApplyChanges);
         main.Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["AccentButtonStyle"];
-        main.IsEnabled = !draft.Approved;
         properties.Children.Add(main);
         var copy = Command("Copy to another place", BeginCopy);
-        copy.IsEnabled = !draft.Approved;
         properties.Children.Add(copy);
         var remove = Command("Delete measurement", DeleteSelected);
-        remove.IsEnabled = !draft.Approved;
         properties.Children.Add(remove);
         properties.Children.Add(Command("New measurement", () => Select(null)));
     }

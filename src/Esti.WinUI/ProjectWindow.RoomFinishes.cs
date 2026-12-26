@@ -23,9 +23,9 @@ public sealed partial class ProjectWindow
         }
         var list = new ListView { Header = "Floor and ceiling finishes", DisplayMemberPath = nameof(RoomFinishRow.Label), MaxHeight = 330,
             ItemsSource = (profile.RoomFinishes ?? []).Select(item => new RoomFinishRow(item,
-                $"{item.Room} · {item.Surface} · Gross {item.GrossArea} · Excluded {item.ExcludedArea} · Net {item.NetArea} m²" +
+                $"{item.Room} · {item.Surface} · Gross {item.GrossArea:N2} · Excluded {item.ExcludedArea:N2} · Net {item.NetArea:N2} m²" +
                 (item.Layers is { Count: > 0 } added ? $" · also {string.Join(", ", added.Select(layer => layer.Name))}" : ""))).ToArray() };
-        AsTable(list, Column<RoomFinishRow>("Room", 3, item => item.Item.Room), Column<RoomFinishRow>("Surface", 2, item => item.Item.Surface.ToString()), Column<RoomFinishRow>("Gross (m²)", 1, item => $"{item.Item.GrossArea}", true), Column<RoomFinishRow>("Excluded (m²)", 1, item => $"{item.Item.ExcludedArea}", true), Column<RoomFinishRow>("Net (m²)", 1, item => $"{item.Item.NetArea}", true), Column<RoomFinishRow>("Added layers", 3, item => string.Join(", ", item.Item.Layers?.Select(layer => layer.Name) ?? [])));
+        AsTable(list, Column<RoomFinishRow>("Room", 3, item => item.Item.Room), Column<RoomFinishRow>("Surface", 2, item => item.Item.Surface.ToString()), Column<RoomFinishRow>("Gross (m²)", 1, item => $"{item.Item.GrossArea:N2}", true), Column<RoomFinishRow>("Excluded (m²)", 1, item => $"{item.Item.ExcludedArea:N2}", true), Column<RoomFinishRow>("Net (m²)", 1, item => $"{item.Item.NetArea:N2}", true), Column<RoomFinishRow>("Added layers", 3, item => string.Join(", ", item.Item.Layers?.Select(layer => layer.Name) ?? [])));
         page.Children.Add(list);
         if (!readOnly)
         {

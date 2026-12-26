@@ -1,4 +1,5 @@
 using Esti.Domain;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
@@ -41,9 +42,14 @@ public sealed partial class ProjectWindow
         var specificationPicker = new ComboBox { Header = "Specification override",
             DisplayMemberPath = nameof(OverrideChoice.Label), IsEnabled = !readOnly };
         var effectiveLabel = Label("");
-        page.Children.Add(locationPicker);
-        page.Children.Add(familyPicker);
-        page.Children.Add(specificationPicker);
+        // One width for the three lists, whatever their longest entry.
+        foreach (var picker in new[] { locationPicker, familyPicker, specificationPicker })
+        {
+            picker.HorizontalAlignment = HorizontalAlignment.Stretch;
+            picker.MaxWidth = 480;
+        }
+        page.Children.Add(new StackPanel { Spacing = WorkspaceSpacing.Padding, MaxWidth = 480, HorizontalAlignment = HorizontalAlignment.Left,
+            Children = { locationPicker, familyPicker, specificationPicker } });
         page.Children.Add(effectiveLabel);
         AutomationProperties.SetLiveSetting(effectiveLabel, AutomationLiveSetting.Polite);
         var original = (setup.SpecificationOverrides ?? []).ToDictionary(entry => (entry.FamilyId, entry.BuildingId, entry.LevelId));

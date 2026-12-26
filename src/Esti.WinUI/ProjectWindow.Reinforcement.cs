@@ -242,7 +242,7 @@ public sealed partial class ProjectWindow
         var spacing = AddText(detail, "Approved spacing zones (optional, length@spacing in metres, separated by semicolons)",
             existing?.ApprovedSpacingZones is { } savedZones ? string.Join("; ", savedZones.Select(zone => $"{Format(zone.LengthMetres)}@{Format(zone.SpacingMetres)}")) : "");
         // IS helpers fill fields the approved detailing has not supplied. They never overwrite a value without a click.
-        var helpers = WorkspaceSection("IS rules (proposed, D-13)");
+        var helpers = WorkspaceSection("IS rules (awaiting an engineer's review)");
         page.Children.Add(helpers);
         var lapFields = FormFields(helpers);
         var concreteGrade = new ComboBox { Header = "Concrete grade (M)", ItemsSource = IsReinforcementDetailing.ConcreteGrades, SelectedItem = 25 };

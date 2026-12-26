@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **One ARTO app**: ARTO Admin and ARTO Takeoff are now part of ARTO. The **Administration** tab holds the database, backups, users and network sharing; managers and administrators edit the company profile, clients and contractors under **Company**; **Drawing takeoff** opens from **Project, Quantities** or an estimate. COBIT has the Administration tab too. Installing ARTO removes the two separate apps and keeps all data.
+- **Drawing takeoff**: the toolbar icons stay in view in a narrow window, long layer names wrap, and an approved estimate is view only.
 - **Work calendar** in COBIT: set a project's working days and holidays, and the schedule skips days off.
 - **Schedule baselines** in COBIT: keep the agreed programme and see how far each task has slipped.
 - **Suppliers and stock value** in COBIT: supplier details print on orders, and stock shows its average rate and value. The stores file is upgraded once, with a copy kept.

@@ -14,7 +14,7 @@ public sealed record SteelGrade(string Name, decimal YieldStrength, BarSurface S
 /// </summary>
 public static class IsReinforcementDetailing
 {
-    public const string RuleSet = "IS 456:2000 cl 26.2, IS 1786:2008, SP 34 and IS 2502 bending allowances (proposed, D-13)";
+    public const string RuleSet = "IS 456:2000 cl 26.2, IS 1786:2008, SP 34 and IS 2502 bending allowances (awaiting an engineer's review)";
 
     public static readonly IReadOnlyList<decimal> StandardDiameters = [6m, 8m, 10m, 12m, 16m, 20m, 25m, 28m, 32m, 36m, 40m, 45m, 50m];
 

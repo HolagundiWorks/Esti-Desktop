@@ -37,6 +37,7 @@ try {
     if (!(Test-Path -LiteralPath $marker -PathType Leaf)) {
         New-Item -Path $marker -ItemType File | Out-Null
     }
+    $env:ESTI_COMPONENT_GALLERY = '1'
     $app = Start-Process -FilePath (Join-Path $run 'Esti.WinUI.exe') -WorkingDirectory $run -PassThru
     for ($attempt = 0; $attempt -lt 80; $attempt++) {
         if ($app.WaitForExit(150)) { throw "ARTO exited with code $($app.ExitCode)." }
@@ -82,6 +83,7 @@ try {
     'WinUI layout regression and accessibility smoke checks passed.'
 }
 finally {
+    $env:ESTI_COMPONENT_GALLERY = $null
     if ($app -and !$app.HasExited) {
         Stop-Process -Id $app.Id
         if (!$app.WaitForExit(10000)) { throw 'The isolated ARTO process did not stop.' }

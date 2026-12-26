@@ -16,7 +16,7 @@ public sealed partial class ProjectWindow
     private void ShowResourceLibrary()
     {
         var page = Show("library", "Resource library");
-        page.Children.Add(Label("Definitions are immutable once published. Publishing a changed entry creates the next version, and projects keep the version they pinned."));
+        page.Children.Add(Label("A published definition cannot be changed. Publishing a changed entry adds a new version, and projects keep the version they pinned."));
 
         var search = AddText(page, "Code prefix", "");
         var catalogues = new ComboBox { Header = "Catalogue" };

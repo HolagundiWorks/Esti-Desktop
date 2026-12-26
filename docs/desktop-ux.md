@@ -20,7 +20,7 @@ Grouped sections use a one-DIP Carbon divider beneath the heading. Common comman
 
 ## Carbon and WinUI foundation
 
-Open **Settings → Component gallery** to inspect native command, input, selection and feedback controls. Tab through the examples to inspect focus. Select **Disable sample fields** to compare disabled inputs with the read-only reference and disabled command. Use **Validate fields** with an empty item reference to see inline validation and focus return. Repeat the checks with High Contrast and display scaling in Windows Settings.
+Start ARTO with the environment variable `ESTI_COMPONENT_GALLERY` set to `1`, then open **Settings → Component gallery** to inspect native command, input, selection and feedback controls. Tab through the examples to inspect focus. Select **Disable sample fields** to compare disabled inputs with the read-only reference and disabled command. Use **Validate fields** with an empty item reference to see inline validation and focus return. Repeat the checks with High Contrast and display scaling in Windows Settings.
 
 Carbon defines visual appearance, layout and custom motion. WinUI 3 supplies native templates, Fluent icons, navigation, Windows keyboard and focus behavior, accessibility, window management and compatible data visualization. The one theme is Carbon White. Primary command states use Carbon Blue. Semantic feedback uses shared success, warning, error and information roles with text or icons as appropriate. High Contrast uses Windows brushes. [Carbon color](https://www.carbondesignsystem.com/building-blocks/foundations/color/overview)
 
