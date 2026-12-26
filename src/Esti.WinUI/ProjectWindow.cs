@@ -53,7 +53,9 @@ public sealed partial class ProjectWindow : Window
         }
         Activated += CheckCadPush;
         Activated += ShowMeasured;
-        Title = IsBuilder ? ProductName : "ARTO · WinUI 3 preview";
+        Title = ProductName;
+        CompanyIcon.Content = CarbonActionIcons.NavigationIcon("enterprise");
+        ReferenceIcon.Content = CarbonActionIcons.NavigationIcon("book");
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
                 DoNotRoundWindow, sizeof(int));
@@ -741,6 +743,7 @@ public sealed partial class ProjectWindow : Window
         else CarbonButtons.Apply(button, kind);
         if (icon)
         {
+            // The 16 epx icon is centred in the control height, so the height stays the same as a text button's.
             button.Padding = new Thickness(WorkspaceSpacing.Related, 0, WorkspaceSpacing.Related, 0);
             button.HorizontalContentAlignment = HorizontalAlignment.Center;
         }

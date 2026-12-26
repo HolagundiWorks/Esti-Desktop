@@ -34,6 +34,7 @@
 | [COBIT guide](user/builder.md) | The contractor's edition |
 | [Threat model](threat-model.md) | What is protected, entry points, the office network and remaining risks |
 | [Quick start](user/quick-start.md) | Start a project and produce an estimate |
+| [Keyboard shortcuts](user/keyboard-shortcuts.md) | The keys the Windows apps use |
 | [Installation and distribution](user/installation.md) | Install, repair, upgrade, portable mode and rollback |
 | [Backup and recovery](user/backup-and-recovery.md) | Checkpoints, manual backups and workbook recovery |
 | [Troubleshooting](user/troubleshooting.md) | Common faults and recovery actions |

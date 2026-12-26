@@ -71,7 +71,7 @@ public sealed partial class ProjectWindow
         section.Children.Add(Label($"{done} of {stages.Count} stages complete."));
         var grid = new Grid { RowSpacing = WorkspaceSpacing.Micro, ColumnSpacing = WorkspaceSpacing.Gutter };
         grid.ColumnDefinitions.Add(new() { Width = new GridLength(72) });
-        grid.ColumnDefinitions.Add(new() { Width = new GridLength(200) });
+        grid.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 200 });
         grid.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         for (var row = 0; row < stages.Count; row++)

@@ -5,7 +5,6 @@
         <Grid.Resources>
             <Style x:Key="DetailCardStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
-                <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />
                 <Setter Property="VerticalAlignment" Value="Top" />
@@ -52,12 +51,12 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE731;" FontSize="14" />
+                                <ContentControl x:Name="CompanyIcon" IsTabStop="False" VerticalAlignment="Center" />
                                 <TextBlock x:Name="CompanyName" Grid.Column="1" TextTrimming="CharacterEllipsis"
                                            Style="{StaticResource WorkspaceCaption}" />
                             </Grid>
                         </Button>
-                        <Grid ColumnSpacing="8" Padding="8,0,0,0" MinHeight="32">
+                        <Grid ColumnSpacing="8" Padding="8,0,0,0" MinHeight="28">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -113,8 +112,8 @@
                     <Button x:Name="ReferenceTool" Click="ToggleSorReference" Padding="8,4" HorizontalAlignment="Right"
                             ToolTipService.ToolTip="Browse the SOR item reference"
                             AutomationProperties.Name="SOR item reference">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Style="{StaticResource ShellIcon}" Glyph="&#xE82D;" FontSize="14" />
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <ContentControl x:Name="ReferenceIcon" IsTabStop="False" VerticalAlignment="Center" />
                             <TextBlock Text="SOR reference" Style="{StaticResource WorkspaceCaption}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>

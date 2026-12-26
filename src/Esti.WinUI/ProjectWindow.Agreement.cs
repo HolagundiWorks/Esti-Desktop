@@ -345,10 +345,10 @@ public sealed partial class ProjectWindow
                     AutomationProperties.SetName(quantity, $"Agreed quantity for {work.Code}");
                     quantities[work.SourceId] = quantity;
                     row.Children.Add(MeasurementBook.Cell(quantity, 6));
-                    var remove = new Button { Content = new FontIcon { Glyph = "", FontSize = 14 }, Padding = new Thickness(6), MinWidth = 0 };
+                    var remove = new Button { MinWidth = CarbonDesktop.CompactControlHeight, MinHeight = CarbonDesktop.CompactControlHeight,
+                        Padding = new Thickness(WorkspaceSpacing.Micro) };
                     CarbonButtons.Ghost(remove, danger: true);
-                    AutomationProperties.SetName(remove, $"Remove {work.Code}");
-                    ToolTipService.SetToolTip(remove, $"Remove {work.Code}");
+                    CarbonActionIcons.SetMeasurementIcon(remove, true, $"Remove {work.Code}");
                     remove.Click += async (_, _) => await Run(() =>
                     {
                         CaptureRates();
