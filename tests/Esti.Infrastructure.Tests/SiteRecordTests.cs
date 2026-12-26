@@ -81,20 +81,122 @@ public sealed class SiteRecordTests : IDisposable
     }
 
     [Fact]
-    public void The_later_change_stands_and_the_other_is_kept()
+    public void A_change_that_had_not_seen_the_latest_state_does_not_replace_it()
     {
         var store = new SiteRecords(company.Folder);
         var ids = new HashSet<string> { project };
         var first = Assert.Single(store.Exchange(new(0, [Snag("One", 1000)]), "site", ids).Records);
         store.Exchange(new(0, [Snag("Two", 3000, first.Revision)]), "site", ids);
-        // Another device changed the first state earlier, but sends it later.
-        var late = store.Exchange(new(first.Revision, [Snag("Older", 2000, first.Revision)]), "site", ids);
-        Assert.Equal("Two", Assert.Single(late.Records).Content().Title);
+        // Another device changed the first state too. Whether by its clock before or after, it gets the standing record back.
+        foreach (var changed in new[] { 2000, long.MaxValue })
+        {
+            var late = store.Exchange(new(first.Revision, [Snag("Other", changed, first.Revision)]), "site", ids);
+            Assert.Equal("Two", Assert.Single(late.Records).Content().Title);
+        }
+        Assert.Equal(["One", "Other", "Other"], Superseded());
+    }
+
+    [Theory]
+    [InlineData("Open", "Send a photo")]
+    [InlineData("Closed", "")]
+    [InlineData("Closed", "Send a photo")]
+    public void What_the_office_saves_during_a_sync_stands_and_the_site_sends_again(string status, string reply)
+    {
+        var store = new SiteRecords(company.Folder);
+        var ids = new HashSet<string> { project };
+        store.Exchange(new(0, [Snag("Crack")]), "site", ids);
+        // The device asks first, and has nothing new. The office saves before the device sends what it changed.
+        var asked = store.Exchange(new(0, []), "site", ids);
+        var seen = Assert.Single(asked.Records);
+        store.Save(seen with { Payload = Answered("Crack", status, reply) }, "admin");
+        var mine = Snag("Crack, 3 mm", long.MaxValue, seen.Revision);
+
+        var back = store.Exchange(new(asked.Since, [mine]), "site", ids);
+        var stands = Assert.Single(back.Records);
+        Assert.Equal(("Crack", status, reply), (stands.Content().Title, stands.Content().Status, stands.Content().Reply));
+        Assert.True(stands.Revision > seen.Revision);
+
+        // With both changes in one, on top of what it now has seen, it is taken, and then there is nothing more to exchange.
+        var both = mine with { Revision = stands.Revision, Payload = Answered("Crack, 3 mm", status, reply) };
+        var done = store.Exchange(new(back.Since, [both]), "site", ids);
+        Assert.Equal(both.Payload, Assert.Single(done.Records).Payload);
+        Assert.Empty(store.Exchange(new(done.Since, [both with { Revision = done.Since }]), "site", ids).Records);
+        Assert.Equal(done.Since, store.Exchange(new(done.Since, []), "site", ids).Since);
+        Assert.Contains(mine.Payload, SupersededPayloads());
+    }
+
+    [Fact]
+    public void A_deletion_that_had_not_seen_the_offices_answer_waits_until_it_has()
+    {
+        var store = new SiteRecords(company.Folder);
+        var ids = new HashSet<string> { project };
+        var seen = Assert.Single(store.Exchange(new(0, [Snag("Crack")]), "site", ids).Records);
+        store.Save(seen with { Payload = Answered("Crack", "Open", "Send a photo") }, "admin");
+        var gone = seen with { Deleted = true, Changed = long.MaxValue };
+
+        var back = store.Exchange(new(seen.Revision, [gone]), "site", ids);
+        var stands = Assert.Single(back.Records);
+        Assert.False(stands.Deleted);
+        Assert.Equal("Send a photo", Assert.Single(store.For(project)).Content().Reply);
+
+        var done = store.Exchange(new(back.Since, [gone with { Revision = stands.Revision, Payload = stands.Payload }]), "site", ids);
+        Assert.True(Assert.Single(done.Records).Deleted);
+        Assert.Empty(store.For(project));
+    }
+
+    [Fact]
+    public void A_change_on_site_brings_back_a_record_deleted_elsewhere()
+    {
+        var store = new SiteRecords(company.Folder);
+        var ids = new HashSet<string> { project };
+        var seen = Assert.Single(store.Exchange(new(0, [Snag("Crack")]), "site", ids).Records);
+        store.Exchange(new(seen.Revision, [seen with { Deleted = true }]), "site", ids);
+        // A device does not take a deletion over, so it goes on sending the revision it knows. Refused, it would never get through.
+        var back = store.Exchange(new(seen.Revision, [Snag("Crack, 3 mm", 2000, seen.Revision)]), "site", ids);
+        Assert.False(Assert.Single(back.Records).Deleted);
+        Assert.Equal("Crack, 3 mm", Assert.Single(store.For(project)).Content().Title);
+    }
+
+    [Fact]
+    public void A_bill_the_office_takes_during_a_sync_stays_taken()
+    {
+        var store = new SiteRecords(company.Folder);
+        var ids = new HashSet<string> { project };
+        var seen = Assert.Single(store.Exchange(new(0, [Measured(new BillItem("w-2", "wall", [Row("r1", "1", "1", "1")]))]), "site", ids).Records);
+        store.Save(seen with { Locked = true, Payload = Payload("RA bill 1", "Taken") }, "admin");
+        foreach (var late in new[] { seen with { Payload = Payload("RA bill 1", "Sent") }, seen with { Deleted = true } })
+        {
+            var stands = Assert.Single(store.Exchange(new(seen.Revision, [late with { Changed = long.MaxValue }]), "site", ids).Records);
+            Assert.Equal((true, false, "Taken"), (stands.Locked, stands.Deleted, stands.Content().Status));
+        }
+    }
+
+    [Fact]
+    public void A_restored_store_takes_the_change_of_a_device_ahead_of_it()
+    {
+        var store = new SiteRecords(company.Folder);
+        var ids = new HashSet<string> { project };
+        store.Exchange(new(0, [Snag("Old")]), "site", ids);
+        var back = store.Exchange(new(99, [Snag("New", 2000, 99)]), "site", ids);
+        Assert.Equal("New", Assert.Single(back.Records).Content().Title);
+        Assert.Equal(["Old"], Superseded());
+    }
+
+    private static string Answered(string title, string status, string reply) => JsonSerializer.Serialize(new
+        { Title = title, Status = status, Date = "2026-12-25", Steps = new[] { "Closed" }, Details = Array.Empty<SiteDetail>(), Reply = reply, Source = new { } });
+
+    private string[] Superseded() => [.. SupersededPayloads().Select(payload => JsonDocument.Parse(payload).RootElement.GetProperty("Title").GetString()!)];
+
+    private List<string> SupersededPayloads()
+    {
         using var db = new SqliteConnection($"Data Source={Path.Combine(company.Folder, SiteRecords.FileName)};Pooling=False");
         db.Open();
         using var command = db.CreateCommand();
-        command.CommandText = "SELECT count(*) FROM superseded WHERE payload LIKE '%Older%' OR payload LIKE '%One%'";
-        Assert.Equal(2L, command.ExecuteScalar());
+        command.CommandText = "SELECT payload FROM superseded ORDER BY number";
+        using var reader = command.ExecuteReader();
+        var all = new List<string>();
+        while (reader.Read()) all.Add(reader.GetString(0));
+        return all;
     }
 
     [Fact]

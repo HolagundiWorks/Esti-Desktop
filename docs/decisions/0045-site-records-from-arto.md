@@ -18,7 +18,9 @@ time through Supabase.
   one record from the desktop.
 - Site records are kept in `site.sqlite` in the company folder, not in the project file. A phone can send while an
   estimator has the project taken out, and the project file schema does not change.
-- Each record has a revision. A change based on an older revision is not written over a newer one.
+- Each record has a revision. A change based on an older revision is not written over a newer one, whatever the clocks
+  say. The phone gets the newer one back in the same reply, joins its change to it and sends it again. Only a deletion
+  gives way to a change that had not seen it. What did not stand is kept in the `superseded` table.
 - A running bill from site changes no project by itself. An estimator takes it, which creates a draft RA bill priced at
   the frozen agreement. The site record is then locked. Only the desktop certifies a final bill.
 - Photos and fees are not sent: the desktop does not store site photos, and fees are the architect's own.

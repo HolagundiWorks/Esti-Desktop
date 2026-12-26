@@ -76,12 +76,15 @@ public sealed partial class ProjectWindow
     {
         if (project is not { } current || projectPath is not { } path) return;
 
-        Show("project-zoning", "Project zoning", ProjectBreadcrumbs());
+        var page = Show("project-zoning", "Project zoning", ProjectBreadcrumbs());
         var stored = current.Details.Profile;
         var authority = SummaryRow("Planning authority", AuthorityName(stored.ZoningAuthority));
-        authority.Margin = new Microsoft.UI.Xaml.Thickness(WorkspaceSpacing.Padding, 0,
-            WorkspaceSpacing.Padding, WorkspaceSpacing.Related);
-        var layout = new Grid { Children = { authority } };
+        // The zoning form scrolls by itself, so the page heading stays above it.
+        var heading = (StackPanel)page.Children[0];
+        page.Children.Remove(heading);
+        heading.Children.Add(authority);
+        heading.Margin = new Microsoft.UI.Xaml.Thickness(WorkspaceSpacing.Padding, WorkspaceSpacing.Padding, WorkspaceSpacing.Padding, 0);
+        var layout = new Grid { Children = { heading } };
         layout.RowDefinitions.Add(new() { Height = Microsoft.UI.Xaml.GridLength.Auto });
         layout.RowDefinitions.Add(new());
 
@@ -101,12 +104,11 @@ public sealed partial class ProjectWindow
         var edit = UseViewMode(view, "Edit project zoning", () => { ShowProjectZoning(); return Task.CompletedTask; });
         if (edit is not null)
         {
-            authority.Margin = new Microsoft.UI.Xaml.Thickness(WorkspaceSpacing.Padding, 0, WorkspaceSpacing.Padding, 0);
-            var header = new StackPanel { Spacing = WorkspaceSpacing.Related, Margin = new Microsoft.UI.Xaml.Thickness(0, 0, 0, WorkspaceSpacing.Related) };
-            layout.Children.Remove(authority);
-            header.Children.Add(authority);
-            header.Children.Add(new StackPanel { Margin = new Microsoft.UI.Xaml.Thickness(WorkspaceSpacing.Padding, 0, 0, 0), Children = { edit } });
-            layout.Children.Add(header);
+            // Calculate is the main action of the form below.
+            var compact = edit.Padding;
+            CarbonButtons.Apply(edit, CarbonButtons.Kind.Tertiary);
+            edit.Padding = compact;
+            AddTopBar(heading, [edit]);
         }
         Grid.SetRow(view, 1);
         layout.Children.Add(view);

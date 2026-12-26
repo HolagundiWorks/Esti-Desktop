@@ -29,11 +29,8 @@ internal static class CarbonButtons
         };
         if (key is not null) button.Style = (Style)CarbonDesktop.Resources[key];
         if (kind is Kind.Ghost or Kind.Danger) CloseIconGap(button);
-        // 16 epx at the sides; a filled button without an icon keeps Carbon's wider trailing space.
-        var ghost = kind is Kind.Ghost or Kind.Danger;
-        var icon = button.Content is Viewbox;
-        button.Padding = new Thickness(16, 0, ghost || icon ? 16 : 48, 0);
-        button.HorizontalContentAlignment = icon ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        button.Padding = new Thickness(WorkspaceSpacing.Gutter, 0, WorkspaceSpacing.Gutter, 0);
+        button.HorizontalContentAlignment = HorizontalAlignment.Center;
     }
 
     /// <summary>Ultra compact size for buttons built outside the shared command helpers.</summary>

@@ -12,7 +12,18 @@ namespace HCW.AutoCAD.Plugin.UI
         protected override void OnLoad(System.EventArgs e)
         {
             // The kit is light only, like the other apps. Windows contrast themes keep their own colours.
-            if (!SystemInformation.HighContrast) Apply(this, CarbonPalette.Light);
+            if (!SystemInformation.HighContrast)
+            {
+                Apply(this, CarbonPalette.Light);
+                // One filled button per dialog: the one Enter presses.
+                if (AcceptButton is Button main)
+                {
+                    main.FlatStyle = FlatStyle.Flat;
+                    main.FlatAppearance.BorderSize = 0;
+                    main.BackColor = CarbonPalette.Light.Accent;
+                    main.ForeColor = CarbonPalette.Light.OnAccent;
+                }
+            }
             base.OnLoad(e);
         }
 

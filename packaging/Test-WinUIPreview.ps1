@@ -50,18 +50,31 @@ try {
         $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     }
 
-    function Select-Navigation([string]$Name) {
-        $item = Find-Control $Name
-        $pattern = $null
-        if ($item.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) {
-            $pattern.Select()
-        } else {
-            Invoke-Control $Name
+    # Tabs along the top and pages in the side panel are list items; other controls may share their names.
+    function Find-Page([string]$Name) {
+        $condition = [Windows.Automation.AndCondition]::new(
+            [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $Name),
+            [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem))
+        for ($attempt = 0; $attempt -lt 40; $attempt++) {
+            $item = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+            if ($null -ne $item) { return $item }
+            Start-Sleep -Milliseconds 100
         }
+        throw "The WinUI page '$Name' was not found."
     }
 
-    function Check-BrandPicker([string]$Navigation, [string]$Item) {
-        Select-Navigation $Navigation
+    function Open-Page([string]$Menu, [string]$Name, [string]$Group) {
+        (Find-Page $Menu).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        if ($Group) {
+            $pattern = $null
+            if ((Find-Page $Group).TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern) -and
+                $pattern.Current.ExpandCollapseState -ne [Windows.Automation.ExpandCollapseState]::Expanded) { $pattern.Expand() }
+        }
+        (Find-Page $Name).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    }
+
+    function Check-BrandPicker([string]$Page, [string]$Item) {
+        Open-Page "Reference" $Page "Catalogues"
         $expander = Find-Control "Add branded $Item rate"
         $pattern = $null
         if ($expander.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
@@ -73,45 +86,35 @@ try {
     }
 
     Find-Control "New project" | Out-Null
-    Invoke-Control "Quick start"
-    Find-Control "About ARTO" | Out-Null
+    Open-Page "Help" "Quick start"
     Find-Control "Offline help topic" | Out-Null
     $documentation = (Find-Control "Documentation").GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
     if ($documentation.Current.Value -notmatch 'Quick start') { throw "Bundled quick start did not open." }
     if (!(Test-Path -LiteralPath (Join-Path $folder "Data/preferences.sqlite"))) {
         throw "Portable startup did not create local preferences."
     }
-    Select-Navigation "Company settings"
-    Find-Control "Edit company settings" | Out-Null
+    Open-Page "Company" "Company profile"
+    Find-Control "Edit company profile" | Out-Null
     Check-BrandPicker "Branded materials" "material"
     Check-BrandPicker "Branded works" "work"
-    Select-Navigation "RateCard"
-    Find-Control "RateCard results" | Out-Null
-    Find-Control "Works · 2026-Q1" | Out-Null
-    Find-Control "Specification" | Out-Null
-    Find-Control "Rate (INR)" | Out-Null
-    $rateCard = Find-Control "RateCard"
-    $expansion = $null
-    if ($rateCard.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$expansion) -and
-        $expansion.Current.ExpandCollapseState -eq [Windows.Automation.ExpandCollapseState]::Collapsed) {
-        $expansion.Expand()
+    # Review builds leave the rate catalogue out.
+    $catalogue = Test-Path -LiteralPath (Join-Path $folder "Esti_SOR_CSV/Works1.csv")
+    if ($catalogue) {
+        Open-Page "Reference" "Work items" "PWD rates"
+        Find-Control "Rate card results" | Out-Null
+        Find-Control "Specification" | Out-Null
+        Find-Control "Rate (₹)" | Out-Null
+        Open-Page "Reference" "Notes" "PWD rates"
+        Find-Control "Chapter" | Out-Null
+        Find-Control "154 records · page 1 of 4" | Out-Null
     }
-    Select-Navigation "Notes"
-    Find-Control "Chapter" | Out-Null
-    Find-Control "154 records · page 1 of 4" | Out-Null
-    $settings = Find-Control "Settings"
-    $selection = $null
-    if ($settings.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$selection)) {
-        $selection.Select()
-    } else {
-        Invoke-Control "Settings"
-    }
+    Open-Page "File" "Settings"
     Find-Control "Appearance" | Out-Null
     foreach ($density in "Comfortable", "Standard", "Compact") {
         (Find-Control $density).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
         Find-Control "Command density set to $density." | Out-Null
     }
-    "WinUI startup, help, Office, RateCard, and three command densities passed."
+    "WinUI startup, help, company profile, branded rates, $(if ($catalogue) { 'PWD rates' } else { 'no PWD rates (not in this build)' }) and three command densities passed."
 } finally {
     if ($app -and !$app.HasExited -and (!$app.CloseMainWindow() -or !$app.WaitForExit(2000))) {
         Stop-Process -Id $app.Id

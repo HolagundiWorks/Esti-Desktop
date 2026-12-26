@@ -4,6 +4,7 @@
 
 - **One ARTO app**: ARTO Admin and ARTO Takeoff are now part of ARTO. The **Administration** tab holds the database, backups, users and network sharing; managers and administrators edit the company profile, clients and contractors under **Company**; **Drawing takeoff** opens from **Project, Quantities** or an estimate. COBIT has the Administration tab too. Installing ARTO removes the two separate apps and keeps all data.
 - **Bills from the contractor's phone**: a phone app made from COBIT can sign in to COBIT on the desktop, get agreements with their rates and send measured bills to **From site**.
+- **Drawing takeoff**: the toolbar icons stay in view in a narrow window, long layer names wrap, and an approved estimate is view only.
 - **Work calendar** in COBIT: set a project's working days and holidays, and the schedule skips days off.
 - **Schedule baselines** in COBIT: keep the agreed programme and see how far each task has slipped.
 - **Suppliers and stock value** in COBIT: supplier details print on orders, and stock shows its average rate and value. The stores file is upgraded once, with a copy kept.
@@ -18,8 +19,9 @@
 - **New names**: ESTI is now **ARTO**, ESTI-Builder is **COBIT**, Esti Admin and Esti Takeoff are parts of ARTO and the Esti CAD Kit is the **ARTO CAD Kit**, with new logos and icons. Files, data folders and office sharing work as before, and an update installs over the earlier version. Entries below use the names of their time.
 - **Network sharing**: connected PCs can take the company profile, clients, contractors and rate lists from the main PC.
 - **Network sharing**: limit a project to chosen users, and see who took out, read or sent back each project.
-- **ARTO on the phone**: it connects to ARTO's office server on the office Wi-Fi. Its snags, queries, daily logs, other site records and running bills appear under **Execution, From site**. A running bill from site becomes a draft RA bill at the agreed rates; replies, statuses and bill states go back to the phone.
+- **ARTO on the phone**: it connects to ARTO's office server on the office Wi-Fi. Its snags, queries, daily logs, other site records and running bills appear under **Execution, From site**. A running bill from site becomes a draft RA bill at the agreed rates; replies, statuses and bill states go back to the phone. A reply or status saved while the phone is syncing is kept.
 - **One light design**: all apps are light, also when Windows is in dark mode, and the theme setting is gone. Text is Noto Sans in the apps and PDFs, and buttons, fields and rows are smaller. Windows contrast themes and Command density still work. The Windows accent colour no longer shows in buttons, fields or selections.
+- **Carbon controls**: field outlines, selected rows and table headers use the shared Carbon colours, the shell and row commands use Carbon icons, and ARTO shows its name alone in the title bar. The main button in ARTO CAD Kit dialogs is Carbon Blue.
 - The New and Edit estimate forms put the name and type side by side when the window is wide enough.
 - **Administration**: a daily backup while it is open, and **Restore company…** into an empty folder.
 - COBIT: purchase orders export to Excel and PDF.

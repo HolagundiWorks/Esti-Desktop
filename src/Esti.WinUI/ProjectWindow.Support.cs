@@ -18,7 +18,7 @@ public sealed partial class ProjectWindow
     private static readonly (string Title, string File)[] HelpTopics =
     [
         ("COBIT guide", "builder.md"), ("Quick start", "quick-start.md"), ("User manual", "manual.md"),
-        ("Keyboard shortcuts", "desktop-ux.md"), ("Install and migrate", "installation.md"),
+        ("Keyboard shortcuts", "keyboard-shortcuts.md"), ("Install and migrate", "installation.md"),
         ("Backup and recovery", "backup-and-recovery.md"), ("Troubleshooting", "troubleshooting.md"),
         ("Support policy", "SUPPORT.md"), ("What's new", "CHANGELOG.md"), ("Privacy", "PRIVACY.md"),
         ("Apache 2.0 licence", "LICENSE"), ("Attribution and NOTICE", "NOTICE"),

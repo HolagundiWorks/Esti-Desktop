@@ -31,6 +31,9 @@
             <Thickness x:Key="TabViewItemHeaderPadding">8,1,4,1</Thickness>
             <Thickness x:Key="TabViewItemHeaderPaddingWithCloseButton">8,1,4,1</Thickness>
             <Thickness x:Key="TabViewItemHeaderPaddingWithoutCloseButton">8,1,8,1</Thickness>
+            <Style TargetType="Expander">
+                <Setter Property="MinHeight" Value="28" />
+            </Style>
             <Style x:Key="DangerConfirmationButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
                 <Setter Property="Background" Value="{ThemeResource EstiDangerBackground}" />
                 <Setter Property="Foreground" Value="{ThemeResource EstiDangerText}" />
@@ -72,12 +75,6 @@
             <Style x:Key="ToolWindowSurface" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
             </Style>
-            <Style x:Key="FloatingIcon" TargetType="FontIcon">
-                <Setter Property="Foreground" Value="{ThemeResource EstiTextSecondary}" />
-            </Style>
-            <Style x:Key="FloatingIconActive" TargetType="FontIcon" BasedOn="{StaticResource FloatingIcon}">
-                <Setter Property="Foreground" Value="{ThemeResource EstiText}" />
-            </Style>
             <Style x:Key="ToolWindowLayer" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource EstiLayer}" />
             </Style>
@@ -95,11 +92,6 @@
             <Style x:Key="WorkspaceCaption" TargetType="TextBlock" BasedOn="{StaticResource WorkspaceBody}">
                 <Setter Property="FontSize" Value="{StaticResource EstiLabelSize}" />
                 <Setter Property="Foreground" Value="{ThemeResource EstiTextSecondary}" />
-            </Style>
-            <Style x:Key="ShellIcon" TargetType="FontIcon">
-                <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
-                <Setter Property="FontSize" Value="16" />
-                <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
             </Style>
             <Style x:Key="WorkspaceHeading" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
                 <Setter Property="FontFamily" Value="{StaticResource EstiFont}" />
@@ -120,14 +112,23 @@
                 <Setter Property="BorderThickness" Value="0,0,0,1" />
             </Style>
             <Style x:Key="RateTableHeader" TargetType="Grid">
-                <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
+                <Setter Property="Background" Value="{ThemeResource EstiField}" />
+            </Style>
+            <!-- The selected row of a table: square, the full width, with a bar at its start. In a Windows contrast theme the bar marks it. -->
+            <Style x:Key="TableRowSelected" TargetType="Grid">
+                <Setter Property="Background" Value="{ThemeResource EstiHighlight}" />
+            </Style>
+            <Style x:Key="TableRowMark" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource EstiInteractiveText}" />
+                <Setter Property="Width" Value="3" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
             </Style>
             <Style x:Key="RateTableCell" TargetType="Border">
                 <Setter Property="BorderBrush" Value="{ThemeResource EstiBorder}" />
                 <Setter Property="BorderThickness" Value="0,0,1,1" />
             </Style>
             <Style x:Key="TableHeaderCell" TargetType="Border" BasedOn="{StaticResource RateTableCell}">
-                <Setter Property="Background" Value="{ThemeResource EstiBackground}" />
+                <Setter Property="Background" Value="{ThemeResource EstiField}" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

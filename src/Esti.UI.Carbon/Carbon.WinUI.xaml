@@ -14,6 +14,8 @@
             <StaticResource x:Key="SystemAccentColorDark3" ResourceKey="CarbonBlue80" />
             <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource CarbonWhite}" />
             <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource CarbonGray10}" />
+            <SolidColorBrush x:Key="EstiField" Color="{ThemeResource CarbonGray20}" />
+            <SolidColorBrush x:Key="EstiHighlight" Color="{ThemeResource CarbonBlue20}" />
             <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource CarbonGray30}" />
             <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource CarbonRed60}" />
             <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource CarbonWhite}" />
@@ -32,6 +34,48 @@
             <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="{ThemeResource CarbonBlue60Hover}" />
             <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="{ThemeResource CarbonBlue80}" />
             <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{ThemeResource CarbonBlue60}" />
+            <!-- Neutral control states. WinUI resolves these per control, so each one is named. -->
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="{ThemeResource CarbonGray50}" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{ThemeResource CarbonGray50}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{ThemeResource CarbonGray50}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{ThemeResource CarbonGray50}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{ThemeResource CarbonGray50}" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="{ThemeResource CarbonGray50}" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="{ThemeResource CarbonGray50}" />
+            <SolidColorBrush x:Key="RadioButtonOuterEllipseStroke" Color="{ThemeResource CarbonGray50}" />
+            <SolidColorBrush x:Key="RadioButtonOuterEllipseStrokePointerOver" Color="{ThemeResource CarbonGray50}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="{ThemeResource CarbonGray50}" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPointerOver" Color="{ThemeResource CarbonGray50}" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="{ThemeResource CarbonBlue20}" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="{ThemeResource CarbonBlue20}" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="{ThemeResource CarbonBlue20}" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="{ThemeResource CarbonBlue20}" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="{ThemeResource CarbonBlue20}" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPressed" Color="{ThemeResource CarbonBlue20}" />
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="{ThemeResource CarbonBlue20}" />
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="{ThemeResource CarbonBlue20}" />
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="{ThemeResource CarbonBlue20}" />
+            <SolidColorBrush x:Key="TextControlForeground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="ComboBoxForeground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="ButtonForeground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="NavigationViewItemForeground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="NavigationViewItemForegroundSelected" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPointerOver" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="ListViewItemForeground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="ListViewItemForegroundPointerOver" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="ListViewItemForegroundSelected" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="CheckBoxForegroundUnchecked" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="CheckBoxForegroundChecked" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="RadioButtonForeground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{ThemeResource CarbonGray70}" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{ThemeResource CarbonGray70}" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{ThemeResource CarbonGray70}" />
+            <SolidColorBrush x:Key="TextControlHeaderForeground" Color="{ThemeResource CarbonGray70}" />
+            <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="{ThemeResource CarbonGray70}" />
             <StaticResource x:Key="SliderThumbBackground" ResourceKey="AccentFillColorDefaultBrush" />
             <StaticResource x:Key="SliderThumbBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
             <StaticResource x:Key="SliderThumbBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
@@ -72,6 +116,8 @@
         <ResourceDictionary x:Key="HighContrast">
             <SolidColorBrush x:Key="EstiBackground" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="EstiLayer" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="EstiField" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="EstiHighlight" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="EstiBorder" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="EstiDangerBackground" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="EstiDangerText" Color="{ThemeResource SystemColorHighlightTextColor}" />
@@ -90,8 +136,10 @@
     <Color x:Key="CarbonWhite">#FFFFFF</Color>
     <Color x:Key="CarbonGray20">#E0E0E0</Color>
     <Color x:Key="CarbonGray30">#C6C6C6</Color>
+    <Color x:Key="CarbonGray50">#8D8D8D</Color>
     <Color x:Key="CarbonGray70">#525252</Color>
     <Color x:Key="CarbonGray100">#161616</Color>
+    <Color x:Key="CarbonBlue20">#D0E2FF</Color>
     <Color x:Key="CarbonBlue60">#0F62FE</Color>
     <Color x:Key="CarbonBlue60Hover">#0050E6</Color>
     <Color x:Key="CarbonBlue80">#002D9C</Color>

@@ -51,9 +51,10 @@ foreach ($color in $primitives.Keys) {
     if ($tokens.palette[$name] -ne $primitives[$color]) { throw "$color is $($primitives[$color]), but the $name token is $($tokens.palette[$name])." }
 }
 $roles = @{
-    EstiBackground = 'background'; EstiLayer = 'layer'; EstiBorder = 'border'; EstiText = 'text'; EstiTextSecondary = 'text-secondary'
+    EstiBackground = 'background'; EstiLayer = 'layer'; EstiField = 'field'; EstiHighlight = 'highlight'; EstiBorder = 'border'; EstiText = 'text'; EstiTextSecondary = 'text-secondary'
     EstiInteractiveText = 'link'; EstiDangerForeground = 'error'; EstiDangerBackground = 'error'; EstiSupportSuccess = 'success-text'
     EstiSupportWarning = 'warning'; EstiSupportError = 'error'; EstiSupportInformation = 'info'; TextControlBorderBrushFocused = 'focus'
+    TextControlBorderBrush = 'border-strong'; ListViewItemBackgroundSelected = 'highlight'
     AccentButtonBackground = 'action'; AccentButtonBackgroundPointerOver = 'action-hover'; AccentButtonBackgroundPressed = 'action-pressed'
 }
 foreach ($role in $roles.Keys) {
@@ -88,6 +89,9 @@ if ((Get-Content -LiteralPath $shared -Raw) -notmatch "#$([regex]::Escape($token
 foreach ($theme in 'Light') {
     AssertContrast $theme EstiText EstiBackground 4.5
     AssertContrast $theme EstiText EstiLayer 4.5
+    AssertContrast $theme EstiText EstiField 4.5
+    AssertContrast $theme EstiText ListViewItemBackgroundSelected 4.5
+    AssertContrast $theme TextControlBorderBrush EstiBackground 3
     AssertContrast $theme EstiTextSecondary EstiBackground 4.5
     AssertContrast $theme EstiTextSecondary EstiLayer 4.5
     AssertContrast $theme EstiInteractiveText EstiLayer 4.5

@@ -32,7 +32,7 @@ Run `ESTITAKEOFF` from the **TakeOff** panel in model space. Set the drawing uni
 
 The kit records floor/type instance marks such as `B1-OP-D2-001` in the DWG. The draft BOQ contains full opening deductions for masonry, gross concrete volumes, floor and ceiling plan areas, floor outline measurements and steel weights from the entered bar schedule. Project rule packs and native ARTO workbook import are follow-up work.
 
-The plug-in dialogs use native WinForms with shared light Carbon palette for the form surfaces and schedule selection. Dialogs are always light. Windows High Contrast keeps the system colors. The host owns the ribbon, native controls and dialog font. Refresh the checked-in palette with `build/Sync-CarbonTheme.ps1 -Tokens <path-to-aorms.tokens.json>` from AORMS-UI revision eb82b5e48f6f59b8cac20d728ad3708b3d7d140f.
+The plug-in dialogs use native WinForms with shared light Carbon palette for the form surfaces and schedule selection. Dialogs are always light. Windows High Contrast keeps the system colors. The host owns the ribbon, native controls and dialog font. The main button of a dialog is Carbon Blue. Refresh the checked-in palette from the shared design tokens with `build/Sync-CarbonTheme.ps1`.
 
 ## Requirements
 

@@ -89,6 +89,7 @@ public sealed partial class ProjectWindow
         rateSearch = AddText(page, "Search code or description", "");
         rateSearch.TextChanged += RefreshRates;
         rateList = new ListView { Height = 400 };
+        ClearNativeSelection(rateList);
         ScrollViewer.SetHorizontalScrollMode(rateList, ScrollMode.Disabled);
         ScrollViewer.SetHorizontalScrollBarVisibility(rateList, ScrollBarVisibility.Disabled);
         AutomationProperties.SetName(rateList, "Rate card results");

@@ -40,7 +40,7 @@ public sealed partial class ProjectWindow
             page.Children.Add(Label("This project requires a different element catalogue. Its saved configuration is retained."));
             return;
         }
-        page.Children.Add(Label($"Catalogue · {catalogue.Id} v{catalogue.Version}"));
+        page.Children.Add(Label($"Building element catalogue · version {catalogue.Version}"));
         if (!readOnly && existing is { CatalogueVersion: 1 })
             page.Children.Add(Action("Upgrade to the building element catalogue", async () =>
             {

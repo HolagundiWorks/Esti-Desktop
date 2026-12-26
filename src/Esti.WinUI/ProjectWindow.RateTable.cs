@@ -54,6 +54,7 @@ public sealed partial class ProjectWindow
                 HorizontalContentAlignment = column.Numeric ? HorizontalAlignment.Right : HorizontalAlignment.Left
             };
             carbonDesktop.StyleButton(button);
+            button.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
             button.Click += (_, _) =>
             {
                 rateSortDescending = sortedRateColumn == column && !rateSortDescending;
@@ -119,6 +120,8 @@ public sealed partial class ProjectWindow
             Tag = row, Content = grid, Padding = new Thickness(0),
             HorizontalContentAlignment = HorizontalAlignment.Left
         };
+        item.RegisterPropertyChangedCallback(Microsoft.UI.Xaml.Controls.Primitives.SelectorItem.IsSelectedProperty,
+            (_, _) => MarkSelected(grid, item.IsSelected));
         AutomationProperties.SetName(item, string.Join(", ", details));
         return item;
     }

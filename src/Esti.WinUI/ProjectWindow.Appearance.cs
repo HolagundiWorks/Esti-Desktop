@@ -56,18 +56,22 @@ public sealed partial class ProjectWindow
     private void ShowAppearance()
     {
         var page = Show("settings", "Settings");
-        page.Children.Add(SectionHeading("Files sent to other companies"));
-        page.Children.Add(SigningSummary());
-        page.Children.Add(SectionHeading("Appearance"));
-        page.Children.Add(Action("Component gallery", () =>
-        {
-            ShowComponentGallery();
-            return Task.CompletedTask;
-        }));
-        page.Children.Add(Label("The app has one light theme. Windows contrast themes take priority over it."));
+        var signing = WorkspaceSection("Files sent to other companies");
+        signing.Children.Add(SigningSummary());
+        page.Children.Add(signing);
+        var appearance = WorkspaceSection("Appearance");
+        page.Children.Add(appearance);
+        // For testing the controls, not for daily use: scripts/Test-WinUIWorkspace.ps1 sets this.
+        if (Environment.GetEnvironmentVariable("ESTI_COMPONENT_GALLERY") == "1")
+            appearance.Children.Add(Action("Component gallery", () =>
+            {
+                ShowComponentGallery();
+                return Task.CompletedTask;
+            }));
+        appearance.Children.Add(Label("The app has one light theme. Windows contrast themes take priority over it."));
         var densities = new RadioButtons { Header = "Command density", ItemsSource = Enum.GetNames<Density>(), SelectedIndex = (int)density };
         AutomationProperties.SetName(densities, "Command density");
-        page.Children.Add(densities);
+        appearance.Children.Add(densities);
         densities.SelectionChanged += async (_, _) =>
         {
             if (densities.SelectedIndex < 0 || (Density)densities.SelectedIndex == density) return;
@@ -82,10 +86,11 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             });
         };
-        page.Children.Add(SectionHeading("Recent projects"));
+        var recent = WorkspaceSection("Recent projects");
+        page.Children.Add(recent);
         var remember = new CheckBox { Content = "Remember recent projects on this PC", IsChecked = history.RememberProjects };
-        page.Children.Add(remember);
-        page.Children.Add(Label("Turning this off also clears the list. Project files are not affected."));
+        recent.Children.Add(remember);
+        recent.Children.Add(Label("Turning this off also clears the list. Project files are not affected."));
         remember.Click += async (_, _) => await Run(() =>
         {
             var on = remember.IsChecked == true;
