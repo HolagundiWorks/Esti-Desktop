@@ -23,7 +23,7 @@ ARTO is an offline Windows desktop application with no online account, cloud ser
 | Drawings (PDF, DXF) | Shared file | 32 MiB, PDF signature check, DXF group and geometry limits |
 | Company and contractor logos | Local image | PNG or JPEG extension, 2 MiB, copied under a generated name; stored names validated against traversal |
 | Office server (TCP 47510) | Devices on the network | Off until started; needs company users; TLS; one request per connection; a file is read only after sign-in; message and file size limits; 16 connections; slower after five failed sign-ins from one address |
-| Site records from the ARTO phone app | Signed-in estimator | Same server, sign-in and TLS; at most 5,000 records and 1 MiB each; a record is changed only from the revision the phone last saw; a bill already taken is locked; nothing enters a project file until someone in the office takes it |
+| Site records from the phone apps | Signed-in estimator | Same server, sign-in and TLS; at most 5,000 records and 1 MiB each; a record is changed only from the revision the phone last saw; a bill already taken is locked; nothing enters a project file until someone in the office takes it |
 | Returned project | Signed-in estimator | Must open as the same project; replaces the server copy only if unchanged since take-out; earlier copy kept; new names checked against path traversal |
 | Office server reply | The server a client confirmed | Certificate fingerprint pinned before the password is sent; project names checked before use as file names |
 | Exports | Written by ARTO | Temporary file then atomic move; spreadsheet text stored as text (no formulas); CSV cells prefixed against formula injection |

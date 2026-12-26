@@ -40,6 +40,8 @@ code, from port 8070 for ARTO and 8080 to 8089 for COBIT. Neither the pages nor 
 
 ## Left to connect
 
+The first item is built in a phone app made from COBIT, and works as the table below proposes ([ADR 0051](decisions/0051-contractor-phone-bills.md)). COBIT on the phone itself does not have it yet.
+
 **Give COBIT on the phone the connection ARTO has.** Serve a contractor's company through the existing office server: same port,
 sign-in, fingerprint check and message format. ARTO's `EstiLink.java` already speaks the protocol and can be carried over. Agree
 the records first (below).

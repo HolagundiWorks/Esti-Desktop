@@ -194,6 +194,24 @@ public sealed class SiteRecordTests : IDisposable
     }
 
     [Fact]
+    public void A_contractors_phone_bill_is_priced_here_and_can_be_returned_first()
+    {
+        var records = new SiteRecords(company.Folder);
+        // COBIT's phone app adds when it sent the bill. A rate that came along must not count.
+        var items = new[] { new { SourceId = "w-1", Template = "excavation", Rate = 999m, Rows = new[] { Row("r-1", "2", "3", "2", "1.5") } } };
+        var source = new { Contractor = Builder, AgreementVersion = "", BillDate = "2026-12-25", Sent = 42, Items = items };
+        var sent = new SiteRecord("cobit-1", project, SiteProjects.BillKind, 1000, "", false, 0, Payload("RA Bill 1, Synthetic", "Sent", source));
+        var held = Assert.Single(records.Exchange(new(0, [sent]), "site", new HashSet<string> { project }).Records);
+        var returned = records.Save(held with { Payload = (held.Content() with { Status = "Returned to site", Reply = "Check" }).Text() }, "admin");
+        Assert.False(returned.Locked);
+        Assert.Equal(42, JsonDocument.Parse(returned.Payload).RootElement.GetProperty("Source").GetProperty("Sent").GetInt32());
+        var bill = SiteProjects.Take(workbook, file, project, returned);
+        var line = BillPricing.Calculate(bill, workbook.BillAgreement(file, project, bill), workbook.ReadBills(file, project)).Single(one => one.SourceId == "w-1");
+        Assert.Equal(18m, line.ThisQuantity);
+        Assert.Equal(1800m, line.ThisAmount);
+    }
+
+    [Fact]
     public void Site_records_are_in_the_company_backup()
     {
         new SiteRecords(company.Folder).Exchange(new(0, [Snag("One")]), "site", new HashSet<string> { project });

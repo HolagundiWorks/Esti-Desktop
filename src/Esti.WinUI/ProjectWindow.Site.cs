@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Esti.WinUI;
 
-/// <summary>What ARTO sent from site for the open project: records to answer, and measured bills to take into the RA bills.</summary>
+/// <summary>What the phones sent from site for the open project: records to answer, and measured bills to take into the RA bills.</summary>
 public sealed partial class ProjectWindow
 {
     private static readonly Dictionary<string, string> SiteKinds = new()
@@ -51,8 +51,9 @@ public sealed partial class ProjectWindow
         var page = Show("site", "From site", ProjectBreadcrumbs());
         if (all.Length == 0)
         {
-            page.Children.Add(EmptyState("documentation", "Nothing from site yet. Turn on Network sharing under Administration, connect ARTO on the phone "
-                + "to it, and join this project there."));
+            page.Children.Add(EmptyState("documentation", "Nothing from site yet. Turn on Network sharing under Administration, " + (IsBuilder
+                ? "sign in from the phone app under More, COBIT on the PC, and add this project's agreement there."
+                : "connect ARTO on the phone to it, and join this project there.")));
             page.Children.Add(Action("Refresh", () => ShowSite()));
             return;
         }

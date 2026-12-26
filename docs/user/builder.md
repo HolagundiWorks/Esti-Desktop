@@ -36,6 +36,17 @@ Raise work outside your agreement under **Project → Additional work** and send
 
 **File → Office server** connects to COBIT on your main PC, so that several PCs can work on the same projects one at a time. See [Sharing projects on the office network](manual.md#sharing-projects-on-the-office-network). On the main PC, start sharing under **Administration, Network sharing**. If ARTO shares its own company on the same PC, give COBIT another port.
 
+## Bills from the phone
+
+A phone app made from COBIT that has **COBIT on the PC** under **More** can send its bills to this PC. COBIT 2.5.1 for the phone does not have it yet.
+
+1. Freeze your rates under **Agreement schedule** and start sharing under **Administration, Network sharing**. The phone's user needs the Estimator role or higher.
+2. On the phone, enter the address, port and user, and compare the fingerprint. Add the agreement; its rates come from this PC.
+3. Measure a bill for it on the phone and choose **Send to office**. The bill goes without rates, while the app is open and on Wi-Fi.
+4. In the project, open **Execution, From site** and choose **Take into RA bills**, or **Return to site** with a note. Once taken, the bill cannot be changed on the phone.
+
+The phone rounds each row to two decimals, so its amount can differ slightly. The amount on the desktop stands.
+
 ## Codes and versions
 
 The **project code** is the one ARTO gave the project, so you and the issuer mean the same job. **Our code** is yours: set it on a project (**Project details**) and the tender and project lists sort by it. File names and printed documents carry the project code and a version: tender revision (R1), bid version (V1, V2 …), bill number and transmittal number.
