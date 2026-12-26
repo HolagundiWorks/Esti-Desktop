@@ -1,4 +1,4 @@
-# ESTI system qualification
+# ARTO system qualification
 
 2026-12-11 · Windows x64 · local cutover review
 
@@ -8,7 +8,7 @@
 
 The local Windows x64 candidate passed checksum, silent install and startup, repair, uninstall, upgrade from beta.4, and rollback to beta.4. The synthetic approved workbook retained its SHA-256. The candidate bundled the locally rebuilt AutoCAD Kit at CAD source commit e86ba72. Its installed ZIP matched the input hash and the SBOM entry. The installed payload included all five catalogue CSVs and a 39-component SBOM.
 
-Installed and relocated portable WinUI smoke checks passed startup, help, Office, RateCard, five appearance choices and three command densities. WPF and WinUI each opened the same synthetic approved workbook read-only. The workbook hash stayed the same, and WinUI displayed the approved INR 301.53. All 178 ESTI automated tests passed.
+Installed and relocated portable WinUI smoke checks passed startup, help, Office, RateCard, five appearance choices and three command densities. WPF and WinUI each opened the same synthetic approved workbook read-only. The workbook hash stayed the same, and WinUI displayed the approved INR 301.53. All 178 ARTO automated tests passed.
 
 The WinUI candidate accepts a workbook path at launch and the installer declares an independent Open with registration. Direct launch opened a read-only workbook with spaces in its path and preserved its SHA-256. The isolated installer lifecycle avoids modifying the user's live file association.
 
@@ -61,13 +61,13 @@ The refreshed 1.0.1 build includes the combined **Elements and specifications** 
 
 ## 1.0.0 package verification
 
-The Windows x64 WinUI installer checksum matched. Silent install, startup, repair, uninstall, upgrade from beta.9 and rollback all passed using the synthetic approved workbook. Its SHA-256 was preserved. The installer contained five catalogue CSVs, the AutoCAD companion and a 34-component SBOM. The installed WinUI smoke passed Quick start, Company settings, branded catalogue pickers, RateCard, Notes and all three appearance options. The ESTI suite passed 159 tests. This local installer is unsigned and retains the existing WinUI install identity to support upgrade.
+The Windows x64 WinUI installer checksum matched. Silent install, startup, repair, uninstall, upgrade from beta.9 and rollback all passed using the synthetic approved workbook. Its SHA-256 was preserved. The installer contained five catalogue CSVs, the AutoCAD companion and a 34-component SBOM. The installed WinUI smoke passed Quick start, Company settings, branded catalogue pickers, RateCard, Notes and all three appearance options. The ARTO suite passed 159 tests. This local installer is unsigned and retains the existing WinUI install identity to support upgrade.
 
 ## Environment and baseline
 
 Windows 11 Home x64 build 26300, AMD Ryzen 7 7435HS (8 cores, 16 logical), 15.8 GiB reported RAM, NVIDIA GeForce RTX 4060 Laptop GPU, 1920×1080. AutoCAD 2022 Core Console R24.1.51.0.0. Display scaling, other Windows versions, and other GPU configurations were outside this run.
 
-Baseline `9dce621`: locked restore and Release build succeeded with zero errors and warnings. ESTI passed 157 tests before changes and 159 after. The CAD Kit host source at `e1cc7e0` built against the installed AutoCAD 2022 assemblies. Its suite passed 674 managed tests using .NET runtime roll-forward and 14 Core Console host smoke cases. These covered host loading, walls, openings, columns, unit cases and bridge operations. The graphical ribbon and dialogs were outside the host smoke.
+Baseline `9dce621`: locked restore and Release build succeeded with zero errors and warnings. ARTO passed 157 tests before changes and 159 after. The CAD Kit host source at `e1cc7e0` built against the installed AutoCAD 2022 assemblies. Its suite passed 674 managed tests using .NET runtime roll-forward and 14 Core Console host smoke cases. These covered host loading, walls, openings, columns, unit cases and bridge operations. The graphical ribbon and dialogs were outside the host smoke.
 
 ## Independent CAD references and integration
 
@@ -79,17 +79,17 @@ The [generator](../../tools/AutoCADReferenceGenerator/New-ReferenceDrawings.ps1)
 | CAD-03 architectural, CAD-04 structural, CAD-05 commercial | Measured room, footing, partition, glazing and plate outlines. Full buildings, schedules and independently checked structural drawings outstanding. |
 | CAD-06 layers, CAD-07 units and coordinates | Metres, millimetres, centimetres, inches, feet, explicit unitless calibration, rotated and negative coordinates and large offsets. Layer/render presentation and comprehensive block and coordinate-system compatibility outstanding. |
 | CAD-08 stress | 1,000 and 10,000 entities parsed. 50,000, 100,000, 500,000 and 1,000,000 rejected at parser bounds as expected. The largest two also exceed the 32 MiB application import limit. |
-| CAD-09 formats, CAD-10 invalid | Native AutoCAD DWG generation and ASCII DXF ingestion verified. Parser suite covers malformed DXF and unsupported geometry. ESTI does not offer general DWG ingestion. Historical AutoCAD versions, broad malformed-file corpus, and cross-host CAD Kit compatibility outstanding. |
+| CAD-09 formats, CAD-10 invalid | Native AutoCAD DWG generation and ASCII DXF ingestion verified. Parser suite covers malformed DXF and unsupported geometry. ARTO does not offer general DWG ingestion. Historical AutoCAD versions, broad malformed-file corpus, and cross-host CAD Kit compatibility outstanding. |
 
 40 reference checks and 14 drawing parses completed with zero unexpected outcomes. Measured parser timings include file read and managed allocation. 1,000 entities took 7.26 ms and allocated 5.46 MB. 10,000 entities took 102.21 ms and allocated 39.49 MB. Oversized fixtures reached a parser bound in 118–171 ms in this raw-parser harness. The application applies its separate file-size guard before loading drawings. These measurements do not cover GPU rendering, process peak memory or UI input latency.
 
-An AutoCAD-generated rectangular slab was imported into a real SQLite workbook through the same storage and pricing contracts used by ESTI. Independent calculation was 4 m × 3 m = 12 m² and 12 m² × INR 100/m² = INR 1,200. Approval and reopen reproduced the total and original drawing hash. Excel, PDF and CSV exports were produced. The interactive CAD Kit `HCWESTI` selection/export and GUI import journey were not completed. The Core Console trial timed out during its interactive commands, which does not establish a product defect.
+An AutoCAD-generated rectangular slab was imported into a real SQLite workbook through the same storage and pricing contracts used by ARTO. Independent calculation was 4 m × 3 m = 12 m² and 12 m² × INR 100/m² = INR 1,200. Approval and reopen reproduced the total and original drawing hash. Excel, PDF and CSV exports were produced. The interactive CAD Kit `HCWESTI` selection/export and GUI import journey were not completed. The Core Console trial timed out during its interactive commands, which does not establish a product defect.
 
 ## Defects and regression
 
 | Priority | Finding | Resolution and evidence |
 | --- | --- | --- |
-| P1 | ESTI exposed a sloped line as 5 m. AutoCAD measured 13 m in 3D. The value could be used in takeoff. | Sloped lines are skipped. A horizontal line at common nonzero elevation remains measurable. Verified with the original native drawing and regression test. |
+| P1 | ARTO exposed a sloped line as 5 m. AutoCAD measured 13 m in 3D. The value could be used in takeoff. | Sloped lines are skipped. A horizontal line at common nonzero elevation remains measurable. Verified with the original native drawing and regression test. |
 | P2 | DXF decoding allocated a complete decoded copy before group checks. | The reader decodes by line. Added BOM and slope regressions and enforces the vertex budget before adding an expanded instance. |
 
 ## Coverage and remaining acceptance checks

@@ -6,14 +6,14 @@ using Microsoft.Windows.Storage.Pickers;
 namespace Esti.WinUI;
 
 /// <summary>
-/// ESTI opens a company: a folder with its profile, rates, numbering and projects. The data folder ESTI has always used is
+/// ARTO opens a company: a folder with its profile, rates, numbering and projects. The data folder ARTO has always used is
 /// the first company, so nothing moves. The company opened last is opened again at the next start.
 /// </summary>
 public sealed partial class ProjectWindow
 {
     private CompanyWorkspace company = null!;
 
-    private static string LastCompanyFile => Path.Combine(DataFolder(), IsAdmin ? "admin-company.txt" : "company.txt");
+    private static string LastCompanyFile => Path.Combine(DataFolder(), "company.txt");
 
     // A portable copy keeps the first company's projects with its data; an installed one keeps them where they can be seen.
     private static string FirstProjectsFolder() => File.Exists(Path.Combine(AppContext.BaseDirectory, "ESTI.portable"))
@@ -61,12 +61,13 @@ public sealed partial class ProjectWindow
 
     private async Task SwitchCompany(bool create)
     {
+        if (create) RequireAdministrator();
         if (!await CanLeave()) return;
         var picked = await new FolderPicker(AppWindow.Id).PickSingleFolderAsync();
         if (picked is null) return;
         var folder = picked.Path;
         if (!create && !CompanyWorkspace.IsCompany(folder))
-            throw new InvalidDataException("That folder holds no company. Set one up there with New company… in ARTO Admin.");
+            throw new InvalidDataException("That folder holds no company. Set one up there with New company… under Administration.");
         if (create)
         {
             if (CompanyWorkspace.IsCompany(folder)) throw new InvalidDataException("That folder already holds a company. Choose Open company…");
@@ -78,6 +79,7 @@ public sealed partial class ProjectWindow
 
     private async Task UseCompany(string folder)
     {
+        if (!await CanStopSharing("open another company")) return;
         // A protected company is signed in to before it replaces the open one.
         CompanyUser? user = null;
         if (new CompanyAccounts(folder).Required && (user = await SignIn(folder, "Cancel")) is null) return;

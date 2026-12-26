@@ -53,7 +53,7 @@ public sealed partial class ProjectWindow
         var link = OfficeRecords.Link(company.Folder);
         if (link?.Fingerprint == client.Fingerprint)
         {
-            section.Children.Add(Label("The company profile, clients, contractors and rate lists on this PC come from this server. "
+            section.Children.Add(Label("The company profile, clients, contractors, rate lists, mapped items, saved mapper groups and chains on this PC come from this server. "
                 + "They update while you are connected."));
             section.Children.Add(SummaryRow("Last change received", link.Received.ToString("dd-MM-yyyy HH:mm")));
             section.Children.Add(Actions(Action("Keep own records", async () =>
@@ -82,7 +82,7 @@ public sealed partial class ProjectWindow
             section.Children.Add(Label("This company is shared from this PC, so it already holds the original records."));
             return section;
         }
-        section.Children.Add(Label(link is null ? "This PC keeps its own company profile, clients, contractors and rate lists."
+        section.Children.Add(Label(link is null ? "This PC keeps its own company profile, clients, contractors, rate lists and mapped items."
             : $"This PC takes its company records from another server, {link.Server}."));
         section.Children.Add(Actions(Action("Use the server's records", async () =>
         {
@@ -90,7 +90,7 @@ public sealed partial class ProjectWindow
             if (await ShowDialogAsync(new ContentDialog
                 {
                     Title = "Use the server's company records?",
-                    Content = Label("The company profile, clients, contractors and contractor rate lists on this PC are replaced by the server's. "
+                    Content = Label("The company profile, clients, contractors, contractor rate lists, mapped items, saved mapper groups and chains on this PC are replaced by the server's. "
                         + $"What is here now is copied to {OfficeRecords.KeptFolder} in the company folder first. Projects are not changed."),
                     PrimaryButtonText = "Use the server's", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close
                 }) != ContentDialogResult.Primary) return;
@@ -102,12 +102,22 @@ public sealed partial class ProjectWindow
         return section;
     }
 
+    /// <summary>The company profile, clients and contractors are changed by a manager or above.</summary>
+    private bool CanEditRecords => LocalRole >= UserRole.Manager;
+
     /// <summary>Refuses a change to records that the next update from the server would undo.</summary>
     private void RequireOwnRecords()
     {
         RequireRole(UserRole.Manager, "change company records");
         if (OfficeRecords.Link(company.Folder) is { } link)
-            throw new InvalidOperationException($"These records come from the office server {link.Server}. Change them in ARTO Admin on that PC.");
+            throw new InvalidOperationException($"These records come from the office server {link.Server}. Change them on that PC.");
+    }
+
+    /// <summary>Refuses a change to mapped items, mapper groups or link chains that the next update from the server would undo.</summary>
+    private void RequireOwnLibraries()
+    {
+        if (OfficeRecords.Link(company.Folder) is { Libraries: true } link)
+            throw new InvalidOperationException($"Mapped items, saved groups and chains come from the office server {link.Server}. Change them on that PC.");
     }
 
     /// <summary>The server to publish rates on, or null when this company keeps its own.</summary>

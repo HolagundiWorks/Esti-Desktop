@@ -257,7 +257,7 @@ internal static class DemoData
         {
             Items = [new BillItem("D.3", "masonry", [new("a", "Plinth wall", false, "1", "25", "230 mm", "0.9", "", "RA 1")])]
         });
-        // ESTI-Builder data: the first builder as the company, with two versions of its own rate list.
+        // COBIT data: the first builder as the company, with two versions of its own rate list.
         var own = Path.Combine(folder, "Builder Data");
         Directory.CreateDirectory(own);
         var ownOffice = new OfficeDirectory(Path.Combine(own, "office.json"));

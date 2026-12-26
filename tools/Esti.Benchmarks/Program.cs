@@ -1,4 +1,4 @@
-// ESTI performance harness. Builds synthetic workloads in a temporary folder and prints median timings.
+// ARTO performance harness. Builds synthetic workloads in a temporary folder and prints median timings.
 // Usage: dotnet run --project tools/Esti.Benchmarks -c Release [-- --items 500 --rows 6 --bills 20 --runs 5]
 using System.Diagnostics;
 using System.Globalization;
@@ -95,7 +95,7 @@ try
     Time("RA bill report to PDF", options.Runs, () => ReportWriter.Write(report + "-bill.pdf",
         ProjectReports.Bill(project.Details, last, last.Lines, agreement)));
 
-    Console.WriteLine($"ESTI benchmarks · {DateTime.Now:yyyy-MM-dd HH:mm} · .NET {Environment.Version} · {Environment.ProcessorCount} logical CPUs");
+    Console.WriteLine($"ARTO benchmarks · {DateTime.Now:yyyy-MM-dd HH:mm} · .NET {Environment.Version} · {Environment.ProcessorCount} logical CPUs");
     Console.WriteLine($"Workload: {options.Items} items x {options.Rows} rows, {options.Bills} bills, median of {options.Runs} runs");
     Console.WriteLine($"Workbook {new FileInfo(path).Length / 1024:N0} KiB · Excel {xlsxBytes / 1024:N0} KiB · PDF {pdfBytes / 1024:N0} KiB");
     foreach (var (name, ms, note) in results) Console.WriteLine($"| {name} | {ms,10:N1} ms | {note} |");

@@ -292,7 +292,7 @@ public sealed class OfficeServer : IDisposable
                 Done("Answered a site record");
                 return (new(), JsonSerializer.SerializeToUtf8Bytes(saved));
             default:
-                throw new InvalidOperationException("The server does not know that request. Update ARTO Admin.");
+                throw new InvalidOperationException("The server does not know that request. Update the app on the main PC.");
         }
     }
 
@@ -322,7 +322,7 @@ public sealed class OfficeServer : IDisposable
         try { rates = sent is null ? null : JsonSerializer.Deserialize<RatePublication>(sent); }
         catch (JsonException error) { throw new InvalidDataException("The rate list sent is not valid.", error); }
         if (rates?.Lines is null || rates.Lines.Any(line => line is null)) throw new InvalidDataException("The rate list sent is not valid.");
-        // The company's own list, used by ESTI-Builder, belongs to no contractor record.
+        // The company's own list, used by COBIT, belongs to no contractor record.
         var whose = request.Name == ContractorRateStore.OwnRates ? "the company"
             : new OfficeDirectory(Path.Combine(company.Folder, "office.json")).Read().Contractors
                 .FirstOrDefault(item => item.Id.Length > 0 && item.Id == request.Name)?.Name

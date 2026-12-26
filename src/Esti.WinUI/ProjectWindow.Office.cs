@@ -62,7 +62,7 @@ public sealed partial class ProjectWindow
         var kind = KindOf(section);
         if (kind == OfficeKind.Company)
         {
-            page.Children.Add(Action("Edit company profile", () =>
+            if (CanEditRecords) page.Children.Add(Action("Edit company profile", () =>
             {
                 EditOffice(section, profile, profile.Company);
                 return Task.CompletedTask;
@@ -83,8 +83,7 @@ public sealed partial class ProjectWindow
             if (list.SelectedItem is OfficeContact contact) EditOffice(section, profile, contact);
             return Task.CompletedTask;
         });
-        // Clients and contractors are registered in Esti Admin; the other apps show them.
-        if (IsAdmin)
+        if (CanEditRecords)
             page.Children.Add(new ActionRow { HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Right, Children = { Action($"New {singular}", () =>
             {
                 EditOffice(section, profile, null);
@@ -92,8 +91,8 @@ public sealed partial class ProjectWindow
             }, true) } });
         if (entries.Length == 0)
         {
-            page.Children.Add(EmptyState("user", IsAdmin ? $"No {section.ToLowerInvariant()} yet. Select New {singular} to add one."
-                : $"No {section.ToLowerInvariant()} yet. Add them in ARTO Admin."));
+            page.Children.Add(EmptyState("user", CanEditRecords ? $"No {section.ToLowerInvariant()} yet. Select New {singular} to add one."
+                : $"No {section.ToLowerInvariant()} yet."));
             return;
         }
         var directory = WorkspaceSection($"{section} directory");
@@ -108,10 +107,9 @@ public sealed partial class ProjectWindow
             edit.IsEnabled = list.SelectedItem is OfficeContact;
             if (list.SelectedItem is OfficeContact contact)
             {
-                if (IsAdmin) summary.Children.Add(edit);
+                if (CanEditRecords) summary.Children.Add(edit);
                 if (!string.IsNullOrWhiteSpace(contact.Number)) summary.Children.Add(SummaryRow("Record number", contact.Number));
-                // Contractor rates belong to estimating, not to registration.
-                if (kind == OfficeKind.Contractor && !IsAdmin) summary.Children.Add(ContractorRateSection(contact));
+                if (kind == OfficeKind.Contractor) summary.Children.Add(ContractorRateSection(contact));
                 ShowContactSummary(summary, contact, kind);
             }
             else summary.Children.Add(Label($"Select a {singular} to see details."));
@@ -294,13 +292,13 @@ public sealed partial class ProjectWindow
             ShowOffice(CompanySection);
             Status.Text = $"Removed {engineer.Name}.";
         });
-        page.Children.Add(Actions(Action("New engineer", () =>
+        if (CanEditRecords) page.Children.Add(Actions(Action("New engineer", () =>
         {
             EditEngineer(profile, null);
             return Task.CompletedTask;
         })));
-        page.Children.Add(engineers.Count == 0 ? EmptyState("user", "No engineers yet. Select New engineer to add one.") : list);
-        if (engineers.Count > 0) page.Children.Add(Actions(edit, remove));
+        page.Children.Add(engineers.Count == 0 ? EmptyState("user", CanEditRecords ? "No engineers yet. Select New engineer to add one." : "No engineers yet.") : list);
+        if (engineers.Count > 0 && CanEditRecords) page.Children.Add(Actions(edit, remove));
         page.Children.Add(summary);
         void Refresh()
         {

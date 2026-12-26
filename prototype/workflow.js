@@ -9,7 +9,7 @@ const table = (headers, rows) => `<div class="table-scroll" tabindex="0" role="r
 </table></div>`;
 const field = (key, label) => `<label>${label}<input data-field="${key}"></label>`;
 const sampleProject = {
-  name: "Community centre repairs", number: "ESTI-DEMO-01", site: "Community centre, New Delhi",
+  name: "Community centre repairs", number: "ARTO-DEMO-01", site: "Community centre, New Delhi",
   scope: "Wall finish repairs to the main hall", client: "Sample Municipal Office",
   firm: "Sample Engineering Office", engineer: "A. Sharma", checker: "R. Patel", contractor: ""
 };

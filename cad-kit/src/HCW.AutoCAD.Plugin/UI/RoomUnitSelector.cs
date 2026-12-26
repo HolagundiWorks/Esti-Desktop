@@ -4,7 +4,7 @@
 namespace HCW.AutoCAD.Plugin.UI
 {
     /// <summary>
-    /// The room-label engine the Esti CAD Kit ribbon commands (HCWROOM*) use.
+    /// The room-label engine the ARTO CAD Kit ribbon commands (HCWROOM*) use.
     /// No manual switch — it reads the current drawing's
     /// INSUNITS every time (see RoomEngineAuto) and scales automatically, so
     /// there's nothing to pick or get out of sync with the drawing.

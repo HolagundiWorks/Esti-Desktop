@@ -13,6 +13,10 @@ One wall gives masonry, plaster and paint. Entering the same dimensions three ti
 - A link from a wall takes length x height; a link from a linked item copies its rows.
 - Openings follow IS 1200 (Part 12) 1976, clause 3.8, as chosen for each link, or are deducted in full.
 - The links are stored in the draft's JSON; the workbook schema is unchanged.
+- Added 2026-12-25: a slab or floor can be the source. A linked floor or ceiling takes length x width, for one surface or two, and
+  cut-outs are deducted in full (proposed rule D-18). A drawn slab row gives its plan area without the thickness.
+- Added 2026-12-25: a source's linked items can be saved as a named chain in the company folder (`link-chains.json`) and added to
+  another item of the same kind. A chain holds descriptions, templates and link choices, not quantities or rates.
 
 ## Consequences
 

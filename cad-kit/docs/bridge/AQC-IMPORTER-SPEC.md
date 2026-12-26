@@ -1,6 +1,6 @@
 # Spec: the AQC importer for hcw-aqc-bridge v1
 
-For whoever builds the importer in the AQC repo (Phase 3 of [../AQC-BRIDGE-PLAN.md](../AQC-BRIDGE-PLAN.md)). **Written by Agent 2 (Esti CAD Kit, MIT) on 2026-10-07 from the contract and from [../AQC-FINDINGS.md](../AQC-FINDINGS.md), which was read from AQC's source and never run.** It copies no AQC code. Nothing in it has been checked against a running AQC, so anything marked *check* must be confirmed when the importer is first run. Whether the AQC repo may be changed at all is an open owner question (QUEUE.md, question 3).
+For whoever builds the importer in the AQC repo (Phase 3 of [../AQC-BRIDGE-PLAN.md](../AQC-BRIDGE-PLAN.md)). **Written by Agent 2 (ARTO CAD Kit, MIT) on 2026-10-07 from the contract and from [../AQC-FINDINGS.md](../AQC-FINDINGS.md), which was read from AQC's source and never run.** It copies no AQC code. Nothing in it has been checked against a running AQC, so anything marked *check* must be confirmed when the importer is first run. Whether the AQC repo may be changed at all is an open owner question (QUEUE.md, question 3).
 
 Inputs: the file in [README.md](README.md), the schema [hcw-aqc-bridge.schema.json](hcw-aqc-bridge.schema.json) and the two sample files in [fixtures](fixtures).
 

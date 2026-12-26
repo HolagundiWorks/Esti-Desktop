@@ -18,7 +18,8 @@ public static class Attention
 
     /// <param name="bills">Every bill with its priced lines, drafts included.</param>
     public static IReadOnlyList<AttentionItem> For(DateOnly today, bool builder, IEnumerable<TenderState> tenders,
-        IReadOnlyList<ProjectTask> tasks, string scheduleStart, IEnumerable<(RaBill Bill, IReadOnlyList<BillLine> Lines)> bills)
+        IReadOnlyList<ProjectTask> tasks, string scheduleStart, IEnumerable<(RaBill Bill, IReadOnlyList<BillLine> Lines)> bills,
+        WorkCalendar? calendar = null)
     {
         var items = new List<AttentionItem>();
         foreach (var tender in tenders.Where(tender => !tender.Answered && !tender.Closed))
@@ -31,7 +32,7 @@ public static class Attention
         }
         if (tasks.Count > 0 && scheduleStart.Length > 0)
         {
-            var late = Schedule.Calculate(tasks, Schedule.Date(scheduleStart)).Count(task => task.Late(today));
+            var late = Schedule.Calculate(tasks, Schedule.Date(scheduleStart), calendar).Count(task => task.Late(today));
             if (late > 0) items.Add(new($"{late} task(s) past their finish date.", "schedule", true));
         }
         foreach (var contractor in bills.GroupBy(item => item.Bill.Contractor, StringComparer.OrdinalIgnoreCase))

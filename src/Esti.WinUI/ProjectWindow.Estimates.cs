@@ -236,6 +236,8 @@ public sealed partial class ProjectWindow
         }
         var versionPicker = new ComboBox { Header = "SOR rate version", ItemsSource = versions, SelectedItem = rateVersion,
             IsEnabled = editable, MinWidth = 200 };
+        var takeoffButton = Action("Drawing takeoff", OpenTakeoff);
+        takeoffButton.IsEnabled = editable;
         page.Children.Add(Actions(Action("Mapped items", () =>
         {
             if (editable && (book.Changed() || rateVersion != initialRateVersion)) SaveTracked(Current());
@@ -246,7 +248,7 @@ public sealed partial class ProjectWindow
             if (editable && (book.Changed() || rateVersion != initialRateVersion)) SaveTracked(Current());
             ShowLinkedQuantities(estimate);
             return Task.CompletedTask;
-        })));
+        }), takeoffButton));
         if (editable) page.Children.Add(versionPicker);
         else if (rateVersion.Length > 0) page.Children.Add(Label($"SOR rate version · {rateVersion}"));
         var mixed = used.Where(edition => RateCard.IsMainVersion(edition) && edition != rateVersion).ToArray();

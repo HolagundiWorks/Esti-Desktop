@@ -71,8 +71,14 @@ public partial class DrawingWindow : WorkspaceView
 
     private async void Import(object sender, RoutedEventArgs args)
     {
-        var dialog = new OpenFileDialog { Filter = "Drawings (*.pdf;*.dxf)|*.pdf;*.dxf" };
+        var dialog = new OpenFileDialog { Filter = "DXF drawings (*.dxf)|*.dxf" };
         if (dialog.ShowDialog(Shell) != true) return;
+        // The filter does not stop a typed file name. PDF drawings already in a project can still be opened.
+        if (!System.IO.Path.GetExtension(dialog.FileName).Equals(".dxf", StringComparison.OrdinalIgnoreCase))
+        {
+            Status.Text = "Choose a DXF drawing. PDF drawings can no longer be added.";
+            return;
+        }
         var number = Number.Text;
         var title = DrawingTitle.Text;
         DrawingEntry? entry = null;

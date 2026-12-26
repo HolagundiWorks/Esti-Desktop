@@ -10,7 +10,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using SkiaSharp;
 using Windows.Foundation;
 
-namespace Esti.Takeoff;
+namespace Esti.WinUI;
 
 /// <summary>A shape measured over the reference, drawn on top of it.</summary>
 /// <param name="Band">The real width of the work in drawing units, such as a wall's thickness; 0 for none.</param>
@@ -20,7 +20,7 @@ internal sealed record Measure(string Key, DrawingPath Path, bool Current, bool 
 /// The model view. The reference drawing lies underneath, dimmed and not editable; measured shapes lie on top. The wheel
 /// zooms about the pointer, middle or right drag pans, double click fits and a click picks a point or a measured shape.
 /// </summary>
-internal sealed class DrawingCanvas : UserControl
+internal sealed class TakeoffCanvas : UserControl
 {
     private static readonly SKColor Canvas = new(0x16, 0x16, 0x16);
     private static readonly SKColor[] LayerColors =
@@ -30,12 +30,15 @@ internal sealed class DrawingCanvas : UserControl
     ];
 
     private readonly Image image = new() { Stretch = Stretch.Fill };
-    private readonly Grid root = new() { Background = new SolidColorBrush((Windows.UI.Color)Microsoft.UI.Xaml.Application.Current.Resources["CarbonGray100"]) };
+    private readonly Grid root = new() { Background = new SolidColorBrush(Shown(Canvas)) };
     private readonly Dictionary<string, SKColor> colors = new(StringComparer.OrdinalIgnoreCase);
     private WriteableBitmap? bitmap;
     private Point? panFrom;
     private Point pointer;
     private bool queued, fitPending;
+
+    /// <summary>A colour of the drawing, for a control beside it.</summary>
+    public static Windows.UI.Color Shown(SKColor color) => Windows.UI.Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue);
 
     public DrawingView View { get; private set; } = new(1, 0, 0);
     public List<DrawingPath> Paths { get; } = [];
@@ -55,7 +58,7 @@ internal sealed class DrawingCanvas : UserControl
 
     public IEnumerable<DrawingPath> Visible => Paths.Where(path => !Hidden.Contains(path.Layer));
 
-    public DrawingCanvas()
+    public TakeoffCanvas()
     {
         root.Children.Add(image);
         Content = root;

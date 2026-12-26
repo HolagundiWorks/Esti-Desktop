@@ -21,7 +21,7 @@ public sealed partial class ProjectWindow
 
     private sealed record SourceChoice(string Label, MappedSource Source);
 
-    private MappedItemStore MappedItems => new(Path.Combine(company.Folder, "mapped-items.json"));
+    private MappedItemStore MappedItems => new(Path.Combine(company.Folder, OfficeRecords.MappedItemsFile));
 
     private void ShowMappedItems(string? selectedId = null)
     {
@@ -55,6 +55,7 @@ public sealed partial class ProjectWindow
                 for (var number = 2; saved.Any(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase)); number++)
                     name = $"{choice.Item.Name} copy {number}";
                 var copy = choice.Item with { Id = Guid.NewGuid().ToString("N"), Name = name };
+                RequireOwnLibraries();
                 MappedItems.Save(copy);
                 ShowMapper(definition: copy);
                 return Task.CompletedTask;
@@ -69,6 +70,7 @@ public sealed partial class ProjectWindow
                     PrimaryButtonText = "Delete", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close
                 };
                 if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
+                RequireOwnLibraries();
                 MappedItems.Delete(choice.Item.Id);
                 ShowMappedItems();
                 ReportStatus("Mapped item deleted.");

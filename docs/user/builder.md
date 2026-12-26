@@ -3,14 +3,14 @@
 COBIT is the contractor's edition of ARTO. It prices tenders that an engineer's office issues from ARTO, and keeps
 your company details, rate lists and bids on your own computer. It works offline; sign-in is optional.
 
-Company details, clients, users and company backup are managed in **ARTO Admin**, so install it too.
+Company details and clients are under **Company**. Users, backup and network sharing are under **Administration**, which only an administrator sees once sign-in is on. They work as in [ARTO](manual.md#administration).
 
 Its data is kept apart from ARTO's, in `%LOCALAPPDATA%\ESTI-Builder`.
 
 ## Set up
 
-1. **Company profile** in ARTO Admin (use **Manage the COBIT company**) — enter your firm's name, address, GSTIN, PAN, registration class and validity, logo and engineers.
-2. **Clients** in ARTO Admin — add the engineers' offices and clients you bid to.
+1. **Company > Company profile** — enter your firm's name, address, GSTIN, PAN, registration class and validity, logo and engineers.
+2. **Company > Clients** — add the engineers' offices and clients you bid to.
 3. **Rates > My rate lists** — import a CSV or enter your rates, then publish version 1. **Blank template…** writes a CSV of the
    schedule of rates for you to fill in. Publishing again adds a version; earlier versions are kept.
 
@@ -34,7 +34,7 @@ Raise work outside your agreement under **Project → Additional work** and send
 
 ## Sharing projects on the office network
 
-**File → Office server** connects to ARTO Admin, so that several PCs can work on the same projects one at a time. See [Sharing projects on the office network](manual.md#sharing-projects-on-the-office-network). On the main PC, use **Manage the COBIT company** before starting sharing.
+**File → Office server** connects to COBIT on your main PC, so that several PCs can work on the same projects one at a time. See [Sharing projects on the office network](manual.md#sharing-projects-on-the-office-network). On the main PC, start sharing under **Administration, Network sharing**. If ARTO shares its own company on the same PC, give COBIT another port.
 
 ## Codes and versions
 
@@ -44,22 +44,33 @@ The **project code** is the one ARTO gave the project, so you and the issuer mea
 
 COBIT opens your company: its profile, clients, rate lists and projects. New projects are saved in
 `Documents\ESTI-Builder Projects`; **Add existing project…** brings in one from elsewhere.
-The company name at the bottom of the side panel opens another company, made in ARTO Admin. A new project has your company as its contractor. Each project has details,
+The company name at the bottom of the side panel opens another company, made with **Administration > New company…**. A new project has your company as its contractor. Each project has details,
 levels, scope, measured elements, room finishes, estimates, **Agreement schedule** (your agreed rates, which you can fill
 from your rate list and freeze), **RA bills** priced at that contract, and **Transmittals**.
 ## Schedule
 
-In a project, **Project → Schedule** holds the tasks. **New task** takes a name, who is responsible, a duration in calendar days (0 for a milestone), an optional **Not before** date, progress and the tasks it follows. ARTO works out start and finish dates from the project start date, the float of each task and the critical path, and draws a timeline, with filled bars for critical tasks and outlined bars for tasks that have float. The first task sets the start date to that day; **Set start date** changes it. **Company → Schedule** lists unfinished tasks across all projects, with those that are late.
+In a project, **Project → Schedule** holds the tasks. **New task** takes a name, who is responsible, a duration in working days (0 for a milestone), an optional **Not before** date, progress and the tasks it follows. ARTO works out start and finish dates from the project start date, the float of each task and the critical path, and draws a timeline, with filled bars for critical tasks and outlined bars for tasks that have float. The first task sets the start date to that day; **Set start date** changes it.
+
+**Work calendar** on the same page sets the days you work and the holidays. Clear the weekly day off, add each holiday with its first day, an optional last day and a name, then choose **Save**. Tasks then skip those days, and duration and float count working days. Until you set a calendar, every day is a working day.
+
+**Baseline** keeps the programme as it stands, for example when it is agreed. Name it and save it, then choose it to compare: each task shows its **Baseline finish** and **Slip** in days. A baseline does not change when the tasks do. Deleting one asks first.
+
+**Company → Schedule** lists unfinished tasks across all projects, with those that are late.
 
 ## Purchase orders, warehouses and stock
 
 The **Stores** tab holds the company's materials, shared by its projects.
 
 1. **Items and warehouses** — add each stock item with its code, unit and reorder level, and each warehouse.
-2. **Purchase orders** — **New order** takes the supplier, an optional project code and the items with quantities and rates. **Save draft**, then **Place order**. Open a placed order to **Receive** all or part of it into a warehouse. An order can be cancelled until something is received. Export an opened order to Excel or PDF to send it to the supplier.
-3. **Stock** — shows what each warehouse holds and every movement. **Issue…** sends material to work, **Transfer…** moves it between warehouses and **Adjust…** records a counted quantity with its reason. Items at or below their reorder level are marked **Reorder**.
+2. **Purchase orders** — **New order** takes the supplier (choose one or type a new name), an optional project code and the items with quantities and rates. **Save draft**, then **Place order**. Open a placed order to **Receive** all or part of it into a warehouse. An order can be cancelled until something is received. Export an opened order to Excel or PDF to send it to the supplier.
+3. **Stock** — shows what each warehouse holds and every movement. **Issue…** sends material to work, **Transfer…** moves it between warehouses and **Adjust…** records a counted quantity with its reason. Items at or below their reorder level are marked **Reorder**. Each item shows its average rate and value.
+4. **Suppliers** — keeps each supplier's address, GSTIN and contact, which print on their orders.
 
-Movements are never edited or deleted; correct a mistake with an adjustment. Stores are kept in `stores.sqlite` in the company folder; include that folder in your backups.
+The average rate comes from the rates of what you received, and from an adjustment when you give it a rate. It helps planning and is not an account.
+
+**Materials needed**, in a project, lists the materials of a priced estimate from the rate analysis of its items. Link each material to a stock item, or add it as one, once; the link is kept for the company. The page then shows what was issued, is on order, is in stock and is still to order, and **New order for these** starts an order. Items without a rate analysis are named and not counted. Stock is shared by all projects, so check it when two projects need the same material.
+
+Movements are never edited or deleted; correct a mistake with an adjustment. Stores are kept in `stores.sqlite` in the company folder; include that folder in your backups. The first opening after this update keeps a copy of the earlier file beside it, ending in `.bak`. An earlier COBIT cannot open the updated file.
 ## Dashboard
 
 **Company > Dashboard** shows tenders to price, bids awaiting a result, value won, bills and transmittals to follow up, and

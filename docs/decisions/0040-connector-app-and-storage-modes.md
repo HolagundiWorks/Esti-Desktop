@@ -1,5 +1,7 @@
 # ADR 0040: Esti Admin
 
+> The separate application is replaced by [ADR 0048](0048-one-arto-app.md): administration is part of ARTO. The rest stands.
+
 Status: accepted, December 2026; supersedes ADR 0035 and ADR 0039. Built: the Esti Admin application with company profile, users
 and company backup, restore and a daily backup while it is open; network sharing and project check-out while Esti Admin is open; signed files and encrypted bids. Not built: the Windows service.
 

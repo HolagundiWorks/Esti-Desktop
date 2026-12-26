@@ -38,40 +38,43 @@ function ConvertTo-XamlPath([string]$data) {
         [void]$out.Append(' ')
         if ($letter -ceq 'M') { $letter = 'L' } elseif ($letter -ceq 'm') { $letter = 'l' }
     }
-    $out.ToString().Trim()
+    Resolve-Restarts $out.ToString().Trim()
 }
 
-# WinUI measures a relative move after a closed shape from the last point drawn, not from the start of that shape as SVG
-# does. The move is written as an absolute one, so both read it the same way.
-function ConvertTo-AbsoluteMove([string]$path) {
-    $c = [cultureinfo]::InvariantCulture
-    $x = 0.0; $y = 0.0; $startX = 0.0; $startY = 0.0; $closed = $false
-    $parts = foreach ($part in [regex]::Matches($path, '([MmLlHhVvCcSsQqTtAaZz])([^MmLlHhVvCcSsQqTtAaZz]*)')) {
-        $letter = $part.Groups[1].Value; $text = $part.Value.Trim()
-        [double[]]$v = @($part.Groups[2].Value -split '[\s,]+' | Where-Object { $_ } | ForEach-Object { [double]::Parse($_, $c) })
-        $relative = [char]::IsLower($letter[0]); $baseX = $relative ? $x : 0.0; $baseY = $relative ? $y : 0.0
+# After "Z", XAML measures an "m" from the last point drawn and SVG from the start of the closed shape, so restart at the absolute point.
+function Resolve-Restarts([string]$path) {
+    $tokens = $path -split ' '
+    $arity = @{ M = 2; L = 2; H = 1; V = 1; C = 6; S = 4; Q = 4; T = 2; A = 7; Z = 0 }
+    $out = @(); $x = $y = $startX = $startY = [decimal]0; $closed = $false; $i = 0
+    while ($i -lt $tokens.Count) {
+        $letter = $tokens[$i++]
+        $count = $arity[$letter.ToUpperInvariant()]
+        $values = @(if ($count) { $tokens[$i..($i + $count - 1)] })
+        $i += $count
+        $fromX, $fromY = if ($letter -cmatch '[a-z]') { $x, $y } else { [decimal]0, [decimal]0 }
         switch ($letter.ToUpperInvariant()) {
             'Z' { $x = $startX; $y = $startY }
-            'H' { $x = $baseX + $v[-1] }
-            'V' { $y = $baseY + $v[-1] }
-            default { $x = $baseX + $v[-2]; $y = $baseY + $v[-1] }
+            'H' { $x = $fromX + [decimal]$values[0] }
+            'V' { $y = $fromY + [decimal]$values[0] }
+            default { $x = $fromX + [decimal]$values[-2]; $y = $fromY + [decimal]$values[-1] }
         }
         if ($letter -eq 'M') {
-            if ($relative -and $closed) { $text = 'M {0} {1}' -f [math]::Round($x, 4).ToString($c), [math]::Round($y, 4).ToString($c) }
             $startX = $x; $startY = $y
+            if ($closed) { $letter = 'M'; $values = $x.ToString([cultureinfo]::InvariantCulture), $y.ToString([cultureinfo]::InvariantCulture) }
         }
         $closed = $letter -eq 'Z'
-        $text
+        $out += (@($letter) + $values) -join ' '
     }
-    $parts -join ' '
+    $out -join ' '
 }
+
 function Get-Shape($node) {
     foreach ($child in $node.ChildNodes) {
         if ($child.NodeType -ne 'Element' -or $child.GetAttribute('fill') -eq 'none' -or $child.LocalName -in 'title', 'defs', 'style') { continue }
         $n = { param($name) [double]::Parse($(if ($child.GetAttribute($name)) { $child.GetAttribute($name) } else { '0' }), [cultureinfo]::InvariantCulture) }
         switch ($child.LocalName) {
             'g' { Get-Shape $child }
-            'path' { ConvertTo-AbsoluteMove (ConvertTo-XamlPath $child.GetAttribute('d')) }
+            'path' { ConvertTo-XamlPath $child.GetAttribute('d') }
             'rect' { $x = & $n x; $y = & $n y; $w = & $n width; $h = & $n height; "M $x $y h $w v $h h $(-$w) Z" }
             'circle' { $r = & $n r; $x = & $n cx; $y = & $n cy; "M $($x - $r) $y a $r $r 0 1 0 $(2 * $r) 0 a $r $r 0 1 0 $(-2 * $r) 0 Z" }
             'polygon' { "M $(($child.GetAttribute('points').Trim() -split '[\s,]+') -join ' ') Z" }

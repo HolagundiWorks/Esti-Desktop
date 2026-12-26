@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Esti.Domain;
 
-/// <summary>ESTI prices in Indian rupees only. The stored code stays INR so existing workbooks and exchange files keep their format.</summary>
+/// <summary>ARTO prices in Indian rupees only. The stored code stays INR so existing workbooks and exchange files keep their format.</summary>
 public static class Rupee
 {
     public const string Code = "INR";

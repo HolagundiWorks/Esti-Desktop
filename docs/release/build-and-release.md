@@ -6,11 +6,10 @@ CI performs locked restore, build, tests and dependency vulnerability checks. Th
 
 ARTO WinUI and Hospet Zoning Regulations have separate setup and uninstall identities. The companions share the self-contained WinUI runtime and start directly in their tool. Their packages omit the ARTO rate catalogue and CAD Kit. ARTO retains its read-only SOR reference and includes the Hospet calculator in its navigation. The WinUI release continues under the [desktop migration gates](../roadmap.md#winui-3-migration). Use `-CadKitBundle` for an ARTO release that requires the reviewed CAD archive.
 
-Build the COBIT, ARTO Admin and zoning installers with the same NSIS tool and pinned SDK as ARTO.
+Build the COBIT and zoning installers with the same NSIS tool and pinned SDK as ARTO.
 
 ```powershell
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product Builder -Output ./artifacts/COBIT-Setup-x64.exe
-./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product Admin -Output ./artifacts/Esti-Admin-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HospetZoning -Output ./artifacts/Hospet-Zoning-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product HampiZoning -Output ./artifacts/Hampi-Zoning-Setup-x64.exe
 ./packaging/Build-Installer.ps1 -MakeNsis $nsis -Product BbmpZoning -Output ./artifacts/BBMP-Zoning-Setup-x64.exe

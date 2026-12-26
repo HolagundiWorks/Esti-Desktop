@@ -1,26 +1,23 @@
-# Handover: light theme and shared tokens for the phone apps and PC pages
+# Shared design on the phone and PC pages
 
-For whoever works on the ARTO and COBIT phone apps. The rules are in the [UI and UX guidelines](ui-ux-guidelines.md). Checked on 25 December 2026 by reading both apps' source, without changing it.
+For whoever changes the look of a phone app or the page it serves to a PC. The rules are in the [UI and UX guidelines](ui-ux-guidelines.md) and the values in [tokens.json](../../assets/design-tokens/tokens.json).
 
-**Already right.** The light colours in `Tokens.java` and `res/values/colors.xml` equal the shared tokens. The type scale, 28 dp buttons, 32 dp inputs, 36 dp rows and Noto Sans on the phone match too. Keep the current phone UI.
+ARTO, COBIT, ARLU and ACAL on the phone are light only and use Noto Sans, checked in their source on 25 December 2026. Keep the current phone UI.
 
-## Phone, in both apps
+## Where the values are
 
-1. **Light only.** In `Look.java`, always set `MODE_NIGHT_NO` and use `Tokens.LIGHT`. Remove the Theme row from the settings, and ignore the stored `theme` value.
-2. In `res/values/styles.xml`, change the parent `Theme.Material3.DayNight.NoActionBar` to `Theme.Material3.Light.NoActionBar`. Delete `res/values-night/colors.xml`.
-3. Remove the dark half of `Tokens.java` and the dark round of `DesignTest.java`. The PDFs are not affected.
-4. Replace `res/values/colors.xml` with [colors.xml](../../assets/design-tokens/android/colors.xml). The values are the same.
-5. Update `docs/design-standard.md`: theme, and a link to the shared guidelines. Its COBIT copy lacks some of the ARTO copy's rows.
+| In each phone app | Holds |
+| --- | --- |
+| `res/values/colors.xml` | The colours. Copy it from [colors.xml](../../assets/design-tokens/android/colors.xml), which is generated. |
+| `Tokens.java`, `Type.java`, `Md.java` | The same colours, the type scale and the component sizes in code |
+| `res/values/styles.xml` | The light Material 3 theme. There is no `values-night` folder. |
+| `assets/web.html` in ARTO, `assets/web/index.html` in COBIT | The PC page. Its values follow [tokens.css](../../assets/design-tokens/tokens.css). |
+| `DesignTest.java` | Checks the values, and that the page honours forced colours, reduced motion and focus |
 
-## PC pages: `assets/web.html` in ARTO, `assets/web/index.html` in COBIT
+## To change a value
 
-The address, pairing and protocol stay as they are. Only the look changes.
+1. Change `tokens.json` here and run `scripts/Export-DesignTokens.ps1` and `scripts/Test-DesignTokens.ps1`.
+2. Copy the generated colours to each app and change the same value in its code and PC page.
+3. Build each app and run its tests. With the phone in dark mode, the app, its widgets and the PC page stay light.
 
-1. **Light only.** Move the values of `:root[data-theme=light]` into `:root`, remove the dark values and the theme choice at the foot, and set `color-scheme: light`.
-2. **Noto Sans.** The page asks for IBM Plex Sans from `/font.ttf`. Serve `NotoSans.ttf` there, rename the family in `@font-face` and `body`, then delete the IBM Plex files that nothing else uses.
-3. **Ultra compact**, from [tokens.css](../../assets/design-tokens/tokens.css): text 14 to 13, buttons, inputs and table rows 32 to 28, tall rows and toolbars 40 to 32, the header 48 to 40.
-4. `DesignTest.page` looks for `data-theme=light` and `prefers-color-scheme`. Change those two checks to match a light-only page. Keep the ones for `forced-colors`, `prefers-reduced-motion` and focus.
-
-## Done when
-
-Both apps build, `DesignTest` passes, and with the phone in dark mode the app, its widgets and the PC page all stay light.
+The address, pairing and protocol of the PC page are not part of the design. Leave them as they are.

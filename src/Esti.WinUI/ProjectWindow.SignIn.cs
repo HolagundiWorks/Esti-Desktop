@@ -53,6 +53,7 @@ public sealed partial class ProjectWindow
         var current = signedInUser!;
         var unsaved = hasPendingEdit?.Invoke() == true;
         sorReference?.Close();
+        takeoff?.Close();
         ShellRoot.Opacity = 0;
         CompanyUser? user = null;
         while (user is null || unsaved && user.Name != current.Name)
@@ -75,7 +76,10 @@ public sealed partial class ProjectWindow
     private void RequireRole(UserRole least, string action)
     {
         if (LocalRole < least)
-            throw new InvalidOperationException($"You are signed in as {LocalRole}. Only {(least == UserRole.Estimator ? "an estimator" : "a manager")} or above can {action}.");
+            throw new InvalidOperationException($"You are signed in as {LocalRole}. Only {least switch
+            {
+                UserRole.Estimator => "an estimator or above", UserRole.Manager => "a manager or above", _ => "an administrator"
+            }} can {action}.");
     }
 
     private static readonly string[] RoleNames = ["Viewer", "Estimator", "Manager", "Administrator"];
@@ -161,12 +165,6 @@ public sealed partial class ProjectWindow
                 else
                 {
                     failedSignIns = 0;
-                    if (IsAdmin && user.Role != UserRole.Administrator)
-                    {
-                        message.Text = "Only an administrator can open ARTO Admin.";
-                        user = null;
-                        args.Cancel = true;
-                    }
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or FormatException)
@@ -202,15 +200,18 @@ public sealed partial class ProjectWindow
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CompanyButton, $"Company {CompanyName.Text}. Open another company");
         UserName.Text = signedInUser is { } user ? $"{user.Name} · {user.Role}" : protectedCompany ? "Not signed in" : "Sign-in off";
         LockButton.Visibility = protectedCompany ? Visibility.Visible : Visibility.Collapsed;
+        ShellMenu.Items.First(item => (string)item.Tag == "Administration").Visibility =
+            CanAdminister ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async Task Lock()
     {
         if (!new CompanyAccounts(company.Folder).Required)
-            throw new InvalidOperationException("Turn sign-in on in ARTO Admin first.");
+            throw new InvalidOperationException("Turn sign-in on first, under Administration, Users and sign-in.");
         if (!await CanLeave()) return;
         hasPendingEdit = null;
         sorReference?.Close();
+        takeoff?.Close();
         signedInUser = null;
         officeClient = null;
         ShowHome();
@@ -221,7 +222,7 @@ public sealed partial class ProjectWindow
     {
         var accounts = new CompanyAccounts(company.Folder);
         var page = Show("users", "Users and sign-in");
-        page.Children.Add(Label("Sign-in controls who can open this company in ARTO. It does not encrypt the files: anyone who can read "
+        page.Children.Add(Label("Sign-in controls who can open this company. It does not encrypt the files: anyone who can read "
             + "the company folder can still read them, so also protect the Windows account and disk."));
         (TextBox Name, PasswordBox Password, PasswordBox Again) NewUser(StackPanel section)
         {

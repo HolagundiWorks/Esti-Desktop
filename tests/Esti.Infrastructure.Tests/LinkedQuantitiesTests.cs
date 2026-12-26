@@ -52,6 +52,58 @@ public sealed class LinkedQuantitiesTests
     }
 
     [Fact]
+    public void FlooringAndCeilingFollowASlabWithItsCutOutsDeducted()
+    {
+        var slab = Item("slab", "slab", Row("s", "2", "5", "4", "0.15"), Row("duct", "2", "0.5", "0.5", "0.15", true));
+        var items = LinkedQuantities.Apply([slab, Item("floor", "floor") with { Link = new("slab", 1, LinkOpenings.Full) },
+            Item("both", "area") with { Link = new("slab", 2) }, Item("paint", "floor") with { Link = new("floor") }]);
+        // 2 × (5 × 4) less 2 × 0.25: no small-opening rule applies on plan, whatever the link was saved with.
+        Assert.Equal([39.5m, 79m, 39.5m], new[] { "floor", "both", "paint" }.Select(id => Net(items, id)));
+
+        DrawingEvidence Drawn(string mode, string parameter, decimal[] factors, params DrawingPoint[] points) =>
+            new("d", "h", 1, mode, "m³", 0.001m, points) { Factors = factors, Parameter = parameter };
+        DraftItem From(DrawingEvidence evidence) => Item("slab", "slab", Row("s", "1", "", "", "") with { Evidence = evidence });
+        decimal Floor(DrawingEvidence evidence) => Net(LinkedQuantities.Apply([From(evidence), Item("floor", "floor") with { Link = new("slab") }]), "floor");
+        Assert.Equal(12m, Floor(Drawn("Area", "Area", [0.15m], new(0, 0), new(4000, 0), new(4000, 3000), new(0, 3000))));
+        Assert.Equal(12m, Floor(Drawn("Length", "Length", [3m, 0.15m], new(0, 0), new(4000, 0))));
+        Assert.Throws<InvalidOperationException>(() => Floor(Drawn("Length", "Length", [3m], new(0, 0), new(4000, 0))));
+    }
+
+    [Fact]
+    public void ASavedChainGivesAnotherWallTheSameFinishes()
+    {
+        DraftItem[] items = [Wall(), Item("inside", "wall") with { Link = new("wall") },
+            Item("paint", "area") with { Link = new("inside") }, Item("outside", "wall") with { Link = new("wall", 1, LinkOpenings.OtherFace) }];
+        var chain = LinkChain.From(" Finishes ", items, "wall");
+        Assert.Equal(["inside", "outside", "paint"], chain.Items.Select(item => item.Description));
+
+        var second = Wall() with { Id = "second" };
+        var added = LinkedQuantities.Apply(chain.AddTo([.. items, second], "second"));
+        Assert.Equal(8, added.Count);
+        Assert.Equal([24.11m, 26m, 24.11m], added.Skip(5).Select(item => Net(added, item.Id)));
+
+        Assert.Throws<ArgumentException>(() => LinkChain.From("x", items, "inside"));
+        Assert.Throws<ArgumentException>(() => LinkChain.From("x", [Wall()], "wall"));
+        Assert.Throws<ArgumentException>(() => chain.AddTo([Item("slab", "slab")], "slab"));
+        Assert.Throws<ArgumentException>(() => LinkChain.Checked(chain with { Items = [chain.Items[0] with { Follows = 0 }] }));
+
+        var folder = Directory.CreateTempSubdirectory("esti-chains").FullName;
+        try
+        {
+            var file = Path.Combine(folder, "link-chains.json");
+            var store = new LinkChainStore(file);
+            store.Save(chain);
+            Assert.Throws<ArgumentException>(() => store.Save(chain with { Name = "FINISHES" }));
+            Assert.Equal(chain.Items, Assert.Single(store.Read()).Items);
+            store.Delete(chain.Name);
+            Assert.Empty(store.Read());
+            File.WriteAllText(file, "[{}]");
+            Assert.Throws<InvalidDataException>(() => store.Read());
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
     public void DrawingWallGivesFaceAreaAndCirclesAreRefused()
     {
         var evidence = new DrawingEvidence("d", "h", 1, "Length", "m³", 0.001m, [new(0, 0), new(4000, 0)]) { Factors = [0.23m, 3m] };

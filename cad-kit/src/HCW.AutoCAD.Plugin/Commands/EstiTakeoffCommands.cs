@@ -58,7 +58,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             catch (Autodesk.AutoCAD.Runtime.Exception ex) { Ed.WriteMessage("\nARTO takeoff: " + ex.Message); }
         }
 
-        /// <summary>Sends the takeoff to the ESTI project linked to this drawing.</summary>
+        /// <summary>Sends the takeoff to the ARTO project linked to this drawing.</summary>
         [CommandMethod("ESTIPUSH")]
         public void Push()
         {
@@ -644,7 +644,7 @@ namespace HCW.AutoCAD.Plugin.Commands
             Save(tr, entry);
         }
 
-        // Push writes beside the drawing, where ESTI looks for the linked drawing's changes.
+        // Push writes beside the drawing, where ARTO looks for the linked drawing's changes.
         private static void Export(Transaction tr, List<TakeoffEntry> all, bool push = false)
         {
             var active = all.Where(x => !x.Retired).OrderBy(x => x.Mark, StringComparer.Ordinal).ToList();

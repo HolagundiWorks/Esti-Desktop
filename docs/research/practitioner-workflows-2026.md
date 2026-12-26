@@ -1,6 +1,6 @@
 # Practitioner workflows: research, redesign and features
 
-December 2026. For ESTI (engineer's office) and ESTI-Builder (contractor).
+December 2026. For ARTO (engineer's office) and COBIT (contractor).
 
 ## How far to trust this
 
@@ -40,10 +40,10 @@ December 2026. For ESTI (engineer's office) and ESTI-Builder (contractor).
 Six rules: exceptions first; any order; never type twice; every figure traceable; change is recorded, not overwritten; the
 keyboard and the spreadsheet are first-class.
 
-**ESTI:** Today (what needs me) → new job from a similar job → take-off in any order → price with visible rate working →
+**ARTO:** Today (what needs me) → new job from a similar job → take-off in any order → price with visible rate working →
 review flags and approve → call for tender → compare like with like and award → agreement → deviations as they happen → bill.
 
-**ESTI-Builder:** Today → open tender → bid or no-bid → price from own rates and quotes → record assumptions and exclusions →
+**COBIT:** Today → open tender → bid or no-bid → price from own rates and quotes → record assumptions and exclusions →
 submit → won: agreement, programme and material plan from the bid → daily issues and progress → measure once → bill, with
 attach to their bill → close out against the bid.
 
@@ -55,7 +55,7 @@ record of **change** (deviations, extra items, variations) sits between agreemen
 Company folder with project, tender and schedule lists; next step per project and **Continue**; winning bid to draft agreement;
 pasting measurement rows from a spreadsheet; rate build-up from resources with named mark-ups; frozen, versioned estimates,
 rates and agreements; bid remarks and proposed changes; RA bills from the agreement; schedule, purchase orders and stock in
-ESTI-Builder.
+COBIT.
 
 ## Features to add
 
@@ -74,7 +74,7 @@ Effort: S is one focused piece of work, M several, L a module.
 | 10 | **Site variation log**: who asked, when, cost and time, client sign-off, into the next bill | Both | Interiors margin | M |
 | 11 | **Interior packages**: room-wise BOQ, allowances and client selections, shop-drawing and approval status | Both | Fit-out work | L |
 | 12 | **Lookahead and progress**: three-week view, weekly progress entry, baseline against actual | Builder | Plans that stay current | M |
-| 13 | **Review and sign-off**: preparer and checker marks, comment on any line, changes since last revision | ESTI | Delegated work | M |
+| 13 | **Review and sign-off**: preparer and checker marks, comment on any line, changes since last revision | ARTO | Delegated work | M |
 
 Out of scope by decision: taxes, deductions, payments and reconciliation. A bill is a running record of work done, which the contractor attaches to their own bill for the accounts department.
 

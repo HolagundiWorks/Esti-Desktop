@@ -13,8 +13,11 @@ public sealed partial class ProjectWindow
     private static string Today => DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     private static string Day(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    private static IReadOnlyList<ScheduledTask> Scheduled(IReadOnlyList<ProjectTask> tasks, string start) =>
-        Schedule.Calculate(tasks, Schedule.Date(start.Length > 0 ? start : Today));
+    private static IReadOnlyList<ScheduledTask> Scheduled(IReadOnlyList<ProjectTask> tasks, string start, WorkCalendar? calendar) =>
+        Schedule.Calculate(tasks, Schedule.Date(start.Length > 0 ? start : Today), calendar);
+
+    /// <summary>The baseline the schedule is compared with, or empty for the latest.</summary>
+    private string scheduleBaseline = "";
 
     private void ShowSchedule()
     {
@@ -22,10 +25,11 @@ public sealed partial class ProjectWindow
         var path = projectPath;
         var owner = project;
         var profile = owner.Details.Profile;
-        var rows = Scheduled(profile.Tasks ?? [], profile.ScheduleStart);
+        var rows = Scheduled(profile.Tasks ?? [], profile.ScheduleStart, profile.WorkCalendar);
         var today = DateOnly.FromDateTime(DateTime.Today);
         var page = Show("schedule", "Schedule", ProjectBreadcrumbs());
-        if (!readOnly) page.Children.Add(Action("New task", () => { EditTask(null); return Task.CompletedTask; }, true));
+        if (!readOnly) page.Children.Add(Actions(Action("New task", () => { EditTask(null); return Task.CompletedTask; }, true),
+            Action("Work calendar", () => { EditWorkCalendar(); return Task.CompletedTask; })));
         if (rows.Count == 0)
         {
             page.Children.Add(EmptyState("construct", "No tasks yet. Add the work to be done, how long each takes and what it follows."));
@@ -38,6 +42,7 @@ public sealed partial class ProjectWindow
         var summary = WorkspaceSection("Programme");
         summary.Children.Add(SummaryRow("Starts", Day(rows.Min(row => row.Start))));
         summary.Children.Add(SummaryRow("Finishes", Day(finish)));
+        summary.Children.Add(SummaryRow("Working days", CalendarText(profile.WorkCalendar)));
         summary.Children.Add(SummaryRow("Work done", $"{done / whole}%"));
         summary.Children.Add(SummaryRow("Late tasks", Number(rows.Count(row => row.Late(today)))));
         if (!readOnly)
@@ -53,16 +58,31 @@ public sealed partial class ProjectWindow
                 return Task.CompletedTask;
             })));
         }
+        var baselines = profile.Baselines ?? [];
+        var baseline = baselines.FirstOrDefault(item => item.Id == scheduleBaseline) ?? baselines.LastOrDefault();
+        if (baseline is not null)
+        {
+            var slip = finish.DayNumber - baseline.Finish.DayNumber;
+            summary.Children.Add(SummaryRow($"Finish in {baseline.Name}", $"{Day(baseline.Finish)}, {SlipText(slip)}"));
+        }
         page.Children.Add(summary);
+        if (!readOnly || baseline is not null) page.Children.Add(BaselineSection(path, owner, rows, baselines, baseline));
 
+        var compared = (baseline?.Compare(rows) ?? []).ToDictionary(item => item.Task.Task.Id);
         var list = new ListView { ItemsSource = rows.ToArray(), MaxHeight = 420, SelectedIndex = 0 };
         AutomationProperties.SetName(list, "Project tasks");
-        AsTable(list, Column<ScheduledTask>("Task", 3, row => row.Task.Name), Column<ScheduledTask>("Responsible", 1.6, row => row.Task.Owner),
-            Column<ScheduledTask>("Start", 1.2, row => Day(row.Start)), Column<ScheduledTask>("Finish", 1.2, row => Day(row.Finish)),
-            Column<ScheduledTask>("Days", 0.7, row => Number(row.Task.Days), true),
+        TableColumn[] baselineColumns = baseline is null ? [] :
+        [
+            Column<ScheduledTask>("Baseline finish", 1.7, row => compared[row.Task.Id].BaselineFinish),
+            Column<ScheduledTask>("Slip (days)", 1, row => compared[row.Task.Id].Slip is int days ? Number(days) : "New", true)
+        ];
+        AsTable(list, [Column<ScheduledTask>("Task", 2.6, row => row.Task.Name), Column<ScheduledTask>("Responsible", 1.8, row => row.Task.Owner),
+            Column<ScheduledTask>("Start", 1.7, row => Day(row.Start)), Column<ScheduledTask>("Finish", 1.7, row => Day(row.Finish)),
+            // The baseline takes the place of the duration, which the dates already show.
+            .. baseline is null ? [Column<ScheduledTask>("Days", 0.7, row => Number(row.Task.Days), true)] : baselineColumns,
             Column<ScheduledTask>("Float", 0.7, row => Number(row.Float), true),
             Column<ScheduledTask>("Progress", 0.9, row => $"{row.Task.Progress}%", true),
-            Column<ScheduledTask>("Status", 1.4, row => row.Critical && row.Task.Progress < 100 ? $"{row.Status(today)}, critical" : row.Status(today)));
+            Column<ScheduledTask>("Status", 2.1, row => row.Critical && row.Task.Progress < 100 ? $"{row.Status(today)}, critical" : row.Status(today))]);
         page.Children.Add(list);
         if (!readOnly) page.Children.Add(Actions(Action("Edit task", () =>
         {
@@ -70,6 +90,60 @@ public sealed partial class ProjectWindow
             return Task.CompletedTask;
         })));
         page.Children.Add(Timeline(rows));
+    }
+
+    private static string SlipText(int days) => days == 0 ? "no change" : $"{Math.Abs(days)} day{(Math.Abs(days) == 1 ? "" : "s")} {(days > 0 ? "later" : "earlier")} now";
+
+    /// <summary>Saves the programme as it stands, and chooses which saved one to compare with.</summary>
+    private StackPanel BaselineSection(string path, Project owner, IReadOnlyList<ScheduledTask> rows,
+        IReadOnlyList<ScheduleBaseline> baselines, ScheduleBaseline? shown)
+    {
+        var profile = owner.Details.Profile;
+        var section = WorkspaceSection("Baseline");
+        var fields = FormFields(section);
+        if (shown is not null)
+        {
+            var compare = Pick(fields, "Compare with", baselines.Select(item => new Choice(item.Id, $"{item.Name}, saved {item.Saved}")), shown.Id);
+            compare.SelectionChanged += (_, _) =>
+            {
+                if (compare.SelectedItem is not Choice choice || choice.Id == shown.Id) return;
+                scheduleBaseline = choice.Id;
+                ShowSchedule();
+            };
+            var removed = shown.Removed(rows);
+            if (removed.Count > 0) section.Children.Add(Label($"No longer in the programme: {string.Join(", ", removed.Take(10).Select(task => task.Name))}{(removed.Count > 10 ? $" and {removed.Count - 10} more" : "")}."));
+        }
+        if (readOnly) return section;
+
+        var name = AddText(fields, "New baseline name", baselines.Count == 0 ? "Baseline 1" : "");
+        var buttons = new List<Button> { Action("Save baseline", () =>
+        {
+            var added = ScheduleBaseline.Create(name.Text, DateOnly.FromDateTime(DateTime.Today), rows);
+            SaveProfile(path, owner, profile with
+            {
+                Baselines = [.. baselines, added],
+                ScheduleStart = profile.ScheduleStart.Length > 0 ? profile.ScheduleStart : Today
+            });
+            scheduleBaseline = added.Id;
+            ShowSchedule();
+            ReportStatus($"{added.Name} saved. Later changes are measured against it.");
+            return Task.CompletedTask;
+        }) };
+        if (shown is not null) buttons.Add(Action("Delete baseline", async () =>
+        {
+            var dialog = new ContentDialog
+            {
+                Title = $"Delete {shown.Name}?", Content = "The dates it holds cannot be brought back. The tasks do not change.",
+                PrimaryButtonText = "Delete", CloseButtonText = "Keep baseline", DefaultButton = ContentDialogButton.Close
+            };
+            if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+            SaveProfile(path, owner, profile with { Baselines = baselines.Where(item => item.Id != shown.Id).ToArray() });
+            scheduleBaseline = "";
+            ShowSchedule();
+            ReportStatus($"{shown.Name} deleted.");
+        }));
+        section.Children.Add(Actions([.. buttons]));
+        return section;
     }
 
     /// <summary>A bar for each task, placed and sized in proportion to the whole programme. Critical work is filled; other work is outlined.</summary>
@@ -83,7 +157,7 @@ public sealed partial class ProjectWindow
         {
             var before = row.Start.DayNumber - first.DayNumber;
             // A milestone still needs a visible mark.
-            var length = Math.Max(row.Task.Days, 1);
+            var length = row.Finish.DayNumber - row.Start.DayNumber + 1;
             var bars = new Grid { Height = 12, VerticalAlignment = VerticalAlignment.Center };
             foreach (var width in new[] { before, length, Math.Max(0, span - before - length) })
                 bars.ColumnDefinitions.Add(new() { Width = new GridLength(width, GridUnitType.Star) });
@@ -126,7 +200,7 @@ public sealed partial class ProjectWindow
         var fields = FormFields(main);
         var name = AddText(fields, "Task", existing?.Name ?? "");
         var responsible = AddText(fields, "Responsible", existing?.Owner ?? "");
-        var days = AddText(fields, "Duration in days (0 for a milestone)", (existing?.Days ?? 1).ToString(CultureInfo.InvariantCulture));
+        var days = AddText(fields, "Duration in working days (0 for a milestone)", (existing?.Days ?? 1).ToString(CultureInfo.InvariantCulture));
         var notBefore = AddText(fields, "Not before (year-month-day, optional)", existing?.NotBefore ?? "");
         var progress = AddText(fields, "Progress (%)", (existing?.Progress ?? 0).ToString(CultureInfo.InvariantCulture));
         page.Children.Add(main);
@@ -191,6 +265,107 @@ public sealed partial class ProjectWindow
         SetFormActions([.. buttons]);
     }
 
+    // Monday first, as the working week is read.
+    private static readonly DayOfWeek[] Week = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+        DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    private static string CalendarText(WorkCalendar? calendar)
+    {
+        if (calendar is null) return "Every day";
+        var days = calendar.WorkDays.Count == 7 ? "Every day" : string.Join(", ", Week.Where(calendar.WorkDays.Contains).Select(day => day.ToString()[..3]));
+        return calendar.Holidays.Count == 0 ? days : $"{days}, except {calendar.Holidays.Count} holiday{(calendar.Holidays.Count == 1 ? "" : "s")}";
+    }
+
+    private void EditWorkCalendar()
+    {
+        if (project is null || projectPath is null || readOnly) return;
+        var path = projectPath;
+        var owner = project;
+        var profile = owner.Details.Profile;
+        var holidays = (profile.WorkCalendar?.Holidays ?? []).ToList();
+        var dirty = false;
+        var page = Show("work-calendar", "Work calendar", [.. ProjectBreadcrumbs(), new("Schedule", ShowSchedule)]);
+
+        var week = WorkspaceSection("Working days");
+        var boxes = Week.Select(day => (Day: day, Box: new CheckBox
+        {
+            Content = day.ToString(), IsChecked = profile.WorkCalendar?.WorkDays.Contains(day) ?? true
+        })).ToArray();
+        var row = new ActionRow();
+        week.Children.Add(row);
+        foreach (var item in boxes)
+        {
+            item.Box.Click += (_, _) => dirty = true;
+            row.Children.Add(item.Box);
+        }
+        page.Children.Add(week);
+
+        var section = WorkspaceSection("Holidays");
+        var fields = FormFields(section);
+        var from = AddText(fields, "First day (year-month-day)", "");
+        var to = AddText(fields, "Last day (optional)", "");
+        var name = AddText(fields, "Holiday name (optional)", "");
+        var none = Label("No holidays yet.");
+        var list = new ListView { MaxHeight = 320 };
+        AutomationProperties.SetName(list, "Holidays");
+        AsTable(list, Column<WorkHoliday>("First day", 1.2, item => item.From), Column<WorkHoliday>("Last day", 1.2, item => item.To),
+            Column<WorkHoliday>("Holiday", 3, item => item.Name));
+        Button remove = null!;
+        remove = Action("Remove holiday", () =>
+        {
+            holidays.Remove(list.SelectedItem as WorkHoliday ?? throw new ArgumentException("Select a holiday."));
+            dirty = true;
+            Refresh();
+            return Task.CompletedTask;
+        });
+        section.Children.Add(Actions(Action("Add holiday", () =>
+        {
+            AddHoliday();
+            from.Focus(FocusState.Programmatic);
+            ReportStatus("Holiday added. Save the calendar to keep it.");
+            return Task.CompletedTask;
+        })));
+        section.Children.Add(none);
+        section.Children.Add(list);
+        section.Children.Add(Actions(remove));
+        page.Children.Add(section);
+        Refresh();
+
+        void AddHoliday()
+        {
+            holidays.Add(WorkCalendar.Validate(new WorkHoliday(from.Text, to.Text, name.Text)));
+            from.Text = to.Text = name.Text = "";
+            dirty = true;
+            Refresh();
+        }
+
+        void Refresh()
+        {
+            var rows = holidays.OrderBy(item => item.From, StringComparer.Ordinal).ToArray();
+            list.ItemsSource = rows;
+            if (rows.Length > 0) list.SelectedIndex = 0;
+            none.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            list.Visibility = remove.Visibility = rows.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        bool Typed() => from.Text.Trim().Length + to.Text.Trim().Length + name.Text.Trim().Length > 0;
+
+        Task Save()
+        {
+            // A holiday still in the fields is meant to be kept, so it is added rather than lost.
+            if (Typed()) AddHoliday();
+            var calendar = new WorkCalendar(boxes.Where(item => item.Box.IsChecked == true).Select(item => item.Day).ToArray(), holidays);
+            SaveProfile(path, owner, profile with { WorkCalendar = calendar });
+            ShowSchedule();
+            ReportStatus("Work calendar saved.");
+            return Task.CompletedTask;
+        }
+
+        hasPendingEdit = () => dirty || Typed();
+        SaveEditor = Save;
+        SetFormActions(Action("Cancel", async () => { if (await CanLeave()) ShowSchedule(); }), Action("Save", Save, true));
+    }
+
     private sealed record CompanyTask(string Path, string Code, string Project, ScheduledTask Task);
 
     private void ShowCompanySchedule()
@@ -198,7 +373,7 @@ public sealed partial class ProjectWindow
         var page = CompanyPage("company-schedule", "Schedule");
         var today = DateOnly.FromDateTime(DateTime.Today);
         var rows = CompanyProjects(page)
-            .SelectMany(item => Scheduled(item.Tasks, item.ScheduleStart).Where(task => task.Task.Progress < 100)
+            .SelectMany(item => Scheduled(item.Tasks, item.ScheduleStart, item.WorkCalendar).Where(task => task.Task.Progress < 100)
                 .Select(task => new CompanyTask(item.Path, item.Code, item.Name, task)))
             .OrderBy(row => row.Task.Finish).ToArray();
         if (rows.Length == 0)

@@ -12,7 +12,7 @@ using AcAp = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace HCW.AutoCAD.Plugin.Commands
 {
     /// <summary>
-    /// Esti CAD Kit building-permission layers (BBMP).
+    /// ARTO CAD Kit building-permission layers (BBMP).
     /// </summary>
     public class BpltCommands
     {

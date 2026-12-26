@@ -1,4 +1,4 @@
-﻿# Runs the Esti CAD Kit command layer headlessly in AutoCAD's core console (accoreconsole.exe) and checks what it prints.
+﻿# Runs the ARTO CAD Kit command layer headlessly in AutoCAD's core console (accoreconsole.exe) and checks what it prints.
 #
 #   powershell -File build\host-tests\Run-HostTests.ps1 [-Dll <path to Esti-CAD-Kit.dll>] [-Only <name fragment>]
 #

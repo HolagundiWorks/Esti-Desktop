@@ -189,8 +189,9 @@ public sealed partial class ProjectWindow
 
     private static void Fill(Grid grid, TableColumn[] columns, Func<TableColumn, string> value, bool strong = false)
     {
+        var cells = new TableCells(columns);
         grid.Children.Clear();
-        grid.ColumnDefinitions.Clear();
+        grid.Children.Add(cells);
         foreach (var column in columns)
         {
             var text = new TextBlock
@@ -202,14 +203,60 @@ public sealed partial class ProjectWindow
                 TextAlignment = column.Numeric ? TextAlignment.Right : TextAlignment.Left
             };
             if (strong) text.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
-            var cell = new Border
+            cells.Children.Add(new Border
             {
                 // A figure too long for its column is drawn smaller rather than cut off or broken.
                 Child = column.Numeric ? new Viewbox { Child = text, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Right } : text, Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["RateTableCell"]
-            };
-            Grid.SetColumn(cell, grid.ColumnDefinitions.Count);
-            grid.ColumnDefinitions.Add(new() { Width = new GridLength(column.Weight, GridUnitType.Star), MinWidth = column.Numeric ? 96 : 0 });
-            grid.Children.Add(cell);
+            });
+        }
+    }
+
+    /// <summary>Column widths from the table width alone. A Grid also weighs the text, so its rows stop lining up with the header when space is short.</summary>
+    private sealed partial class TableCells(TableColumn[] columns) : Panel
+    {
+        private double[] Widths(double available)
+        {
+            // Short counts, weighted under one, need less than figures and amounts.
+            var least = columns.Select(column => !column.Numeric ? 0 : column.Weight < 1 ? 64d : 96d).ToArray();
+            var widths = new double[columns.Length];
+            var open = Enumerable.Range(0, columns.Length).ToList();
+            while (open.Count > 0)
+            {
+                var share = Math.Max(0, available - widths.Sum()) / open.Sum(i => columns[i].Weight);
+                var held = open.Where(i => columns[i].Weight * share < least[i]).ToArray();
+                foreach (var i in held.Length > 0 ? held : [.. open])
+                {
+                    widths[i] = Math.Max(least[i], columns[i].Weight * share);
+                    open.Remove(i);
+                }
+                if (held.Length == 0) break;
+            }
+            return widths;
+        }
+
+        protected override Windows.Foundation.Size MeasureOverride(Windows.Foundation.Size available)
+        {
+            var width = double.IsInfinity(available.Width) ? columns.Sum(column => column.Weight) * 96 : available.Width;
+            var widths = Widths(width);
+            var height = 0d;
+            for (var i = 0; i < Children.Count; i++)
+            {
+                Children[i].Measure(new(widths[i], double.PositiveInfinity));
+                height = Math.Max(height, Children[i].DesiredSize.Height);
+            }
+            return new(width, height);
+        }
+
+        protected override Windows.Foundation.Size ArrangeOverride(Windows.Foundation.Size final)
+        {
+            var widths = Widths(final.Width);
+            var left = 0d;
+            for (var i = 0; i < Children.Count; i++)
+            {
+                Children[i].Arrange(new(left, 0, widths[i], final.Height));
+                left += widths[i];
+            }
+            return final;
         }
     }
 }

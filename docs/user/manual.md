@@ -2,32 +2,33 @@
 
 [ARTO, COBIT and ARTO Admin](#arto-cobit-and-arto-admin) and the [earlier ARTO desktop app](#earlier-arto-desktop-app) use the same project files.
 
-## ARTO Admin
+## Administration
 
-ARTO Admin manages the company that ARTO and COBIT work on, on the same PC.
+The **Administration** tab manages the company you have open. COBIT has the same tab for the contractor's company. Once sign-in is on, only an administrator sees it.
 
-- **Database** shows where the company and its projects are kept. **Back up company…** writes one zip with the records and projects; choose a folder on another drive. **Daily backup** makes one each day while ARTO Admin is open, and **Restore company…** opens a backup as a company in an empty folder. See [Backup and recovery](backup-and-recovery.md).
-- **Company profile** holds the company details, logo and engineers.
-- **Clients** and **Contractors** register and edit their details. The other apps show them; contractor rate lists stay in ARTO.
-- **Users and sign-in** adds users and sets their roles. Once sign-in is on, only an administrator can open ARTO Admin.
-- **New company…** and the company name at the bottom of the side panel work with other company folders. A new company is then opened in ARTO from the company name at the bottom of the side panel.
+- **Database** shows where the company and its projects are kept. **Back up company…** writes one zip with the records and projects; choose a folder on another drive. **Daily backup** makes one each day while ARTO is open, and **Restore company…** opens a backup as a company in an empty folder. See [Backup and recovery](backup-and-recovery.md).
+- **Users and sign-in** adds users and sets their roles.
+- **Network sharing** serves the company's projects to other PCs and phones.
+- **New company…** makes a company in another folder and opens it. The company name at the bottom of the side panel changes between them.
+
+The **Company profile**, **Clients** and **Contractors** are under **Company**. A manager or administrator can change them.
 
 ### Sharing projects on the office network
 
-1. In ARTO Admin, turn sign-in on, then open **Administration, Network sharing** and choose **Start sharing**. It shows the address, port and fingerprint. If Windows Firewall asks, allow ARTO Admin on private networks. Sharing works while ARTO Admin is open.
-2. On another PC, open ARTO or COBIT, choose **File, Office server**, enter the address, port and your user, and **Connect**. The first time, check that the fingerprint matches the one in ARTO Admin.
+1. On the main PC, turn sign-in on, then open **Administration, Network sharing** and choose **Start sharing**. It shows the address, port and fingerprint. If Windows Firewall asks, allow ARTO on private networks. Sharing works while ARTO is open with this company; it asks before you close it or open another company. It continues while ARTO is locked, and starts again when ARTO opens the company.
+2. On another PC, open ARTO or COBIT, choose **File, Office server**, enter the address, port and your user, and **Connect**. The first time, check that the fingerprint matches the one on the main PC.
 3. **Take out and open** copies a project to this PC and reserves it for you. **Read only** opens a copy without reserving it.
 4. **Send back** returns your work. The server keeps the earlier copy in `server-backups`. **Release** gives up the reservation without sending; an administrator can release anyone's.
 
-**Project access**, on the same page in ARTO Admin, sets who sees each project from other PCs. Every project is open to everyone who signs in until you choose **Change access…** and tick the users. Administrators always see all of them. If someone you leave out has the project out, ask them to send it back first. Removing a user also removes their access, so set it again if you add them back. It does not protect the files on the main PC.
+**Project access**, on the same page, sets who sees each project from other PCs. Every project is open to everyone who signs in until you choose **Change access…** and tick the users. Administrators always see all of them. If someone you leave out has the project out, ask them to send it back first. Removing a user also removes their access, so set it again if you add them back. It does not protect the files on the main PC.
 
 **Activity** lists who signed in, took out, read, sent back, released or added a project, and from which PC. It is kept in the company folder and its backup.
 
 The address, port and user are remembered; the password is not.
 
-**Company records** can come from the server too. On the **Office server** page of the other PC, choose **Use the server's records**. The company profile, clients, contractors, contractor rate lists and PWD rate versions are then taken from the main PC, and changes arrive within about two minutes while you are connected. What that PC had before is copied to `records-before-server` in its company folder.
+**Company records** can come from the server too. On the **Office server** page of the other PC, choose **Use the server's records**. The company profile, clients, contractors, contractor rate lists, PWD rate versions, mapped items, saved mapper groups and saved chains are then taken from the main PC, and changes arrive within about two minutes while you are connected. What that PC had before is copied to `records-before-server` in its company folder.
 
-- Change these records in ARTO Admin on the main PC. ARTO Admin on the other PC shows them but does not change them.
+- Change these records on the main PC. The other PC shows them but does not change them.
 - Contractor rate lists can still be published from the other PC while it is connected. They are saved on the server.
 - A PWD rate version already on the PC is kept, and ARTO says so if it differs from the server's. A PWD rate version you create on the other PC stays there.
 - **Keep own records** stops the updates. The records received stay and can be changed on that PC again.
@@ -36,7 +37,7 @@ The address, port and user are remembered; the password is not.
 
 ARTO also has a phone app for site work. It signs in to the same office server.
 
-1. Start sharing in ARTO Admin. The phone's user needs the Estimator role or higher.
+1. Start sharing on the main PC. The phone's user needs the Estimator role or higher.
 2. On the phone, open **Settings, Esti at the office**, enter the address, port and user, and compare the fingerprint. Choose the projects to join.
 3. While the phone is on Wi-Fi and the app is open, it syncs every minute. Away from the office, records wait on the phone.
 4. On the desktop, open **Execution, From site**. Choose a record to read it, set its status and write **Reply to site**. The phone shows both after its next sync.
@@ -46,7 +47,7 @@ The amount on site is a guide: the phone rounds quantities to two decimals, so t
 
 ## ARTO, COBIT and ARTO Admin
 
-ARTO Admin, ARTO and COBIT are the same application in three editions. Company setup is in [ARTO Admin](#arto-admin); sign-in and roles are under [Sign-in](#sign-in).
+ARTO and COBIT are the same application in two editions. Company setup is under [Administration](#administration); sign-in and roles are under [Sign-in](#sign-in).
 
 - The **Dashboard** opens with a **Project workflow** checklist: project details, planning and zoning, building and levels, scope of work, specifications, measurements, estimate, agreement schedule and RA bills. Each stage shows Done, Next or To do from the saved project data, and its Open or Review button goes to the page that completes it. The first incomplete stage is Next.
 
@@ -54,7 +55,7 @@ ARTO Admin, ARTO and COBIT are the same application in three editions. Company s
 
 - ARTO opens a **company**: its profile, clients, contractors, rate lists and projects. **Company → Dashboard** shows work in hand, what to follow up and each project's progress; **Projects**, **Tenders** and **Transmittals** list them across the company. Open a project, then use the **Project** tab and its side panel to move between its pages. Within **Project details**, use **Overview** for project identity and description, **Property and survey** for the site address, identifiers and dimensions, **Client and contractor** for the parties, **Office and engineers** for preparation and review, and **Files and backups** for workbook operations. Cards sit side by side in a wide window and stack in a narrow window.
 - Under **Project**, the side panel lists building and levels, scope of work, level specifications, measured elements and room finishes. Choose **Project datum** or a building tab to view or edit its parameters. **Estimates** opens the register. An open estimate has tabs for measurements and pricing. **Agreement schedule** and **RA bills** cover contracts and billing. An open bill groups its details, measurements and abstract. Use breadcrumbs to return to a parent page and **F6** to enter the workspace by keyboard.
-- Register clients and contractors in **ARTO Admin**; ARTO and COBIT show them under **Company**. In **New project**, select both parties from their dropdowns to fill the saved contact details. The workbook retains a copy. Enter the project-specific client requisition reference separately. **Company profile** in ARTO Admin maintains company details and the engineer profiles.
+- Register clients and contractors under **Company**. In **New project**, select both parties from their dropdowns to fill the saved contact details. The workbook retains a copy. Enter the project-specific client requisition reference separately. **Company profile** maintains company details and the engineer profiles.
 - Open **Reference → PWD rates** to browse the bundled `2026-Q1` catalogue, pin eligible work items, or export and create a quarterly version. In the table, select a heading to sort and select it again to reverse the order. Numeric rates sort by value and unpriced entries follow priced entries. Column headings stay visible during vertical scrolling. Scroll sideways to see additional columns.
 - Open **Contracts and billing → Agreement schedule**, select the contractor and base quarter, add work and enter any rate overrides. Freeze to publish an ID such as `2026-Q1-C01-A`. **Start contractor rate revision** opens an editable copy. The next freeze yields `2026-Q1-C01-B` and both versions remain available in RateCard.
 - In the Agreement schedule, choose an approved estimate to add its SOR works and to see **Compare with the approved estimate**. It applies the agreed rates (override, or the SOR rate) to the estimate's approved quantities and shows both totals, the saving or excess, and any estimate work missing from the agreement, agreement work missing from the estimate, work without a rate, and custom estimate items that cannot be agreed.
@@ -76,7 +77,7 @@ Use **Add node** for a **Number** (with its unit), a **Measured item**, **Add**,
 
 For building work, **Wall** takes length, height and thickness and gives the face area and the volume; **Slab** and **Column** give their areas and volumes. Wire **Opening** nodes (width, height and number) into a wall to take them out of its volume in full, and into **Deduct openings** to take them off a plaster area by the IS 1200 (Part 12) choices described under Linked quantities.
 
-**Groups** saves the selected node and everything wired to it under a name, for any estimate of the company. An added group picks items with the same descriptions; check them. Rename or delete a saved group from the same menu. **Show links** adds your linked items as boxes, which you can wire onward.
+**Groups** saves the selected node and everything wired to it under a name, for any estimate of the company. An added group picks items with the same descriptions; check them. Rename or delete a saved group from the same menu. **Open assembly** copies an item's assembly onto the canvas as named nodes. The copy fills no item, because the assembly still does; to fill the same item from the mapper, remove its assembly first. **Show links** adds your linked items as boxes, which you can wire onward.
 
 Units travel with the values: metres × metres gives m², and an item refuses a quantity in the wrong unit. **Save mapper** writes one **Quantity mapper** row into each wired item. That row cannot be retyped; change the mapper instead. Rows you add by hand stay. Linked plaster and paint can follow a mapped area, but not a mapped volume.
 
@@ -106,29 +107,33 @@ Measure a wall once and let its finishes follow it. On an estimate's **Measureme
 
 A link from a wall takes length × height of every wall row, including drawing takeoff rows. Choose **One face** or **Both faces, same finish**, and how openings are deducted. The IS 1200 (Part 12) 1976 choices follow clause 3.8: openings up to 0.5 m² are not deducted, openings from 0.5 to 3 m² are deducted on one face only, and larger ones on each face. Measure jambs, soffits and sills of openings above 3 m² as typed rows. ARTO does not compare reveal widths: pick this face, the other face, half, or full deduction yourself. Paint takes the same area as its plaster.
 
+**Floors and ceilings:** start from a slab or floor item to link its flooring or ceiling finish. The link takes length × width, for one surface or for two with the same finish. Cut-outs are deducted in full, which is a proposed rule to check against your method of measurement.
+
+**Saved chains:** when an item has its links, name them under **Saved chains** and choose **Save chain**. Select another wall, floor or slab and choose **Add chain** to give it the same linked items. They are new items, so choose their rates.
+
 **Remove link** removes the linked rows. If the source item itself is deleted, the linked rows stay as ordinary rows. A wall row entered with a formula or as an assembly cannot supply a link. Give a new item its rate under **Pricing and issue**.
 
-### ARTO Takeoff (DXF drawings)
+### Drawing takeoff (DXF)
 
-DXF drawings are measured in **ARTO Takeoff**, a separate app with its own installer. It measures straight into an ARTO project; ARTO itself does not open drawings. Create the estimate and its items in ARTO first.
+DXF drawings are measured in their own window, straight into the open project. Create the estimate and its items first.
 
-1. **Open project** (Ctrl+O), then choose the estimate, the level and the item. Levels come from **Building and levels**.
-2. **Reference drawing** (Ctrl+R) shows a DXF saved as text underneath. It is not copied into the project. Points are read in the project's **Drawing units** (ARTO, Project details), metres unless changed there.
+1. Choose **Project, Quantities, Drawing takeoff**, or **Drawing takeoff** on an estimate's **Measurements** page. Save or cancel other changes first. Then choose the estimate, the level and the item. Levels come from **Building and levels**.
+2. **Reference drawing** (Ctrl+R) shows a DXF saved as text underneath. It is not copied into the project. Points are read in the project's **Drawing units** (Project details), metres unless changed there.
 3. The pick bar follows the item: walls and running lengths in metres or square metres give a **Line**; floors and everything in cubic metres an **Area**; numbered items **Count** points. Switch with the other buttons on the bar.
 4. Type a description, click the points and press Enter. The row is saved to the item at once, with the level in front of its description.
-5. For an area in cubic metres the height, depth or thickness comes next: draw a line for it (two points), or type it and press Enter. With **Default heights** ticked, a height is the level's floor-to-floor height (the lintel height for a deduction), and the row is saved at once.
+5. For an area in cubic metres the height, depth or thickness comes next: draw a line for it (two points), or type it and press Enter. With **Default heights** ticked, a height is the level's floor-to-floor height (the lintel height for a deduction), and the row is saved at once. A slab's thickness and a footing's depth start from the sizes set in **Building and levels → Project datum**; type over them where they differ.
 6. To place the same shape again, press Esc, click it and choose **Copy to another place** (`CO`). Each click adds one to Nos.
 7. To change or delete a measurement, press Esc and click its shape or its row. Tick **Deduction** before drawing an opening or cut-out.
 
 Each item is drawn on its own layer under **Takeoff layers**, with a colour from the CAD colour index and a lineweight and linetype by the kind of work. A length with a typed thickness is shown that wide, and deductions are dashed. Only the chosen level's shapes are shown.
 
-ARTO and its printed measurements show these rows with their sizes and quantities; an outline shows its area under the first dimension. Change them in ARTO Takeoff. If the drawing file has changed since a row was measured, the row is marked **drawing changed**. Lump-sum, weight, steel and assembly items are not offered. PDF drawings are not supported.
+The measurement sheet shows these rows when you return to the main window, and so do printed measurements, with their sizes and quantities; an outline shows its area under the first dimension. Change them in the takeoff window. It closes when you close or change the project, or lock ARTO. If the drawing file has changed since a row was measured, the row is marked **drawing changed**. Lump-sum, weight, steel and assembly items are not offered. PDF drawings are not supported.
 
 ### Menus, files and support
 
 The main menus are the tabs along the top. The side panel lists the items of the selected tab.
 
-- The top menus are the same in every app. **File** holds what opens, saves and closes: New project (Ctrl+N), Add existing project… (Ctrl+O), Save (Ctrl+S), Duplicate project… (Ctrl+Shift+S), Close project (Ctrl+W), Office server, Settings (Ctrl+,) and Exit. The bar at the bottom of the side panel shows the company (select it to open another), who is signed in with **Lock**, and the latest message. **Company** holds Dashboard, Projects, Tenders, Transmittals, Clients and Contractors. **Project** holds the dashboard and four groups: **Setup**, **Quantities**, **Estimating** and **Execution**. **Reference** (in COBIT, **Rates**) holds the rate lists and resources, then catalogues and regulations. **Help** opens the offline topics. ARTO Admin has **File**, **Company** (profile, clients, contractors), **Administration** (database, users) and **Help**.
+- The top menus are the same in every app. **File** holds what opens, saves and closes: New project (Ctrl+N), Add existing project… (Ctrl+O), Save (Ctrl+S), Duplicate project… (Ctrl+Shift+S), Close project (Ctrl+W), Office server, Settings (Ctrl+,) and Exit. The bar at the bottom of the side panel shows the company (select it to open another), who is signed in with **Lock**, and the latest message. **Company** holds Dashboard, Projects, Tenders, Transmittals, Company profile, Clients and Contractors. **Project** holds the dashboard and four groups: **Setup**, **Quantities**, **Estimating** and **Execution**. **Reference** (in COBIT, **Rates**) holds the rate lists and resources, then catalogues and regulations. **Help** opens the offline topics. **Administration** holds the database, users, network sharing, and new, back up and restore company.
 - Project files are under **Project details → Files and backups**: **Create backup…**, **Save project as…** and **Close project**, plus **Export project package…**, **Export pinned resources…** and **Import pinned resources…** under Import and export. **Restore backup…** and **Restore project package…** are on **Company → Projects**. Restoring always writes a new workbook.
 - **Help → Quick start** (F1) opens the quick start; **User manual**, **Keyboard shortcuts** and **More help topics** open the other bundled pages. **Help → Support and about** shows the version and Windows details and lists every offline topic. **Export diagnostics…** saves a ZIP with the version, Windows, architecture and runtime details only; it contains no project data. Review it before sharing. **Verify update checksum…** compares a downloaded installer or ZIP with its `.sha256` file and reports a match or mismatch; it does not check the publisher signature. **Open release page** and **Report a bug or request a feature** open the project's GitHub pages in your browser.
 - **Settings → Appearance** sets the command density. **Settings → Component gallery** shows the native controls for checking focus and disabled states.
@@ -229,7 +234,7 @@ In a draft estimate or agreement, open **Add from market rates**. Rates quoted p
 
 ## Sign-in
 
-A company opens without a password until you turn sign-in on under **Users and sign-in** in ARTO Admin by creating an administrator. Administrators add users, change roles and remove users; **Lock** closes the company until someone signs in again. A signed-in company also locks itself after 15 minutes without keyboard or mouse use. The page is kept as you left it; if it has unsaved changes, only the same user can unlock. On the office server, five wrong sign-ins from one PC or for one name stop further tries for a minute.
+A company opens without a password until you turn sign-in on under **Administration, Users and sign-in** by creating an administrator. Administrators add users, change roles and remove users; **Lock** closes the company until someone signs in again. A signed-in company also locks itself after 15 minutes without keyboard or mouse use. The page is kept as you left it; if it has unsaved changes, only the same user can unlock. On the office server, five wrong sign-ins from one PC or for one name stop further tries for a minute.
 
 | Role | Can |
 | --- | --- |
@@ -244,13 +249,13 @@ Sign-in does not encrypt the files: anyone who can read the company folder can s
 
 ## Companies and projects
 
-A company is a folder. ARTO starts with the one it has always used and reopens the company you used last. **New company…** in ARTO Admin sets one up in a folder you choose; the company name at the bottom of the side panel switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.
+A company is a folder. ARTO starts with the one it has always used and reopens the company you used last. **New company…** under **Administration** sets one up in a folder you choose; the company name at the bottom of the side panel switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.
 
-Choose **File → Duplicate project…** or press **Ctrl+Shift+S** to create and open an independent copy, which joins the company. A company folder is for one PC at a time; do not open it from two computers together. To work from several PCs, share its projects from ARTO Admin.
+Choose **File → Duplicate project…** or press **Ctrl+Shift+S** to create and open an independent copy, which joins the company. A company folder is for one PC at a time; do not open it from two computers together. To work from several PCs, [share its projects](#sharing-projects-on-the-office-network).
 
 ## Work with estimates
 
-**Company profile**, **Clients** and **Contractors** are edited in ARTO Admin; ARTO shows clients and contractors under **Company**. Each contractor has a **Rate list** on the **Contractors** page in ARTO. Use **Import rates CSV…** (columns Code, Description, Unit, RateINR, ItemId; **Export blank SOR template…** prepares one) or **Edit rates**, then publish. Every publish adds a version and earlier versions are kept. In **Agreement schedule**, choose the contractor's rate list version and **Apply contractor rates**: it sets the agreed rate on works that match by SOR item, or by code and unit; review and save. Rate lists are stored with the company on this computer, not inside project files. In ARTO Admin, **Company profile** opens read-only; choose **Edit company settings** to change the details. Under **Engineers**, choose **New engineer**, **Edit engineer** or **Remove engineer** to keep each engineer's name, designation, discipline, registration number and credentials.
+**Company profile**, **Clients** and **Contractors** are under **Company**; a manager or administrator edits them. Each contractor has a **Rate list** on the **Contractors** page. Use **Import rates CSV…** (columns Code, Description, Unit, RateINR, ItemId; **Export blank SOR template…** prepares one) or **Edit rates**, then publish. Every publish adds a version and earlier versions are kept. In **Agreement schedule**, choose the contractor's rate list version and **Apply contractor rates**: it sets the agreed rate on works that match by SOR item, or by code and unit; review and save. Rate lists are stored with the company on this computer, not inside project files. **Company profile** opens read-only; choose **Edit company settings** to change the details. Under **Engineers**, choose **New engineer**, **Edit engineer** or **Remove engineer** to keep each engineer's name, designation, discipline, registration number and credentials.
 
 The company profile records the display and legal names, branch, contact person and designation, email, phone, address, website, GSTIN, PAN, registration number and a logo. Contractors record the name, contact person and designation, email, phone, address, GSTIN, PAN, reference, registration number, class, registering authority, validity date and a logo. ARTO checks the GSTIN and PAN format and that the PAN matches the GSTIN. Logos must be PNG or JPEG files of up to 2 MB. ARTO copies them into the `logos` folder beside `office.json`. The WPF release does not show these fields, but keeps them when you edit a record there.
 
@@ -540,9 +545,9 @@ Select a transmittal to export its covering note as PDF or Excel.
 
 ## Link measurements from drawings
 
-This section describes the legacy WPF host. To measure a DXF now, use [ARTO Takeoff](#arto-takeoff-dxf-drawings) or the [ARTO CAD Kit](#arto-cad-kit-takeoff).
+This section describes the legacy WPF host. To measure a DXF now, use [Drawing takeoff](#drawing-takeoff-dxf) or the [ARTO CAD Kit](#arto-cad-kit-takeoff).
 
-1. Open **Measurements**, select an item and choose **Drawings and takeoff**. Enter a drawing number and title and import a PDF or ASCII DXF. Importing the same number creates a new embedded version.
+1. Open **Measurements**, select an item and choose **Drawings and takeoff**. Enter a drawing number and title and import an ASCII DXF. Importing the same number creates a new embedded version.
 2. For DXF, confirm the unit and select a layer or vector entity. For PDF, select a page, enter a known distance in metres, choose **Calibrate 2 points** and click both ends of that distance. Select an extracted vector path or trace along the page image.
 3. Choose **Length**, **Area** or **Count**, then **Preview** and **Link to item**. Use a matching measurement template. Select a linked row and reopen the drawing window to review its stored evidence. To update a superseded link, measure the new version and confirm replacement.
 
@@ -550,7 +555,7 @@ This section describes the legacy WPF host. To measure a DXF now, use [ARTO Take
 
 In **Measurements**, under an area or volume item choose **Add assembly** or **Edit assembly**. The wall template provides a starting graph. Edit the input values and dependencies, select an output node and preview the result. Name each node's inputs by node ID; **Preview** lists every calculated value. **Apply assembly** produces one measurement row and keeps its ID when the graph changes. Use **Export template** and **Import template** to share a versioned assembly.
 
-**Drawings and takeoff (WPF only).** On **Measurements** choose **Drawings and takeoff**. Open **Import a drawing**, enter a number and title, and import a PDF or DXF; importing an existing number creates its next revision. For a PDF page, enter a known length in metres, choose **Calibrate page** and click its two ends. For a DXF, confirm the drawing units. Choose Length, Area or Count, then click points or select a vector path, use **Preview quantity**, pick a work item measured in the same unit, and choose **Link to work item** to add a measurement row that keeps the drawing evidence.
+**Drawings and takeoff (WPF only).** On **Measurements** choose **Drawings and takeoff**. Open **Import a drawing**, enter a number and title, and import a DXF; importing an existing number creates its next revision. New PDF drawings cannot be added; those already in a project still open. For a PDF page, enter a known length in metres, choose **Calibrate page** and click its two ends. For a DXF, confirm the drawing units. Choose Length, Area or Count, then click points or select a vector path, use **Preview quantity**, pick a work item measured in the same unit, and choose **Link to work item** to add a measurement row that keeps the drawing evidence.
 
 ## Review issues and exchange projects
 

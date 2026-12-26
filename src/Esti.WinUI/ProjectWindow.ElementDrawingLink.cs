@@ -11,7 +11,7 @@ public sealed partial class ProjectWindow
     private sealed record CadChoice(CadRowEvidence Evidence, string Label);
 
     /// <summary>
-    /// Links an element's length or count to a row of an Esti CAD Kit takeoff CSV, and shows or clears a PDF or DXF link that an
+    /// Links an element's length or count to a row of an ARTO CAD Kit takeoff CSV, and shows or clears a PDF or DXF link that an
     /// earlier version saved, so a retained length or count is never stuck behind it.
     /// </summary>
     private void ShowElementDrawingLink(MeasuredElement element)

@@ -1,10 +1,10 @@
-# Plan: bridge Esti CAD Kit with AQC
+# Plan: bridge ARTO CAD Kit with AQC
 
 Written 2026-10-07. **Status: Phase 0 (verify) and Phase 1 (contract) are done; nothing else is built.** The answers to the *to check* items are in [AQC-FINDINGS.md](AQC-FINDINGS.md) (from reading AQC's code; AQC itself was not built or run here), and the contract is in [bridge/](bridge/README.md). Where this plan and the findings differ, the findings are right: units are millimetres, a level's `height_mm` is slab-top to slab-top, beam depth per floor is required (it sets column heights), `Lvl0` is AQC's plinth, and partial project files load. Next is Phase 2, once the questions in section 8 are answered.
 
 ## 1. What each side is
 
-**Esti CAD Kit (this repo, MIT).** An AutoCAD plugin (BricsCAD and ZWCAD builds share the source) that draws and measures inside the drawing: walls as wall objects, doors and windows with standard marks, columns, lintels, rooms, stairs, electrical, a take-off book kept in the drawing (floors, door and window schedule, named take-off tables), and the new Project tab (project details, floors and heights, beam depths). It exports take-offs to CSV and Excel (`MEXPORT`, `MEXPORTX`). It has no link to any estimating program.
+**ARTO CAD Kit (this repo, MIT).** An AutoCAD plugin (BricsCAD and ZWCAD builds share the source) that draws and measures inside the drawing: walls as wall objects, doors and windows with standard marks, columns, lintels, rooms, stairs, electrical, a take-off book kept in the drawing (floors, door and window schedule, named take-off tables), and the new Project tab (project details, floors and heights, beam depths). It exports take-offs to CSV and Excel (`MEXPORT`, `MEXPORTX`). It has no link to any estimating program.
 
 **AQC / AQC-Core (HolagundiWorks/AQC, AGPL-3.0 or commercial).** *Verified:* a Windows desktop app (WinUI 3 UI, C++ engine `bbs_engine.dll`, .NET 8) for quantity take-off, estimating and project management. It holds a project in a `.bbsproj` JSON file (format `bbsproj`, version 17). Its take-off today is **from PDF drawings only**; the roadmap says nothing about AutoCAD, DWG or DXF. It already has the pieces a CAD link needs: levels, element rows by trade, opening schedules that deduct from masonry, and link rules that derive plaster and paint from masonry. It also has a separate sync bridge to the AORMS hub (not needed here).
 
@@ -108,7 +108,7 @@ Done when: the fixtures validate against the schema, and the AQC side agrees the
 Done when: a real plan exports a file that validates, with counts that match `HCWOPENSCHED`, `HCWLEVELS`, the column table and `MQTYSUM`.
 
 ### Phase 3: AQC importer (in the AQC repo, about a week)
-"Import from CAD": reads the file, shows a preview (add, update, unchanged, skipped), merges levels, project info, masonry, openings and the door and window schedule, columns, lintels and room floors as AQC rows with `source` = `Esti CAD Kit` and `source_mark` = `ref`. One undo step. Re-running updates by `source_mark` and does not touch rows the user edited in AQC (flag them).
+"Import from CAD": reads the file, shows a preview (add, update, unchanged, skipped), merges levels, project info, masonry, openings and the door and window schedule, columns, lintels and room floors as AQC rows with `source` = `ARTO CAD Kit` and `source_mark` = `ref`. One undo step. Re-running updates by `source_mark` and does not touch rows the user edited in AQC (flag them).
 Done when: the sample plan imports, AQC's own derivation produces plaster and paint from the imported masonry and openings, and the totals agree with hand checks (Phase 5).
 
 ### Phase 4: reverse link (3 to 4 days)

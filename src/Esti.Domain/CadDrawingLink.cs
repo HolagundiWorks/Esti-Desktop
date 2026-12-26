@@ -1,8 +1,8 @@
 namespace Esti.Domain;
 
 /// <summary>
-/// The Esti CAD Kit takeoff linked to a project: the file the kit's Push command writes beside its drawing. Applying it
-/// keeps the estimate <see cref="EstimateId"/> in step. ESTI never opens the drawing itself.
+/// The ARTO CAD Kit takeoff linked to a project: the file the kit's Push command writes beside its drawing. Applying it
+/// keeps the estimate <see cref="EstimateId"/> in step. ARTO never opens the drawing itself.
 /// </summary>
 /// <param name="DrawingPath">The push file. Projects saved by earlier versions hold the DWG path the file sits beside.</param>
 /// <param name="OpenWithProject">No longer used; kept so that earlier projects read unchanged.</param>

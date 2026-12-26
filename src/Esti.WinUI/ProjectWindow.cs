@@ -44,7 +44,7 @@ public sealed partial class ProjectWindow : Window
     {
         InitializeComponent();
         BuildMenus();
-        if (IsBuilder || IsAdmin)
+        if (IsBuilder)
         {
             ShellTitleBar.Title = BrandLabel.Text = ProductName;
             AutomationProperties.SetName(BrandLabel, ProductName);
@@ -52,10 +52,10 @@ public sealed partial class ProjectWindow : Window
             AutomationProperties.SetName(BrandImage, ProductName);
         }
         Activated += CheckCadPush;
+        Activated += ShowMeasured;
         Title = ProductName;
         CompanyIcon.Content = CarbonActionIcons.NavigationIcon("enterprise");
         ReferenceIcon.Content = CarbonActionIcons.NavigationIcon("book");
-        if (IsAdmin) ReferenceTool.Visibility = Visibility.Collapsed;
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
                 DoNotRoundWindow, sizeof(int));
@@ -71,7 +71,7 @@ public sealed partial class ProjectWindow : Window
         history = new SqliteProjectHistory(Path.Combine(data, "preferences.sqlite"));
         recovery = new ProjectRecovery(workbook, Path.Combine(data, "Recovery"));
         AppWindow.Closing += GuardClose;
-        Closed += (_, _) => sorReference?.Close();
+        Closed += (_, _) => { sorReference?.Close(); takeoff?.Close(); };
         Closed += (_, _) => StopSharing();
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
         OpenStartingCompany();
@@ -86,14 +86,21 @@ public sealed partial class ProjectWindow : Window
     private async void GuardClose(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
     {
         if (busy) { args.Cancel = true; return; }
-        if (hasPendingEdit?.Invoke() != true) return;
+        if (hasPendingEdit?.Invoke() != true && officeServer is null) return;
         args.Cancel = true;
-        if (!await CanLeave()) return;
+        await CloseWhenReady();
+    }
+
+    /// <summary>Asks about unsaved changes and sharing, then closes. Close() alone asks nothing.</summary>
+    private async Task CloseWhenReady()
+    {
+        if (busy || !await CanLeave() || !await CanStopSharing($"close {ProductName}")) return;
         hasPendingEdit = null;
+        StopSharing();
         Close();
     }
 
-    /// <summary>App data: the portable Data folder beside ESTI when ESTI.portable exists, otherwise %LOCALAPPDATA%\ESTI.</summary>
+    /// <summary>App data: the portable Data folder beside ARTO when ESTI.portable exists, otherwise %LOCALAPPDATA%\ESTI.</summary>
     internal static string DataFolder()
     {
         var folder = AppContext.BaseDirectory;
@@ -114,7 +121,7 @@ public sealed partial class ProjectWindow : Window
         Microsoft.UI.Xaml.Media.CompositionTarget.Rendered += Rendered;
     }
 
-    /// <summary>Shows an unexpected failure without closing ESTI; the details are in the diagnostic log.</summary>
+    /// <summary>Shows an unexpected failure without closing ARTO; the details are in the diagnostic log.</summary>
     internal void ReportFailure(Exception error)
     {
         busy = false;
@@ -195,6 +202,7 @@ public sealed partial class ProjectWindow : Window
         bool showProjectTabs = true, Estimate? estimateTabContext = null)
     {
         activeSection = section;
+        CloseTakeoffOfOtherProject();
         tabEstimate = estimateTabContext;
         TimeFirstFrame(section);
         // A new page starts with a clear status, so messages from the previous page do not linger.
@@ -290,8 +298,13 @@ public sealed partial class ProjectWindow : Window
             else if (section == "market-rates") ShowMarketRates();
             else if (section == "mapped-items") ShowMappedItems();
             else if (section == "settings") ShowAppearance();
-            else if (section == "users") ShowUsers();
-            else if (section == "sharing") ShowSharing();
+            else if (section is "database" or "users" or "sharing")
+            {
+                RequireAdministrator();
+                if (section == "database") ShowDatabase();
+                else if (section == "users") ShowUsers();
+                else ShowSharing();
+            }
             else if (section == "office-server") ShowOfficeServer();
             else if (section == "home") ShowHome();
             else if (section == "company-tenders") ShowCompanyTenders();
@@ -301,6 +314,8 @@ public sealed partial class ProjectWindow : Window
             else if (section == "stores-orders") ShowOrders();
             else if (section == "stores-stock") ShowStock();
             else if (section == "stores-items") ShowStoreLists();
+            else if (section == "stores-suppliers") ShowSuppliers();
+            else if (section == "material-needs" && project is not null) ShowMaterialNeeds();
             else if (section == "my-rates") ShowMyRates();
             else if (section == "transmittals" && project is not null) ShowTransmittals();
             else if (section == "zoning")
@@ -501,7 +516,7 @@ public sealed partial class ProjectWindow : Window
         // Engineers come from Company settings. Their designation, discipline, registration and credentials are copied in.
         var engineer = AddChoice(preparerFields, "Prepared by", details.Profile.Engineer, profile.Engineers);
         var checker = AddChoice(checkerFields, "Checked by", details.Profile.CheckedBy, profile.Engineers);
-        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers to the company profile in ARTO Admin to choose them here."));
+        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers under Company, Company profile to choose them here."));
         ProjectPerson? Person(ComboBox box, string previousName, ProjectPerson? previous)
         {
             var chosen = (string?)box.SelectedItem ?? "";

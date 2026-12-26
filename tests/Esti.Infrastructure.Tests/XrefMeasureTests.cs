@@ -88,6 +88,15 @@ public sealed class XrefMeasureTests : IDisposable
 
         Assert.Equal([new TakeoffLevel("Ground", 3.3m, 2.1m), new TakeoffLevel("First", null, 2.1m)], TakeoffLevel.Of(setup));
         Assert.Empty(TakeoffLevel.Of(null));
+
+        var usual = setup with { DefaultSlabThickness = 0.125m, DefaultFootingDepth = 0.45m };
+        static DraftItem Of(string template, string description) => new("i", "", "", description, template, null, null, []);
+        Assert.Equal(0.125m, TakeoffLevel.UsualSize(usual, Of("slab", "RCC slab"), "Thickness"));
+        Assert.Null(TakeoffLevel.UsualSize(usual, Of("slab", "RCC slab"), "Width"));
+        Assert.Equal(0.45m, TakeoffLevel.UsualSize(usual, Of("excavation", "Isolated footing"), "Depth"));
+        Assert.Null(TakeoffLevel.UsualSize(usual, Of("excavation", "Excavation for footing"), "Depth"));
+        Assert.Null(TakeoffLevel.UsualSize(null, Of("slab", "RCC slab"), "Thickness"));
+        Assert.Throws<ArgumentException>(() => (usual with { DefaultSlabThickness = 0 }).Validated());
     }
 
     [Fact]

@@ -4,7 +4,8 @@ $repo = Split-Path $PSScriptRoot -Parent
 $app = Join-Path $repo 'src/Esti.WinUI'
 $shared = Join-Path $repo 'src/Esti.UI.Carbon/Carbon.WinUI.xaml'
 $findings = Get-ChildItem -LiteralPath $app -Recurse -File -Include *.cs,*.xaml |
-    Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } |
+    # TakeoffCanvas.cs draws CAD layer colours, which come from the drawing and the items, not from the theme.
+    Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -ne 'TakeoffCanvas.cs' } |
     Select-String -Pattern '(?i)#[0-9a-f]{6}(?:[0-9a-f]{2})?(?![0-9a-f])|\b(?:Color|ColorHelper)\.FromArgb\s*\(|\bnew\s+FontFamily\s*\('
 if ($findings) { throw "Use shared WinUI color and font tokens.`n$($findings -join "`n")" }
 
@@ -59,8 +60,8 @@ $roles = @{
 foreach ($role in $roles.Keys) {
     if ((ColorFor Light $role) -ne $tokens.palette[$tokens.color[$roles[$role]]]) { throw "$role must be the $($roles[$role]) token." }
 }
-$pages = [xml](Get-Content -LiteralPath (Join-Path $app 'App.xaml') -Raw), [xml](Get-Content -LiteralPath (Join-Path $repo 'src/Esti.Takeoff/App.xaml') -Raw)
-foreach ($page in $pages) { if ($page.DocumentElement.RequestedTheme -ne 'Light') { throw 'Every app must set RequestedTheme="Light".' } }
+$page = [xml](Get-Content -LiteralPath (Join-Path $app 'App.xaml') -Raw)
+if ($page.DocumentElement.RequestedTheme -ne 'Light') { throw 'The app must set RequestedTheme="Light".' }
 function Values($document) {
     $values = @{}
     foreach ($number in $document.SelectNodes("//*[local-name()='Double']")) { $values[(Key $number)] = [double]$number.InnerText }
@@ -72,11 +73,9 @@ AssertSize $type EstiLabelSize $tokens.type.caption
 AssertSize $type EstiBodySize $tokens.type.body
 AssertSize $type EstiSectionSize $tokens.type.title
 AssertSize $type EstiTitleSize $tokens.type.headline
-foreach ($page in $pages) {
-    $sizes = Values $page
-    AssertSize $sizes ControlContentThemeFontSize $tokens.type.body
-    foreach ($key in 'TextControlThemeMinHeight', 'ComboBoxMinHeight') { AssertSize $sizes $key $tokens.size.desktop.input }
-}
+$sizes = Values $page
+AssertSize $sizes ControlContentThemeFontSize $tokens.type.body
+foreach ($key in 'TextControlThemeMinHeight', 'ComboBoxMinHeight') { AssertSize $sizes $key $tokens.size.desktop.input }
 foreach ($constant in @(
         @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Hairline', $tokens.space.hairline), @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Fine', $tokens.space.fine),
         @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Micro', $tokens.space.micro), @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Related', $tokens.space.related),

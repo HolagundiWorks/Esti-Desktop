@@ -2,11 +2,11 @@
 
 ## Research findings
 
-The CPWD Works Manual describes a detailed estimate as supported by drawings and specifications, with SOR rates for covered work and market rates for the remaining work. ESTI therefore keeps a custom scope item, its work specification, the measurement evidence and its rate decision distinct. [CPWD Works Manual 2022, definitions](https://cpwd.gov.in/Publication/CPWD_Works_Manual_2022_13122022.pdf#page=24)
+The CPWD Works Manual describes a detailed estimate as supported by drawings and specifications, with SOR rates for covered work and market rates for the remaining work. ARTO therefore keeps a custom scope item, its work specification, the measurement evidence and its rate decision distinct. [CPWD Works Manual 2022, definitions](https://cpwd.gov.in/Publication/CPWD_Works_Manual_2022_13122022.pdf#page=24)
 
-The BIM quantity takeoff code-mapping study links model components to construction work classifications, then applies the corresponding quantity rules. It distinguishes component geometry from the quantities produced under a measurement standard. For ESTI, this supports checking a saved, unit-compatible mapping before takeoff and retaining the measurement source and formula for review. The study's examples use Revit and Chinese measurement rules. [Design and Implementation of Quantity Calculation Method Based on BIM Data](https://www.mdpi.com/2071-1050/14/13/7797)
+The BIM quantity takeoff code-mapping study links model components to construction work classifications, then applies the corresponding quantity rules. It distinguishes component geometry from the quantities produced under a measurement standard. For ARTO, this supports checking a saved, unit-compatible mapping before takeoff and retaining the measurement source and formula for review. The study's examples use Revit and Chinese measurement rules. [Design and Implementation of Quantity Calculation Method Based on BIM Data](https://www.mdpi.com/2071-1050/14/13/7797)
 
-## ESTI comparison
+## ARTO comparison
 
 | Scenario | Before refinement | Refined workflow |
 | --- | --- | --- |

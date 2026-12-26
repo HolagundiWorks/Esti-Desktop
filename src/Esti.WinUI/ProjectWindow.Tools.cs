@@ -25,4 +25,49 @@ public sealed partial class ProjectWindow
         sorReference.Activate();
     }
 
+    private TakeoffWindow? takeoff;
+    private string? measuredEstimate;
+
+    /// <summary>Opens the drawing takeoff window on the open project, at the estimate shown.</summary>
+    private Task OpenTakeoff()
+    {
+        if (projectPath is not { } path || project is null) return Task.CompletedTask;
+        if (readOnly) throw new InvalidOperationException("This project is open read-only, so it cannot be measured.");
+        // Measurements saved there would make this page's own changes out of date.
+        if (hasPendingEdit?.Invoke() == true) throw new InvalidOperationException("Save or cancel your changes before measuring a drawing.");
+        if (takeoff is null)
+        {
+            takeoff = new TakeoffWindow(path, tabEstimate?.Id, estimate => measuredEstimate = estimate);
+            takeoff.Closed += (_, _) => takeoff = null;
+        }
+        takeoff.Activate();
+        return Task.CompletedTask;
+    }
+
+    // The takeoff window belongs to one project that may be changed; it goes when that is no longer the open one.
+    private void CloseTakeoffOfOtherProject()
+    {
+        if (takeoff is { } window && (readOnly || project is null || window.ProjectPath != projectPath)) window.Close();
+    }
+
+    /// <summary>Shows measurements saved in the takeoff window once this window is used again.</summary>
+    private void ShowMeasured(object sender, WindowActivatedEventArgs args)
+    {
+        if (args.WindowActivationState == WindowActivationState.Deactivated || busy || dialogOpen || measuredEstimate is not { } changed) return;
+        measuredEstimate = null;
+        if (tabEstimate is not { } estimate || estimate.Id != changed || hasPendingEdit?.Invoke() == true) return;
+        try
+        {
+            if (activeSection == "draft") ShowDraft(estimate);
+            else if (activeSection == "price") ShowPrice(estimate);
+            else return;
+            ReportStatus("Updated with the measurements from the drawing.");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Data.Common.DbException or InvalidDataException)
+        {
+            App.Log.Error("takeoff update", error);
+            ReportStatus(error.Message);
+        }
+    }
+
 }

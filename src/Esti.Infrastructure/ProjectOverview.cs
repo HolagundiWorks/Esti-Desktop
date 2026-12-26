@@ -13,6 +13,7 @@ public sealed record ProjectSummary(string Path, string Code, string OwnCode, st
     IReadOnlyList<TenderRow> Tenders, IReadOnlyList<DocumentRow> Documents, IReadOnlyList<ProjectTask> Tasks, string ScheduleStart, string NextSection)
 {
     public IReadOnlyList<AttentionItem> Attention { get; init; } = [];
+    public WorkCalendar? WorkCalendar { get; init; }
 
     public int Bids => Tenders.Sum(item => item.Bids);
     public int Unanswered => Tenders.Count(item => item.Bids == 0);
@@ -61,7 +62,8 @@ public static class ProjectOverview
             (profile.Transmittals ?? []).Select(item => new DocumentRow(item.Reference, item.Date, item.Direction, item.Party,
                 item.Subject, item.AcknowledgedBy)).ToArray(), profile.Tasks ?? [], profile.ScheduleStart, next?.Section ?? "")
         {
-            Attention = NeedsAttention(workbook, path, view, DateOnly.FromDateTime(DateTime.Today), builder, result)
+            Attention = NeedsAttention(workbook, path, view, DateOnly.FromDateTime(DateTime.Today), builder, result),
+            WorkCalendar = profile.WorkCalendar
         };
     }
 
@@ -77,6 +79,6 @@ public static class ProjectOverview
         var tenders = workbook.ReadTenders(path, id).Select(item => new TenderState(item.Package.EstimateName, item.Package.DueDate,
             builder ? item.Bids.Any(bid => bid.Version > 0) : item.Bids.Count > 0,
             builder && result?.Invoke(item.Package.TenderId) is "Won" or "Lost"));
-        return Application.Attention.For(today, builder, tenders, profile.Tasks ?? [], profile.ScheduleStart, priced);
+        return Application.Attention.For(today, builder, tenders, profile.Tasks ?? [], profile.ScheduleStart, priced, profile.WorkCalendar);
     }
 }

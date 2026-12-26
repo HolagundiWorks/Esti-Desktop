@@ -1,6 +1,6 @@
 # Threat model
 
-ARTO is an offline Windows desktop application with no online account, cloud service or telemetry. Threats come from files the user opens or imports, from the local machine and, when an administrator turns on sharing in ARTO Admin, from other devices on the office network.
+ARTO is an offline Windows desktop application with no online account, cloud service or telemetry. Threats come from files the user opens or imports, from the local machine and, when an administrator turns on sharing, from other devices on the office network.
 
 ## Assets
 
@@ -15,7 +15,7 @@ ARTO is an offline Windows desktop application with no online account, cloud ser
 
 | Entry point | Source | Controls |
 | --- | --- | --- |
-| Open workbook | Any `.esti` file | Application ID and schema version checks, `quick_check`, parameterised SQL, checked JSON payloads (ER-08), backup before upgrade |
+| Open workbook | Any `.esti` file | Application ID and schema version checks, `quick_check`, parameterised SQL, checked JSON payloads, backup before upgrade |
 | Company files (`.estitender`, `.estibid`, `.estiwork`, `.estibill`) | Another company | Signature checked before the content is read; a changed file is refused; a new sender is confirmed by fingerprint; unsigned files need consent and are marked; 16 MiB limit. A bid is also encrypted for the office that exported the tender (AES-256-GCM, key agreed with ECDH) |
 | Project package (`.estipkg`) | Shared file | 512 MiB limit, exactly two fixed entries (no path traversal), manifest size cap, SHA-256 check, identity check |
 | Resource package (`.estires`) | Shared file | 16 MiB limit, envelope hash, at most 10,000 validated records |
@@ -44,7 +44,7 @@ ARTO is an offline Windows desktop application with no online account, cloud ser
 ## Remaining network risks
 
 - Every signed-in user can read a project until an administrator limits it under **Network sharing, Project access**. New projects, and copies saved as a new project, start open to everyone. The limit applies on the office server only.
-- Every signed-in user, including a viewer, can receive the company profile, all clients, all contractors and all contractor rate lists, and the PC keeps them after disconnecting. Limiting a project does not limit these.
+- Every signed-in user, including a viewer, can receive the company profile, all clients, all contractors, all contractor rate lists and the mapped items, mapper groups and chains, and the PC keeps them after disconnecting. Limiting a project does not limit these.
 - A connection has 20 seconds to sign in and one address may hold four, but five or more devices acting together could still fill the 16 places and keep others out.
 - A signed-in user can send files up to 512 MB, held in memory. At most three move at once, so slow transfers can make others wait.
 - The activity log records sign-ins and what was done with each project, but it is an ordinary file: someone who can change the company folder can change it. It is kept without a limit. If an entry cannot be written, the action still goes ahead and the diagnostic log says so.

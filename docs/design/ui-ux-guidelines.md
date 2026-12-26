@@ -1,6 +1,6 @@
 # UI and UX guidelines
 
-These rules cover every app: ARTO, COBIT, ARTO Admin, ARTO Takeoff, BYLO Calc and the ARTO CAD Kit on Windows, ARTO and COBIT on the phone, and the PC pages the phone serves over the office network. The names are those of the [rebrand](../terminology.md). Rules that only concern the Windows apps are in [Desktop UX](../desktop-ux.md). The decision behind them is [ADR 0047](../decisions/0047-one-light-carbon-design.md).
+These rules cover every app: ARTO, COBIT, BYLO Calc and the ARTO CAD Kit on Windows, ARTO and COBIT on the phone, and the PC pages the phone serves over the office network. The names are those of the [rebrand](../terminology.md). Rules that only concern the Windows apps are in [Desktop UX](../desktop-ux.md). The decision behind them is [ADR 0047](../decisions/0047-one-light-carbon-design.md).
 
 ## The rules in short
 
@@ -176,7 +176,7 @@ Restyle through colour, size and font resources. Do not replace a native control
 
 | Where | What differs | Why |
 | --- | --- | --- |
-| ARTO Takeoff drawing area | Dark model space | CAD layer colours such as yellow and cyan can't be read on white. The rest of the app is light. |
+| Drawing takeoff area | Dark model space | CAD layer colours such as yellow and cyan can't be read on white. The rest of the app is light. |
 | ARTO CAD Kit | The CAD program's own font | The kit runs inside AutoCAD, BricsCAD or ZWCAD. Its windows are light. |
 | Phone keyboard and calculator keys | Taller than 28 | They are typed on. |
 | COBIT phone menu | Frosted glass on Android 12 and later | It is part of the current phone UI, which stays. |

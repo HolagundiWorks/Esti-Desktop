@@ -1,6 +1,6 @@
 # Quick start
 
-1. Install ARTO and ARTO Admin. In ARTO Admin, fill in **Company → Company profile** and add your clients and contractors.
+1. Install ARTO. Fill in **Company → Company profile** and add your clients and contractors.
 2. Choose **New project** and give it a name. It is saved in the company's projects folder with a project code.
 3. Save the building and levels. Open **Project → Quantities → Scope of work**, tick the BIM items and choose **Save and select specifications**.
 4. Pick a specification for each item. Use **Browse specifications** to add catalogue or custom work. Choose **Save and enter measurements**, fill in the measurement rows, then save them.

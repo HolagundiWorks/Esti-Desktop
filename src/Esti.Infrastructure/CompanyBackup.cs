@@ -56,7 +56,7 @@ public static class CompanyBackup
             catch (InvalidDataException error) { throw new InvalidDataException("That file is not a complete company backup.", error); }
             var records = Path.Combine(scratch, "company");
             var projects = Path.Combine(scratch, "projects");
-            if (!CompanyWorkspace.IsCompany(records)) throw new InvalidDataException("That zip is not a company backup made in ARTO Admin.");
+            if (!CompanyWorkspace.IsCompany(records)) throw new InvalidDataException("That zip is not a company backup.");
             var files = Directory.Exists(projects) ? Directory.GetFiles(projects) : [];
             // The list named files where the backup was made; the restored projects are found in the Projects folder.
             File.Delete(Path.Combine(records, CompanyWorkspace.ListFile));
@@ -96,7 +96,7 @@ public static class CompanyBackup
             File.Copy(source, target);
             return;
         }
-        // A database may be open in ESTI, so it is copied through SQLite to get a consistent file.
+        // A database may be open in ARTO, so it is copied through SQLite to get a consistent file.
         using var from = new SqliteConnection(new SqliteConnectionStringBuilder
             { DataSource = source, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
         using var to = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = target, Pooling = false }.ToString());

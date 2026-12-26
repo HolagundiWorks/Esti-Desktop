@@ -6,11 +6,6 @@ Unicode true
   !define OLDNAME "ESTI-Builder"
   !define APPKEY "HolagundiWorks.EstiBuilder"
   !define APPEXE "Esti.WinUI.exe"
-!else ifdef ADMIN
-  !define APPNAME "ARTO Admin"
-  !define OLDNAME "Esti Admin"
-  !define APPKEY "HolagundiWorks.EstiAdmin"
-  !define APPEXE "Esti.WinUI.exe"
 !else ifdef ZONING
   !define APPNAME "BYLO Calc"
   !define APPKEY "HolagundiWorks.Zoning"
@@ -31,11 +26,6 @@ Unicode true
   !define APPNAME "BBMP Zoning Calculator"
   !define APPKEY "HolagundiWorks.BbmpZoning"
   !define APPEXE "Esti.WinUI.exe"
-!else ifdef TAKEOFF
-  !define APPNAME "ARTO Takeoff"
-  !define OLDNAME "Esti Takeoff"
-  !define APPKEY "HolagundiWorks.EstiTakeoff"
-  !define APPEXE "Esti.Takeoff.exe"
 !else ifdef HAMPIZONING
   !define APPNAME "Hampi Zoning Calculator"
   !define APPKEY "HolagundiWorks.HampiZoning"
@@ -100,6 +90,19 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+!ifdef WINUI
+; ARTO Admin and ARTO Takeoff became part of ARTO. Their own uninstallers remove them and leave all company data.
+!macro RemoveMergedApp KEY
+  ReadRegStr $3 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${KEY}" "InstallLocation"
+  ${If} $3 != ""
+  ${AndIf} ${FileExists} "$3\Uninstall.exe"
+    ExecWait '"$3\Uninstall.exe" /S _?=$3'
+    Delete "$3\Uninstall.exe"
+    RMDir "$3"
+  ${EndIf}
+!macroend
+!endif
+
 Section "Install"
   SetOutPath "$INSTDIR"
   SetOverwrite on
@@ -120,6 +123,10 @@ Section "Install"
     Delete "$SMPROGRAMS\${OLDNAME}.lnk"
     Delete "$INSTDIR\Assets\esti-dark.png"
     Delete "$INSTDIR\Assets\esti-light.png"
+    !endif
+    !ifdef WINUI
+    !insertmacro RemoveMergedApp "HolagundiWorks.EstiAdmin"
+    !insertmacro RemoveMergedApp "HolagundiWorks.EstiTakeoff"
     !endif
     !ifdef ZONING
     IfFileExists "$SMPROGRAMS\${APPNAME}.lnk" 0 +2

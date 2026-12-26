@@ -85,6 +85,9 @@ public sealed record BuildingSetup(decimal Datum, IReadOnlyList<BuildingLevels> 
 {
     public ProjectDatumLevels? DatumLevels { get; init; }
     public decimal? DefaultLintelHeight { get; init; }
+    /// <summary>Sizes a takeoff starts with, in metres. Each measurement can change them.</summary>
+    public decimal? DefaultSlabThickness { get; init; }
+    public decimal? DefaultFootingDepth { get; init; }
 
     public BuildingSetup Validated()
     {
@@ -92,6 +95,8 @@ public sealed record BuildingSetup(decimal Datum, IReadOnlyList<BuildingLevels> 
             throw new ArgumentException("The project datum must match the selected survey reference.");
         if (DefaultLintelHeight is <= 0)
             throw new ArgumentException("The default lintel height must be above the finished floor.");
+        if (DefaultSlabThickness is <= 0 || DefaultFootingDepth is <= 0)
+            throw new ArgumentException("The default slab thickness and footing depth must be above zero.");
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var building in Buildings)
         {

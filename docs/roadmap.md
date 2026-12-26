@@ -6,15 +6,14 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 
 Updated 2026-12-25. This is the single list of what is left; the sections below hold the detail. Order within a group is the suggested order.
 
-### Office network and ARTO Admin
+### Office network and administration
 
 | Item | Work | Done when |
 | --- | --- | --- |
 | N1 Two-PC check | Run sharing between two real PCs, including Windows Firewall. | Take out and send back succeed from the second PC. |
-| N2 Hardening | Built: a time limit before sign-in, project access for each user, a lasting activity log and a cap on files held in memory. Open: the owner accepts the risks that remain. | The [remaining network risks](enterprise-readiness/THREAT_MODEL.md#remaining-network-risks) are closed or accepted. |
-| N3 Shared company records | Built: connected PCs receive the company profile, clients, contractors and rate lists. Open: the check from a second PC, with N1. Specification templates, mapped items and saved mapper groups still stay on each PC. | A change in ARTO Admin appears on a connected PC. |
-| N4 Windows service | Serve, and make the daily backup, while ARTO Admin is closed. | Sharing survives sign-out and restart of the main PC. |
-| N5 Scheduled backup and restore | Built: a daily backup while ARTO Admin is open, and **Restore company…**. Open: the restore on screen through the file dialogs. | A backup restores to a working company from the app. |
+| N2 Hardening | Built: a time limit before sign-in, project access for each user, a lasting activity log and a cap on files held in memory. Open: the owner accepts the risks that remain. | The [remaining network risks](threat-model.md#remaining-network-risks) are closed or accepted. |
+| N3 Shared company records | Built: connected PCs receive the company profile, clients, contractors, rate lists, mapped items, saved mapper groups and link chains. Open: the check from a second PC, with N1. ARTO has no library of specification templates to share. | A change on the main PC appears on a connected PC. |
+| N4 Windows service | Serve, and make the daily backup, while ARTO is closed. | Sharing survives sign-out and restart of the main PC. |
 | A2 Signed file checks | On-screen check of signed additional work files between two companies; decide whether to keep received bills. | The signed exchange is checked from both sides. |
 | N6 ARTO on site | Built: site records and running bills both ways on the office network ([ADR 0045](decisions/0045-site-records-from-arto.md)). Open: a check over real office Wi-Fi with Windows Firewall, a fix in ARTO for a snag closed offline that opens again when the office replied meanwhile, and the optional Supabase route for use away from the office. | A record made away from the office reaches ARTO without the office network. |
 | A3 Server version | The same service on a hosted server. | Later. |
@@ -23,22 +22,22 @@ Updated 2026-12-25. This is the single list of what is left; the sections below 
 
 | Item | Work |
 | --- | --- |
-| Quantity mapper | Using a mapped item with PWD work all the way to pricing and a frozen issue on screen. Opening assemblies as nodes, and on-screen checks of renaming and deleting groups, the slab, column, add, subtract, divide, waste and measured item nodes, canvas zoom and arrow-key moves. |
-| Linked quantities | Saved chain templates, floor and ceiling links, and on-screen checks of editing, removing and undoing links |
-| S4 Site and stores | Working-day calendars, baselines, supplier records, material requirements from estimates and stock valuation. |
+| Quantity mapper | Using a mapped item with PWD work all the way to pricing and a frozen issue on screen. On-screen checks of opening an assembly as nodes, renaming and deleting groups, the slab, column, add, subtract, divide, waste and measured item nodes, canvas zoom and arrow-key moves. |
+| Linked quantities | Built: saved chains, and floor and ceiling links (proposed rule D-18). On-screen checks of these and of editing, removing and undoing links. |
+| S4 Site and stores | Done: work calendars ([ADR 0049](decisions/0049-work-calendar.md)), baselines, suppliers, stock value and material requirements ([ADR 0050](decisions/0050-site-planning.md)). |
 | CAD Kit | Live AutoCAD check of a real kit export and push; BricsCAD and ZWCAD builds. |
-| ARTO Takeoff | Separate app measuring into the project ([ADR 0043](decisions/0043-takeoff-measures-into-the-project.md)). On-screen checks of the file dialogs, wheel zoom and pan, ortho, a changed drawing and High Contrast. Default slab thickness and footing depth need a project setting first. |
-| Legacy WPF | Remove its PDF drawing import, which the [data and drawing rules](../AGENTS.md#data-and-drawing-rules) do not allow, or retire the WPF app at cutover. |
+| Drawing takeoff | A window of ARTO that measures into the open project ([ADR 0043](decisions/0043-takeoff-measures-into-the-project.md), [ADR 0048](decisions/0048-one-arto-app.md)). On-screen checks of the file dialogs, wheel zoom and pan, ortho, a changed drawing, High Contrast, and the default slab thickness and footing depth. |
+| Legacy WPF | It adds DXF drawings only now; stored PDFs still open. Retire the WPF app at cutover. |
 | Zoning side names | `SiteSides` names Front 1, Rear, Left and Right from the roads, and is tested but not shown on any zoning form. Hospet and Hampi let the user choose the primary front, so the two rules must be reconciled first. |
 | WinUI cutover | Full workflow parity and the gates under [WinUI 3 migration](#winui-3-migration). |
 
 ### Decisions needed
 
-Proposed rules stay proposals until approved: D-12 bar spacing count, D-13 IS detailing and standards, D-14 opening reveals, D-15 floor outline, D-16 tender evaluation, D-17 linked plaster and paint openings. D-04, D-05, D-07 and D-11 are also open. See the [decision register](decisions/README.md#open-decisions).
+Proposed rules stay proposals until approved: D-12 bar spacing count, D-13 IS detailing and standards, D-14 opening reveals, D-15 floor outline, D-16 tender evaluation, D-17 linked plaster and paint openings, D-18 cut-outs in linked floors and ceilings. D-04, D-05, D-07 and D-11 are also open. See the [decision register](decisions/README.md#open-decisions).
 
 ### Release
 
-Publisher approval, code signing, redistribution rights and the support matrix remain ([checklist](release/product-readiness-checklist.md)). The installer lifecycle test (repair, upgrade, rollback, uninstall) has not been run on the current build or on the COBIT and ARTO Admin installers. The Narrator and keyboard-only walkthroughs, 200% scaling and High Contrast checks are postponed by the owner's choice and remain open.
+Publisher approval, code signing, redistribution rights and the support matrix remain ([checklist](release/product-readiness-checklist.md)). The installer lifecycle test (repair, upgrade, rollback, uninstall) has not been run on the current build or on the COBIT installer. The Narrator and keyboard-only walkthroughs, 200% scaling and High Contrast checks are postponed by the owner's choice and remain open.
 
 ## Zoning regulations
 
@@ -97,7 +96,7 @@ Karnataka General Zoning is a separate WinUI companion for standard rectangular 
 | Phases 3 and 4 | Verified locally as one milestone | Pinned and analyzed rates, local approved issues and calibrated drawing-linked quantities. See [ADR 0006](decisions/0006-pricing-issues-and-drawings.md). |
 | Phases 5 and 6 | Verified locally in the release milestone | Parametric assemblies, approved issue review, tender reconciliation and exchange packages. |
 | Phase 7 | Local Windows x64 release candidate | Public platform coverage, redistribution review and release sign-off remain open. |
-| ARTO Admin and office network | In progress | A separate administration application, with project sharing over TLS. See [ARTO Admin](#arto-admin). |
+| Administration and office network | In progress | Administration pages inside ARTO and COBIT, with project sharing over TLS. See [Administration](#administration). |
 | Full-system qualification | Local 1.0.0 candidate | [Numerical references, package verification and outstanding acceptance checks](testing/FINAL_RELEASE_QUALIFICATION.md). |
 
 ## Phase 0 · Engineering baseline
@@ -231,7 +230,7 @@ The WinUI scope screen combines applicability, specification assignment and meas
 
 BIM catalogue v2 introduces the 11-group hierarchy, an explicit upgrade from v1, 27 verified source item links and activity-level specification overrides. Excavation, PCC blinding, formwork, backfill, disposal and area-based wall work have independent measured quantities and require explicit specification mapping. Remaining work includes reviewing the full item-by-item crosswalk, implementing service components and validating IFC interoperability and authority-specific measurement rules.
 
-The [architecture brief](../ESTI_Developer_Architecture.md#19-implementation-phases-and-exit-gates) defines the phased rollout. The project profile stores building IDs, the numeric datum and referenced levels. Optional surveyed datum setup adds Natural Ground, Road and Plinth references, numbered levels above and below LVL 0, and lintel heights. Existing projects can keep the numeric datum and custom levels. Manual workflows continue during rollout.
+The [architecture brief](reference/ESTI-Developer-Architecture.md#19-implementation-phases-and-exit-gates) defines the phased rollout. The project profile stores building IDs, the numeric datum and referenced levels. Optional surveyed datum setup adds Natural Ground, Road and Plinth references, numbered levels above and below LVL 0, and lintel heights. Existing projects can keep the numeric datum and custom levels. Manual workflows continue during rollout.
 
 The WinUI family checklist pins the starter catalogue version and records applicability. After saving the families, select each family's permitted specifications and optional default. Building and level selectors use that family's list and retain saved assignments. Measured elements are browsed by family. Their editors use element-kind-specific dimension types and calculate structural geometry, including rectangular RCC slabs, approved-input reinforcement where supported, positioned opening deductions, wall face finishes, stair waist volumes, fabricated member mass and rectangular panel areas. The default estimate path reviews quantities, effective specifications and rates by building and level before creating a snapshot. Manual and frozen-specification estimates remain available as separate routes. The CAD CSV adapter stages measured quantities into an unpriced draft.
 
@@ -267,17 +266,17 @@ COBIT only.
 | S1 Tasks and schedule | Done | Tasks, dependencies, critical path, progress and late work, per project and across the company. |
 | S2 Warehouses and stock | Done | Warehouses, stock items, issues, transfers, adjustments and reorder levels. |
 | S3 Purchase orders | Done | Orders from draft to received, with receipts into a warehouse. |
-| S4 Later | Started | Printed orders are done. Working-day calendars, baselines, supplier records, material requirements from estimates and stock valuation are not started. |
+| S4 Later | Done | Printed orders, project work calendars, baselines, supplier records, materials needed from estimates, and stock value. |
 
-Decisions: [ADR 0032](decisions/0032-schedule-and-stores.md).
+Decisions: [ADR 0032](decisions/0032-schedule-and-stores.md) and [ADR 0049](decisions/0049-work-calendar.md).
 
-## ARTO Admin
+## Administration
 
-In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storage-modes.md); what is left is listed under [Pending work](#office-network-and-arto-admin).
+In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storage-modes.md) and [ADR 0048](decisions/0048-one-arto-app.md); what is left is listed under [Pending work](#office-network-and-administration).
 
 | Item | Status | Work |
 | --- | --- | --- |
-| A1 ARTO Admin | In progress: app, profile, users, clients, contractors, backup (manual and daily), restore and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
+| A1 Administration | In progress: pages inside ARTO and COBIT, profile, users, clients, contractors, backup (manual and daily), restore and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
 | A2 Signed files | In progress: signatures, sender trust, `.estibill` and encrypted bids work; additional work files are not yet checked on screen | Company signatures on tender, bid, additional work and running bill files; bids encrypted for the issuing office. |
 | A3 Server version | Later | The same service on a hosted server. |
 
@@ -289,6 +288,10 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-26 | S4 site planning, floor links and chains, takeoff sizes, assemblies as nodes | Seen in ARTO and COBIT test copies with synthetic data. A baseline showed each task three days late after the start moved by three. Stock of 200 kg at an average of 8.50 gave 1,700.00. Materials needed led to an order for the rest, and a purchase order saved as a PDF with its supplier. A slab linked to a floor and a ceiling of 19.75 m² each; a saved chain gave 18.00 m² on a second wall. Opening an assembly gave 7.411 m³. Drawing takeoff started a slab at 0.125 m and a footing at 0.45 m, and a slab picked with the mouse gave 24 m² × 0.125 m = 3.00 m³ on the estimate. Faults found and fixed: table rows out of line with their headings, four wrong icons, tall and stretched icon buttons, and the wrong menu on Linked quantities. All 933 tests pass. Not checked on screen: the libraries shared between PCs, and the WPF drawing filter. |
+| 2026-12-25 | S4 site planning, floor links and chains, takeoff sizes, shared libraries, assemblies as nodes | All 933 tests passed and the solution built without warnings. Tests cover baselines and slip, average rates, suppliers, the stores upgrade from version 1 with its copy, material requirements and what is still to order, slab links from typed and drawn rows, chains, usual sizes, records from servers with and without the new libraries, and assemblies giving the same values as nodes. **None of these screens has been seen in the running app.** The WPF drawing filter was built, not exercised. |
+| 2026-12-25 | N5 backup and restore; S4 work calendar | In a COBIT test copy with synthetic data: **Back up company…** and **Restore company…** ran through the Windows file dialogs, and the restored company opened with its project and schedule. With Sundays off and a two-day holiday, a five-day programme from 2027-01-01 moved its finish from 2027-01-05 to 2027-01-08; the calendar was kept after closing, reopening and restoring. A holiday ending before it starts was refused. Automated tests cover the dates, float, milestones, limits, storage and late-task notices. Removing the holiday moved the finish to 2027-01-06. All 922 desktop tests and the layout check pass. Not checked on screen: the company schedule's late counts. |
+| 2026-12-25 | One ARTO app | ARTO Admin and ARTO Takeoff became the Administration tab and the takeoff window. In a test copy with a synthetic company: an administrator saw Administration, a manager could edit company records but not see it, and a viewer could do neither. The takeoff window opened on the open estimate with its drawing, and a row deleted there was gone from the estimate page on return. It was refused with unsaved edits and closed on lock. Closing ARTO with sharing on asked first, a second window reported that it could not share, sharing resumed on reopening, and COBIT showed the same tab. Rows were seeded, not picked with the mouse. Sharing was tested on one PC, on the loopback address. Not run: removal of the two old apps by the ARTO installer. |
 | 2026-12-25 | ARTO and COBIT names, Noto Sans and light theme | The rename, the phone link and the shared design were merged. 919 desktop and 676 CAD kit tests passed, with the token, documentation and secret checks. On a PC with Windows in dark mode, ARTO, ARTO Admin, COBIT and ARTO Takeoff opened light, with Noto Sans and Carbon Blue. COBIT was checked at its sign-in only. Not checked: High Contrast, display scaling and the CAD kit dialogs inside a CAD program. |
 | 2026-12-25 | N3 Shared company records | On screen with a synthetic company: ESTI connected to a server, took its records, showed a client added on the server within a minute without a refresh, and published a contractor rate that was stored on the server and returned. Esti Admin on the connected copy refused to add a client and named the server. Tests cover logos, rate versions that differ, stale rate lists, roles, damaged records and the copy kept of earlier records. Server and client ran on one PC. |
 | 2026-12-25 | N2 Network hardening | A project can be limited to chosen users; others do not see it and are refused by name. Sign-ins, take-outs, reads, returns, releases and additions are logged and included in the company backup. Tests cover hidden projects, a damaged access file, removed users, and the log after a restart and a restore. On screen in Esti Admin with a synthetic company: access was limited through the dialog, the second user's client then no longer listed the project, and the change appeared under Activity. The server and clients ran on one PC; N1 still needs two. |
@@ -333,7 +336,7 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 | 2026-12-03 | CAD takeoff companion pilot | 674 CAD kit logic tests and 120 ESTI tests passed. The CAD-free compile check, AutoCAD 2022 API build and ESTI Release build passed. ESTI portable startup, installer startup/reinstall/uninstall, artifact checksums and the bundled CAD ZIP/SBOM hash checks passed. Live CAD workflow and authority-specific quantity checks remain open. |
 | 2026-12-03 | Branded material and work selection | All 120 integration tests passed, including pricing an estimate from a pinned branded work. The portable WinUI smoke test opened both existing-item dropdowns. The supplied catalogue contains matches for uPVC windows, fire doors, doors and fabrication. |
 | 2026-12-03 | Project specifications and branded materials | Release build passed with zero warnings. All 120 tests passed, including project scope persistence, blank quote export, contractor mismatch rejection, frozen custom work rates, and branded material pins. The portable WinUI smoke test opened Branded materials. |
-| 2026-12-03 | Enterprise hardening Phase 7 | 119 tests passed with locked restore. The Release solution and benchmark builds had zero warnings. The WPF installer and portable WinUI preview passed local smoke checks. Cross-version upgrade and public release gates remain open. [Phase 7 report](enterprise-readiness/FINAL_ENTERPRISE_READINESS_REPORT.md) |
+| 2026-12-03 | Enterprise hardening Phase 7 | 119 tests passed with locked restore. The Release solution and benchmark builds had zero warnings. The WPF installer and portable WinUI preview passed local smoke checks. Cross-version upgrade and public release gates remain open. |
 | 2026-12-02 | WinUI UI audit, second pass | Source review recorded in the [accessibility audit](accessibility-audit.md#second-pass-source-audit). Fixed project shortcuts, RateCard category state, agreement override names, empty states, required-name validation and confirmations. No Windows build or UI Automation run was available; Windows verification is outstanding. |
 | 2026-12-02 | WinUI preview and shared workflows | Locked Release build passed with zero warnings and all 54 integration tests passed. WinUI checks covered the adaptive shell, four menus, breadcrumbs, pending-edit protection, party autofill, RateCard table navigation, and contractor revisions A and B. The 2026-Q1 catalogue contains 1,969 rows. A prior self-contained preview ZIP passed startup and navigation smoke checks. See the [accessibility audit](accessibility-audit.md) for outstanding checks. |
 | 2026-12-02 | Native RateCard and agreement hardening | Windows Release build had zero warnings. All 51 integration tests passed. WPF checks exercised project editing, company navigation, frozen rates with a missing custom base, and search selection retention. A local WPF benchmark of 72 simulated changes in eight typing bursts measured a median of 5.59 s in the previous portable build and 1.94 s in the updated Release build. |

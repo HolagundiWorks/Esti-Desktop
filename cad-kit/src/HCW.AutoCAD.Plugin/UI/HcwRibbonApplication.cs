@@ -9,9 +9,9 @@ using AcAp = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace HCW.AutoCAD.Plugin.UI
 {
     /// <summary>
-    /// Builds the Esti CAD Kit ribbon tabs on load:
-    ///  - "Esti CAD Kit"          - drawing and take-off commands
-    ///  - "Esti CAD Kit Settings" - setup, checks and reports
+    /// Builds the ARTO CAD Kit ribbon tabs on load:
+    ///  - "ARTO CAD Kit"          - drawing and take-off commands
+    ///  - "ARTO CAD Kit Settings" - setup, checks and reports
     /// Every button runs its AutoCAD command via a "_COMMAND " string sent as
     /// if typed, and uses the matching Carbon Design System icon loaded by
     /// <see cref="IconLoader"/>.
@@ -112,7 +112,7 @@ namespace HCW.AutoCAD.Plugin.UI
             Say("log file: " + System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Settings.FilePath), "diag.log"));
         }
 
-        /// <summary>HCWRIBBON builds the Esti CAD Kit ribbon tabs again (any tabs of ours already there are replaced).</summary>
+        /// <summary>HCWRIBBON builds the ARTO CAD Kit ribbon tabs again (any tabs of ours already there are replaced).</summary>
         [CommandMethod("HCWRIBBON")]
         public void RebuildRibbon()
         {
@@ -167,7 +167,7 @@ namespace HCW.AutoCAD.Plugin.UI
             rc.ActiveTab = toolsTab;
         }
 
-        // ==================== Esti CAD Kit Project ====================
+        // ==================== ARTO CAD Kit Project ====================
 
         private RibbonPanel BuildProjectDetailsPanel()
         {
@@ -210,7 +210,7 @@ namespace HCW.AutoCAD.Plugin.UI
             return Wrap(src);
         }
 
-        // ==================== Esti CAD Kit (commands) ====================
+        // ==================== ARTO CAD Kit (commands) ====================
 
         /// <summary>
         /// One layer-set dropdown and one Create button. The dropdown only
@@ -427,7 +427,7 @@ namespace HCW.AutoCAD.Plugin.UI
             return Wrap(src);
         }
 
-        // ==================== Esti CAD Kit Settings ====================
+        // ==================== ARTO CAD Kit Settings ====================
 
         private RibbonPanel BuildLayerChecksPanel()
         {
