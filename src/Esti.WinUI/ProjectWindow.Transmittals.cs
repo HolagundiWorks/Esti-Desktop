@@ -21,6 +21,7 @@ public sealed partial class ProjectWindow
         var entries = (owner.Details.Profile.Transmittals ?? []).OrderByDescending(entry => entry.Number).ToArray();
         var page = Show("transmittals", "Transmittals", ProjectBreadcrumbs());
         if (!readOnly) page.Children.Add(Action("New transmittal", () => { EditTransmittal(null); return Task.CompletedTask; }, true));
+        page.Children.Add(Actions(Action("Drawing tree", () => { ShowDrawingTree(); return Task.CompletedTask; })));
         if (entries.Length == 0)
         {
             page.Children.Add(EmptyState("documentation", "No transmittals yet. Record the drawings and documents you send or receive."));
@@ -41,6 +42,7 @@ public sealed partial class ProjectWindow
             Action("Excel…", () => ExportReport(() => ProjectReports.Transmittal(owner.Details, Selected()), Selected().Reference, ".xlsx")),
             Action("PDF…", () => ExportReport(() => ProjectReports.Transmittal(owner.Details, Selected()), Selected().Reference, ".pdf"))
         };
+        if (owner.Details.Profile.Sync is not null) buttons.Add(Action("Send with drawings", () => SendTransmittal(Selected())));
         if (!readOnly) buttons.Insert(0, Action("Edit transmittal", () => { EditTransmittal(Selected()); return Task.CompletedTask; }));
         selected.Children.Add(Actions([.. buttons]));
         page.Children.Add(selected);
@@ -109,7 +111,19 @@ public sealed partial class ProjectWindow
                 (chosen.Reference, chosen.Title, chosen.Revision, chosen.Copies.ToString(CultureInfo.InvariantCulture));
         };
         Refresh();
-        section.Children.Add(Actions(Action("Add document", () =>
+        section.Children.Add(Actions(Action("Add from drawing tree", async () =>
+        {
+            var picked = await PickDrawings();
+            // A drawing already listed is brought to its latest revision, not listed twice.
+            foreach (var drawing in picked)
+            {
+                var at = documents.FindIndex(d => d.Reference.Equals(drawing.Reference, StringComparison.OrdinalIgnoreCase));
+                if (at < 0) documents.Add(drawing);
+                else documents[at] = drawing with { Copies = documents[at].Copies };
+            }
+            dirty |= picked.Count > 0;
+            Refresh();
+        }), Action("Add document", () =>
         {
             documents.Add(Typed());
             dirty = true;

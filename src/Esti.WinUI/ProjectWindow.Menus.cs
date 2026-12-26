@@ -237,7 +237,7 @@ public sealed partial class ProjectWindow
             "mapped-item-edit" => "mapped-items",
             "mapped-use" or "links" => "estimates",
             "additional-work-edit" => "additional-work",
-            "transmittal-edit" => "transmittals",
+            "transmittal-edit" or "drawing-tree" => "transmittals",
             "bid" => "tenders",
             "task-edit" or "work-calendar" => "schedule",
             "stores-order" => "stores-orders",

@@ -166,12 +166,16 @@ public static class DrawingSync
                 mine["level/" + level.Name] = Json(Tidy(new Level(level.Name, resolved[level.Id] - setup.Datum)));
         }
 
-        var theirs = rows.Where(r => !r.Key.StartsWith("takeoff/", StringComparison.Ordinal))
+        // Only what ARTO and ARTO Draft both keep. The drawing tree and its issues belong to ARTO Sheets; merged here
+        // they would be taken for rows ARTO had removed, and deleted.
+        static bool Kept(string id) => id[..id.IndexOf('/', StringComparison.Ordinal)] is "project" or "level" or "height"
+            or "wall" or "type" or "spec";
+        var theirs = rows.Where(r => Kept(r.Key))
             .ToDictionary(r => r.Key, r => Canonical(r.Key, r.Value)!, StringComparer.Ordinal);
         var agreed = new Dictionary<string, string>(StringComparer.Ordinal);
         var writes = new Dictionary<string, string?>(StringComparer.Ordinal);
         // In a settled order, so that an unchanged project is written the same way each time.
-        foreach (var id in mine.Keys.Union(theirs.Keys).Union(last.Keys).Order(StringComparer.Ordinal).ToList())
+        foreach (var id in mine.Keys.Union(theirs.Keys).Union(last.Keys.Where(Kept)).Order(StringComparer.Ordinal).ToList())
         {
             var (own, other, before) = (mine.GetValueOrDefault(id), theirs.GetValueOrDefault(id), last.GetValueOrDefault(id));
             string? result;
