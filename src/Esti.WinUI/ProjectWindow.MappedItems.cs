@@ -221,7 +221,7 @@ public sealed partial class ProjectWindow
         {
             var library = MappedItems.Read().Select(item => new MappedChoice(item)).ToArray();
             var picker = new ComboBox { Header = "Mapped item", ItemsSource = library, DisplayMemberPath = nameof(MappedChoice.Label),
-                PlaceholderText = library.Length == 0 ? "Define one under Reference, Mapped items" : "Choose a mapped item", MinWidth = 420 };
+                PlaceholderText = library.Length == 0 ? $"Define one under {(IsBuilder ? "Rates" : "Reference")}, Mapped items" : "Choose a mapped item", MinWidth = 420 };
             page.Children.Add(picker);
             page.Children.Add(Actions(Action("Add to estimate", async () =>
             {

@@ -4,7 +4,7 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 
 ## Pending work
 
-Updated 2026-12-25. This is the single list of what is left; the sections below hold the detail. Order within a group is the suggested order.
+Updated 2026-12-26. This is the single list of what is left; the sections below hold the detail. Order within a group is the suggested order.
 
 ### Office network and administration
 
@@ -14,7 +14,7 @@ Updated 2026-12-25. This is the single list of what is left; the sections below 
 | N2 Hardening | Built: a time limit before sign-in, project access for each user, a lasting activity log and a cap on files held in memory. Open: the owner accepts the risks that remain. | The [remaining network risks](threat-model.md#remaining-network-risks) are closed or accepted. |
 | N3 Shared company records | Built: connected PCs receive the company profile, clients, contractors, rate lists, mapped items, saved mapper groups and link chains. Open: the check from a second PC, with N1. ARTO has no library of specification templates to share. | A change on the main PC appears on a connected PC. |
 | N4 Windows service | Serve, and make the daily backup, while ARTO is closed. | Sharing survives sign-out and restart of the main PC. |
-| A2 Signed file checks | On-screen check of signed additional work files between two companies; decide whether to keep received bills. | The signed exchange is checked from both sides. |
+| A2 Signed file checks | The signed additional work exchange is checked on screen (2026-12-26). Open: decide whether to keep received bills. | The decision on received bills is recorded. |
 | N6 ARTO on site | Built: site records and running bills both ways on the office network ([ADR 0045](decisions/0045-site-records-from-arto.md)). Open: a check over real office Wi-Fi with Windows Firewall, a fix in ARTO for a snag closed offline that opens again when the office replied meanwhile, and the optional Supabase route for use away from the office. | A record made away from the office reaches ARTO without the office network. |
 | A3 Server version | The same service on a hosted server. | Later. |
 
@@ -22,11 +22,11 @@ Updated 2026-12-25. This is the single list of what is left; the sections below 
 
 | Item | Work |
 | --- | --- |
-| Quantity mapper | Using a mapped item with PWD work all the way to pricing and a frozen issue on screen. On-screen checks of opening an assembly as nodes, renaming and deleting groups, the slab, column, add, subtract, divide, waste and measured item nodes, canvas zoom and arrow-key moves. |
-| Linked quantities | Built: saved chains, and floor and ceiling links (proposed rule D-18). On-screen checks of these and of editing, removing and undoing links. |
+| Quantity mapper | Using a mapped item with PWD work all the way to pricing and a frozen issue on screen. On-screen checks of renaming and deleting groups, the slab, column, add, subtract, divide, waste and measured item nodes, canvas zoom and arrow-key moves. |
+| Linked quantities | Built: saved chains, and floor and ceiling links (proposed rule D-18). Both are checked on screen. Open: on-screen checks of editing, removing and undoing links. |
 | S4 Site and stores | Done: work calendars ([ADR 0049](decisions/0049-work-calendar.md)), baselines, suppliers, stock value and material requirements ([ADR 0050](decisions/0050-site-planning.md)). |
 | CAD Kit | Live AutoCAD check of a real kit export and push; BricsCAD and ZWCAD builds. |
-| Drawing takeoff | A window of ARTO that measures into the open project ([ADR 0043](decisions/0043-takeoff-measures-into-the-project.md), [ADR 0048](decisions/0048-one-arto-app.md)). On-screen checks of the file dialogs, wheel zoom and pan, ortho, a changed drawing, High Contrast, and the default slab thickness and footing depth. |
+| Drawing takeoff | A window of ARTO that measures into the open project ([ADR 0043](decisions/0043-takeoff-measures-into-the-project.md), [ADR 0048](decisions/0048-one-arto-app.md)). On-screen checks of the file dialogs, wheel zoom and pan, ortho, a changed drawing and High Contrast. |
 | Legacy WPF | It adds DXF drawings only now; stored PDFs still open. Retire the WPF app at cutover. |
 | Zoning side names | `SiteSides` names Front 1, Rear, Left and Right from the roads, and is tested but not shown on any zoning form. Hospet and Hampi let the user choose the primary front, so the two rules must be reconciled first. |
 | WinUI cutover | Full workflow parity and the gates under [WinUI 3 migration](#winui-3-migration). |
@@ -37,7 +37,7 @@ Proposed rules stay proposals until approved: D-12 bar spacing count, D-13 IS de
 
 ### Release
 
-Publisher approval, code signing, redistribution rights and the support matrix remain ([checklist](release/product-readiness-checklist.md)). The installer lifecycle test (repair, upgrade, rollback, uninstall) has not been run on the current build or on the COBIT installer. The Narrator and keyboard-only walkthroughs, 200% scaling and High Contrast checks are postponed by the owner's choice and remain open.
+Publisher approval, code signing, redistribution rights and the support matrix remain ([checklist](release/product-readiness-checklist.md)). Install, startup, repair and uninstall passed for the ARTO and COBIT installers built from `5d47098` (2026-12-26). Upgrade and rollback have not been run on them. The Narrator and keyboard-only walkthroughs, 200% scaling and High Contrast checks are postponed by the owner's choice and remain open.
 
 ## Zoning regulations
 
@@ -277,7 +277,7 @@ In progress. The design is in [ADR 0040](decisions/0040-connector-app-and-storag
 | Item | Status | Work |
 | --- | --- | --- |
 | A1 Administration | In progress: pages inside ARTO and COBIT, profile, users, clients, contractors, backup (manual and daily), restore and network sharing work on one PC | Company, users, database and daily backup on the office's main PC, served over the office network. |
-| A2 Signed files | In progress: signatures, sender trust, `.estibill` and encrypted bids work; additional work files are not yet checked on screen | Company signatures on tender, bid, additional work and running bill files; bids encrypted for the issuing office. |
+| A2 Signed files | In progress: signatures, sender trust, `.estibill` and encrypted bids work; additional work files are checked on screen in both directions | Company signatures on tender, bid, additional work and running bill files; bids encrypted for the issuing office. |
 | A3 Server version | Later | The same service on a hosted server. |
 
 The [data and drawing rules](../AGENTS.md#data-and-drawing-rules) apply to all of them: no site photos or attached documents, outside data
@@ -288,6 +288,7 @@ from CSV only, and drawings in DXF only. Existing features that do not yet follo
 
 | Date | Item | Evidence |
 | --- | --- | --- |
+| 2026-12-26 | A2 signed additional work | Two test copies with synthetic companies. COBIT raised two new items for 550.00 and exported the signed request. ARTO refused a copy with a changed rate, then showed the sender's fingerprint, which matched the one on COBIT's Settings page, and opened the file once the sender was trusted. The office accepted 8 of 10 on one item and refused the other, and the client's approval was recorded at 360.00. COBIT opened the signed decision from a trusted sender without asking. A draft bill offered only the approved item, and 6 m² at 45.00 gave 270.00. Faults found and fixed: a new item's code, description, unit and rate stayed in the form after it was added, and COBIT named the wrong menu for mapped items. All 933 tests pass. Not checked on screen: the trust question in COBIT (its trusted sender was set in the test data), an unsigned file, a changed key, omissions and more of an agreed item. |
 | 2026-12-26 | S4 site planning, floor links and chains, takeoff sizes, assemblies as nodes | Seen in ARTO and COBIT test copies with synthetic data. A baseline showed each task three days late after the start moved by three. Stock of 200 kg at an average of 8.50 gave 1,700.00. Materials needed led to an order for the rest, and a purchase order saved as a PDF with its supplier. A slab linked to a floor and a ceiling of 19.75 m² each; a saved chain gave 18.00 m² on a second wall. Opening an assembly gave 7.411 m³. Drawing takeoff started a slab at 0.125 m and a footing at 0.45 m, and a slab picked with the mouse gave 24 m² × 0.125 m = 3.00 m³ on the estimate. Faults found and fixed: table rows out of line with their headings, four wrong icons, tall and stretched icon buttons, and the wrong menu on Linked quantities. All 933 tests pass. Not checked on screen: the libraries shared between PCs, and the WPF drawing filter. |
 | 2026-12-25 | S4 site planning, floor links and chains, takeoff sizes, shared libraries, assemblies as nodes | All 933 tests passed and the solution built without warnings. Tests cover baselines and slip, average rates, suppliers, the stores upgrade from version 1 with its copy, material requirements and what is still to order, slab links from typed and drawn rows, chains, usual sizes, records from servers with and without the new libraries, and assemblies giving the same values as nodes. **None of these screens has been seen in the running app.** The WPF drawing filter was built, not exercised. |
 | 2026-12-25 | N5 backup and restore; S4 work calendar | In a COBIT test copy with synthetic data: **Back up company…** and **Restore company…** ran through the Windows file dialogs, and the restored company opened with its project and schedule. With Sundays off and a two-day holiday, a five-day programme from 2027-01-01 moved its finish from 2027-01-05 to 2027-01-08; the calendar was kept after closing, reopening and restoring. A holiday ending before it starts was refused. Automated tests cover the dates, float, milestones, limits, storage and late-task notices. Removing the holiday moved the finish to 2027-01-06. All 922 desktop tests and the layout check pass. Not checked on screen: the company schedule's late counts. |

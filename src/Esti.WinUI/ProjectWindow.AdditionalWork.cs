@@ -192,8 +192,9 @@ public sealed partial class ProjectWindow
                 var price = ParseOverride(rate.Text, "rate") ?? throw new ArgumentException("Enter the rate.");
                 Put(-1, new(work?.SourceId ?? $"aw:{Guid.NewGuid():N}", code.Text.Trim(), description.Text.Trim(), unit.Text.Trim(), amount, price)
                     { Measurement = measurement.Text.Trim() });
-                quantity.Text = measurement.Text = "";
+                // Going back to "New item" clears the item's own fields, but only when another item was chosen.
                 agreed.SelectedIndex = 0;
+                code.Text = description.Text = unit.Text = rate.Text = quantity.Text = measurement.Text = "";
                 return Task.CompletedTask;
             }), Action("Remove item", () =>
             {

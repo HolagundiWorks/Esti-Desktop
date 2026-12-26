@@ -12,6 +12,7 @@
 - **Quantity mapper**: open an item's assembly as nodes.
 - **Network sharing**: connected PCs also take mapped items, saved mapper groups and chains from the main PC.
 - Table rows line up with their headings, and icon buttons keep one size beside text buttons.
+- **Additional work**: the item form is empty again after each new item is added.
 - The WPF app adds DXF drawings only. PDF drawings already in a project still open.
 - **New names**: ESTI is now **ARTO**, ESTI-Builder is **COBIT**, Esti Admin and Esti Takeoff are parts of ARTO and the Esti CAD Kit is the **ARTO CAD Kit**, with new logos and icons. Files, data folders and office sharing work as before, and an update installs over the earlier version. Entries below use the names of their time.
 - **Network sharing**: connected PCs can take the company profile, clients, contractors and rate lists from the main PC.

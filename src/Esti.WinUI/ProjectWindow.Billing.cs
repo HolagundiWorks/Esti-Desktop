@@ -269,7 +269,7 @@ public sealed partial class ProjectWindow
         {
             var saved = MappedItems.Read().Select(item => new MappedChoice(item)).ToArray();
             var picker = new ComboBox { Header = "Mapped item", ItemsSource = saved, DisplayMemberPath = nameof(MappedChoice.Label),
-                PlaceholderText = saved.Length == 0 ? "Define one under Reference, Mapped items" : "Choose a mapped item", MinWidth = 420 };
+                PlaceholderText = saved.Length == 0 ? $"Define one under {(IsBuilder ? "Rates" : "Reference")}, Mapped items" : "Choose a mapped item", MinWidth = 420 };
             mapped.Children.Add(picker);
             mapped.Children.Add(Actions(Action("Add to bill", () =>
             {
