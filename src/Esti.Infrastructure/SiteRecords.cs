@@ -58,8 +58,8 @@ public static class SiteJson
 
 /// <summary>
 /// The company's site records, site.sqlite in its folder. They are kept apart from the project files, so the site can send
-/// while someone has a project out. Nothing is lost when two people change one record: the later change stands and the other
-/// is kept in the superseded table.
+/// while someone has a project out. Nothing is lost when two people change one record: a device that had not seen the latest
+/// state gets it back and sends its change again on top of it, and what did not stand is kept in the superseded table.
 /// </summary>
 public sealed class SiteRecords(string companyFolder)
 {
@@ -149,7 +149,9 @@ public sealed class SiteRecords(string companyFolder)
             if (!office)
             {
                 record = record with { Locked = false };
-                if (held.Locked || held.Revision > record.Revision && held.Changed > record.Changed)
+                // A device that had not seen the standing state cannot replace it, whatever the clocks say. Only a deletion
+                // gives way: the device still has the record and has changed it since.
+                if (held.Locked || held.Revision > record.Revision && (record.Deleted || !held.Deleted))
                 {
                     if (held.Payload != record.Payload || held.Deleted != record.Deleted)
                     {
