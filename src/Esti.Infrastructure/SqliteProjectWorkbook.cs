@@ -185,6 +185,8 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
             throw new InvalidOperationException("The project's frozen specifications cannot be changed.");
         if (existingProfile.SpecificationsFrozenAt is null && updatedProfile.SpecificationsFrozenAt is not null)
             _ = BuildSpecifiedDraft(project);
+        if (existingProfile.UnitSystem.Length > 0 && updatedProfile.UnitSystem != existingProfile.UnitSystem)
+            throw new InvalidOperationException("The project's units are fixed once chosen.");
         var rows = connection.Execute("""
             UPDATE project
             SET number = @Number, name = @Name, location = @Location, client = @Client,

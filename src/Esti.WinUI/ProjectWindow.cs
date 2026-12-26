@@ -446,7 +446,8 @@ public sealed partial class ProjectWindow : Window
                 return body;
             }
             var projectCard = Section("Identity and site", [("Project name", details.Name), ("Project code", details.Number), .. BuilderCodeRow(details),
-                ("Location", details.Location), ("Planning authority", AuthorityName(p.ZoningAuthority))]);
+                ("Location", details.Location), ("Planning authority", AuthorityName(p.ZoningAuthority)),
+                ("Project units", p.UnitSystem == ProjectProfile.Imperial ? "Imperial" : p.UnitSystem == ProjectProfile.Metric ? "Metric" : "Not set")]);
             var scopeCard = Section("Description", [("Scope and exclusions", p.Scope)]);
             var clientCard = Section("Client", [("Client", details.Client), ("Address", p.ClientAddress), ("Contact person", p.ClientContact),
                 ("Requisition reference", p.ClientReference), .. PartyRows(p.ClientDirectoryDetails, withAddressAndContact: false)],
@@ -488,6 +489,13 @@ public sealed partial class ProjectWindow : Window
         authority.PlaceholderText = "Select an authority";
         var site = AddText(property.Sections[0], "Site address", details.Profile.SiteAddress);
         var drawingUnit = AddChoice(identity, "Drawing units", details.Profile.DrawingUnit, ["m", "mm", "cm", "ft", "in"]);
+        // Metric or imperial is chosen once, when the project is made; ARTO CAD draws to it.
+        var imperial = new ToggleSwitch
+        {
+            Header = "Project units", OffContent = "Metric", OnContent = "Imperial (feet and inches)",
+            IsOn = details.Profile.UnitSystem == ProjectProfile.Imperial, IsEnabled = details.Profile.UnitSystem.Length == 0
+        };
+        identity.Children.Add(imperial);
         var scope = AddText(description, "Scope and exclusions", details.Profile.Scope);
         scope.AcceptsReturn = true;
         scope.TextWrapping = TextWrapping.Wrap;
@@ -539,6 +547,7 @@ public sealed partial class ProjectWindow : Window
                 Profile = details.Profile with
                 {
                     DrawingUnit = (string?)drawingUnit.SelectedItem ?? "m",
+                    UnitSystem = imperial.IsOn ? ProjectProfile.Imperial : ProjectProfile.Metric,
                     Contractor = (string?)contractor.SelectedItem ?? "", SiteAddress = site.Text, Scope = scope.Text,
                     BuilderCode = builderCode?.Text ?? details.Profile.BuilderCode,
                     ZoningAuthority = AuthorityIndex() is var authorityIndex && authorityIndex >= 0

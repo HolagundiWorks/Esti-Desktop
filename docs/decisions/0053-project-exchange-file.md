@@ -14,6 +14,7 @@ A project folder holds three kinds of file: ARTO CAD's DXF drawings, one drawing
 - `item(section, key, payload)` holds one JSON value per shared thing: `project/<field>`, `level/<name>` (elevation in metres), `height/<key>`, `wall/<code>`, `type/<group>/<code>` (sizes in millimetres), `spec/<code>` and `takeoff/<drawing id>`. Codes follow [ADR 0052](0052-component-codes.md).
 - `revision(value)` is raised by triggers on every change. Each application looks at it once a second.
 - Each application remembers what both agreed on at the last sync. What one side changed since then goes to the other. Where nothing was agreed yet, ARTO's own words win in ARTO, and the database wins in ARTO CAD. When both change one value between syncs, the one syncing second takes the other's.
+- A project is metric or imperial (`project/project.system`), chosen once in either application and then fixed. Databases and projects of different systems do not sync.
 - Building levels belong to ARTO once it has them; until then it takes the drawing's floors.
 - Takeoff rows are written by ARTO CAD only. ARTO merges them into one estimate per drawing without a review step, matching rows by mark as in [ADR 0027](0027-linked-cad-drawing-push.md). Items, rates and typed rows are kept, and an approved estimate is left alone.
 - ARTO waits while a page has unsaved entries or an estimate is open; ARTO CAD waits while a command is running.

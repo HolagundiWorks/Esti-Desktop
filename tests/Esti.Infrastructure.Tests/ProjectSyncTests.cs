@@ -125,6 +125,19 @@ public sealed class ProjectSyncTests : IDisposable
     }
 
     [Fact]
+    public void Metric_and_imperial_do_not_mix()
+    {
+        var file = Database(("project", "project.system", "\"imperial\""));
+        var (path, project) = Linked(file);
+        var taken = workbook.SyncProject(path, project).Project;
+        Assert.Equal(ProjectProfile.Imperial, taken.Details.Profile.UnitSystem);
+        Assert.Throws<InvalidOperationException>(() => workbook.Save(path, taken with
+        { Details = taken.Details with { Profile = taken.Details.Profile with { UnitSystem = ProjectProfile.Metric } } }));
+        Put(file, "project/project.system", "\"metric\"");
+        Assert.Throws<InvalidDataException>(() => workbook.SyncProject(path, taken));
+    }
+
+    [Fact]
     public void Only_ARTO_CAD_makes_the_database()
     {
         var (path, project) = Linked(Path.Combine(directory, "none.artodb"));

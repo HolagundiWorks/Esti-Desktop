@@ -141,6 +141,10 @@ public static class DrawingSync
         Field("project.location", details.Location);
         Field("client.name", details.Client);
         Field("client.address", profile.ClientAddress);
+        Field("project.system", profile.UnitSystem);
+        // The one thing that cannot be taken from the other side.
+        if (profile.UnitSystem.Length > 0 && rows.TryGetValue("project/project.system", out var drawn) && From<string>(drawn) != profile.UnitSystem)
+            throw new ArgumentException($"This project is {profile.UnitSystem} and the drawing database is {From<string>(drawn)}.");
         Field("firm.name", profile.Company);
         Field("firm.address", profile.CompanyAddress);
         Field("firm.phone", party.Phone);
@@ -229,6 +233,7 @@ public static class DrawingSync
             Profile = profile with
             {
                 ClientAddress = Said("client.address", profile.ClientAddress),
+                UnitSystem = Said("project.system", profile.UnitSystem),
                 Company = Said("firm.name", profile.Company),
                 CompanyAddress = Said("firm.address", profile.CompanyAddress),
                 CompanyDirectoryDetails = hasParty ? filled : null,
