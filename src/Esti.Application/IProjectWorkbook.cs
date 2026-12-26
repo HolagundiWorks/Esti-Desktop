@@ -24,6 +24,7 @@ public interface IProjectWorkbook
         IReadOnlyList<ElementDraftDecision>? decisions = null);
     CadPushChanges PreviewCadPush(string path, Project project, CadTakeoffBatch batch);
     Estimate ApplyCadPush(string path, Project project, CadTakeoffBatch batch);
+    ProjectSyncResult SyncProject(string path, Project project);
     Estimate CreateEstimateFromCadTakeoff(string path, Project project, EstimateDetails details, CadTakeoffBatch batch);
     Estimate SaveEstimate(string path, Estimate estimate);
     DraftEstimate ReadDraft(string path, string projectId, string estimateId);

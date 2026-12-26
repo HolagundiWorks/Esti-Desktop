@@ -12,7 +12,8 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
 {
     // SQLite application file identifier "ESTI".
     private const int ApplicationId = 0x45535449;
-    private const int SchemaVersion = 11;
+    // 12 adds the profile's sync link and drawing standards, which an earlier version would drop on saving.
+    private const int SchemaVersion = 12;
     private const string EstimateSchema = """
         CREATE TABLE estimate (
             id TEXT PRIMARY KEY,

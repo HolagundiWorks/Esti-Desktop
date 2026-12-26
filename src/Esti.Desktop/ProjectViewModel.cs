@@ -208,6 +208,7 @@ public sealed partial class ProjectViewModel : ObservableObject
             CadTakeoffImports = project?.Details.Profile.CadTakeoffImports,
             CadTakeoffDrawings = project?.Details.Profile.CadTakeoffDrawings,
             CadDrawing = project?.Details.Profile.CadDrawing,
+            Sync = project?.Details.Profile.Sync,
             AdoptedStandards = project?.Details.Profile.AdoptedStandards,
             SpecificationsFrozenAt = project?.Details.Profile.SpecificationsFrozenAt,
             ClientDirectoryDetails = project?.Details.Client == ProjectClient

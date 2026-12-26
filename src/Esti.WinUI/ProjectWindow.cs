@@ -52,6 +52,7 @@ public sealed partial class ProjectWindow : Window
             AutomationProperties.SetName(BrandImage, ProductName);
         }
         Activated += CheckCadPush;
+        StartSync();
         Activated += ShowMeasured;
         Title = IsBuilder ? ProductName : "ARTO · WinUI 3 preview";
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
@@ -200,6 +201,7 @@ public sealed partial class ProjectWindow : Window
         bool showProjectTabs = true, Estimate? estimateTabContext = null)
     {
         activeSection = section;
+        estimateOpen = estimateTabContext is not null;
         CloseTakeoffOfOtherProject();
         tabEstimate = estimateTabContext;
         TimeFirstFrame(section);
@@ -396,6 +398,7 @@ public sealed partial class ProjectWindow : Window
         Status.Text = $"Opened{(readOnly ? " read-only" : "")} · {file}";
         if (checkpointFailed) Status.Text += " · Recovery copy failed. Use Create backup.";
         ReportPendingCadPush();
+        KeepInStep(false);
         if (project.Details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase))
             RecordCommittedNumber(NumberedEntity.Project, project.Details.Number, project.Id);
         history.Record(new RecentProject(file, project.Id, project.Details.Name), recent?.Path);
@@ -430,6 +433,7 @@ public sealed partial class ProjectWindow : Window
             if (!readOnly) files.Children.Add(Command("Save project as…", DuplicateProject));
             files.Children.Add(Command("Close project", CloseProject));
             var exchange = DetailCard("Import and export", out var exchangeCard);
+            var sync = SyncSection();
             exchange.Children.Add(Command("Export project package…", ExportProjectPackage));
             exchange.Children.Add(Command("Export pinned resources…", ExportResourcePackage));
             if (!readOnly) exchange.Children.Add(Command("Import pinned resources…", ImportResourcePackage));
@@ -452,7 +456,7 @@ public sealed partial class ProjectWindow : Window
             var checkerCard = Section("Checked by", [("Assigned engineer", p.CheckedBy)]);
             page.Children.Add(WorkspaceTabs("Project detail sections",
                 ("Overview", Compose(WorkspaceComposition.MainAndAside, projectCard, scopeCard)), ("Client and contractor", SectionLayout(clientCard, contractorCard)),
-                ("Property and survey", SectionLayout(ShowProperty(p.Property, p.SiteAddress))), ("Office and engineers", SectionLayout(engineerCard, checkerCard)), ("Files and backups", SectionLayout(filesCard, exchangeCard))));
+                ("Property and survey", SectionLayout(ShowProperty(p.Property, p.SiteAddress))), ("Office and engineers", SectionLayout(engineerCard, checkerCard)), ("Files and backups", SectionLayout(filesCard, exchangeCard, sync))));
             return;
         }
 

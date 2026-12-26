@@ -35,26 +35,8 @@ public sealed partial class SqliteProjectWorkbook
         var link = profile.CadDrawing ?? throw new InvalidOperationException("Link a CAD drawing first.");
         var linked = LinkedDraft(db, transaction, owner.Id, link);
         var changes = CadPushChanges.Merge(linked?.Draft.Items ?? [], incoming);
-        Estimate estimate;
-        if (linked is { Draft.Approved: false } open)
-        {
-            estimate = open.Estimate;
-            if (db.Execute("UPDATE estimate_draft SET version=version+1, payload=@payload WHERE estimate_id=@Id AND version=@Version",
-                    new { estimate.Id, open.Draft.Version, payload = JsonSerializer.Serialize(Calculated(ReadMapper(db, transaction, estimate.Id).Graph, changes.Items)) }, transaction) != 1)
-                throw new InvalidOperationException("The estimate draft changed on disk. Apply the drawing again.");
-        }
-        else
-        {
-            var name = "CAD takeoff · " + Path.GetFileNameWithoutExtension(link.DrawingPath);
-            estimate = new Estimate(Guid.NewGuid().ToString("D"), owner.Id,
-                new EstimateDetails(name, EstimateType.Detailed, "Linked CAD drawing").Validated(), 1);
-            db.Execute("""
-                INSERT INTO estimate (id, project_id, name, type, purpose, version)
-                VALUES (@Id, @ProjectId, @Name, @Type, @Purpose, @Version);
-                """, EstimateParameters(estimate), transaction);
-            db.Execute("INSERT INTO estimate_draft VALUES (@Id,0,@payload)",
-                new { estimate.Id, payload = JsonSerializer.Serialize(Calculated(ReadMapper(db, transaction, estimate.Id).Graph, changes.Items)) }, transaction);
-        }
+        var estimate = StoreTakeoff(db, transaction, owner.Id, linked, changes.Items,
+            "CAD takeoff · " + Path.GetFileNameWithoutExtension(link.DrawingPath));
         var imports = profile.CadTakeoffImports ?? [];
         var drawings = profile.CadTakeoffDrawings ?? [];
         var drawing = batch.DrawingId.ToString("D");
@@ -67,6 +49,28 @@ public sealed partial class SqliteProjectWorkbook
         });
         db.Execute("UPDATE project SET version = version + 1 WHERE singleton = 1", transaction: transaction);
         transaction.Commit();
+        return estimate;
+    }
+
+    /// <summary>Writes a drawing's items into its estimate, or into a new one when there is none or it is approved.</summary>
+    private static Estimate StoreTakeoff(SqliteConnection db, SqliteTransaction transaction, string projectId,
+        (Estimate Estimate, DraftEstimate Draft)? linked, IReadOnlyList<DraftItem> items, string name)
+    {
+        if (linked is { Draft.Approved: false } open)
+        {
+            if (db.Execute("UPDATE estimate_draft SET version=version+1, payload=@payload WHERE estimate_id=@Id AND version=@Version",
+                    new { open.Estimate.Id, open.Draft.Version, payload = JsonSerializer.Serialize(Calculated(ReadMapper(db, transaction, open.Estimate.Id).Graph, items)) }, transaction) != 1)
+                throw new InvalidOperationException("The estimate draft changed on disk. Apply the drawing again.");
+            return open.Estimate;
+        }
+        var estimate = new Estimate(Guid.NewGuid().ToString("D"), projectId,
+            new EstimateDetails(name, EstimateType.Detailed, "Linked CAD drawing").Validated(), 1);
+        db.Execute("""
+            INSERT INTO estimate (id, project_id, name, type, purpose, version)
+            VALUES (@Id, @ProjectId, @Name, @Type, @Purpose, @Version);
+            """, EstimateParameters(estimate), transaction);
+        db.Execute("INSERT INTO estimate_draft VALUES (@Id,0,@payload)",
+            new { estimate.Id, payload = JsonSerializer.Serialize(Calculated(ReadMapper(db, transaction, estimate.Id).Graph, items)) }, transaction);
         return estimate;
     }
 

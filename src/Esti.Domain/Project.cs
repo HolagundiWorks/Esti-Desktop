@@ -90,6 +90,9 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public ProjectPerson? PreparedByDetails { get; init; }
     public ProjectPerson? CheckedByDetails { get; init; }
 
+    /// <summary>The file shared with ARTO CAD, the standards drawn to and the drawings whose quantities are kept.</summary>
+    public ProjectSync? Sync { get; init; }
+
     public ProjectProfile Trimmed() => new(SiteAddress.Trim(), Scope.Trim(), ClientAddress.Trim(),
         ClientContact.Trim(), ClientReference.Trim(), Company.Trim(), CompanyAddress.Trim(), Engineer.Trim(),
         Designation.Trim(), Registration.Trim(), CheckedBy.Trim(), SanctionReference.Trim(), RateBasis.Trim())
@@ -113,6 +116,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             CadTakeoffImports = CadTakeoffImports,
             CadDrawing = CadDrawing?.Validated(),
             CadTakeoffDrawings = CadTakeoffDrawings,
+            Sync = Sync?.Validated(),
             AdoptedStandards = ValidateStandards(AdoptedStandards),
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             Transmittals = Transmittal.Validate(Transmittals),
