@@ -121,6 +121,11 @@ public sealed partial class ProjectWindow
                 + "Select a connected left-hand dot to remove its wires. To move a node, drag it, use the arrow keys, "
                 + "or choose Move node and click the new place. Delete removes it."
             : draft!.Approved ? "This revision is approved. Start the next revision to change the mapper." : "This project is open read-only."));
+        if (!editable && graph.Nodes.Count == 0)
+        {
+            page.Children.Add(EmptyState("documentation", "Nothing is wired for this estimate."));
+            return;
+        }
         var canvas = new Canvas { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
         var scroller = new ScrollViewer
         {
