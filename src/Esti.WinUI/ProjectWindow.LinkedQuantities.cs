@@ -56,7 +56,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(start);
         page.Children.Add(Label("Select a box to link another item to it. Linked quantities are recalculated on every save."));
 
-        var canvas = new Canvas();
+        var canvas = new Canvas { HorizontalAlignment = HorizontalAlignment.Left };
         var leaves = 0;
         var depthMost = 0;
         Place(root, 0);

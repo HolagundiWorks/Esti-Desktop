@@ -73,16 +73,16 @@ public sealed partial class ProjectWindow
         AutomationProperties.SetName(list, "Project tasks");
         TableColumn[] baselineColumns = baseline is null ? [] :
         [
-            Column<ScheduledTask>("Baseline finish", 1.3, row => compared[row.Task.Id].BaselineFinish),
-            Column<ScheduledTask>("Slip (days)", 0.9, row => compared[row.Task.Id].Slip is int days ? Number(days) : "New", true)
+            Column<ScheduledTask>("Baseline finish", 1.7, row => compared[row.Task.Id].BaselineFinish),
+            Column<ScheduledTask>("Slip (days)", 1, row => compared[row.Task.Id].Slip is int days ? Number(days) : "New", true)
         ];
-        AsTable(list, [Column<ScheduledTask>("Task", 3, row => row.Task.Name), Column<ScheduledTask>("Responsible", 1.6, row => row.Task.Owner),
-            Column<ScheduledTask>("Start", 1.2, row => Day(row.Start)), Column<ScheduledTask>("Finish", 1.2, row => Day(row.Finish)),
-            .. baselineColumns,
-            Column<ScheduledTask>("Days", 0.7, row => Number(row.Task.Days), true),
+        AsTable(list, [Column<ScheduledTask>("Task", 2.6, row => row.Task.Name), Column<ScheduledTask>("Responsible", 1.8, row => row.Task.Owner),
+            Column<ScheduledTask>("Start", 1.7, row => Day(row.Start)), Column<ScheduledTask>("Finish", 1.7, row => Day(row.Finish)),
+            // The baseline takes the place of the duration, which the dates already show.
+            .. baseline is null ? [Column<ScheduledTask>("Days", 0.7, row => Number(row.Task.Days), true)] : baselineColumns,
             Column<ScheduledTask>("Float", 0.7, row => Number(row.Float), true),
             Column<ScheduledTask>("Progress", 0.9, row => $"{row.Task.Progress}%", true),
-            Column<ScheduledTask>("Status", 1.4, row => row.Critical && row.Task.Progress < 100 ? $"{row.Status(today)}, critical" : row.Status(today))]);
+            Column<ScheduledTask>("Status", 2.1, row => row.Critical && row.Task.Progress < 100 ? $"{row.Status(today)}, critical" : row.Status(today))]);
         page.Children.Add(list);
         if (!readOnly) page.Children.Add(Actions(Action("Edit task", () =>
         {

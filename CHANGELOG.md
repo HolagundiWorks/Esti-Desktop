@@ -6,11 +6,12 @@
 - **Work calendar** in COBIT: set a project's working days and holidays, and the schedule skips days off.
 - **Schedule baselines** in COBIT: keep the agreed programme and see how far each task has slipped.
 - **Suppliers and stock value** in COBIT: supplier details print on orders, and stock shows its average rate and value. The stores file is upgraded once, with a copy kept.
-- **Material requirements** in COBIT: what an estimate needs, what is issued, ordered and in stock, and an order for the rest.
+- **Materials needed** in COBIT: what an estimate needs, what is issued, ordered and in stock, and an order for the rest.
 - **Linked quantities** follow slabs and floors for flooring and ceilings, and a set of links can be saved and added to another item.
 - **Drawing takeoff** starts slabs and footings from the project's usual thickness and depth.
 - **Quantity mapper**: open an item's assembly as nodes.
 - **Network sharing**: connected PCs also take mapped items, saved mapper groups and chains from the main PC.
+- Table rows line up with their headings, and icon buttons keep one size beside text buttons.
 - The WPF app adds DXF drawings only. PDF drawings already in a project still open.
 - **New names**: ESTI is now **ARTO**, ESTI-Builder is **COBIT**, Esti Admin and Esti Takeoff are parts of ARTO and the Esti CAD Kit is the **ARTO CAD Kit**, with new logos and icons. Files, data folders and office sharing work as before, and an update installs over the earlier version. Entries below use the names of their time.
 - **Network sharing**: connected PCs can take the company profile, clients, contractors and rate lists from the main PC.

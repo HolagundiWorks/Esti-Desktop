@@ -68,7 +68,7 @@ The **Stores** tab holds the company's materials, shared by its projects.
 
 The average rate comes from the rates of what you received, and from an adjustment when you give it a rate. It helps planning and is not an account.
 
-**Material requirements**, in a project, lists the materials of a priced estimate from the rate analysis of its items. Link each material to a stock item, or add it as one, once; the link is kept for the company. The page then shows what was issued, is on order, is in stock and is still to order, and **New order for these** starts an order. Items without a rate analysis are named and not counted. Stock is shared by all projects, so check it when two projects need the same material.
+**Materials needed**, in a project, lists the materials of a priced estimate from the rate analysis of its items. Link each material to a stock item, or add it as one, once; the link is kept for the company. The page then shows what was issued, is on order, is in stock and is still to order, and **New order for these** starts an order. Items without a rate analysis are named and not counted. Stock is shared by all projects, so check it when two projects need the same material.
 
 Movements are never edited or deleted; correct a mistake with an adjustment. Stores are kept in `stores.sqlite` in the company folder; include that folder in your backups. The first opening after this update keeps a copy of the earlier file beside it, ending in `.bak`. An earlier COBIT cannot open the updated file.
 ## Dashboard

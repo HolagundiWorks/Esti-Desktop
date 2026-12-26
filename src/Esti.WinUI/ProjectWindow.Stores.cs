@@ -189,12 +189,12 @@ public sealed partial class ProjectWindow
         {
             var list = new ListView { ItemsSource = rows, MaxHeight = 360 };
             AutomationProperties.SetName(list, "Stock");
-            AsTable(list, Column<StockRow>("Code", 1, row => row.Code), Column<StockRow>("Item", 2.6, row => row.Item),
+            AsTable(list, Column<StockRow>("Code", 1, row => row.Code), Column<StockRow>("Item", 2.2, row => row.Item),
                 Column<StockRow>("Warehouse", 1.8, row => row.Warehouse), Column<StockRow>("Quantity", 1, row => Quantity(row.Quantity), true),
                 Column<StockRow>("Unit", 0.7, row => row.Unit),
                 Column<StockRow>("Average rate (₹)", 1.3, row => row.Rate is decimal rate ? MeasurementBook.Money(rate) : "", true),
                 Column<StockRow>("Value (₹)", 1.2, row => row.Value is decimal value ? MeasurementBook.Money(value) : row.Quantity > 0 ? "No rate" : "", true),
-                Column<StockRow>("Attention", 1, row => row.Note));
+                Column<StockRow>("Attention", 1.5, row => row.Note));
             page.Children.Add(list);
             var unvalued = rows.Count(row => row.Quantity > 0 && row.Value is null);
             page.Children.Add(Label($"Stock value ₹ {MeasurementBook.Money(rows.Sum(row => row.Value ?? 0))}, at the weighted average of the rates received."
@@ -206,8 +206,8 @@ public sealed partial class ProjectWindow
         page.Children.Add(SectionHeading("Movements"));
         var history = new ListView { ItemsSource = movements, MaxHeight = 360 };
         AutomationProperties.SetName(history, "Stock movements");
-        AsTable(history, Column<StockMovement>("Date", 1.5, row => row.Date), Column<StockMovement>("Type", 1, row => row.Kind),
-            Column<StockMovement>("Item", 2.2, row => items[row.ItemId].Name), Column<StockMovement>("Warehouse", 1.6, row => warehouses[row.WarehouseId].Name),
+        AsTable(history, Column<StockMovement>("Date", 1.5, row => row.Date), Column<StockMovement>("Type", 1.6, row => row.Kind),
+            Column<StockMovement>("Item", 1.8, row => items[row.ItemId].Name), Column<StockMovement>("Warehouse", 1.6, row => warehouses[row.WarehouseId].Name),
             Column<StockMovement>("Quantity", 1, row => Quantity(row.Quantity), true), Column<StockMovement>("Order", 1.2, row => row.Reference),
             Column<StockMovement>("Project code", 1.4, row => row.ProjectCode), Column<StockMovement>("Note", 2, row => row.Note));
         page.Children.Add(history);

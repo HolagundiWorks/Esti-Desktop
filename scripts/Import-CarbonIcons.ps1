@@ -38,7 +38,34 @@ function ConvertTo-XamlPath([string]$data) {
         [void]$out.Append(' ')
         if ($letter -ceq 'M') { $letter = 'L' } elseif ($letter -ceq 'm') { $letter = 'l' }
     }
-    $out.ToString().Trim()
+    Resolve-Restarts $out.ToString().Trim()
+}
+
+# After "Z", XAML measures an "m" from the last point drawn and SVG from the start of the closed shape, so restart at the absolute point.
+function Resolve-Restarts([string]$path) {
+    $tokens = $path -split ' '
+    $arity = @{ M = 2; L = 2; H = 1; V = 1; C = 6; S = 4; Q = 4; T = 2; A = 7; Z = 0 }
+    $out = @(); $x = $y = $startX = $startY = [decimal]0; $closed = $false; $i = 0
+    while ($i -lt $tokens.Count) {
+        $letter = $tokens[$i++]
+        $count = $arity[$letter.ToUpperInvariant()]
+        $values = @(if ($count) { $tokens[$i..($i + $count - 1)] })
+        $i += $count
+        $fromX, $fromY = if ($letter -cmatch '[a-z]') { $x, $y } else { [decimal]0, [decimal]0 }
+        switch ($letter.ToUpperInvariant()) {
+            'Z' { $x = $startX; $y = $startY }
+            'H' { $x = $fromX + [decimal]$values[0] }
+            'V' { $y = $fromY + [decimal]$values[0] }
+            default { $x = $fromX + [decimal]$values[-2]; $y = $fromY + [decimal]$values[-1] }
+        }
+        if ($letter -eq 'M') {
+            $startX = $x; $startY = $y
+            if ($closed) { $letter = 'M'; $values = $x.ToString([cultureinfo]::InvariantCulture), $y.ToString([cultureinfo]::InvariantCulture) }
+        }
+        $closed = $letter -eq 'Z'
+        $out += (@($letter) + $values) -join ' '
+    }
+    $out -join ' '
 }
 
 function Get-Shape($node) {

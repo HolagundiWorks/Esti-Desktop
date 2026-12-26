@@ -105,7 +105,7 @@ public sealed partial class ProjectWindow
         items.Add(Submenu("Estimating", false, ("Quantity mapper", "mapper"), ("Estimates", "estimates"), ("Tenders and bids", "tenders"),
             ("Agreement schedule", "agreement")));
         items.Add(Submenu("Execution", false, IsBuilder
-            ? [("Schedule", "schedule"), ("Material requirements", "material-needs"), ("From site", "site"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]
+            ? [("Schedule", "schedule"), ("Materials needed", "material-needs"), ("From site", "site"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]
             : [("From site", "site"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]));
     }
 
@@ -155,9 +155,9 @@ public sealed partial class ProjectWindow
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
         ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["From site"] = "list--checked", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
-        ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Suppliers"] = "partnership", ["Material requirements"] = "box", ["Items and warehouses"] = "catalog",
+        ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Suppliers"] = "partnership", ["Materials needed"] = "box", ["Items and warehouses"] = "catalog",
         ["My rate lists"] = "money", ["COBIT guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
-        ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
+        ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog", ["Mapped items"] = "category", ["Quantity mapper"] = "link",
         ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
         ["More help topics"] = "information", ["Back up company…"] = "save", ["Restore company…"] = "upload", ["Network sharing"] = "partnership", ["Office server"] = "enterprise", ["Setup"] = "information", ["Quantities"] = "ruler",
@@ -235,7 +235,7 @@ public sealed partial class ProjectWindow
             "estimate-edit" or "draft" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
             "bill" or "received-bill" => "billing",
             "mapped-item-edit" => "mapped-items",
-            "mapped-use" => "estimates",
+            "mapped-use" or "links" => "estimates",
             "additional-work-edit" => "additional-work",
             "transmittal-edit" => "transmittals",
             "bid" => "tenders",

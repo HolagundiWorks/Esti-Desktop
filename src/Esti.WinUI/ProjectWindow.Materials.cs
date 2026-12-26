@@ -15,7 +15,7 @@ public sealed partial class ProjectWindow
         if (project is null || projectPath is null) return;
         var path = projectPath;
         var owner = project;
-        var page = Show("material-needs", "Material requirements", ProjectBreadcrumbs());
+        var page = Show("material-needs", "Materials needed", ProjectBreadcrumbs());
         var estimates = workbook.ListEstimates(path, owner.Id);
         if (estimates.Count == 0)
         {
@@ -112,8 +112,10 @@ public sealed partial class ProjectWindow
             var wanted = plan.Needs.Where(need => need.ToOrder > 0).ToArray();
             if (wanted.Length == 0) throw new ArgumentException("Nothing is left to order for this estimate.");
             var rates = Stores.AverageRates();
+            // Ordered in hundredths, rounded up, so the printed quantity times the rate gives the printed amount.
+            static decimal Whole(decimal quantity) => decimal.Round(quantity, 2, MidpointRounding.ToPositiveInfinity);
             if (!await CanLeave()) return;
-            EditOrder(null, code, wanted.Select(need => new OrderLine(need.Item.Id, need.ToOrder, rates.GetValueOrDefault(need.Item.Id) ?? 0)).ToArray());
+            EditOrder(null, code, wanted.Select(need => new OrderLine(need.Item.Id, Whole(need.ToOrder), rates.GetValueOrDefault(need.Item.Id) ?? 0)).ToArray());
             ReportStatus("Choose the supplier and check each rate before placing the order.");
         }, true)));
     }
