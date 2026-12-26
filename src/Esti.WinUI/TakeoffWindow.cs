@@ -33,7 +33,7 @@ internal sealed class TakeoffWindow : Window
     private readonly StackPanel layers = new() { Spacing = 0 };
     private readonly StackPanel properties = new() { Spacing = 8, Padding = new Thickness(12) };
     private readonly ListView schedule = new() { SelectionMode = ListViewSelectionMode.Single };
-    private readonly TextBlock history = new() { TextWrapping = TextWrapping.NoWrap, MaxLines = 3, Height = 54, IsTextSelectionEnabled = true };
+    private readonly TextBlock history = new() { TextWrapping = TextWrapping.NoWrap, MaxLines = 3, Height = 60, IsTextSelectionEnabled = true };
     private readonly TextBox command = new() { PlaceholderText = "Type a command (HELP lists them)" };
     private readonly TextBlock coordinates = new() { VerticalAlignment = VerticalAlignment.Center, MinWidth = 260 };
     private readonly TextBlock drawingName = new() { VerticalAlignment = VerticalAlignment.Center };
@@ -154,9 +154,9 @@ internal sealed class TakeoffWindow : Window
         line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         line.Children.Add(new Border { Width = 12, Height = 12, Background = new SolidColorBrush(color),
             BorderBrush = new SolidColorBrush((Windows.UI.Color)Microsoft.UI.Xaml.Application.Current.Resources["CarbonGray70"]), BorderThickness = new Thickness(1),
-            VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 0, 0) });
+            VerticalAlignment = VerticalAlignment.Center });
         // A long name wraps in the narrow panel; its tooltip has all of it.
-        var name = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, MaxLines = 4, TextTrimming = TextTrimming.CharacterEllipsis };
+        var name = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, MaxLines = 6, TextTrimming = TextTrimming.CharacterEllipsis };
         Grid.SetColumn(name, 1);
         line.Children.Add(name);
         return line;
